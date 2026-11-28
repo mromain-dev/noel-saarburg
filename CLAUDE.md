@@ -11,7 +11,7 @@ Lire avant toute tâche : [docs/conception.md](docs/conception.md). Pour l'écra
 - **Couleurs** : 32 au plus par écran, toutes des teintes Amiga (chaque canal multiple de 17 : 0, 17, 34… 255). Les tests le vérifient pour chaque image d'écran.
 - **Rythme** : la logique avance par pas fixes de 1/50 de seconde (`PasFixe`, `src/core/pasFixe.ts`). Aucune logique dans le temps réel de l'écran. Le hasard passe par un générateur à graine, jamais `Math.random` dans la logique.
 - **Moteur** : Phaser 4.2.1, TypeScript strict, Vite, Vitest. Pas de nouvelle dépendance sans raison écrite dans le commit.
-- **Musique** : modules ProTracker (`.mod`, 4 voies, échantillons 8 bits) dans `music/`, lus par `src/audio/mod/`. Composés par code (`SongBuilder`, `src/audio/mod/builder.ts`) ou dans un tracker. Les instruments viennent d'enregistrements libres (CC0), passés en 8 bits par `npm run sons`, ou des disquettes de sons ST de l'Amiga (`assets/disquettes/`, instruments seulement, jamais d'extrait de disque ou de jeu), ou des instruments de Shadow of the Beast (`assets/sotb/`, avec autorisation). Voir [music/README.md](music/README.md). Viser le rendu des musiques Amiga de l'époque : des graves et du corps (un test le vérifie), pas seulement une mélodie. Les bruitages sont fabriqués par calcul (`src/audio/audio.ts`).
+- **Musique** : modules ProTracker (`.mod`, 4 voies, échantillons 8 bits) dans `music/`, lus par `src/audio/mod/`. Composés par code (`SongBuilder`, `src/audio/mod/builder.ts`) ou dans un tracker. Les instruments viennent d'enregistrements libres (CC0), passés en 8 bits par `npm run sons`, ou des disquettes de sons ST de l'Amiga (`assets/disquettes/`, instruments seulement, jamais d'extrait de disque ou de jeu), ou des instruments de Shadow of the Beast I et II (`assets/sotb/`, avec autorisation). Voir [music/README.md](music/README.md). Viser le rendu des musiques Amiga de l'époque : des graves et du corps (un test le vérifie), pas seulement une mélodie. Les bruitages sont fabriqués par calcul (`src/audio/audio.ts`).
 - **Commandes** : chaque écran se joue au clavier, à la manette et au tactile. Cibles : PC et Android d'abord ; iPhone en bonus (Safari : pas de plein écran, ajout à l'écran d'accueil).
 
 ## Images
@@ -26,7 +26,7 @@ Lire avant toute tâche : [docs/conception.md](docs/conception.md). Pour l'écra
 Deux licences, sans usage commercial. Le code (`src/`, `scripts/`, `tests/`, configuration) est sous PolyForm Noncommercial 1.0.0 (`LICENSE`). Les images, la musique (y compris les partitions de `src/music/`) et les textes sont sous CC BY-NC-SA 4.0 (`LICENCE-CONTENUS`). Le texte officiel de chaque licence ne se retouche pas. Phaser reste sous licence MIT ; sa notice est ajoutée en tête du jeu compilé (`vite.config.ts`).
 
 Aucun nom, musique, image, sprite ou texte des jeux d'origine : ni Turrican, ni Lotus, ni Dynablaster, ni Arrakis, Fremen ou Atréides, ni la Bête. On reprend les sensations et les mécaniques, avec des noms, des images et des musiques nouvelles.
-Une seule exception : les instruments (les sons seuls) des musiques de Shadow of the Beast, que le porteur du projet a été autorisé à utiliser. Jamais leurs mélodies ni leurs partitions (voir [assets/sotb/README.md](assets/sotb/README.md)).
+Une seule exception : les instruments (les sons seuls) des musiques de Shadow of the Beast I et II, que le porteur du projet a été autorisé à utiliser. Jamais leurs mélodies ni leurs partitions (voir [assets/sotb/README.md](assets/sotb/README.md)).
 
 ## Écriture
 
@@ -64,7 +64,7 @@ npm run sons       # retélécharge les enregistrements et refait les échantill
 - `src/audio/` : sortie audio, cloche, musique ; `src/audio/mod/` : format, lecteur et compositeur de modules (repris de The End of All Stars), instruments calculés (`instruments.ts`) et enregistrés (`echantillons.ts`).
 - `assets/sons/` : les échantillons 8 bits de la musique et leurs sources (`sons.json`) ; les enregistrements d'origine, trop lourds, ne sont pas dans le dépôt.
 - `assets/disquettes/` : les sons des disquettes ST-01 à ST-05, fichiers d'origine (lus par `src/audio/mod/disquettes.ts`).
-- `assets/sotb/` : les instruments des musiques de Shadow of the Beast, sons seuls (lus par `src/audio/mod/sotb.ts`).
+- `assets/sotb/` : les instruments des musiques de Shadow of the Beast I et II, sons seuls (lus par `src/audio/mod/sotb.ts`).
 - `src/input/` : manettes et plein écran (repris de The End of All Stars).
 - `src/gfx/` : palette Amiga, tramage, police en pixels.
 - `assets/sources/` : images de départ ; `assets/ouverture/` : images converties.

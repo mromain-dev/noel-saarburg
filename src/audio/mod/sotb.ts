@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { Instrument } from './instruments.ts';
 
 /**
- * Sons tirés des musiques de Shadow of the Beast (David Whittaker), utilisés avec l'autorisation
+ * Sons tirés des musiques de Shadow of the Beast I (David Whittaker) et II (Tim Wright), utilisés avec l'autorisation
  * obtenue par le porteur du projet : voir assets/sotb/README.md. Octets bruts d'origine, intacts ;
  * leurs boucles sont dans assets/sotb/sotb.json. Les instruments seulement, jamais les mélodies.
  * Lus seulement au moment d'écrire les .mod (Node) : le jeu, lui, charge le .mod tout fait.
