@@ -47,10 +47,17 @@ Trois mondes courts et réussis valent mieux que sept bancals : l'histoire déci
 Shadow of the Beast était plus beau que jouable ; le solo de Dynablaster lassait vite ; l'écran partagé de Lotus 2 tournait deux fois moins vite.
 On garde l'émotion du souvenir, pas les défauts.
 
-## À fournir par Mathieu
+## Questions ouvertes
 
-Cinq à dix souvenirs précis : la chambre, la manette ou le joystick, un jeu qu'on se disputait, une phrase de famille, un Noël en particulier.
-Et une décision : Mathieu apparaît-il dans le jeu, comme le guide qui aide Pierre à se souvenir ?
+Elles attendent une réponse de Mathieu. Une session qui en obtient une la reporte ici, puis la retire de la liste.
+
+- **Souvenirs.** Cinq à dix souvenirs précis : la chambre, la manette ou le joystick, un jeu qu'on se disputait, une phrase de famille, un Noël en particulier. Ils passent avant toute autre idée.
+- **Mathieu dans le jeu ?** Apparaît-il, comme le guide qui aide Pierre à se souvenir ?
+- **La musique.** Avis à l'écoute de « Le sapin de Saarburg » (`music/sapin-de-saarburg.mod`, écran du studio et ouverture). La mélodie de « O Tannenbaum » a été écrite de mémoire : relever les fausses notes. Juger aussi le tempo, les instruments et la couleur visée, celle de David Whittaker et Tim Wright.
+- **Dune ou Dune II ?** Lequel Pierre a-t-il joué ? Le premier mêle aventure et gestion, le second est un jeu de stratégie en temps réel. La réponse change le type de niveau. Reste aussi à trancher le lieu (voir le tableau des mondes).
+- **Cycle de couleurs.** Faire couler la cascade et scintiller les lumières de Saarburg en faisant tourner des couleurs de la palette, à la manière de l'Amiga. Oui ou non, et sur quels éléments ?
+- **Premier essai en ligne.** Retours sur l'intro publiée (https://mromain-dev.github.io/noel-saarburg/) : rythme, reflet dans la vitre, lisibilité et commandes sur téléphone.
+- **Titre du jeu.** « Noël à Saarburg » reste provisoire.
 
 ## Références
 
