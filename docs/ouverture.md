@@ -29,13 +29,13 @@ Minutage : `src/ouverture/sequence.ts` ; image : `src/ouverture/rendu.ts` (sans 
 2. Le givre recule, carreau par carreau (dix-sept carreaux), et découvre la ville. Les fenêtres de la ville s'allument une à une (2 à 9 s).
 3. Tout le long : la neige tombe derrière la vitre, la cascade coule, les lumières du sapin clignotent, les étoiles scintillent, les fumées des cheminées montent (cycle de couleurs) ; le haut du ciel fonce, ligne par ligne (copper).
 4. Le porteur de sapin sort de derrière le montant et traverse le pont (5 s).
-5. Le garçon apparaît peu à peu devant la fenêtre, de dos, la main sur la vitre (12 à 15 s). Son reflet apparaît dans la vitre (16,5 s).
+5. Le garçon apparaît peu à peu devant la fenêtre, de dos, la main sur la vitre, et son reflet avec lui dans la vitre, au même rythme (12 à 15 s).
 6. Une grande étoile filante part du haut du ciel, à droite, plonge derrière la tour du château, passe derrière le sapin et disparaît derrière les toits (19 s). Dans le reflet, il ferme les yeux. Le porteur lève la tête (23 s).
 
 **Plan 5, minuit (24 à 51 s)**
 
 7. Douze coups, une mesure de la musique entre deux (2,25 s) : le premier à 24 s, le douzième à 48,75 s.
-8. Au premier coup, le reflet rouvre les yeux et sourit. Le garçon s'efface ; l'empreinte de sa main reste dans la buée (26 à 29 s).
+8. Au premier coup, le reflet rouvre les yeux et sourit. Le garçon et son reflet s'effacent ensemble ; l'empreinte de sa main reste dans la buée (26 à 29 s).
 9. À chaque coup, l'écran entier tremble un court instant (le douzième plus fort), et la ville ondule derrière la vitre ; les montants restent droits.
 10. Au cinquième coup, le givre repousse, des carreaux du bord vers le centre, et s'illumine : deux bras de spirale or, rose et turquoise tournent dans les cristaux. Au douzième, la vitre est pleine. L'empreinte reste nette.
 11. Les ondes se calment, les couleurs s'éteignent : givre blanc (48,75 à 51 s).

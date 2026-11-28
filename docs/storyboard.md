@@ -98,7 +98,7 @@ Le porteur a levé les yeux deux fois vers cette fenêtre : vide au plan 3, avec
 - **0:58.** Le givre recule carreau par carreau (comme aujourd'hui). Pendant ce temps, les fenêtres de la ville s'allument une à une. La cascade coule, les guirlandes du sapin clignotent, les fumées des cheminées montent. La neige tombe derrière la vitre.
 - **1:02.** Le porteur sort de derrière le montant, traverse le pont, s'arrête au pied de la cascade.
 - **1:10.** Le garçon apparaît peu à peu en tramage, de dos, la main sur la vitre.
-- **1:15.** Le reflet de son visage apparaît dans la vitre, yeux ouverts.
+- **1:15.** Le reflet de son visage est dans la vitre, yeux ouverts. Il est apparu avec le garçon, au même rythme : c'est son reflet.
 - **1:17.** Une grande étoile filante part du haut du ciel, plonge derrière la tour du château, passe derrière le sapin et disparaît derrière les toits.
 - **1:18.** Dans le reflet, il ferme les yeux. Le vœu n'est jamais dit.
 - **1:21.** Le porteur lève la tête vers la fenêtre.

@@ -134,12 +134,13 @@ export function presenceDuGarcon(t: number): number {
 
 /**
  * Le reflet du visage du garçon dans la vitre, un peu à droite de sa tête (vu de dos, sa tête cacherait le vrai reflet).
+ * C'est son reflet : il apparaît et s'efface avec lui, au même rythme.
  * Quatre images : yeux ouverts ; mi-clos, puis fermés quand passe l'étoile filante (un vœu, jamais dit) ;
  * rouverts avec un léger sourire au premier coup de minuit.
  */
 export const REFLET = {
-  apparait: 16.5,
-  visible: 17.3,
+  apparait: TEMPS.garconApparait,
+  visible: TEMPS.garconVisible,
   miClos: TEMPS.etoile + 1.5,
   fermes: TEMPS.etoile + 1.9,
   sourire: TEMPS.minuit + 0.2,
@@ -156,12 +157,10 @@ export function imageDuReflet(t: number): number {
   return 3;
 }
 
-/** Part de pixels du reflet qu'on voit (tramage), de 0 à REFLET.intensite. */
+/** Part de pixels du reflet qu'on voit (tramage), de 0 à REFLET.intensite : celle du garçon, un peu plus pâle. */
 export function presenceDuReflet(t: number): number {
   if (imageDuReflet(t) < 0) return 0;
-  const entree = adoucir((t - REFLET.apparait) / (REFLET.visible - REFLET.apparait));
-  const sortie = t < TEMPS.garconSefface ? 1 : 1 - adoucir((t - TEMPS.garconSefface) / (TEMPS.garconParti - TEMPS.garconSefface));
-  return REFLET.intensite * entree * sortie;
+  return REFLET.intensite * presenceDuGarcon(t);
 }
 
 /**

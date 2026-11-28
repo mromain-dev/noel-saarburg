@@ -196,6 +196,14 @@ describe('le reflet du garçon dans la vitre', () => {
     expect(presenceDuReflet(TEMPS.garconParti - 0.01)).toBeLessThan(0.05);
   });
 
+  it('apparaît en même temps que le garçon, au même rythme : c’est son reflet', () => {
+    expect(REFLET.apparait).toBe(TEMPS.garconApparait);
+    for (let t = 0; t < FIN_SEQUENCE; t += 0.05) {
+      expect(presenceDuReflet(t) > 0).toBe(presenceDuGarcon(t) > 0);
+      expect(presenceDuReflet(t)).toBeCloseTo(REFLET.intensite * presenceDuGarcon(t), 6);
+    }
+  });
+
   it('se pose dans le grand carreau du centre, sans toucher le garçon de trop', () => {
     const centre = CARREAU_CENTRAL;
     for (let i = 1; i <= 4; i++) {
