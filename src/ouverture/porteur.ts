@@ -9,18 +9,18 @@ import { bruit } from './givre';
 export type PoseDuPorteur = 'marche' | 'arret' | 'regard';
 
 export const COULEURS_PORTEUR: Record<string, string> = {
-  o: '#110011', // contour
-  h: '#221111', // bonnet
-  s: '#996644', // peau
-  S: '#884433', // peau dans l'ombre
-  r: '#bb6622', // écharpe
-  c: '#220000', // manteau
-  C: '#331111', // manteau, reflet
+  o: '#000022', // contour
+  h: '#661122', // bonnet
+  s: '#aa8844', // peau
+  S: '#aa4433', // peau dans l'ombre
+  r: '#991133', // écharpe
+  c: '#440000', // manteau
+  C: '#772200', // manteau, reflet
   b: '#000022', // pantalon, chaussures
-  t: '#112255', // sapin
-  T: '#113377', // sapin, côté éclairé
-  n: '#7788cc', // neige sur le sapin
-  B: '#553322', // tronc
+  t: '#225533', // sapin
+  T: '#448844', // sapin, côté éclairé
+  n: '#bbccff', // neige sur le sapin
+  B: '#772200', // tronc
 };
 
 export const LARGEUR_PORTEUR = 18;
@@ -125,13 +125,13 @@ export function pixelsDuPorteur(pose: PoseDuPorteur, image: number): PixelDeSpri
 /** Le trajet sur le pont, en pixels de l'écran. */
 export const TRAJET = {
   /** Le porteur sort de derrière le montant de la fenêtre… */
-  depart: 210,
-  /** … et s'arrête au pied de la cascade. */
+  depart: 230,
+  /** … et s'arrête au milieu du pont, au pied de la cascade. */
   arrivee: 158,
   /** Bas des pieds, sur le tablier du pont. */
-  sol: 201,
+  sol: 213,
   /** Vitesse, en pixels par seconde. */
-  vitesse: 8,
+  vitesse: 11,
 } as const;
 
 /** Où en est le porteur au temps `t` de la séquence, s'il marche depuis `debut`. */

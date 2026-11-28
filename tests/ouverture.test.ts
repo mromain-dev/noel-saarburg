@@ -3,8 +3,8 @@ import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import { COULEURS_MAX, H, W } from '../src/config';
 import { estCouleurAmiga } from '../src/gfx/palette';
-import { CARREAUX } from '../src/ouverture/carreaux';
-import { BORD, GIVRE, SANS, distanceAuCoin, etatGivre, niveauGivre } from '../src/ouverture/givre';
+import { CARREAUX, CARREAU_CENTRAL } from '../src/ouverture/carreaux';
+import { BORD, GIVRE, GIVRE_BLANC, GIVRE_BLEU, GIVRE_CLAIR, SANS, distanceAuCoin, etatGivre, niveauGivre } from '../src/ouverture/givre';
 import { Neige, pixelLibre } from '../src/ouverture/neige';
 import { HAUTEUR_PORTEUR, LARGEUR_PORTEUR, TRAJET, etatDuPorteur, pixelsDuPorteur } from '../src/ouverture/porteur';
 import { FIN_DEGIVRAGE, FIN_SEQUENCE, REFLET, TEMPS, givreAuTemps, imageDuReflet, presenceDuGarcon, presenceDuReflet } from '../src/ouverture/sequence';
@@ -41,7 +41,7 @@ describe('les images de l’ouverture', () => {
       for (const c of couleursDe(lire(f))) toutes.add(c);
     }
     for (const pose of ['marche', 'arret', 'regard'] as const) for (const p of pixelsDuPorteur(pose, 1)) toutes.add(p.couleur);
-    for (const c of ['#eeeeff', '#9988dd', '#7788cc']) toutes.add(c);
+    for (const c of [GIVRE_BLANC, GIVRE_CLAIR, GIVRE_BLEU]) toutes.add(c);
     for (const c of toutes) expect(palette.palette).toContain(c);
     expect(toutes.size).toBeLessThanOrEqual(COULEURS_MAX);
   });
@@ -57,7 +57,7 @@ describe('les images de l’ouverture', () => {
 });
 
 describe('le givre', () => {
-  const c = CARREAUX[6];
+  const c = CARREAU_CENTRAL;
 
   it('couvre tout le carreau au début et rien à la fin', () => {
     expect(etatGivre(c, c.x + 40, c.y + 60, 1)).toBe(GIVRE);
@@ -90,7 +90,7 @@ describe('le givre', () => {
 
 describe('la neige', () => {
   it('ne tombe pas sur les montants', () => {
-    expect(pixelLibre(51, 40)).toBe(false); // montant entre deux carreaux
+    expect(pixelLibre(36, 40)).toBe(false); // montant entre deux carreaux
     expect(pixelLibre(300, 40)).toBe(true);
   });
 
@@ -167,7 +167,7 @@ describe('le reflet du garçon dans la vitre', () => {
   });
 
   it('se pose dans le grand carreau du centre, sans toucher le garçon de trop', () => {
-    const centre = CARREAUX[6];
+    const centre = CARREAU_CENTRAL;
     for (let i = 1; i <= 4; i++) {
       const r = JSON.parse(readFileSync(new URL(`../assets/ouverture/reflet-${i}.json`, import.meta.url), 'utf8'));
       expect(r.x).toBeGreaterThanOrEqual(centre.x);

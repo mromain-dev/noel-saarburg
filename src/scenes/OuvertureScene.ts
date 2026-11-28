@@ -4,8 +4,8 @@ import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
 import { bayer, rgb } from '../gfx/palette';
 import { pollPads } from '../input/gamepad';
-import { CARREAUX, dansRect } from '../ouverture/carreaux';
-import { BORD, SANS, bruit, clair, distanceAuCoin, etatGivre } from '../ouverture/givre';
+import { CARREAUX, CARREAU_CENTRAL, dansRect } from '../ouverture/carreaux';
+import { BORD, GIVRE_BLANC, GIVRE_BLEU, GIVRE_CLAIR, SANS, bruit, clair, distanceAuCoin, etatGivre } from '../ouverture/givre';
 import { Neige, pixelLibre } from '../ouverture/neige';
 import { HAUTEUR_PORTEUR, TRAJET, etatDuPorteur, pixelsDuPorteur } from '../ouverture/porteur';
 import {
@@ -58,12 +58,12 @@ function opaciteDuReflet(r: number, g: number, b: number): number {
  * Un appui saute à la fin ; un appui à la fin relance l'intro depuis l'écran du studio.
  */
 
-const BLANC = rgb('#eeeeff');
-const LILAS = rgb('#9988dd');
-const BLEU = rgb('#7788cc');
+const BLANC = rgb(GIVRE_BLANC);
+const LILAS = rgb(GIVRE_CLAIR);
+const BLEU = rgb(GIVRE_BLEU);
 
-/** Le carreau du bas, au centre : le pont. Le porteur n'en sort pas (les montants le cachent). */
-const CARREAU_DU_PONT = CARREAUX[7];
+/** Le grand carreau du centre, où est le pont. Le porteur n'en sort pas (les montants le cachent). */
+const CARREAU_DU_PONT = CARREAU_CENTRAL;
 
 export class OuvertureScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);

@@ -21,6 +21,11 @@ export function distanceAuCoin(c: Carreau, x: number, y: number): number {
   return Math.min(1, Math.hypot(dx, dy) / Math.SQRT2);
 }
 
+/** Les couleurs du givre et des flocons, dans la palette de l'écran : blanc, pervenche, bleu clair. */
+export const GIVRE_BLANC = '#eeeeff';
+export const GIVRE_CLAIR = '#bbccff';
+export const GIVRE_BLEU = '#8899ee';
+
 export const SANS = 0;
 export const GIVRE = 1;
 export const BORD = 2;

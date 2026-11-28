@@ -82,8 +82,8 @@ export function empreinteVisible(t: number): boolean {
 
 /** L'empreinte de la main du garçon sur la vitre, en buée. Coin haut gauche à l'écran. */
 export const EMPREINTE = {
-  x: 140,
-  y: 168,
+  x: 124,
+  y: 194,
   forme: [
     '...x..x.x...',
     '..xx.xx.xx..',

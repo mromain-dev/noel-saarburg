@@ -13,12 +13,12 @@ Un appui passe à l'écran suivant. Musique : « Sapin de Saarburg » (`src/musi
 ## L'ouverture
 
 Elle reprend les quatre leviers de l'écran d'ouverture des Voyageurs du Temps :
-un quadrillage de vitre sur tout l'écran, un héros minuscule dans un grand décor, une palette presque réduite à deux teintes, un geste banal avant l'extraordinaire.
+un quadrillage de vitre sur tout l'écran, un héros minuscule dans un grand décor, une palette tenue (au départ deux teintes ; depuis la fenêtre v2, la nuit bleu roi et ses lumières vives), un geste banal avant l'extraordinaire.
 
 Le garçon, vu de dos, n'est pas un reflet : il est dans la pièce. Il apparaît peu à peu, comme une présence venue du passé.
 Minutage : `src/ouverture/sequence.ts`.
 
-1. Tous les carreaux sont blancs de givre. Le givre recule, carreau par carreau, et découvre la ville. **Fait.**
+1. Tous les carreaux (dix-sept) sont blancs de givre. Le givre recule, carreau par carreau, et découvre la ville. **Fait.**
 2. La neige tombe derrière la vitre. **Fait.** La cascade qui coule et les lumières qui scintillent restent à faire (cycle de couleurs).
 3. Le porteur de sapin sort de derrière le montant, traverse le pont et s'arrête au pied de la cascade. **Fait.**
 4. Le garçon apparaît peu à peu devant la fenêtre, de dos, la main sur la vitre. **Fait.**
@@ -30,24 +30,29 @@ Rien n'est expliqué, ni par un texte, ni par une réaction de l'adulte.
 
 ## Images
 
+Depuis le 28 novembre 2026, la fenêtre est celle de la version 2, aux nouvelles couleurs (prompts : [prompts-gemini.md](prompts-gemini.md), partie A).
+La cascade tombe entre les maisons et le sapin est suspendu au-dessus d'elle, comme dans le vrai Saarburg.
+
 | Fichier | D'où il vient | Comment |
 | --- | --- | --- |
-| `assets/ouverture/saarburg.png` | `saarburg-fenetre-gemini.jpg` | Image de référence ; c'est elle qui fixe la palette de l'écran (32 couleurs). |
-| `assets/ouverture/saarburg-vide.png` | `saarburg-fenetre-sans-enfant-gemini.jpg` | Décor de l'ouverture, converti avec la palette de référence ; le porteur de sapin est effacé du pont. |
-| `assets/ouverture/garcon.png` | `garcon-de-dos-gemini.jpg` | Faux damier de Gemini retiré, réduit et placé à l'endroit du garçon de l'image de référence. |
-| `assets/ouverture/reflet-1.png` à `reflet-4.png` | `reflet-visages-gemini.jpg` (fond magenta) | Quatre visages : yeux ouverts, mi-clos, fermés, sourire. Teintes pâles d'une seule rampe (lilas, ambre, blanc) selon la clarté. Dans le jeu, le clair se reflète fort et le sombre presque pas : les yeux et la bouche apparaissent en creux. |
-| porteur de sapin | dessiné dans `src/ouverture/porteur.ts` | 18 × 18 pixels : quatre images de marche, l'arrêt, la tête levée. |
+| `assets/ouverture/saarburg.png` | `fenetre-v2-gemini.jpg` | Image de référence ; c'est elle qui fixe la palette de l'écran (30 couleurs). Les trois couleurs du givre et deux verts de sapin (pour le porteur) y sont imposés. |
+| `assets/ouverture/saarburg-vide.png` | `fenetre-v2-vide-gemini.jpg` | Décor de l'ouverture, sans garçon ni porteur, converti avec la palette de référence. |
+| `assets/ouverture/garcon.png` | `garcon-v2-gemini.jpg` (fond magenta) | Détouré, réduit (100 de large) et placé en bas à gauche, la main sur le grand carreau. Il dépasse du bas de l'écran. |
+| `assets/ouverture/reflet-1.png` à `reflet-4.png` | `reflet-v2-visages-gemini.jpg` (fond magenta) | Quatre visages : yeux ouverts, mi-clos, fermés, sourire. Teintes pâles d'une seule rampe (violet, ambre, bleu pâle, blanc) selon la clarté. Dans le jeu, le clair se reflète fort et le sombre presque pas : les yeux et la bouche apparaissent en creux. |
+| porteur de sapin | dessiné dans `src/ouverture/porteur.ts` | 18 × 18 pixels : quatre images de marche, l'arrêt, la tête levée. Bonnet bordeaux, écharpe rouge, sapin vert. |
+
+Après un changement d'image, relever à nouveau : les carreaux (`src/ouverture/carreaux.ts`), le trajet du porteur (`TRAJET`, `src/ouverture/porteur.ts`), l'empreinte de la main (`EMPREINTE`, `src/ouverture/sequence.ts`).
 
 Pour refaire ces fichiers :
 
 ```sh
-npm run images -- assets/sources/saarburg-fenetre-gemini.jpg assets/ouverture/saarburg
-npm run images -- assets/sources/saarburg-fenetre-sans-enfant-gemini.jpg assets/ouverture/saarburg-vide --palette assets/ouverture/saarburg.palette.json --effacer "157,183,20,20"
-node scripts/detourer.mjs assets/sources/garcon-de-dos-gemini.jpg assets/ouverture/garcon --palette assets/ouverture/saarburg.palette.json --cadre "43,103,114"
-for i in 1 2 3 4; do node scripts/detourer.mjs assets/sources/reflet-visages-gemini.jpg assets/ouverture/reflet-$i --palette assets/ouverture/saarburg.palette.json --cadre "128,98,40" --fond magenta --zone "$(( (i-1)*600 )),0,600,1792" --rampe "#665588,#9988dd,#cc9977,#eeeeff" --seuils "75,150,222"; done
+npm run images -- assets/sources/fenetre-v2-gemini.jpg assets/ouverture/saarburg --fixes "#eeeeff,#bbccff,#8899ee,#225533,#448844"
+npm run images -- assets/sources/fenetre-v2-vide-gemini.jpg assets/ouverture/saarburg-vide --palette assets/ouverture/saarburg.palette.json
+node scripts/detourer.mjs assets/sources/garcon-v2-gemini.jpg assets/ouverture/garcon --palette assets/ouverture/saarburg.palette.json --cadre "40,150,100" --fond magenta
+for i in 1 2 3 4; do node scripts/detourer.mjs assets/sources/reflet-v2-visages-gemini.jpg assets/ouverture/reflet-$i --palette assets/ouverture/saarburg.palette.json --cadre "96,112,40" --fond magenta --zone "$(( (i-1)*644 )),0,644,1438" --rampe "#6655bb,#dd9944,#99bbee,#eeeeff" --seuils "75,150,222"; done
 ```
 
-`reflet-visages-gemini-damier.jpg` (la première version, avec le faux damier peint à travers les visages) est gardée pour mémoire ; elle ne sert pas.
+Les images de la première fenêtre (`saarburg-fenetre-gemini.jpg`, `saarburg-fenetre-sans-enfant-gemini.jpg`, `garcon-de-dos-gemini.jpg`, `reflet-visages-gemini.jpg`, `reflet-visages-gemini-damier.jpg`) restent dans `assets/sources/` pour mémoire ; elles ne servent plus.
 
 ## À fabriquer
 
@@ -63,21 +68,8 @@ for i in 1 2 3 4; do node scripts/detourer.mjs assets/sources/reflet-visages-gem
 
 ## Prompt Gemini de l'image de référence
 
-```
-Image en pixel art 16 bits, façon jeu d'ordinateur Amiga de 1989, format paysage 4:3. Résolution apparente 320×256 : gros pixels carrés bien nets, aucun lissage, tramage ordonné pour les dégradés, palette limitée à 32 couleurs.
+Celui de la fenêtre actuelle est le prompt A1 de [prompts-gemini.md](prompts-gemini.md).
 
-Cadrage : on regarde depuis l'intérieur d'une pièce chaude, à travers une grande fenêtre à petits carreaux de bois qui couvre tout l'écran. Le quadrillage des montants découpe toute l'image. Du givre dans les coins des carreaux.
+## Écarts avec le vrai Saarburg
 
-Dehors, la nuit tombe sur la vieille ville de Saarburg, en Allemagne, un soir de Noël. Au centre, une cascade d'environ 20 mètres tombe entre des maisons à colombages couvertes de neige. Un grand sapin illuminé est suspendu au-dessus de la cascade. En haut à droite, les ruines enneigées d'un château médiéval sur un éperon rocheux. En bas, un marché de Noël : petits chalets de bois, guirlandes, fenêtres éclairées. De petits ponts de pierre à une arche enjambent le ruisseau.
-
-Personnages : au milieu de l'image, un homme adulte en manteau d'hiver, minuscule, s'est arrêté sur un pont, un sapin sur l'épaule, et lève la tête vers la fenêtre. Sur un carreau du centre se superpose le reflet transparent et très pâle d'un petit garçon en bonnet et écharpe, vu de face, une main posée sur la vitre, comme s'il se tenait dans la pièce à la place du spectateur.
-
-Couleurs : deux teintes dominantes. Bleu nuit profond pour la neige, le ciel et les ombres ; ambre et orangé chaud pour les lumières, les fenêtres et le sapin. Le reflet du garçon est dans des tons ambre très pâles. L'ensemble est chaleureux, calme, un peu mélancolique.
-
-Ambiance : plan d'ouverture de film, grande profondeur, forte verticalité. Aucun texte, aucun logo, aucune interface.
-```
-
-## Écarts connus avec le vrai Saarburg
-
-- La cascade de l'image tombe dans une gorge rocheuse ; à Saarburg, elle tombe entre les maisons. À assumer comme un souvenir embelli, ou à corriger.
-- Le sapin est planté derrière un pont, au lieu d'être suspendu au-dessus de la cascade.
+Les deux écarts de la première fenêtre (cascade dans une gorge rocheuse, sapin planté derrière un pont) sont corrigés dans la fenêtre actuelle.

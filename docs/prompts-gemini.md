@@ -18,13 +18,13 @@ Fait par code, dans le jeu : le ciel en dégradé (copper), les étoiles, la nei
 
 | Ordre | Fichier | Plan | Format | Fond | Taille dans le jeu | État |
 | --- | --- | --- | --- | --- | --- | --- |
-| A1 | `fenetre-v2-gemini.jpg` | 4, 5, 6 | 4:3 | décor complet | 320 × 256 | reçue |
-| A2 | `fenetre-v2-vide-gemini.jpg` | 4, 5, 6 | 4:3 | décor complet | 320 × 256 | reçue |
-| A3 | `garcon-v2-gemini.jpg` | 4, 5 | 3:4 | magenta | environ 114 × 159 | reçue |
-| A4 | `reflet-v2-visages-gemini.jpg` | 4, 5 | 16:9 | magenta | 4 visages de 40 × 65 | à refaire (A4 bis) |
+| A1 | `fenetre-v2-gemini.jpg` | 4, 5, 6 | 4:3 | décor complet | 320 × 256 | reçue, dans le jeu |
+| A2 | `fenetre-v2-vide-gemini.jpg` | 4, 5, 6 | 4:3 | décor complet | 320 × 256 | reçue, dans le jeu |
+| A3 | `garcon-v2-gemini.jpg` | 4, 5 | 3:4 | magenta | 100 × 204 | reçue, dans le jeu |
+| A4 | `reflet-v2-visages-gemini.jpg` | 4, 5 | 16:9 | magenta | 4 visages de 40 × 74 | reçue au deuxième essai, dans le jeu |
 | B1 | `marche-chateau-gemini.jpg` | 2, plan lointain | 21:9 | ciel magenta | 430 × 184 | reçue |
 | B2 | `marche-toits-gemini.jpg` | 2, plan moyen | 21:9 | ciel magenta | 610 × 261 | reçue |
-| B3 | `marche-fonderie-gemini.jpg` | 2, la rue | 21:9 | ciel magenta | 448 × 192 | à refaire (B3 bis) |
+| B3 | `marche-fonderie-gemini.jpg` | 2, la rue | 21:9 | ciel magenta | 448 × 192 | reçue au deuxième essai |
 | B4 | `marche-sarre-gemini.jpg` | 2, la rue | 16:9 | ciel magenta | 341 × 192 | reçue |
 | B5 | `marche-pont-gemini.jpg` | 2, la rue | 4:3 | ciel magenta | 256 × 192 | reçue |
 | C1 | `facade-gemini.jpg` | 3 | 9:16 | ciel magenta | 320 × 569 | reçue |
@@ -243,7 +243,7 @@ Pour la session qui intégrera les images.
 
 Relevé sur les premières images (essai de conversion du 28 novembre 2026) :
 
-- **Fenêtre** : A1 et A2 se convertissent bien (30 couleurs, dont 10 chaudes). Le quadrillage a changé : deux colonnes et quatre rangées de chaque côté, un seul grand carreau au centre, du haut en bas. `CARREAUX`, l'empreinte, le reflet et le trajet du porteur sur le pont sont à relever à nouveau. Le garçon de A1 ressemble à un ourson ; ce n'est pas grave, le jeu montre celui de A3.
+- **Fenêtre** : en place dans l'ouverture actuelle depuis le 28 novembre 2026 (voir [ouverture.md](ouverture.md)). A1 et A2 se convertissent bien (30 couleurs, dont 10 chaudes). Le quadrillage a changé : deux colonnes et quatre rangées de chaque côté, un seul grand carreau au centre, du haut en bas. `CARREAUX`, l'empreinte, le reflet et le trajet du porteur sur le pont sont à relever à nouveau. Le garçon de A1 ressemble à un ourson ; ce n'est pas grave, le jeu montre celui de A3.
 - **Rue** : le sol où l'on marche n'est pas tout à fait à la même hauteur d'une image à l'autre (environ 70 % de la hauteur pour B4, 68 % pour B5). Chaque image se place et se met à l'échelle à part, pour aligner les sols. Les maisons de B5 sont plus grandes que celles de B4 : réduire B5 d'environ un cinquième.
 - **Façade** : C1 se convertit bien ; sa fenêtre a aussi deux colonnes et quatre rangées de chaque côté.
 - **Porteur** : c'est l'adulte. Dessiné en grand pour la marche, il laisse voir des mèches très brunes et raides sous le bonnet (voir « Pierre, enfant et adulte » dans [conception.md](conception.md)).
