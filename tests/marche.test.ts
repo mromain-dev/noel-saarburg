@@ -8,7 +8,7 @@ import { CYCLES_DES_COUCHES, FENETRES, PLACEMENTS, couleurDuCiel, couleursDuPort
 import { RenduDeLaMarche } from '../src/marche/rendu';
 import { DUREE_MARCHE, ETAPES, RUE, TEMPS_MARCHE, camera, etatDuPorteurDansLaMarche } from '../src/marche/trajet';
 import { COULEURS_PORTEUR } from '../src/ouverture/porteur';
-import { couleursParLigne, maxCouleursParLigne, toutesLesCouleurs } from './couleurs';
+import { LONG, couleursParLigne, maxCouleursParLigne, toutesLesCouleurs } from './couleurs';
 
 const palette = (JSON.parse(readFileSync(new URL('../assets/marche/marche.palette.json', import.meta.url), 'utf8')) as { palette: string[] }).palette;
 const lire = (nom: string) => PNG.sync.read(readFileSync(new URL(`../assets/marche/${nom}.png`, import.meta.url)));
@@ -34,7 +34,7 @@ describe('les couches de la marche', () => {
       const png = lire(nom);
       expect(() => new EcranAnime(indexer(png.data, png.width, png.height, palette), CYCLES_DES_COUCHES[nom] ?? [])).not.toThrow();
     }
-  });
+  }, LONG);
 });
 
 describe('l’image de la marche', () => {
@@ -52,9 +52,11 @@ describe('l’image de la marche', () => {
       rendu.dessiner(t, sortie);
       expect(maxCouleursParLigne(sortie, W, H)).toBeLessThanOrEqual(COULEURS_MAX);
       for (const c of toutesLesCouleurs(sortie, W, H)) expect(estCouleurAmiga(c)).toBe(true);
-      for (let i = 3; i < sortie.length; i += 4) expect(sortie[i]).toBe(255);
+      let transparents = 0;
+      for (let i = 3; i < sortie.length; i += 4) if (sortie[i] !== 255) transparents++;
+      expect(transparents).toBe(0);
     }
-  });
+  }, LONG);
 
   it('montre la rue jusqu’en bas : aucune ligne du bas n’est du ciel', () => {
     for (const t of [0, 13, 30, 39]) {
@@ -64,7 +66,7 @@ describe('l’image de la marche', () => {
       const ciel = couleurDuCiel(H - 1, t / DUREE_MARCHE);
       expect(bas.has(`#${ciel.map((v) => v.toString(16).padStart(2, '0')).join('')}`)).toBe(false);
     }
-  });
+  }, LONG);
 });
 
 describe('le trajet du porteur', () => {

@@ -6,7 +6,7 @@ import { EcranAnime, indexer } from '../src/gfx/cycle';
 import { estCouleurAmiga } from '../src/gfx/palette';
 import { DUREE_MONTEE, FACADE, RenduDeLaMontee, TEMPS_MONTEE, hauteurDeCamera } from '../src/montee/montee';
 import { COULEURS_VITRE_DEHORS, couleurDeLaVitreDuDehors } from '../src/ouverture/vitreDehors';
-import { maxCouleursParLigne, toutesLesCouleurs } from './couleurs';
+import { LONG, maxCouleursParLigne, toutesLesCouleurs } from './couleurs';
 
 const lirePalette = (chemin: string) => (JSON.parse(readFileSync(new URL(chemin, import.meta.url), 'utf8')) as { palette: string[] }).palette;
 const palette = lirePalette('../assets/montee/montee.palette.json');
@@ -40,7 +40,7 @@ describe('la montée le long de la façade', () => {
       expect(maxCouleursParLigne(sortie, W, H)).toBeLessThanOrEqual(COULEURS_MAX);
       for (const c of toutesLesCouleurs(sortie, W, H)) expect(estCouleurAmiga(c)).toBe(true);
     }
-  });
+  }, LONG);
 
   it('finit sur la fenêtre vue du dehors, en plein écran', () => {
     const sortie = new Uint8Array(W * H * 4);

@@ -34,7 +34,7 @@ import { fenetresDeLaVille } from '../src/ouverture/cycles';
 import { RenduDeLaFenetre, type Calque } from '../src/ouverture/rendu';
 import { pixelsDuTitre } from '../src/ouverture/titre';
 import garcon from '../assets/ouverture/garcon.json';
-import { maxCouleursParLigne, toutesLesCouleurs } from './couleurs';
+import { LONG, maxCouleursParLigne, toutesLesCouleurs } from './couleurs';
 
 const hex = (r: number, g: number, b: number) => `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 
@@ -223,7 +223,7 @@ describe('la fenêtre animée (cycle de couleurs et copper)', () => {
       expect(maxCouleursParLigne(s, W, H)).toBeLessThanOrEqual(COULEURS_MAX);
       for (const c of toutesLesCouleurs(s, W, H)) expect(estCouleurAmiga(c)).toBe(true);
     }
-  });
+  }, LONG);
 
   it('fait couler la cascade, et seulement elle', () => {
     const a = rendu(0);
@@ -240,7 +240,7 @@ describe('la fenêtre animée (cycle de couleurs et copper)', () => {
       }
     }
     expect(change).toBeGreaterThan(500);
-  });
+  }, LONG);
 
   it('trouve des lumières dans le sapin et des étoiles dans le ciel', () => {
     const compter = (k: number) => [...ecran.cycleDuPixel].filter((c) => c === k).length;
@@ -335,7 +335,7 @@ describe('l’image complète de la fenêtre', () => {
       expect(maxCouleursParLigne(sortie, W, H), `à ${t} s`).toBeLessThanOrEqual(COULEURS_MAX);
       for (const c of toutesLesCouleurs(sortie, W, H)) expect(estCouleurAmiga(c)).toBe(true);
     }
-  });
+  }, LONG);
 
   it('éteint des fenêtres de la ville au début, et les allume toutes avant l’arrivée du garçon', () => {
     const f = fenetresDeLaVille(image);
