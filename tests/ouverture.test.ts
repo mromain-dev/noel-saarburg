@@ -3,32 +3,54 @@ import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import { COULEURS_MAX, H, W } from '../src/config';
 import { estCouleurAmiga } from '../src/gfx/palette';
-import { CARREAUX, GARCON, dansRect } from '../src/ouverture/carreaux';
+import { CARREAUX } from '../src/ouverture/carreaux';
 import { BORD, GIVRE, SANS, distanceAuCoin, etatGivre, niveauGivre } from '../src/ouverture/givre';
 import { Neige, pixelLibre } from '../src/ouverture/neige';
+import { HAUTEUR_PORTEUR, LARGEUR_PORTEUR, TRAJET, etatDuPorteur, pixelsDuPorteur } from '../src/ouverture/porteur';
+import { FIN_DEGIVRAGE, FIN_SEQUENCE, TEMPS, givreAuTemps, presenceDuGarcon } from '../src/ouverture/sequence';
+import garcon from '../assets/ouverture/garcon.json';
 
 const hex = (r: number, g: number, b: number) => `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 
-describe('l’image d’ouverture', () => {
-  const png = PNG.sync.read(readFileSync(new URL('../assets/ouverture/saarburg.png', import.meta.url)));
-  const couleurs = new Set<string>();
-  for (let i = 0; i < png.data.length; i += 4) couleurs.add(hex(png.data[i], png.data[i + 1], png.data[i + 2]));
-  const palette = JSON.parse(readFileSync(new URL('../assets/ouverture/saarburg.palette.json', import.meta.url), 'utf8')) as {
-    palette: string[];
-  };
+const lire = (chemin: string) => PNG.sync.read(readFileSync(new URL(`../assets/ouverture/${chemin}`, import.meta.url)));
+const couleursDe = (png: PNG) => {
+  const out = new Set<string>();
+  for (let i = 0; i < png.data.length; i += 4) if (png.data[i + 3]) out.add(hex(png.data[i], png.data[i + 1], png.data[i + 2]));
+  return out;
+};
+const palette = JSON.parse(readFileSync(new URL('../assets/ouverture/saarburg.palette.json', import.meta.url), 'utf8')) as {
+  palette: string[];
+};
 
-  it('a la résolution Amiga', () => {
-    expect([png.width, png.height]).toEqual([W, H]);
+describe('les images de l’ouverture', () => {
+  it('ont la résolution Amiga', () => {
+    for (const f of ['saarburg.png', 'saarburg-vide.png']) {
+      const png = lire(f);
+      expect([png.width, png.height]).toEqual([W, H]);
+    }
   });
 
-  it('n’utilise que des couleurs Amiga, 32 au plus', () => {
-    expect(couleurs.size).toBeLessThanOrEqual(COULEURS_MAX);
-    for (const c of couleurs) expect(estCouleurAmiga(c)).toBe(true);
+  it('n’utilisent que des couleurs Amiga, 32 au plus pour tout l’écran', () => {
     expect(palette.palette.length).toBeLessThanOrEqual(COULEURS_MAX);
+    for (const c of palette.palette) expect(estCouleurAmiga(c)).toBe(true);
   });
 
-  it('garde les couleurs du givre et de la neige dans sa palette', () => {
-    for (const c of ['#eeeeff', '#9988dd', '#7788cc']) expect(palette.palette).toContain(c);
+  it('partagent la même palette : décor vide, garçon, porteur et givre', () => {
+    const toutes = new Set<string>();
+    for (const f of ['saarburg-vide.png', 'garcon.png']) for (const c of couleursDe(lire(f))) toutes.add(c);
+    for (const pose of ['marche', 'arret', 'regard'] as const) for (const p of pixelsDuPorteur(pose, 1)) toutes.add(p.couleur);
+    for (const c of ['#eeeeff', '#9988dd', '#7788cc']) toutes.add(c);
+    for (const c of toutes) expect(palette.palette).toContain(c);
+    expect(toutes.size).toBeLessThanOrEqual(COULEURS_MAX);
+  });
+
+  it('placent le garçon dans l’écran, en bas à gauche', () => {
+    const g = lire('garcon.png');
+    expect(garcon.largeur).toBe(g.width);
+    expect(garcon.hauteur).toBe(g.height);
+    expect(garcon.x).toBeGreaterThanOrEqual(0);
+    expect(garcon.x + garcon.largeur).toBeLessThanOrEqual(W);
+    expect(garcon.y + garcon.hauteur).toBeGreaterThanOrEqual(H);
   });
 });
 
@@ -65,11 +87,9 @@ describe('le givre', () => {
 });
 
 describe('la neige', () => {
-  it('ne tombe ni sur les montants ni devant le garçon', () => {
-    expect(pixelLibre(GARCON.x + 10, GARCON.y + 10)).toBe(false);
+  it('ne tombe pas sur les montants', () => {
     expect(pixelLibre(51, 40)).toBe(false); // montant entre deux carreaux
     expect(pixelLibre(300, 40)).toBe(true);
-    expect(dansRect(GARCON, 300, 40)).toBe(false);
   });
 
   it('est toujours la même pour une même graine', () => {
@@ -80,5 +100,51 @@ describe('la neige', () => {
       b.pas();
     }
     expect(a.flocons).toEqual(b.flocons);
+  });
+});
+
+describe('le porteur de sapin', () => {
+  it('reste dans sa case de 18 × 18', () => {
+    for (const pose of ['marche', 'arret', 'regard'] as const) {
+      for (let i = 0; i < 4; i++) {
+        for (const p of pixelsDuPorteur(pose, i)) {
+          expect(p.x).toBeGreaterThanOrEqual(0);
+          expect(p.x).toBeLessThan(LARGEUR_PORTEUR);
+          expect(p.y).toBeGreaterThanOrEqual(-1);
+          expect(p.y).toBeLessThan(HAUTEUR_PORTEUR);
+        }
+      }
+    }
+  });
+
+  it('traverse le pont puis s’arrête et lève la tête', () => {
+    expect(etatDuPorteur(TEMPS.porteur, TEMPS.porteur, TEMPS.regard).x).toBe(TRAJET.depart);
+    const milieu = etatDuPorteur(TEMPS.porteur + 3, TEMPS.porteur, TEMPS.regard);
+    expect(milieu.pose).toBe('marche');
+    expect(milieu.x).toBeLessThan(TRAJET.depart);
+    expect(etatDuPorteur(TEMPS.garconApparait, TEMPS.porteur, TEMPS.regard)).toEqual({ x: TRAJET.arrivee, pose: 'arret', image: 0 });
+    expect(etatDuPorteur(TEMPS.cloche, TEMPS.porteur, TEMPS.regard).pose).toBe('regard');
+  });
+
+  it('change d’image en marchant', () => {
+    const a = JSON.stringify(pixelsDuPorteur('marche', 0));
+    const b = JSON.stringify(pixelsDuPorteur('marche', 1));
+    expect(a).not.toBe(b);
+  });
+});
+
+describe('le minutage de la séquence', () => {
+  it('dégivre, montre le garçon, puis regivre tout', () => {
+    expect(givreAuTemps(0, 0)).toBe(1);
+    expect(givreAuTemps(0, FIN_DEGIVRAGE)).toBe(0);
+    expect(presenceDuGarcon(TEMPS.garconApparait - 0.1)).toBe(0);
+    expect(presenceDuGarcon(TEMPS.cloche)).toBe(1);
+    expect(presenceDuGarcon(TEMPS.garconParti)).toBe(0);
+    for (let o = 0; o <= 3; o++) expect(givreAuTemps(o, FIN_SEQUENCE)).toBe(1);
+  });
+
+  it('fait arriver le porteur avant le garçon', () => {
+    const arrivee = TEMPS.porteur + (TRAJET.depart - TRAJET.arrivee) / TRAJET.vitesse;
+    expect(arrivee).toBeLessThanOrEqual(TEMPS.garconApparait);
   });
 });

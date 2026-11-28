@@ -1,8 +1,7 @@
-import { CARREAUX, GARCON, dansRect } from './carreaux';
+import { CARREAUX, dansRect } from './carreaux';
 
 /**
- * Flocons derrière la vitre : ils ne tombent que dans les carreaux (jamais sur les montants),
- * et pas devant le garçon. Le hasard vient d'un générateur à graine, pour que la séquence
+ * Flocons derrière la vitre : ils ne tombent que dans les carreaux, jamais sur les montants. Le hasard vient d'un générateur à graine, pour que la séquence
  * soit toujours la même et se teste.
  */
 
@@ -26,7 +25,6 @@ export function generateur(graine: number): () => number {
 }
 
 export function pixelLibre(x: number, y: number): boolean {
-  if (dansRect(GARCON, x, y)) return false;
   return CARREAUX.some((c) => dansRect(c, x, y));
 }
 

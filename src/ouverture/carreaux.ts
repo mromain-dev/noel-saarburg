@@ -31,12 +31,6 @@ export const CARREAUX: readonly Carreau[] = [
   { x: 271, y: 175, w: 46, h: 67, ordre: 3 },
 ];
 
-/**
- * Zone occupée par le garçon dans l'image actuelle. Tant que le décor « sans l'enfant » n'existe pas,
- * la neige n'y tombe pas, pour ne pas passer devant lui. À retirer avec le décor vide.
- */
-export const GARCON = { x: 40, y: 100, w: 122, h: 156 } as const;
-
 export function dansRect(r: { x: number; y: number; w: number; h: number }, x: number, y: number): boolean {
   return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 }

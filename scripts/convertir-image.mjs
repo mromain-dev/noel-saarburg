@@ -12,6 +12,14 @@
 // Options : --total 32  --chaudes 10  --largeur 320  --hauteur 256
 //           --fixes "#eeeeff"  couleurs gardées d'office (séparées par des virgules), comptées dans le total :
 //                              le blanc bleuté de la neige et du givre, absent de l'image de départ.
+//           --palette x.palette.json  reprend une palette existante au lieu d'en calculer une :
+//                              toutes les images d'un même écran partagent ainsi les mêmes 32 couleurs.
+//           --recopier "x,y,l,h,dx,dy"  efface une zone en y recopiant les pixels pris à (x+dx, y+dy),
+//                              après conversion (plusieurs zones séparées par « ; »). Sert à retirer
+//                              un personnage du décor quand il devient un sprite animé.
+//           --effacer "x,y,l,h"  efface une zone en la remplissant de pixels pris sur la même ligne,
+//                              juste à gauche et juste à droite (le côté le plus proche plus souvent) :
+//                              la texture (bruine, pierre, neige) continue sans bord net.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import jpeg from 'jpeg-js';
@@ -25,7 +33,7 @@ function lireOptions(argv) {
     if (a.startsWith('--')) {
       const cle = a.slice(2);
       const val = argv[++i];
-      opts[cle] = cle === 'fixes' ? val : Number(val);
+      opts[cle] = ['fixes', 'palette', 'recopier', 'effacer'].includes(cle) ? val : Number(val);
     } else libres.push(a);
   }
   if (libres.length !== 2) {
@@ -155,7 +163,12 @@ function main() {
       return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(amiga);
     });
   const nChaudes = Math.min(o.chaudes, chauds.length);
-  const brute = [...fixes, ...coupeMediane(froids, o.total - fixes.length - nChaudes), ...coupeMediane(chauds, nChaudes)];
+  const brute = o.palette
+    ? JSON.parse(readFileSync(o.palette, 'utf8')).palette.map((h) => {
+        const n = Number.parseInt(h.replace('#', ''), 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      })
+    : [...fixes, ...coupeMediane(froids, o.total - fixes.length - nChaudes), ...coupeMediane(chauds, nChaudes)];
   const vues = new Set();
   const palette = [];
   for (const c of brute) {
@@ -183,6 +196,36 @@ function main() {
     png.data[j + 1] = c[1];
     png.data[j + 2] = c[2];
     png.data[j + 3] = 255;
+  }
+  for (const zone of String(o.recopier || '').split(';').filter((s) => s.trim())) {
+    const [zx, zy, zw, zh, dx, dy] = zone.split(',').map(Number);
+    const copie = Buffer.from(png.data);
+    for (let y = zy; y < zy + zh; y++) {
+      for (let x = zx; x < zx + zw; x++) {
+        const d = (y * o.largeur + x) * 4;
+        const s = ((y + dy) * o.largeur + (x + dx)) * 4;
+        for (let k = 0; k < 4; k++) png.data[d + k] = copie[s + k];
+      }
+    }
+  }
+  for (const zone of String(o.effacer || '').split(';').filter((s) => s.trim())) {
+    const [zx, zy, zw, zh] = zone.split(',').map(Number);
+    const copie = Buffer.from(png.data);
+    const hache = (x, y) => {
+      let h = (x * 374761393 + y * 668265263) | 0;
+      h = Math.imul(h ^ (h >>> 13), 1274126177);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    };
+    for (let y = zy; y < zy + zh; y++) {
+      for (let x = zx; x < zx + zw; x++) {
+        const versGauche = hache(x, y) < (zx + zw - x) / (zw + 1);
+        const pas = 1 + Math.floor(hache(y, x) * 6);
+        const sx = versGauche ? zx - pas : zx + zw - 1 + pas;
+        const d = (y * o.largeur + x) * 4;
+        const s = (y * o.largeur + sx) * 4;
+        for (let k = 0; k < 4; k++) png.data[d + k] = copie[s + k];
+      }
+    }
   }
   writeFileSync(`${o.sortie}.png`, PNG.sync.write(png));
   const hex = palette.map((c) => `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`);
