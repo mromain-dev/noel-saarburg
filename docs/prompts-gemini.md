@@ -274,6 +274,15 @@ Puis, pour chaque maison : « Une seule maison, isolée, vue parfaitement de fac
 | `marche-toits-canva.jpg` | toits enneigés de la vieille ville, clocher, cheminées (plan moyen) | 2:1 |
 | `marche-sapin-canva.jpg` | grand sapin enneigé et décoré (premier plan) | 1:2 |
 
+La fenêtre et la façade, refaites le même soir :
+
+| Fichier | Sujet | Format |
+| --- | --- | --- |
+| `fenetre-vue-canva.jpg` | la vieille ville la nuit, vue d'une fenêtre haute, sans fenêtre : la cascade au centre et le sapin suspendu au-dessus, le pont de pierre en bas, les toits qui fument à gauche, le château sur son éperon en haut à droite, un ciel bleu nuit uni (images jointes : le pont et la maison modèle) | 5:4 |
+| `facade-canva.jpg` | gros plan sur la façade d'une haute maison à colombages, de bord à bord ; sous le toit, la très grande fenêtre givrée au quadrillage de la fenêtre du jeu (deux colonnes de quatre carreaux, un grand carreau, deux colonnes de quatre) ; ciel magenta | 9:16 |
+
+Le premier essai de façade montrait une maison étroite, sans grande fenêtre : il a fallu dire « gros plan », « d'un bord à l'autre » et décrire la grande fenêtre en premier.
+
 À savoir : poser plusieurs images sur une même présentation Canva ne marche pas (Canva invente d'autres images, en photo). Une fois, Canva a ajouté une phrase dans une vitrine : refaire la page, en demandant de ne rien ajouter.
 
 ## Avant de m'envoyer les images
