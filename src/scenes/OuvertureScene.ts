@@ -25,7 +25,8 @@ const LETTRES = debutsDesLettres();
  *   le garçon apparaît, une étoile filante passe, il ferme les yeux ;
  *   les douze coups de minuit : il sourit et s'efface, la ville ondule, le givre repousse et s'illumine ;
  *   le titre s'écrit au doigt dans le givre, puis le givre recouvre tout.
- * Toute l'image vient de src/ouverture/rendu.ts (testé). Un appui saute à la fin ; un appui à la fin relance l'intro.
+ * Toute l'image vient de src/ouverture/rendu.ts (testé). Un appui saute à la fin ; un appui à la fin lance le jeu
+ * (la séquence de la bouteille). Sans appui, l'intro reprend au studio.
  */
 export class OuvertureScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
@@ -91,7 +92,7 @@ export class OuvertureScene extends Phaser.Scene {
       this.coups = COUPS;
       this.lettres = LETTRES.length;
     } else {
-      this.scene.start('studio');
+      this.scene.start('bouteille');
     }
   }
 

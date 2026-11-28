@@ -16,6 +16,24 @@ import { camera, etatDuPorteurDansLaMarche, tombeeDeLaNuit } from './trajet';
 
 export type Images = Record<NomDImage, EcranAnime>;
 
+type Poser = (x: number, y: number, c: readonly number[]) => void;
+
+/** Pour reprendre la rue comme décor d'un autre écran (le plan large de la bouteille, la cascade à la fin de la lettre). */
+export interface ReglagesDeLaRue {
+  /** Le bord gauche de l'écran, en pixels de la rue (sinon, la caméra suit le porteur). */
+  camera?: number;
+  /** Dessine le porteur de la marche (oui par défaut). */
+  porteur?: boolean;
+  /** Dessine les grands sapins du premier plan (oui par défaut). */
+  sapins?: boolean;
+  /** Une trouée dans le garde-corps, en pixels de la rue (un escalier qui descend à l'eau). */
+  trouee?: readonly [number, number];
+  /** Dessiné juste après le mur du quai (des marches taillées dedans). */
+  surLeQuai?: (poser: Poser, camera: number) => void;
+  /** Dessiné à la place du porteur : devant la rivière, derrière le garde-corps. */
+  personnages?: (poser: Poser, camera: number) => void;
+}
+
 export class RenduDeLaMarche {
   private readonly couleursLanterne = { poteau: rgb(COULEURS_LANTERNES.poteau), lampe: rgb(COULEURS_LANTERNES.lampe), halo: rgb(COULEURS_LANTERNES.halo) };
   private readonly etoiles = TEINTES_ETOILES.map(rgb);
@@ -53,7 +71,7 @@ export class RenduDeLaMarche {
     }
   }
 
-  dessiner(t: number, sortie: Uint8ClampedArray | Uint8Array): void {
+  dessiner(t: number, sortie: Uint8ClampedArray | Uint8Array, reglages: ReglagesDeLaRue = {}): void {
     const nuit = tombeeDeLaNuit(t);
     const poser = (x: number, y: number, c: readonly number[]) => {
       if (x < 0 || x >= W || y < 0 || y >= H) return;
@@ -77,7 +95,7 @@ export class RenduDeLaMarche {
     const soir = teintesDuSoir(this.palette, t, nuit);
     const teintes = (e: EcranAnime) => (e.paletteEtendue.length === this.palette.length ? soir : teintesDuSoir(e.paletteEtendue, t, nuit));
     const porteur = etatDuPorteurDansLaMarche(t);
-    const cam = camera(porteur.x);
+    const cam = reglages.camera ?? camera(porteur.x);
     const poserMorceau = (m: Morceau, parallaxe: number) => {
       const e = this.images[m.image];
       const x = xAEcran(m, parallaxe, cam);
@@ -92,6 +110,7 @@ export class RenduDeLaMarche {
     const finDuPont = xAEcran(PONT, 1, cam) + taille('pont')[0];
     const neige = teintesDuSoir(NEIGES_DU_QUAI, t, nuit);
     dessinerTrottoirEtQuai(poser, finDuPont - 2, cam, neige);
+    reglages.surLeQuai?.(poser, cam);
     poserMorceau(PONT, 1);
 
     // 4. La rivière, partout où les pierres du pont ne la cachent pas (elle coule sous son arche).
@@ -105,15 +124,19 @@ export class RenduDeLaMarche {
     });
 
     // 5. Le porteur, sur le trottoir ou sur le pont, dans ses couleurs d'origine.
-    const poses = POSES_DU_PORTEUR[porteur.pose];
-    const sprite = this.images[poses[porteur.image % poses.length]];
-    sprite.poser(t, sortie, W, H, porteur.x - cam, SOL - sprite.image.hauteur, this.teintesDeBase);
+    if (reglages.porteur ?? true) {
+      const poses = POSES_DU_PORTEUR[porteur.pose];
+      const sprite = this.images[poses[porteur.image % poses.length]];
+      sprite.poser(t, sortie, W, H, porteur.x - cam, SOL - sprite.image.hauteur, this.teintesDeBase);
+    }
+    reglages.personnages?.(poser, cam);
 
     // 6. Le garde-corps du quai passe devant ses jambes.
-    dessinerGardeCorps(poser, finDuPont, cam, neige);
+    const trouee = reglages.trouee;
+    dessinerGardeCorps(trouee ? (x, y, c) => (x + cam >= trouee[0] && x + cam < trouee[1] ? undefined : poser(x, y, c)) : poser, finDuPont, cam, neige);
 
     // 7. Premier plan : les grands sapins filent, les lanternes passent plus vite que la rue, les gros flocons tombent.
-    for (const m of PLANS.sapins.morceaux) poserMorceau(m, PLANS.sapins.parallaxe);
+    if (reglages.sapins ?? true) for (const m of PLANS.sapins.morceaux) poserMorceau(m, PLANS.sapins.parallaxe);
     const allumees = nuit >= LANTERNES.allumage;
     const decalage = cam * LANTERNES.parallaxe;
     for (let k = Math.floor((decalage - 40) / LANTERNES.ecart); k <= Math.floor((decalage + W + 40) / LANTERNES.ecart); k++) {

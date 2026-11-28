@@ -11,7 +11,7 @@ Elle enchaîne cinq écrans, puis reprend en boucle au studio, comme celles des 
 | La montée (`MonteeScene`) | 8 s | La caméra monte le long d'une façade jusqu'à une grande fenêtre givrée, qui emplit l'écran. | `src/montee/` |
 | La fenêtre (`OuvertureScene`) | 63 s | Plans 4 à 6 du storyboard, décrits plus bas. | `src/ouverture/` |
 
-Un appui passe à l'écran suivant ; à la fenêtre, un premier appui saute à la fin, un second relance l'intro.
+Un appui passe à l'écran suivant ; à la fenêtre, un premier appui saute à la fin, un second lance le jeu : la séquence de la bouteille ([bouteille.md](bouteille.md)). Sans appui, l'intro reprend au studio.
 Musique : « Sapin de Saarburg » (`src/music/noel.ts`, `music/sapin-de-saarburg.mod`, voir `music/README.md`), du studio à la fin, en boucle.
 Les cloches (une à la fonderie, douze à minuit) sont un vrai enregistrement de cloche d'église, passé en 8 bits ([Church Bell — D3](https://freesound.org/people/bassimat/sounds/857912/), par bassimat, domaine public CC0 ; `npm run bruitages`). La musique baisse pendant qu'elles sonnent. Le doigt sur la vitre est un bruitage calculé (`src/audio/audio.ts`).
 

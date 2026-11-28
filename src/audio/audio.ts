@@ -159,6 +159,74 @@ class Audio {
     osc.start(t);
     osc.stop(t + 0.2);
   }
+
+  /**
+   * Un souffle de bruit blanc passé dans un filtre : la base des bruitages d'eau et de papier.
+   * `freq` et `q` règlent le filtre ; le volume monte en `attaque` secondes et s'éteint en `duree`.
+   */
+  private souffle(duree: number, freq: number, q: number, volume: number, type: BiquadFilterType = 'bandpass', attaque = 0.01, freqFin = freq): void {
+    const s = this.sortie;
+    if (!s) return;
+    const { ctx, out } = s;
+    const t = ctx.currentTime;
+    const tampon = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duree), ctx.sampleRate);
+    const d = tampon.getChannelData(0);
+    // Du bruit en 8 bits, comme un échantillon de l'Amiga (générateur à graine : pas de Math.random dans le jeu).
+    let graine = 0x2545f491;
+    for (let i = 0; i < d.length; i++) {
+      graine = (Math.imul(graine, 1664525) + 1013904223) >>> 0;
+      d[i] = ((graine >>> 24) - 128) / 128;
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = tampon;
+    const filtre = ctx.createBiquadFilter();
+    filtre.type = type;
+    filtre.frequency.setValueAtTime(freq, t);
+    filtre.frequency.exponentialRampToValueAtTime(freqFin, t + duree);
+    filtre.Q.value = q;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(volume, t + attaque);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + duree);
+    source.connect(filtre).connect(g).connect(out);
+    source.start(t);
+    source.stop(t + duree + 0.05);
+  }
+
+  /** L'eau qui clapote contre le quai : une vague douce de bruit grave. */
+  clapotis(volume = 0.12): void {
+    this.souffle(1.4, 520, 0.7, volume, 'lowpass', 0.5, 380);
+  }
+
+  /** Une main qui plonge dans l'eau : un plouf, puis un petit bloup qui descend. */
+  plouf(volume = 0.35): void {
+    this.souffle(0.45, 1400, 1.2, volume, 'bandpass', 0.005, 500);
+    const s = this.sortie;
+    if (!s) return;
+    const { ctx, out } = s;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(420, t);
+    osc.frequency.exponentialRampToValueAtTime(140, t + 0.18);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(volume * 0.5, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    osc.connect(g).connect(out);
+    osc.start(t);
+    osc.stop(t + 0.25);
+  }
+
+  /** Une feuille qu'on déroule : un froissement aigu et bref. */
+  papier(volume = 0.12): void {
+    this.souffle(0.55, 3800, 0.6, volume, 'highpass', 0.04, 2600);
+  }
+
+  /** La pointe d'un crayon de couleur sur le papier : un grattement très court. */
+  crayon(volume = 0.04): void {
+    this.souffle(0.09, 4200, 2.5, volume, 'bandpass', 0.01, 3000);
+  }
 }
 
 export const audio = new Audio();

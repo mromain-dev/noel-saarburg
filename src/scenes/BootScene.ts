@@ -6,6 +6,7 @@ import reflet3 from '../../assets/ouverture/reflet-3.png';
 import reflet4 from '../../assets/ouverture/reflet-4.png';
 import saarburgVide from '../../assets/ouverture/saarburg-vide.png';
 import monteeFacade from '../../assets/montee/facade.png';
+import riviere from '../../assets/bouteille/riviere.png';
 import { registerPixelFont } from '../gfx/font';
 import { NOMS_D_IMAGES } from '../marche/rue';
 
@@ -26,6 +27,8 @@ export class BootScene extends Phaser.Scene {
     for (const nom of NOMS_D_IMAGES) this.load.image(`marche-${nom}`, IMAGES_DE_LA_MARCHE[`../../assets/marche/${nom}.png`]);
     // La façade de la montée.
     this.load.image('montee-facade', monteeFacade);
+    // La Sarre en gros plan, où flotte la bouteille.
+    this.load.image('bouteille-riviere', riviere);
   }
 
   create(): void {

@@ -3,6 +3,7 @@ import { audio } from './audio/audio';
 import { musique } from './audio/music';
 import { H, W } from './config';
 import { BootScene } from './scenes/BootScene';
+import { BouteilleScene } from './scenes/BouteilleScene';
 import { DisquetteScene } from './scenes/DisquetteScene';
 import { MarcheScene } from './scenes/MarcheScene';
 import { MonteeScene } from './scenes/MonteeScene';
@@ -35,7 +36,7 @@ const game = new Phaser.Game({
   input: {
     activePointers: 3,
   },
-  scene: [BootScene, DisquetteScene, StudioScene, MarcheScene, MonteeScene, OuvertureScene],
+  scene: [BootScene, DisquetteScene, StudioScene, MarcheScene, MonteeScene, OuvertureScene, BouteilleScene],
 });
 
 // Pour les essais automatiques (adresse terminée par ?test).

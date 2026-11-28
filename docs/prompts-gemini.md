@@ -285,6 +285,18 @@ Le premier essai de façade montrait une maison étroite, sans grande fenêtre :
 
 À savoir : poser plusieurs images sur une même présentation Canva ne marche pas (Canva invente d'autres images, en photo). Une fois, Canva a ajouté une phrase dans une vitrine : refaire la page, en demandant de ne rien ajouter.
 
+## F. La séquence de la bouteille (28 novembre 2026)
+
+Générée avec le connecteur Canva, posée seule sur une page et exportée en PNG. Canva a rendu une page carrée, l'image étirée dedans : la conversion la reprend entière (`--entiere 1`), voir [bouteille.md](bouteille.md).
+
+| Fichier | Sujet | Format |
+| --- | --- | --- |
+| `riviere-canva.jpg` | gros plan sur la Sarre la nuit, où flotte la bouteille | 5:4 |
+
+Prompt : le bloc de style commun de la partie E (« nuit d'hiver » au lieu de « soir d'hiver »), puis : « Gros plan sur la surface d'une rivière, la nuit, vue d'un peu au-dessus, l'eau d'un bord à l'autre de l'image. L'eau est sombre, bleu nuit et violette, avec des rides qui brillent. Les lumières dorées des fenêtres et les guirlandes de Noël rouges, vertes et turquoise s'y reflètent en longues traînées verticales qui tremblent. Tout en haut de l'image, une bande étroite : le bord d'un quai de pierre couvert de neige épaisse. Au fond à gauche, un peu d'écume blanche, au pied d'une cascade. Quelques flocons. Rien ne flotte sur l'eau : ni bateau, ni bouteille, ni feuille. »
+
+Tout le reste de la séquence (Peter, la bouteille, la main, la lettre, les dessins) est dessiné par le jeu, en vectoriel.
+
 ## Avant de m'envoyer les images
 
 Pour chaque image, vérifier :
