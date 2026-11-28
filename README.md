@@ -13,5 +13,8 @@ npm run dev
 
 ## Licence
 
-Code, images, musique et textes du jeu : licence Creative Commons Attribution, Pas d'utilisation commerciale, Partage dans les mêmes conditions 4.0 International (CC BY-NC-SA 4.0). Voir [LICENSE](LICENSE) et le [résumé en français](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr).
+Deux licences, toutes deux sans usage commercial :
+
+- le code (`src/`, `scripts/`, `tests/`, configuration) : [PolyForm Noncommercial 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0), voir [LICENSE](LICENSE) ;
+- les images, la musique et les textes : Creative Commons Attribution, Pas d'utilisation commerciale, Partage dans les mêmes conditions 4.0 International (CC BY-NC-SA 4.0), voir [LICENCE-CONTENUS](LICENCE-CONTENUS) et le [résumé en français](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr).
 Le jeu compilé contient Phaser (licence MIT), dont la notice est reprise en tête du fichier publié.
