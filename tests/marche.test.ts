@@ -4,51 +4,53 @@ import { describe, expect, it } from 'vitest';
 import { COULEURS_DECOR, COULEURS_MAX, H, W } from '../src/config';
 import { EcranAnime, indexer } from '../src/gfx/cycle';
 import { estCouleurAmiga, rgb } from '../src/gfx/palette';
-import { CYCLES_DES_COUCHES, FENETRES, PLACEMENTS, couleurDuCiel, couleursDuPorteur, teintesDuSoir, type NomDeCouche } from '../src/marche/decor';
-import { RenduDeLaMarche } from '../src/marche/rendu';
+import { CYCLES_DES_IMAGES, FENETRES, couleurDuCiel, teintesDuSoir } from '../src/marche/decor';
+import { type Images, RenduDeLaMarche } from '../src/marche/rendu';
+import { FONDERIE, LONGUEUR_DE_LA_RUE, MAISONS, NOMS_D_IMAGES, PLANS, PONT, POSES_DU_PORTEUR, taille, xAEcran } from '../src/marche/rue';
 import { DUREE_MARCHE, ETAPES, RUE, TEMPS_MARCHE, camera, etatDuPorteurDansLaMarche } from '../src/marche/trajet';
-import { COULEURS_PORTEUR } from '../src/ouverture/porteur';
 import { LONG, couleursParLigne, maxCouleursParLigne, toutesLesCouleurs } from './couleurs';
 
 const palette = (JSON.parse(readFileSync(new URL('../assets/marche/marche.palette.json', import.meta.url), 'utf8')) as { palette: string[] }).palette;
 const lire = (nom: string) => PNG.sync.read(readFileSync(new URL(`../assets/marche/${nom}.png`, import.meta.url)));
-const NOMS = Object.keys(PLACEMENTS) as NomDeCouche[];
+const NOMS = NOMS_D_IMAGES;
 
-describe('les couches de la marche', () => {
+describe('les images de la marche', () => {
   it('partagent une palette de 200 couleurs au plus : le reste des registres sert au ciel, aux cycles et au porteur', () => {
     expect(palette.length).toBeLessThanOrEqual(COULEURS_DECOR);
     for (const c of palette) expect(estCouleurAmiga(c)).toBe(true);
   });
 
-  it('ne prennent que des couleurs de la palette, avec un ciel transparent', () => {
+  it('ne prennent que des couleurs de la palette, avec un fond transparent', () => {
     for (const nom of NOMS) {
       const png = lire(nom);
       for (const c of toutesLesCouleurs(png.data, png.width, png.height)) expect(palette).toContain(c);
-      // Le haut de chaque image est du ciel : transparent.
+      // Le coin en haut à gauche de chaque image est du ciel ou du fond : transparent.
       expect(png.data[3]).toBe(0);
+      // Et l'image a la taille que la rue attend.
+      expect([png.width, png.height]).toEqual(taille(nom));
     }
   });
 
   it('ont des cycles qui tiennent dans les 256 registres, et qui animent des pixels', () => {
     for (const nom of NOMS) {
       const png = lire(nom);
-      const e = new EcranAnime(indexer(png.data, png.width, png.height, palette), CYCLES_DES_COUCHES[nom] ?? []);
+      const e = new EcranAnime(indexer(png.data, png.width, png.height, palette), CYCLES_DES_IMAGES[nom] ?? []);
       expect(e.paletteEtendue.length).toBeLessThan(COULEURS_MAX);
-      if (CYCLES_DES_COUCHES[nom]) expect([...e.cycleDuPixel].some((k) => k >= 0)).toBe(true);
+      if (CYCLES_DES_IMAGES[nom]) expect([...e.cycleDuPixel].some((k) => k >= 0)).toBe(true);
     }
   }, LONG);
 });
 
 describe('l’image de la marche', () => {
-  const couches = Object.fromEntries(
+  const images = Object.fromEntries(
     NOMS.map((nom) => {
       const png = lire(nom);
-      return [nom, new EcranAnime(indexer(png.data, png.width, png.height, palette), CYCLES_DES_COUCHES[nom] ?? [])];
+      return [nom, new EcranAnime(indexer(png.data, png.width, png.height, palette), CYCLES_DES_IMAGES[nom] ?? [])];
     }),
-  ) as Record<NomDeCouche, EcranAnime>;
-  const rendu = new RenduDeLaMarche(couches, palette);
+  ) as Images;
+  const rendu = new RenduDeLaMarche(images, palette);
 
-  it('garde au plus 32 couleurs par ligne, toutes Amiga, et couvre tout l’écran', () => {
+  it('garde au plus 256 couleurs par ligne et couvre tout l’écran', () => {
     for (const t of [0, 3.2, 7.5, 13, 21.7, 30, 36.4, DUREE_MARCHE - 0.1]) {
       const sortie = new Uint8Array(W * H * 4);
       rendu.dessiner(t, sortie);
@@ -102,12 +104,50 @@ describe('le trajet du porteur', () => {
     }
   });
 
-  it('a toutes ses couleurs dans la palette de la marche', () => {
-    const c = couleursDuPorteur(palette);
-    const teintes = new Set(palette);
-    for (const hex of Object.values(COULEURS_PORTEUR)) {
-      const t = c.get(hex)!;
-      expect(teintes.has(`#${t.map((v) => v.toString(16).padStart(2, '0')).join('')}`)).toBe(true);
+  it('a une image par pose, toutes de la même hauteur, les pieds sur le trottoir', () => {
+    const hauteurs = new Set(Object.values(POSES_DU_PORTEUR).flat().map((nom) => taille(nom)[1]));
+    expect(hauteurs.size).toBe(1);
+    expect(POSES_DU_PORTEUR.marche.length).toBe(4);
+  });
+});
+
+describe('la rue en morceaux', () => {
+  it('pose les maisons de gauche à droite, sans chevauchement, après le pont', () => {
+    let fin = PONT.x + taille('pont')[0];
+    for (const m of MAISONS) {
+      expect(m.x).toBeGreaterThanOrEqual(fin);
+      fin = m.x + taille(m.image)[0];
+    }
+    expect(fin).toBe(LONGUEUR_DE_LA_RUE);
+  });
+
+  it('arrête le porteur devant la vitrine de la fonderie, et au milieu du pont', () => {
+    expect(ETAPES.fonderie).toBeGreaterThan(FONDERIE.x);
+    expect(ETAPES.fonderie + 21).toBeLessThan(FONDERIE.x + taille('fonderie')[0]);
+    expect(ETAPES.pont).toBeGreaterThan(PONT.x + 40);
+    expect(ETAPES.pont).toBeLessThan(PONT.x + taille('pont')[0] - 40);
+  });
+
+  it('a des plans lointains assez larges pour tout le trajet de la caméra', () => {
+    for (const plan of [PLANS.collines, PLANS.toits, PLANS.brume]) {
+      for (const cam of [0, RUE.largeur - W]) {
+        const gauche = Math.min(...plan.morceaux.map((m) => xAEcran(m, plan.parallaxe, cam)));
+        const droite = Math.max(...plan.morceaux.map((m) => xAEcran(m, plan.parallaxe, cam) + taille(m.image)[0]));
+        expect(gauche).toBeLessThanOrEqual(0);
+        expect(droite).toBeGreaterThanOrEqual(W);
+      }
+    }
+  });
+
+  it('ne cache jamais le porteur derrière un grand sapin pendant ses arrêts', () => {
+    for (const t of [0, TEMPS_MARCHE.arriveeFonderie + 1, TEMPS_MARCHE.regardCloche + 2, DUREE_MARCHE - 1]) {
+      const p = etatDuPorteurDansLaMarche(t);
+      const cam = camera(p.x);
+      for (const m of PLANS.sapins.morceaux) {
+        const x = xAEcran(m, PLANS.sapins.parallaxe, cam);
+        const devant = x < p.x - cam + 18 && x + taille('sapin')[0] > p.x - cam + 4;
+        expect(devant).toBe(false);
+      }
     }
   });
 });

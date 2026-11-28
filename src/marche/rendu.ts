@@ -1,47 +1,33 @@
 import { H, W } from '../config';
-import type { EcranAnime } from '../gfx/cycle';
+import type { Rgb } from '../gfx/copper';
+import { type EcranAnime, TRANSPARENT } from '../gfx/cycle';
 import { bayer, rgb } from '../gfx/palette';
-import { pixelsDuPorteur } from '../ouverture/porteur';
-import {
-  COULEURS_LANTERNES,
-  ETOILES,
-  FLOCONS,
-  LANTERNES,
-  PLACEMENTS,
-  SOL,
-  TEINTES_ETOILES,
-  couleurDuCiel,
-  couleursDuPorteur,
-  teintesDuSoir,
-  xAEcran,
-  type NomDeCouche,
-  type Placement,
-} from './decor';
-import { dessinerRaccord } from './raccords';
-import { RACCORD, RUE, camera, etatDuPorteurDansLaMarche, tombeeDeLaNuit } from './trajet';
+import { COULEURS_LANTERNES, ETOILES, FLOCONS, LANTERNES, TEINTES_ETOILES, couleurDuCiel, teintesDuSoir } from './decor';
+import { NEIGES_DU_QUAI, dessinerEau, dessinerGardeCorps, dessinerTrottoirEtQuai } from './quai';
+import { type Morceau, type NomDImage, PLANS, PONT, POSES_DU_PORTEUR, SOL, taille, xAEcran } from './rue';
+import { camera, etatDuPorteurDansLaMarche, tombeeDeLaNuit } from './trajet';
 
 /**
- * L'image de la marche au temps t, sans Phaser (les tests la dessinent aussi) :
- * le ciel copper, les étoiles, les couches de décor en parallaxe, le porteur, puis lanternes et flocons au premier plan.
+ * L'image de la marche au temps t, sans Phaser (les tests la dessinent aussi), du fond vers l'avant :
+ * le ciel copper et ses étoiles, les collines et le château, les toits, les maisons dans la brume, la rue,
+ * le trottoir et le quai, le pont, la rivière et ses reflets, le porteur, le garde-corps,
+ * puis les grands sapins, les lanternes et les gros flocons du premier plan.
  */
 
-export type Couches = Record<NomDeCouche, EcranAnime>;
-
-const ORDRE: readonly NomDeCouche[] = ['chateau', 'toits', 'pont', 'sarre', 'fonderie'];
-/** Le milieu de chaque raccord de la rue (là où deux images Gemini se fondent l'une dans l'autre). */
-export const RACCORDS = [RUE.sarre.x + RACCORD / 2, RUE.fonderie.x + RACCORD / 2];
+export type Images = Record<NomDImage, EcranAnime>;
 
 export class RenduDeLaMarche {
-  private readonly porteur: Map<string, readonly [number, number, number]>;
   private readonly couleursLanterne = { poteau: rgb(COULEURS_LANTERNES.poteau), lampe: rgb(COULEURS_LANTERNES.lampe), halo: rgb(COULEURS_LANTERNES.halo) };
   private readonly etoiles = TEINTES_ETOILES.map(rgb);
   private readonly neige = rgb('#eeeeff');
+  /** Les couleurs d'origine : le porteur ne prend pas les teintes du soir (son visage ne s'allume pas comme une fenêtre). */
+  private readonly teintesDeBase: Rgb[];
 
   constructor(
-    readonly couches: Couches,
+    readonly images: Images,
     readonly palette: readonly string[],
   ) {
-    this.porteur = couleursDuPorteur(palette);
+    this.teintesDeBase = palette.map(rgb);
   }
 
   /** Une lanterne : sa lampe en haut (allumée, avec un halo tramé), son poteau jusqu'en bas. */
@@ -78,39 +64,57 @@ export class RenduDeLaMarche {
       sortie[o + 3] = 255;
     };
 
-    // 1. Le ciel : le copper change sa teinte à chaque ligne, du crépuscule à la nuit.
+    // 1. Le ciel : le copper change sa teinte à chaque ligne, du crépuscule à la nuit. Puis les étoiles.
     for (let y = 0; y < H; y++) {
       const c = couleurDuCiel(y, nuit);
       for (let x = 0; x < W; x++) poser(x, y, c);
     }
-    // 2. Les étoiles, quand la nuit tombe.
     ETOILES.forEach((e, i) => {
       if (nuit >= e.seuil) poser(e.x, e.y, this.etoiles[(i + Math.floor(t * 3)) % this.etoiles.length]);
     });
 
-    // 3. Les couches, du fond vers l'avant, dans la palette du soir.
+    // Le soir tombe sur toutes les images : une palette du soir commune, une à part pour celles qui ont des cycles.
+    const soir = teintesDuSoir(this.palette, t, nuit);
+    const teintes = (e: EcranAnime) => (e.paletteEtendue.length === this.palette.length ? soir : teintesDuSoir(e.paletteEtendue, t, nuit));
     const porteur = etatDuPorteurDansLaMarche(t);
     const cam = camera(porteur.x);
-    for (const nom of ORDRE) {
-      const p: Placement = PLACEMENTS[nom];
-      const couche = this.couches[nom];
-      // Chaque couche a sa palette (celle de la marche, plus les teintes de ses cycles) : le soir tombe sur toutes.
-      const teintes = teintesDuSoir(couche.paletteEtendue, t, nuit);
-      couche.poser(t, sortie, W, H, xAEcran(p, cam), p.y, teintes, p.prolonger ?? false, p.fondu ?? 0);
-    }
+    const poserMorceau = (m: Morceau, parallaxe: number) => {
+      const e = this.images[m.image];
+      const x = xAEcran(m, parallaxe, cam);
+      if (x >= W || x + e.image.largeur <= 0) return;
+      e.poser(t, sortie, W, H, x, m.y, teintes(e));
+    };
 
-    // 4. Le porteur, sur le trottoir.
-    const px = porteur.x - cam;
-    for (const q of pixelsDuPorteur(porteur.pose, porteur.image)) {
-      const c = this.porteur.get(q.couleur);
-      if (c) poser(px + q.x, SOL - 17 + q.y, c);
-    }
+    // 2. Les plans du fond, puis les maisons de la rue.
+    for (const plan of [PLANS.collines, PLANS.toits, PLANS.brume, PLANS.rue]) for (const m of plan.morceaux) poserMorceau(m, plan.parallaxe);
 
-    // Sur chaque raccord d'images, un grand sapin sur une culée de pierre : il cache la jointure, le porteur passe derrière.
-    for (const xr of RACCORDS) dessinerRaccord(poser, xr - cam, SOL, t);
+    // 3. Le trottoir et le quai devant les maisons, puis le pont qui passe devant eux.
+    const finDuPont = xAEcran(PONT, 1, cam) + taille('pont')[0];
+    const neige = teintesDuSoir(NEIGES_DU_QUAI, t, nuit);
+    dessinerTrottoirEtQuai(poser, finDuPont - 2, cam, neige);
+    poserMorceau(PONT, 1);
+
+    // 4. La rivière, partout où les pierres du pont ne la cachent pas (elle coule sous son arche).
+    const pont = this.images.pont.image;
+    const xp = xAEcran(PONT, 1, cam);
+    dessinerEau(sortie, t, nuit, cam, (x, y) => {
+      const px = x - xp;
+      const py = y - PONT.y;
+      if (px < 0 || px >= pont.largeur || py < 0 || py >= pont.hauteur) return true;
+      return pont.registres[py * pont.largeur + px] === TRANSPARENT;
+    });
+
+    // 5. Le porteur, sur le trottoir ou sur le pont, dans ses couleurs d'origine.
+    const poses = POSES_DU_PORTEUR[porteur.pose];
+    const sprite = this.images[poses[porteur.image % poses.length]];
+    sprite.poser(t, sortie, W, H, porteur.x - cam, SOL - sprite.image.hauteur, this.teintesDeBase);
+
+    // 6. Le garde-corps du quai passe devant ses jambes.
+    dessinerGardeCorps(poser, finDuPont, cam, neige);
+
+    // 7. Premier plan : les grands sapins filent, les lanternes passent plus vite que la rue, les gros flocons tombent.
+    for (const m of PLANS.sapins.morceaux) poserMorceau(m, PLANS.sapins.parallaxe);
     const allumees = nuit >= LANTERNES.allumage;
-
-    // 5. Premier plan : les lanternes passent plus vite que la rue, les gros flocons tombent.
     const decalage = cam * LANTERNES.parallaxe;
     for (let k = Math.floor((decalage - 40) / LANTERNES.ecart); k <= Math.floor((decalage + W + 40) / LANTERNES.ecart); k++) {
       this.lanterne(poser, Math.round(k * LANTERNES.ecart + LANTERNES.decalage - decalage), LANTERNES.haut, H, allumees);

@@ -1,5 +1,6 @@
-import type { PoseDuPorteur } from '../ouverture/porteur';
 import { W } from '../config';
+import type { PoseDuPorteur } from '../ouverture/porteur';
+import { FONDERIE, LONGUEUR_DE_LA_RUE, PONT, taille } from './rue';
 
 /**
  * La marche du porteur (storyboard, plan 2) : il traverse la vieille ville de droite à gauche,
@@ -9,26 +10,17 @@ import { W } from '../config';
 
 export const DUREE_MARCHE = 40;
 
-/**
- * La rue, de gauche à droite : le pont, le quai de la Sarre, la fonderie et les maisons.
- * Deux images voisines se chevauchent de RACCORD pixels, où la suivante apparaît en tramage : pas de bord net.
- */
-export const RACCORD = 24;
-export const RUE = {
-  pont: { x: 0, largeur: 206 },
-  sarre: { x: 206 - RACCORD, largeur: 344 },
-  fonderie: { x: 206 + 344 - 2 * RACCORD, largeur: 452 },
-  largeur: 206 + 344 + 452 - 2 * RACCORD,
-} as const;
+/** La rue, de gauche à droite : le pont, puis les maisons et la fonderie (voir rue.ts). */
+export const RUE = { largeur: LONGUEUR_DE_LA_RUE } as const;
 
 /** Où il se trouve (bord gauche de son dessin, tourné vers la gauche) à chaque étape. */
 export const ETAPES = {
-  /** Au départ, devant les maisons à colombages. */
-  depart: 800,
-  /** Devant la vitrine de la fonderie, juste à droite de la cloche (à 115 pixels du bord de son image). */
-  fonderie: 642,
+  /** Devant la vitrine de la fonderie, juste à droite de la cloche. */
+  fonderie: FONDERIE.x + 68,
+  /** Au départ, devant les maisons, six secondes de marche avant la fonderie. */
+  depart: FONDERIE.x + 68 + 168,
   /** Au milieu du pont. */
-  pont: 92,
+  pont: PONT.x + Math.round(taille('pont')[0] / 2) - 11,
 } as const;
 
 /** Le déroulé, en secondes. */
@@ -54,10 +46,10 @@ export interface EtatDuPorteur {
 
 const entre = (a: number, b: number, u: number) => a + (b - a) * Math.min(1, Math.max(0, u));
 
-/** Où en est le porteur au temps t de la marche. Il change d'image de marche tous les 0,12 s. */
+/** Où en est le porteur au temps t de la marche. Il change d'image de marche tous les 0,16 s (quatre images par pas double). */
 export function etatDuPorteurDansLaMarche(t: number): EtatDuPorteur {
   const T = TEMPS_MARCHE;
-  const pas = Math.floor(t / 0.12);
+  const pas = Math.floor(t / 0.16);
   if (t < T.arriveeFonderie) return { x: Math.round(entre(ETAPES.depart, ETAPES.fonderie, t / T.arriveeFonderie)), pose: 'marche', image: pas };
   if (t < T.repart) return { x: ETAPES.fonderie, pose: t >= T.regardCloche ? 'regard' : 'arret', image: 0 };
   if (t < T.arriveePont) {

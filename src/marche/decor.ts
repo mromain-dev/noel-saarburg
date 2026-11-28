@@ -3,46 +3,13 @@ import { type Rgb, melanger } from '../gfx/copper';
 import type { Cycle } from '../gfx/cycle';
 import { rgb } from '../gfx/palette';
 import { bruit } from '../ouverture/givre';
-import { COULEURS_PORTEUR } from '../ouverture/porteur';
-import { RACCORD, RUE } from './trajet';
+import type { NomDImage } from './rue';
 
 /**
- * Le décor de la marche : où se posent les couches, le ciel copper, le soir qui tombe sur les couleurs,
- * et ce qui bouge par cycle de couleurs (la forge, l'eau, la cascade, le sapin).
- * Les couleurs sont celles de assets/marche/marche.palette.json.
+ * Le décor de la marche : le ciel copper, le soir qui tombe sur les couleurs,
+ * les lanternes et les flocons du premier plan, et ce qui bouge par cycle de couleurs (la forge, la cascade, le sapin).
+ * Les couleurs sont celles de assets/marche/marche.palette.json ; la rue elle-même est posée dans rue.ts.
  */
-
-/** Le bas des pieds du porteur, à l'écran : le trottoir des trois images de la rue est aligné sur cette ligne. */
-export const SOL = 210;
-
-export interface Placement {
-  /** Bord gauche dans la rue (0 pour les plans lointains, qui ne bougent qu'avec la parallaxe). */
-  x: number;
-  /** Bord haut à l'écran. */
-  y: number;
-  /** Vitesse par rapport à la rue : 0,15 pour le château, au loin ; 1 pour la rue. */
-  parallaxe: number;
-  /** Répète la dernière ligne jusqu'en bas de l'écran. */
-  prolonger?: boolean;
-  /** Largeur du fondu tramé sur le bord gauche (le raccord avec l'image précédente). */
-  fondu?: number;
-}
-
-/** Les couches, du fond vers l'avant. Hauteurs du trottoir relevées sur les images : 108 (pont), 138 (quai), 152 (fonderie). */
-export const PLACEMENTS = {
-  chateau: { x: 0, y: -10, parallaxe: 0.15 },
-  toits: { x: 0, y: -70, parallaxe: 0.4 },
-  pont: { x: RUE.pont.x, y: SOL - 108, parallaxe: 1 },
-  sarre: { x: RUE.sarre.x, y: SOL - 138, parallaxe: 1, fondu: RACCORD },
-  fonderie: { x: RUE.fonderie.x, y: SOL - 152, parallaxe: 1, prolonger: true, fondu: RACCORD },
-} as const satisfies Record<string, Placement>;
-
-export type NomDeCouche = keyof typeof PLACEMENTS;
-
-/** Le bord gauche d'une couche à l'écran, pour une caméra donnée. */
-export function xAEcran(p: Placement, camera: number): number {
-  return Math.round(p.x - camera * p.parallaxe);
-}
 
 // ---------- Le ciel ----------
 
@@ -80,12 +47,12 @@ export const TEINTES_ETOILES = ['#eeeeff', '#ccddff', '#8899ff', '#ccddff'] as c
 const ROSE = rgb('#ffaacc');
 const VEILLEUSE = rgb('#331122');
 /**
- * Les fenêtres s'allument en deux temps : les plus jaunes d'abord, les plus orangées ensuite.
- * Une teinte de fenêtre : un jaune ou un orangé clair et chaud.
+ * Les fenêtres s'allument en deux temps : les jaunes les plus pâles d'abord, les jaunes d'or ensuite.
+ * Une teinte de fenêtre : un jaune clair et chaud (les murs ocre, plus sombres, ne s'allument pas).
  */
 export const FENETRES = [
-  { famille: (c: Rgb) => c[0] > 200 && c[1] > 175 && c[2] < 150, allumage: 3 },
-  { famille: (c: Rgb) => c[0] > 190 && c[1] > 120 && c[1] <= 175 && c[2] < 140, allumage: 7 },
+  { famille: (c: Rgb) => c[0] > 215 && c[1] > 200 && c[2] < 170, allumage: 3 },
+  { famille: (c: Rgb) => c[0] > 215 && c[1] > 165 && c[1] <= 200 && c[2] < 120, allumage: 7 },
 ] as const;
 
 const adoucir = (v: number) => {
@@ -111,28 +78,6 @@ export function teintesDuSoir(palette: readonly string[], t: number, nuit: numbe
   });
 }
 
-// ---------- Le porteur, dans la palette de la marche ----------
-
-/** Les couleurs du porteur, ramenées aux plus proches de la palette de la marche. */
-export function couleursDuPorteur(palette: readonly string[]): Map<string, Rgb> {
-  const teintes = palette.map(rgb);
-  const out = new Map<string, Rgb>();
-  for (const hex of Object.values(COULEURS_PORTEUR)) {
-    const c = rgb(hex);
-    let meilleure = teintes[0];
-    let d = Infinity;
-    for (const t of teintes) {
-      const e = (t[0] - c[0]) ** 2 * 0.3 + (t[1] - c[1]) ** 2 * 0.59 + (t[2] - c[2]) ** 2 * 0.11;
-      if (e < d) {
-        d = e;
-        meilleure = t;
-      }
-    }
-    out.set(hex, meilleure);
-  }
-  return out;
-}
-
 // ---------- Premier plan : lanternes et gros flocons ----------
 
 export const LANTERNES = { ecart: 260, decalage: 140, parallaxe: 1.6, haut: 104, allumage: 0.25 } as const;
@@ -150,41 +95,28 @@ const clarte = (r: number, g: number, b: number) => 0.299 * r + 0.587 * g + 0.11
 const place = (r: number, g: number, b: number, n: number, bas: number, haut: number) =>
   Math.max(0, Math.min(n - 1, Math.floor(((clarte(r, g, b) - bas) / (haut - bas)) * n)));
 
-/** L'eau qui coule de côté (la Sarre, le ruisseau sous le pont) : des reflets clairs glissent sur le bleu nuit. */
-function eau(zone: Rect): Cycle {
-  return {
-    rampe: ['#0a0a44', '#111a55', '#14226a', '#14226a', '#6666cc', '#14226a', '#111a55'],
-    // Un bleu nuit : l'eau sombre de la rivière.
-    couleurs: (r, g, b) => (b > r + 20 && clarte(r, g, b) < 90 ? place(r, g, b, 3, 15, 75) : undefined),
-    vitesse: 6,
-    zone: (x, y) => dans(zone, x, y),
-    decalage: (x, y) => -Math.floor((x + Math.floor(bruit(y, 41) * 12)) / 5),
-  };
-}
-
 /**
- * Les cycles de chaque couche, en pixels de la couche. Depuis le passage à l'AGA, les pixels animés se reconnaissent
- * à leur famille de teintes (un rouge de forge, un bleu d'eau), et non à une couleur exacte.
+ * Les cycles des images, en pixels de chaque image. Les pixels animés se reconnaissent à leur famille de teintes
+ * (un rouge de forge, un blanc d'écume), dans une zone relevée sur l'image. L'eau de la rivière, elle, est dessinée par le jeu (quai.ts).
  */
-export const CYCLES_DES_COUCHES: Partial<Record<NomDeCouche, Cycle[]>> = {
+export const CYCLES_DES_IMAGES: Partial<Record<NomDImage, Cycle[]>> = {
   fonderie: [
     {
-      // La forge pulse : des anneaux de lumière partent du foyer, la cloche reste dorée.
+      // La forge pulse dans la vitrine : des anneaux de lumière partent du foyer, la cloche reste dorée.
       rampe: ['#661122', '#883322', '#bb4422', '#dd7722', '#ffbb33', '#dd7722', '#bb4422', '#883322'],
-      couleurs: (r, g, b) => (r > 110 && r > b + 50 ? 1 + place(r, g, b, 4, 50, 200) : undefined),
+      couleurs: (r, g, b) => (r > 110 && r > b + 50 && g < 150 ? 1 + place(r, g, b, 4, 50, 200) : undefined),
       vitesse: 5,
-      zone: (x, y) => dans({ x: 42, y: 100, w: 93, h: 42 }, x, y) && !dans({ x: 98, y: 100, w: 34, h: 38 }, x, y),
-      decalage: (x, y) => -Math.floor(Math.hypot(x - 72, (y - 128) * 1.5) / 4),
+      zone: (x, y) => dans({ x: 22, y: 97, w: 66, h: 40 }, x, y) && !dans({ x: 40, y: 102, w: 27, h: 27 }, x, y),
+      decalage: (x, y) => -Math.floor(Math.hypot(x - 66, (y - 130) * 1.5) / 4),
     },
   ],
-  sarre: [eau({ x: 0, y: 166, w: 344, h: 26 })],
   pont: [
     {
-      // L'écume de la cascade descend en filets ; les filets bleus restent en place.
+      // L'écume de la cascade descend en filets.
       rampe: ['#6666cc', '#7799dd', '#aaaadd', '#ccddff', '#f0f4ff', '#ccddff', '#aaaadd', '#7799dd'],
       couleurs: (r, g, b) => (b >= r && clarte(r, g, b) > 130 ? 1 + place(r, g, b, 4, 130, 240) : undefined),
       vitesse: 12,
-      zone: (x, y) => dans({ x: 88, y: 60, w: 40, h: 44 }, x, y),
+      zone: (x, y) => dans({ x: 84, y: 50, w: 72, h: 104 }, x, y),
       decalage: (x, y) => -Math.floor((y + Math.floor(bruit(Math.floor(x / 3), 7) * 8)) / 4),
     },
     {
@@ -192,9 +124,18 @@ export const CYCLES_DES_COUCHES: Partial<Record<NomDeCouche, Cycle[]>> = {
       rampe: ['#ffbb33', '#dd7722', '#cc1133', '#7799dd', '#eef0ff', '#1a4a2a'],
       couleurs: (r, g, b) => ((r > 150 && r > b + 40) || clarte(r, g, b) > 200 ? 0 : undefined),
       vitesse: 2.5,
-      zone: (x, y) => dans({ x: 84, y: 8, w: 42, h: 52 }, x, y),
+      zone: (x, y) => dans({ x: 90, y: 14, w: 56, h: 50 }, x, y),
       decalage: (x, y) => Math.floor(bruit(Math.floor(x / 2), Math.floor(y / 2)) * 24),
     },
-    eau({ x: 60, y: 125, w: 90, h: 29 }),
+  ],
+  sapin: [
+    {
+      // Les boules du grand sapin du premier plan scintillent.
+      rampe: ['#ffcc44', '#ff6644', '#ffeeaa', '#66ddff', '#ff88cc', '#ffcc44'],
+      couleurs: (r, g, b) => ((r > 170 && g < 140 && b < 120) || (r > 200 && g > 170 && b < 100) ? 0 : undefined),
+      vitesse: 3,
+      zone: (_x, y) => y > 30,
+      decalage: (x, y) => Math.floor(bruit(Math.floor(x / 3), Math.floor(y / 3)) * 30),
+    },
   ],
 };

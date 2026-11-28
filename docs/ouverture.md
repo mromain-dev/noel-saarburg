@@ -7,7 +7,7 @@ Elle enchaîne cinq écrans, puis reprend en boucle au studio, comme celles des 
 | --- | --- | --- | --- |
 | « Insère la disquette 1 » (`DisquetteScene`) | jusqu'à l'appui | Le geste du joueur débloque le son. | |
 | Le studio (`StudioScene`) | 9 s | « Infinite Mega Stars présente » : le logo chrome en tramage, l'éclat, la neige qui tient sur les lettres, trois barres copper derrière. La musique démarre. | `src/studio/` |
-| La marche du porteur (`MarcheScene`) | 40 s | Saarburg au crépuscule, en parallaxe, sous un ciel copper qui passe à la nuit : la fonderie de cloches, le quai de la Sarre, le pont. | `src/marche/` |
+| La marche du porteur (`MarcheScene`) | 40 s | Saarburg au crépuscule, le long de la rivière, sous un ciel copper qui passe à la nuit. Six plans de parallaxe : les collines et le château, les toits, les maisons dans la brume, la rue (maison par maison), les grands sapins et les lanternes. Arrêt devant la fonderie de cloches, puis sur le pont de la cascade. | `src/marche/` |
 | La montée (`MonteeScene`) | 8 s | La caméra monte le long d'une façade jusqu'à une grande fenêtre givrée, qui emplit l'écran. | `src/montee/` |
 | La fenêtre (`OuvertureScene`) | 63 s | Plans 4 à 6 du storyboard, décrits plus bas. | `src/ouverture/` |
 

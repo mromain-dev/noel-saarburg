@@ -16,7 +16,7 @@ Lire avant toute tâche : [docs/conception.md](docs/conception.md). Pour l'écra
 
 ## Images
 
-- Les images de départ (souvent faites avec Gemini) vont dans `assets/sources/` et n'y sont jamais retouchées.
+- Les images de départ (faites avec Gemini, ou avec Canva depuis le 28 novembre 2026) vont dans `assets/sources/` et n'y sont jamais retouchées. Avec Canva : générer l'image, puis la poser seule sur une page Canva et exporter cette page en PNG pour l'avoir en grand (le connecteur ne rend qu'une vignette) ; une page à la fois, sinon Canva invente d'autres images.
 - Conversion en image d'écran : `npm run images -- <source> <sortie sans extension>`. Elle écrit le PNG en 320 × 256 et sa palette (`.palette.json`). Garder au moins 8 couleurs chaudes (lumières) et le blanc `#eeeeff` (neige, givre).
 - Les personnages et les éléments animés se dessinent à part, avec la palette de l'écran où ils apparaissent. Une image à détourer se demande sur fond magenta uni : Gemini peint sinon un faux damier, qui ne s'enlève que si le personnage est opaque (`scripts/detourer.mjs`).
 - Toutes les images d'un même écran partagent sa palette (`--palette` du script de conversion).
@@ -50,7 +50,7 @@ npm test           # tests
 npm run typecheck  # vérification des types
 npm run build      # version publiable dans dist/
 npm run images -- assets/sources/x.jpg assets/ouverture/x
-npm run couches -- assets/marche/couches.json   # décors en couches, fond magenta transparent, palette commune
+npm run couches -- assets/marche/couches.json   # décors en morceaux et en couches : fond magenta coupé et transparent, palette commune, tailles dans tailles.json
 node scripts/detourer.mjs <image> <sortie> --palette p.json --cadre "x,y,largeur"
 npm run musique    # réécrit les .mod de music/ après une retouche dans src/music/
 npm run sons       # retélécharge les enregistrements et refait les échantillons de assets/sons/ (demande ffmpeg)
@@ -62,7 +62,7 @@ npm run bruitages  # retélécharge et refait les bruitages enregistrés de asse
 - `src/scenes/` : les écrans (Phaser). `BootScene` charge, puis `DisquetteScene` (« Insère la disquette 1 »), `StudioScene` (logo du studio), `MarcheScene` (la marche du porteur dans Saarburg), `MonteeScene` (la montée le long de la façade) et `OuvertureScene` (la fenêtre, minuit, le titre dans le givre).
 - `src/ouverture/` : la logique de la fenêtre, sans Phaser (carreaux, givre, neige, porteur de sapin, minutage, cycles de couleurs, titre, vitre vue du dehors, rendu complet), testée.
 - `src/montee/` : la montée le long de la façade, sans Phaser, testée.
-- `src/marche/` : la marche du porteur, sans Phaser (trajet, placement des couches, ciel copper, soir qui tombe, cycles, sapins qui cachent les raccords d'images, rendu), testée.
+- `src/marche/` : la marche du porteur, sans Phaser, testée : la rue posée maison par maison et ses six plans de parallaxe (`rue.ts`), le trottoir, le quai et la rivière qui reflète les fenêtres (`quai.ts`), le trajet, le ciel copper, le soir qui tombe, les cycles, le rendu.
 - `src/studio/` : le logo chrome, son éclat, la neige qui tient sur les lettres, les barres copper.
 - `src/music/` : les musiques composées par code ; `npm run musique` les écrit dans `music/`.
 - `src/audio/` : sortie audio, cloche, musique ; `src/audio/mod/` : format, lecteur et compositeur de modules (repris de The End of All Stars), instruments calculés (`instruments.ts`) et enregistrés (`echantillons.ts`).
@@ -72,5 +72,5 @@ npm run bruitages  # retélécharge et refait les bruitages enregistrés de asse
 - `assets/sotb/` : les instruments des musiques de Shadow of the Beast I et II, sons seuls (lus par `src/audio/mod/sotb.ts`).
 - `src/input/` : manettes et plein écran (repris de The End of All Stars).
 - `src/gfx/` : palette Amiga, tramage, police en pixels, copper (`copper.ts`) et cycle de couleurs (`cycle.ts`).
-- `assets/sources/` : images de départ ; `assets/ouverture/`, `assets/marche/` et `assets/montee/` : images converties (`couches.json` : réglages des couches).
+- `assets/sources/` : images de départ ; `assets/ouverture/`, `assets/marche/` et `assets/montee/` : images converties (`couches.json` : réglages des couches ; `assets/marche/tailles.json` : la taille de chaque image, d'où la rue se pose).
 - `docs/` : conception, ouverture, storyboard de l'intro, prompts Gemini des images, publication.

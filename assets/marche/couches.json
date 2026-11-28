@@ -1,13 +1,228 @@
 {
   "palette": "assets/marche/marche.palette.json",
+  "tailles": "assets/marche/tailles.json",
   "total": 200,
   "chaudes": 70,
-  "fixes": ["#eeeeff", "#000022", "#991133", "#225533", "#448844", "#aa8844", "#661122"],
+  "brume": "#141a4a",
+  "fixes": [
+    "#eeeeff"
+  ],
   "couches": [
-    { "nom": "chateau", "source": "assets/sources/marche-chateau-gemini.jpg", "largeur": 432, "hauteur": 183 },
-    { "nom": "toits", "source": "assets/sources/marche-toits-gemini.jpg", "largeur": 640, "hauteur": 272 },
-    { "nom": "pont", "source": "assets/sources/marche-pont-gemini.jpg", "largeur": 206, "hauteur": 154 },
-    { "nom": "sarre", "source": "assets/sources/marche-sarre-gemini.jpg", "largeur": 344, "hauteur": 192 },
-    { "nom": "fonderie", "source": "assets/sources/marche-fonderie-gemini.jpg", "largeur": 452, "hauteur": 192 }
+    {
+      "nom": "collines",
+      "source": "assets/sources/marche-collines-canva.jpg",
+      "rogner": true,
+      "largeur": 470
+    },
+    {
+      "nom": "toits",
+      "source": "assets/sources/marche-toits-canva.jpg",
+      "rogner": true,
+      "hauteur": 140,
+      "brume": 0.25
+    },
+    {
+      "nom": "toits-miroir",
+      "source": "assets/sources/marche-toits-canva.jpg",
+      "rogner": true,
+      "hauteur": 140,
+      "brume": 0.25,
+      "miroir": true
+    },
+    {
+      "nom": "pont",
+      "source": "assets/sources/marche-pont-canva.jpg",
+      "rogner": true,
+      "hauteur": 186
+    },
+    {
+      "nom": "maison-colombages",
+      "source": "assets/sources/marche-maison-colombages-canva.jpg",
+      "rogner": true,
+      "hauteur": 184
+    },
+    {
+      "nom": "maison-ocre",
+      "source": "assets/sources/marche-maison-ocre-canva.jpg",
+      "rogner": true,
+      "hauteur": 198
+    },
+    {
+      "nom": "maison-bleue",
+      "source": "assets/sources/marche-maison-bleue-canva.jpg",
+      "rogner": true,
+      "hauteur": 178
+    },
+    {
+      "nom": "boulangerie",
+      "source": "assets/sources/marche-boulangerie-canva.jpg",
+      "rogner": true,
+      "hauteur": 158
+    },
+    {
+      "nom": "fonderie",
+      "source": "assets/sources/marche-fonderie-canva.jpg",
+      "rogner": true,
+      "hauteur": 146
+    },
+    {
+      "nom": "maison-colombages-miroir",
+      "source": "assets/sources/marche-maison-colombages-canva.jpg",
+      "rogner": true,
+      "hauteur": 184,
+      "miroir": true
+    },
+    {
+      "nom": "maison-ocre-miroir",
+      "source": "assets/sources/marche-maison-ocre-canva.jpg",
+      "rogner": true,
+      "hauteur": 198,
+      "miroir": true
+    },
+    {
+      "nom": "boulangerie-miroir",
+      "source": "assets/sources/marche-boulangerie-canva.jpg",
+      "rogner": true,
+      "hauteur": 158,
+      "miroir": true
+    },
+    {
+      "nom": "loin-maison-colombages",
+      "source": "assets/sources/marche-maison-colombages-canva.jpg",
+      "rogner": true,
+      "hauteur": 110,
+      "brume": 0.5
+    },
+    {
+      "nom": "loin-maison-colombages-miroir",
+      "source": "assets/sources/marche-maison-colombages-canva.jpg",
+      "rogner": true,
+      "hauteur": 110,
+      "brume": 0.5,
+      "miroir": true
+    },
+    {
+      "nom": "loin-maison-ocre",
+      "source": "assets/sources/marche-maison-ocre-canva.jpg",
+      "rogner": true,
+      "hauteur": 119,
+      "brume": 0.5
+    },
+    {
+      "nom": "loin-maison-ocre-miroir",
+      "source": "assets/sources/marche-maison-ocre-canva.jpg",
+      "rogner": true,
+      "hauteur": 119,
+      "brume": 0.5,
+      "miroir": true
+    },
+    {
+      "nom": "loin-maison-bleue",
+      "source": "assets/sources/marche-maison-bleue-canva.jpg",
+      "rogner": true,
+      "hauteur": 107,
+      "brume": 0.5
+    },
+    {
+      "nom": "loin-maison-bleue-miroir",
+      "source": "assets/sources/marche-maison-bleue-canva.jpg",
+      "rogner": true,
+      "hauteur": 107,
+      "brume": 0.5,
+      "miroir": true
+    },
+    {
+      "nom": "loin-boulangerie",
+      "source": "assets/sources/marche-boulangerie-canva.jpg",
+      "rogner": true,
+      "hauteur": 95,
+      "brume": 0.5
+    },
+    {
+      "nom": "loin-boulangerie-miroir",
+      "source": "assets/sources/marche-boulangerie-canva.jpg",
+      "rogner": true,
+      "hauteur": 95,
+      "brume": 0.5,
+      "miroir": true
+    },
+    {
+      "nom": "sapin",
+      "source": "assets/sources/marche-sapin-canva.jpg",
+      "rogner": true,
+      "hauteur": 250
+    },
+    {
+      "nom": "porteur-1",
+      "source": "assets/sources/porteur-canva.png",
+      "zone": [
+        116,
+        480,
+        362,
+        610
+      ],
+      "rogner": true,
+      "hauteur": 34
+    },
+    {
+      "nom": "porteur-2",
+      "source": "assets/sources/porteur-canva.png",
+      "zone": [
+        575,
+        480,
+        358,
+        610
+      ],
+      "rogner": true,
+      "hauteur": 34
+    },
+    {
+      "nom": "porteur-3",
+      "source": "assets/sources/porteur-canva.png",
+      "zone": [
+        1015,
+        480,
+        358,
+        610
+      ],
+      "rogner": true,
+      "hauteur": 34
+    },
+    {
+      "nom": "porteur-4",
+      "source": "assets/sources/porteur-canva.png",
+      "zone": [
+        1472,
+        480,
+        348,
+        610
+      ],
+      "rogner": true,
+      "hauteur": 34
+    },
+    {
+      "nom": "porteur-5",
+      "source": "assets/sources/porteur-canva.png",
+      "zone": [
+        1916,
+        480,
+        349,
+        610
+      ],
+      "rogner": true,
+      "hauteur": 34
+    },
+    {
+      "nom": "porteur-6",
+      "source": "assets/sources/porteur-canva.png",
+      "zone": [
+        2353,
+        480,
+        342,
+        610
+      ],
+      "rogner": true,
+      "hauteur": 34
+    }
   ]
 }
