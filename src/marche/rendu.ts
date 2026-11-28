@@ -17,6 +17,7 @@ import {
   type NomDeCouche,
   type Placement,
 } from './decor';
+import { dessinerRaccord } from './raccords';
 import { RACCORD, RUE, camera, etatDuPorteurDansLaMarche, tombeeDeLaNuit } from './trajet';
 
 /**
@@ -27,8 +28,8 @@ import { RACCORD, RUE, camera, etatDuPorteurDansLaMarche, tombeeDeLaNuit } from 
 export type Couches = Record<NomDeCouche, EcranAnime>;
 
 const ORDRE: readonly NomDeCouche[] = ['chateau', 'toits', 'pont', 'sarre', 'fonderie'];
-/** Les réverbères plantés sur les raccords de la rue, au milieu du fondu. */
-const REVERBERES = [RUE.sarre.x + RACCORD / 2, RUE.fonderie.x + RACCORD / 2];
+/** Le milieu de chaque raccord de la rue (là où deux images Gemini se fondent l'une dans l'autre). */
+export const RACCORDS = [RUE.sarre.x + RACCORD / 2, RUE.fonderie.x + RACCORD / 2];
 
 export class RenduDeLaMarche {
   private readonly porteur: Map<string, readonly [number, number, number]>;
@@ -90,15 +91,13 @@ export class RenduDeLaMarche {
     // 3. Les couches, du fond vers l'avant, dans la palette du soir.
     const porteur = etatDuPorteurDansLaMarche(t);
     const cam = camera(porteur.x);
-    const teintes = teintesDuSoir(this.palette, t, nuit);
     for (const nom of ORDRE) {
       const p: Placement = PLACEMENTS[nom];
-      this.couches[nom].poser(t, sortie, W, H, xAEcran(p, cam), p.y, teintes, p.prolonger ?? false, p.fondu ?? 0);
+      const couche = this.couches[nom];
+      // Chaque couche a sa palette (celle de la marche, plus les teintes de ses cycles) : le soir tombe sur toutes.
+      const teintes = teintesDuSoir(couche.paletteEtendue, t, nuit);
+      couche.poser(t, sortie, W, H, xAEcran(p, cam), p.y, teintes, p.prolonger ?? false, p.fondu ?? 0);
     }
-
-    // Un réverbère de la rue sur chaque raccord d'images : il donne au regard une raison de changer de décor.
-    const allumees = nuit >= LANTERNES.allumage;
-    for (const xr of REVERBERES) this.lanterne(poser, xr - cam, SOL - 44, SOL + 1, allumees);
 
     // 4. Le porteur, sur le trottoir.
     const px = porteur.x - cam;
@@ -106,6 +105,10 @@ export class RenduDeLaMarche {
       const c = this.porteur.get(q.couleur);
       if (c) poser(px + q.x, SOL - 17 + q.y, c);
     }
+
+    // Sur chaque raccord d'images, un grand sapin sur une culée de pierre : il cache la jointure, le porteur passe derrière.
+    for (const xr of RACCORDS) dessinerRaccord(poser, xr - cam, SOL, t);
+    const allumees = nuit >= LANTERNES.allumage;
 
     // 5. Premier plan : les lanternes passent plus vite que la rue, les gros flocons tombent.
     const decalage = cam * LANTERNES.parallaxe;
