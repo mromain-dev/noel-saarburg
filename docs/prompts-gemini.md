@@ -28,6 +28,8 @@ Fait par code, dans le jeu : le ciel en dégradé (copper), les étoiles, la nei
 | B4 | `marche-sarre-gemini.jpg` | 2, la rue | 16:9 | ciel magenta | 341 × 192 | reçue |
 | B5 | `marche-pont-gemini.jpg` | 2, la rue | 4:3 | ciel magenta | 256 × 192 | reçue |
 | C1 | `facade-gemini.jpg` | 3 | 9:16 | ciel magenta | 320 × 569 | reçue |
+| D1 | `porteur-gemini.png` | 2, 3, 4 | 16:9 | magenta | 6 poses d'environ 40 de haut | demandée |
+| D2 | `sapin-raccord-gemini.png` | 2, premier plan | 9:16 | magenta | 100 × 200 | facultative |
 
 Premières images reçues le 28 novembre 2026. Une image refaite garde le même nom de fichier ; la première version est gardée sous le nom suivi de `-essai1`.
 
@@ -218,6 +220,38 @@ Format portrait 9:16. La façade d'une haute maison à colombages, vue bien de f
 Au dernier étage, au centre, une grande fenêtre de bois à petits carreaux, bien plus grande que les autres, avec le même quadrillage que la fenêtre de l'image jointe : à gauche un bloc de deux colonnes et trois rangées de petits carreaux, au centre un grand carreau haut avec un petit carreau dessous, à droite un bloc de deux colonnes et trois rangées. Tous ses carreaux sont couverts de givre blanc, éclairés de l'intérieur par une lumière ambrée. On ne voit personne derrière.
 
 Tout en haut, le toit pointu enneigé, puis le ciel : un aplat magenta pur #ff00ff, uni, sans dégradé, sans étoiles, sans damier. Aucun personnage.
+```
+
+## D. Les personnages et le premier plan (retours du 28 novembre 2026)
+
+Depuis le passage à l'Amiga AGA (256 couleurs), le style peut être plus riche : on vise Monkey Island 2 et Day of the Tentacle.
+
+### D1. Le porteur de sapin, planche de sprites
+
+`porteur-gemini.png`, format 16:9. Il remplacera le porteur dessiné par code, comme base de travail : chaque pose sera détourée (`scripts/detourer.mjs`), réduite à environ 40 pixels de haut et reprise à la main.
+
+```text
+Pixel art 16 bits, comme un jeu d'aventure Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs d'un pixel plus sombre, aucun lissage, aucun flou, aucun dégradé doux. Couleurs vives et saturées, façon Monkey Island 2 et Day of the Tentacle. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune signature, aucune grille, aucun cadre.
+
+Format paysage 16:9. Une planche de sprites : le même personnage six fois, sur une seule rangée, à la même taille, les pieds sur la même ligne, bien espacés, sans se toucher. Tous de profil, tournés vers la gauche.
+
+Le personnage : un homme adulte, mince, la trentaine, cheveux très bruns et raides dont on voit des mèches sous le bonnet, yeux marron. Bonnet de laine bordeaux, écharpe vert sapin, long manteau d'hiver bleu nuit, pantalon gris foncé, bottes brunes. Sur l'épaule, il porte un petit sapin de Noël coupé, vert foncé, couché presque à l'horizontale, la pointe vers l'arrière, le tronc vers l'avant, un peu de neige sur les branches. Il le tient d'une main.
+
+Les six poses, de gauche à droite : 1 à 4, les quatre temps d'un pas de marche (jambes croisées, pied avant posé, jambes croisées, l'autre pied avant posé), le sapin qui balance un peu ; 5, debout, immobile ; 6, debout, la tête levée vers le ciel.
+
+Le fond : un aplat magenta pur #ff00ff, uni, sans dégradé, sans ombre portée, sans sol, sans damier.
+```
+
+### D2. Le grand sapin du premier plan (facultatif)
+
+`sapin-raccord-gemini.png`, format 9:16. Le jeu dessine déjà ce sapin par code, devant chaque raccord de la rue. Une image Gemini le rendrait plus riche.
+
+```text
+Pixel art 16 bits, comme un jeu d'aventure Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné pour les transitions. Couleurs vives et saturées, façon Monkey Island 2. Nuit de Noël. Aucun texte, aucune lettre, aucun logo, aucune signature.
+
+Format portrait 9:16. Un grand sapin de Noël, seul, vu bien de face, qui remplit toute la hauteur de l'image. Branches en étages réguliers, chargées de neige sur le dessus de chaque étage. Quelques petites lumières de couleur (or, rouge, bleu ciel, rose) et une étoile dorée au sommet. Il est planté dans un gros bac de pierre grise et violette, carré, coiffé de neige, qui occupe le bas de l'image. Lumière de lune venant de la gauche : le côté droit est plus sombre.
+
+Le fond : un aplat magenta pur #ff00ff, uni, sans dégradé, sans étoiles, sans sol, sans damier.
 ```
 
 ## Avant de m'envoyer les images

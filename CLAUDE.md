@@ -8,10 +8,10 @@ Lire avant toute tâche : [docs/conception.md](docs/conception.md). Pour l'écra
 ## Règles fixes
 
 - **Résolution** : 320 × 256 (basse résolution PAL de l'Amiga), constantes `W` et `H` dans `src/config.ts`. Tout est dessiné à cette taille ; le navigateur agrandit par un nombre entier (voir `cadrer()` dans `src/main.ts`).
-- **Couleurs** : 32 au plus sur chaque ligne de l'écran, toutes des teintes Amiga (chaque canal multiple de 17 : 0, 17, 34… 255). Le copper peut changer une couleur d'une ligne à l'autre (ciel en dégradé, barres), comme sur l'Amiga. Les tests le vérifient pour chaque écran : sur l'écran entier tant qu'il n'a pas de copper, ligne par ligne sinon.
+- **Couleurs** : base Amiga AGA (A1200) depuis le 28 novembre 2026. 256 couleurs au plus sur chaque ligne de l'écran (`COULEURS_MAX`), prises parmi 16 millions de teintes (24 bits). Un décor converti en garde 200 au plus (`COULEURS_DECOR`) : le reste sert aux cycles, aux personnages et aux effets. Le copper peut changer une couleur d'une ligne à l'autre (ciel en dégradé, eau), comme sur l'Amiga. Les tests le vérifient pour chaque écran : sur l'écran entier tant qu'il n'a pas de copper, ligne par ligne sinon.
 - **Rythme** : la logique avance par pas fixes de 1/50 de seconde (`PasFixe`, `src/core/pasFixe.ts`). Aucune logique dans le temps réel de l'écran. Le hasard passe par un générateur à graine, jamais `Math.random` dans la logique.
 - **Moteur** : Phaser 4.2.1, TypeScript strict, Vite, Vitest. Pas de nouvelle dépendance sans raison écrite dans le commit.
-- **Musique** : modules ProTracker (`.mod`, 4 voies, échantillons 8 bits) dans `music/`, lus par `src/audio/mod/`. Composés par code (`SongBuilder`, `src/audio/mod/builder.ts`) ou dans un tracker. Les instruments viennent d'enregistrements libres (CC0), passés en 8 bits par `npm run sons`, ou des disquettes de sons ST de l'Amiga (`assets/disquettes/`, instruments seulement, jamais d'extrait de disque ou de jeu), ou des instruments de Shadow of the Beast I et II (`assets/sotb/`, avec autorisation). Voir [music/README.md](music/README.md). Viser le rendu des musiques Amiga de l'époque : des graves et du corps (un test le vérifie), pas seulement une mélodie. Les bruitages sont fabriqués par calcul (`src/audio/audio.ts`).
+- **Musique** : modules ProTracker (`.mod`, 4 voies, échantillons 8 bits) dans `music/`, lus par `src/audio/mod/`. Composés par code (`SongBuilder`, `src/audio/mod/builder.ts`) ou dans un tracker. Les instruments viennent d'enregistrements libres (CC0), passés en 8 bits par `npm run sons`, ou des disquettes de sons ST de l'Amiga (`assets/disquettes/`, instruments seulement, jamais d'extrait de disque ou de jeu), ou des instruments de Shadow of the Beast I et II (`assets/sotb/`, avec autorisation). Voir [music/README.md](music/README.md). Viser le rendu des musiques Amiga de l'époque : des graves et du corps (un test le vérifie), pas seulement une mélodie. Les bruitages sont fabriqués par calcul (`src/audio/audio.ts`) ou viennent d'enregistrements libres (CC0) passés en 8 bits par `npm run bruitages` (`assets/bruitages/`).
 - **Commandes** : chaque écran se joue au clavier, à la manette et au tactile. Cibles : PC et Android d'abord ; iPhone en bonus (Safari : pas de plein écran, ajout à l'écran d'accueil).
 
 ## Images
@@ -54,6 +54,7 @@ npm run couches -- assets/marche/couches.json   # décors en couches, fond magen
 node scripts/detourer.mjs <image> <sortie> --palette p.json --cadre "x,y,largeur"
 npm run musique    # réécrit les .mod de music/ après une retouche dans src/music/
 npm run sons       # retélécharge les enregistrements et refait les échantillons de assets/sons/ (demande ffmpeg)
+npm run bruitages  # retélécharge et refait les bruitages enregistrés de assets/bruitages/ (demande ffmpeg)
 ```
 
 ## Où sont les choses
@@ -61,10 +62,11 @@ npm run sons       # retélécharge les enregistrements et refait les échantill
 - `src/scenes/` : les écrans (Phaser). `BootScene` charge, puis `DisquetteScene` (« Insère la disquette 1 »), `StudioScene` (logo du studio), `MarcheScene` (la marche du porteur dans Saarburg), `MonteeScene` (la montée le long de la façade) et `OuvertureScene` (la fenêtre, minuit, le titre dans le givre).
 - `src/ouverture/` : la logique de la fenêtre, sans Phaser (carreaux, givre, neige, porteur de sapin, minutage, cycles de couleurs, titre, vitre vue du dehors, rendu complet), testée.
 - `src/montee/` : la montée le long de la façade, sans Phaser, testée.
-- `src/marche/` : la marche du porteur, sans Phaser (trajet, placement des couches, ciel copper, soir qui tombe, cycles, rendu), testée.
+- `src/marche/` : la marche du porteur, sans Phaser (trajet, placement des couches, ciel copper, soir qui tombe, cycles, sapins qui cachent les raccords d'images, rendu), testée.
 - `src/studio/` : le logo chrome, son éclat, la neige qui tient sur les lettres, les barres copper.
 - `src/music/` : les musiques composées par code ; `npm run musique` les écrit dans `music/`.
 - `src/audio/` : sortie audio, cloche, musique ; `src/audio/mod/` : format, lecteur et compositeur de modules (repris de The End of All Stars), instruments calculés (`instruments.ts`) et enregistrés (`echantillons.ts`).
+- `assets/bruitages/` : les bruitages enregistrés, en 8 bits (la cloche de minuit), et leurs sources (`bruitages.json`).
 - `assets/sons/` : les échantillons 8 bits de la musique et leurs sources (`sons.json`) ; les enregistrements d'origine, trop lourds, ne sont pas dans le dépôt.
 - `assets/disquettes/` : les sons des disquettes ST-01 à ST-05, fichiers d'origine (lus par `src/audio/mod/disquettes.ts`).
 - `assets/sotb/` : les instruments des musiques de Shadow of the Beast I et II, sons seuls (lus par `src/audio/mod/sotb.ts`).

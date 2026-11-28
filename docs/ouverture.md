@@ -13,7 +13,7 @@ Elle enchaîne cinq écrans, puis reprend en boucle au studio, comme celles des 
 
 Un appui passe à l'écran suivant ; à la fenêtre, un premier appui saute à la fin, un second relance l'intro.
 Musique : « Sapin de Saarburg » (`src/music/noel.ts`, `music/sapin-de-saarburg.mod`, voir `music/README.md`), du studio à la fin, en boucle.
-Les cloches (une à la fonderie, douze à minuit) et le doigt sur la vitre sont des bruitages calculés (`src/audio/audio.ts`).
+Les cloches (une à la fonderie, douze à minuit) sont un vrai enregistrement de cloche d'église, passé en 8 bits ([Church Bell — D3](https://freesound.org/people/bassimat/sounds/857912/), par bassimat, domaine public CC0 ; `npm run bruitages`). La musique baisse pendant qu'elles sonnent. Le doigt sur la vitre est un bruitage calculé (`src/audio/audio.ts`).
 
 ## La fenêtre
 
@@ -30,13 +30,13 @@ Minutage : `src/ouverture/sequence.ts` ; image : `src/ouverture/rendu.ts` (sans 
 3. Tout le long : la neige tombe derrière la vitre, la cascade coule, les lumières du sapin clignotent, les étoiles scintillent, les fumées des cheminées montent (cycle de couleurs) ; le haut du ciel fonce, ligne par ligne (copper).
 4. Le porteur de sapin sort de derrière le montant et traverse le pont (5 s).
 5. Le garçon apparaît peu à peu devant la fenêtre, de dos, la main sur la vitre (12 à 15 s). Son reflet apparaît dans la vitre (16,5 s).
-6. Une étoile filante passe au-dessus du château (19 s). Dans le reflet, il ferme les yeux. Le porteur lève la tête (23 s).
+6. Une grande étoile filante part du haut du ciel, à droite, plonge derrière la tour du château, passe derrière le sapin et disparaît derrière les toits (19 s). Dans le reflet, il ferme les yeux. Le porteur lève la tête (23 s).
 
 **Plan 5, minuit (24 à 51 s)**
 
 7. Douze coups, une mesure de la musique entre deux (2,25 s) : le premier à 24 s, le douzième à 48,75 s.
 8. Au premier coup, le reflet rouvre les yeux et sourit. Le garçon s'efface ; l'empreinte de sa main reste dans la buée (26 à 29 s).
-9. À chaque coup, une barre copper (or, magenta, turquoise) descend l'écran, et la ville ondule derrière la vitre ; les montants restent droits.
+9. À chaque coup, l'écran entier tremble un court instant (le douzième plus fort), et la ville ondule derrière la vitre ; les montants restent droits.
 10. Au cinquième coup, le givre repousse, des carreaux du bord vers le centre, et s'illumine : deux bras de spirale or, rose et turquoise tournent dans les cristaux. Au douzième, la vitre est pleine. L'empreinte reste nette.
 11. Les ondes se calment, les couleurs s'éteignent : givre blanc (48,75 à 51 s).
 
@@ -82,7 +82,7 @@ Les images de la première fenêtre (`saarburg-fenetre-gemini.jpg`, `saarburg-fe
 - **Givre** : niveau par carreau, qui tient plus longtemps dans les coins, frange cristalline, givre translucide tramé (`src/ouverture/givre.ts`).
 - **Cycle de couleurs** (`src/gfx/cycle.ts`) : la vieille astuce de l'Amiga. On fait tourner quelques couleurs de la palette ; l'eau coule et les lumières clignotent sans redessiner l'image. Le décor est indexé sur la palette de l'écran et redessiné à chaque image. Nos images venant de Gemini, la cascade partage ses couleurs avec la neige : chaque cycle ne touche que les pixels de sa zone, et ne prend que des couleurs de la palette.
 - **Ce qui tourne dans la fenêtre** (`src/ouverture/cycles.ts`) : l'écume claire de la cascade descend en filets (les filets bleus restent en place) ; chaque lumière du sapin change de couleur à son heure, et s'éteint parfois ; les étoiles montent du violet au blanc.
-- **Copper** (`src/gfx/copper.ts`) : une couleur de la palette change d'une ligne à l'autre. Dans la fenêtre, le bleu nuit fonce en haut des carreaux ; au studio, le fond prend la couleur des barres. Chaque ligne garde au plus 32 couleurs ; les tests le vérifient ligne par ligne.
+- **Copper** (`src/gfx/copper.ts`) : une couleur de la palette change d'une ligne à l'autre. Dans la fenêtre, le bleu nuit fonce en haut des carreaux ; au studio, le fond prend la couleur des barres. Chaque ligne garde au plus 256 couleurs (Amiga AGA) ; les tests le vérifient ligne par ligne.
 - **Apparitions** : par tramage progressif, pixel par pixel, plutôt que par transparence douce.
 - **Neige** : flocons à deux vitesses, seulement dans les carreaux (`src/ouverture/neige.ts`). Sur l'écran du studio, la neige tient sur les lettres (`src/studio/neigeQuiTient.ts`).
 - **Carreaux** : leurs positions sont relevées sur l'image actuelle (`CARREAUX`). À reprendre si l'image change.

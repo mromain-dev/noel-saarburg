@@ -29,7 +29,7 @@ Les animations passent par le cycle de couleurs et des effets programmés, comme
 | Raccord | La caméra monte le long d'une façade jusqu'à la fenêtre |
 | Garçon | Il ferme les yeux à l'étoile filante |
 | Fin | Le titre s'écrit dans le givre |
-| Couleurs | 32 au plus par ligne (voir plus bas) |
+| Couleurs | 32 au plus par ligne au départ, 256 depuis le passage à l'AGA (voir plus bas) |
 | Musique | Un air par plan, dans un seul module |
 | Fabrication | Maquette par code d'abord, images Gemini ensuite |
 
@@ -99,7 +99,7 @@ Le porteur a levé les yeux deux fois vers cette fenêtre : vide au plan 3, avec
 - **1:02.** Le porteur sort de derrière le montant, traverse le pont, s'arrête au pied de la cascade.
 - **1:10.** Le garçon apparaît peu à peu en tramage, de dos, la main sur la vitre.
 - **1:15.** Le reflet de son visage apparaît dans la vitre, yeux ouverts.
-- **1:17.** Une étoile filante traverse le ciel au-dessus du château.
+- **1:17.** Une grande étoile filante part du haut du ciel, plonge derrière la tour du château, passe derrière le sapin et disparaît derrière les toits.
 - **1:18.** Dans le reflet, il ferme les yeux. Le vœu n'est jamais dit.
 - **1:21.** Le porteur lève la tête vers la fenêtre.
 
@@ -110,7 +110,7 @@ Les coups tombent sur les temps forts de la musique ; c'est elle qui fixe l'éca
 
 - **1:22, premier coup.** Le reflet rouvre les yeux, avec un léger sourire.
 - **1:24 à 1:27.** Le garçon s'efface. L'empreinte de sa main reste dans la buée.
-- **Coups 2 à 12, les ondes.** Chaque coup envoie une barre copper (or, magenta, turquoise, à tour de rôle) qui descend l'écran. La ville ondule derrière la vitre, ligne par ligne, puis se calme avant le coup suivant. Les montants, le givre et l'empreinte restent nets : seule la ville ondule.
+- **Coups 2 à 12, les ondes.** Chaque coup fait trembler tout l'écran un court instant (les barres copper du début ont été retirées le 28 novembre 2026). La ville ondule derrière la vitre, ligne par ligne, puis se calme avant le coup suivant. Les montants, le givre et l'empreinte restent nets : seule la ville ondule.
 - **Coups 5 à 12, le givre s'illumine (1:30 à 1:44).** Le givre repousse, des carreaux du bord vers le centre, et dans chaque carreau des bords vers le milieu. Dans les cristaux tournent deux bras en spirale, faits d'arcs or, magenta et turquoise (cycle de couleurs). Chaque coup en ajoute. Au douzième, la vitre est pleine.
 - **1:44 à 1:48.** Les ondes se calment. Les couleurs s'éteignent en tramage : le givre redevient blanc. L'empreinte reste nette, sans givre.
 
@@ -153,9 +153,9 @@ Les fumées et l'étoile filante empruntent des couleurs existantes. Au plan 5, 
 
 **Copper** : sur l'Amiga, un coprocesseur qui change des registres de couleur pendant le balayage de l'écran, d'une ligne à l'autre.
 
-- 32 couleurs au plus sur chaque ligne de l'écran.
+- 32 couleurs au plus sur chaque ligne de l'écran. **Depuis le 28 novembre 2026 : 256, comme sur l'Amiga 1200 (AGA).**
 - Une couleur peut changer d'une ligne à l'autre : ciel en dégradé, barres de couleur, eau.
-- Toutes les teintes restent des teintes Amiga : chaque canal est un multiple de 17.
+- Toutes les teintes restent des teintes Amiga : chaque canal est un multiple de 17. **Depuis le passage à l'AGA : toutes les teintes de 24 bits.**
 - Les tests vérifient chaque ligne de chaque image d'écran.
 
 ## Fabrication
@@ -166,9 +166,16 @@ Dans l'ordre. Chaque étape se vérifie à l'œil avant la suivante.
 2. La marche : couches en parallaxe, le porteur, le ciel qui tombe à la nuit. **Fait le 28 novembre 2026**, directement avec les images Gemini (la maquette par code n'a pas servi : les images sont arrivées avant).
 3. La montée le long de la façade et le fondu en tramage. **Fait.**
 4. La fenêtre allongée : allumage, fumées, étoile filante, nouveau minutage (`src/ouverture/sequence.ts`). **Fait.**
-5. Minuit : ondes, barres, givre illuminé, titre dans le givre. **Fait.**
+5. Minuit : ondes, barres, givre illuminé, titre dans le givre. **Fait.** Les barres ont été remplacées par un tremblement de l'écran (voir plus bas).
 6. La musique : un module en six parties, calé sur le minutage. **Pas fait** : la musique a été retravaillée dans une autre session (« Sapin de Saarburg », en boucle) ; les douze coups suivent sa mesure (2,25 s), en bruitage.
 7. Les images Gemini : prompts, formats et tailles dans [prompts-gemini.md](prompts-gemini.md). **Fait** : toutes sont dans le jeu.
+8. Retours sur l'intro complète, le 28 novembre 2026. **Fait** :
+   - passage à l'Amiga AGA (A1200) : 256 couleurs par ligne, 16 millions de teintes ; toutes les images reconverties en 200 couleurs, les animations reconnaissent leurs familles de teintes au lieu de couleurs exactes ;
+   - la rue de la marche : un grand sapin décoré, sur une culée de pierre, cache chaque raccord entre deux images ; le porteur passe derrière ;
+   - l'étoile filante part plus haut, plonge derrière la tour du château et derrière le sapin ;
+   - à minuit, plus de barres copper : chaque coup fait trembler l'écran ;
+   - de vraies cloches, enregistrées (domaine public), et la musique qui baisse pendant les douze coups.
+9. Le porteur dessiné avec Gemini (planche de sprites D1 de [prompts-gemini.md](prompts-gemini.md)), repris comme base de travail. **À faire** : en attente de l'image.
 
 ## À trancher plus tard
 
