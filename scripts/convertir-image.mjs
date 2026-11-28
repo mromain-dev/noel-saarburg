@@ -18,6 +18,8 @@
 //           --recopier "x,y,l,h,dx,dy"  efface une zone en y recopiant les pixels pris à (x+dx, y+dy),
 //                              après conversion (plusieurs zones séparées par « ; »). Sert à retirer
 //                              un personnage du décor quand il devient un sprite animé.
+//           --entiere 1  reprend toute l'image sans la recadrer : Canva rend parfois une page carrée, l'image étirée dedans ;
+//                        on la remet à 320 × 256 telle quelle, ce qui lui rend ses proportions.
 //           --effacer "x,y,l,h"  efface une zone en la remplissant de pixels pris sur la même ligne,
 //                              juste à gauche et juste à droite (le côté le plus proche plus souvent) :
 //                              la texture (bruine, pierre, neige) continue sans bord net.
@@ -46,7 +48,8 @@ function lireOptions(argv) {
 
 function main() {
   const o = lireOptions(process.argv.slice(2));
-  const img = recadrer(lireImage(o.source), o.largeur / o.hauteur);
+  const source = lireImage(o.source);
+  const img = o.entiere ? { ...source, x0: 0, y0: 0, w: source.width, h: source.height } : recadrer(source, o.largeur / o.hauteur);
   const px = reduire(img, o.largeur, o.hauteur);
   const chauds = [];
   const froids = [];
