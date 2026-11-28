@@ -34,9 +34,12 @@ class Audio {
     }
   }
 
-  /** Contexte audio et sortie principale. Nuls tant que le son n'est pas débloqué. */
+  /**
+   * Contexte audio et sortie principale. Nuls tant que le joueur n'a fait aucun geste.
+   * Juste après le geste, le contexte peut encore être en train de démarrer : les sons partent dès qu'il tourne.
+   */
   get sortie(): { ctx: AudioContext; out: AudioNode } | null {
-    return this.ctx && this.master && this.ctx.state === 'running' ? { ctx: this.ctx, out: this.master } : null;
+    return this.ctx && this.master ? { ctx: this.ctx, out: this.master } : null;
   }
 
   basculerMuet(): boolean {

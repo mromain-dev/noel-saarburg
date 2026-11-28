@@ -3,7 +3,9 @@ import { audio } from './audio/audio';
 import { musique } from './audio/music';
 import { H, W } from './config';
 import { BootScene } from './scenes/BootScene';
+import { DisquetteScene } from './scenes/DisquetteScene';
 import { OuvertureScene } from './scenes/OuvertureScene';
+import { StudioScene } from './scenes/StudioScene';
 
 /**
  * Noël à Saarburg (titre provisoire) : un jeu hommage aux jeux Amiga, pour Pierre.
@@ -31,7 +33,7 @@ const game = new Phaser.Game({
   input: {
     activePointers: 3,
   },
-  scene: [BootScene, OuvertureScene],
+  scene: [BootScene, DisquetteScene, StudioScene, OuvertureScene],
 });
 
 // Pour les essais automatiques (adresse terminée par ?test).
