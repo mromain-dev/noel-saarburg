@@ -1,0 +1,258 @@
+{
+  "licence": "CC0 1.0 (domaine public)",
+  "sons": {
+    "flute": {
+      "boucle": [
+        8554,
+        9566
+      ],
+      "note": "C-2",
+      "hauteur": 261.63,
+      "sources": [
+        "flute"
+      ]
+    },
+    "harpe": {
+      "boucle": null,
+      "note": "C-3",
+      "hauteur": 261.63,
+      "sources": [
+        "harpe"
+      ]
+    },
+    "cloche": {
+      "boucle": null,
+      "note": "C-3",
+      "hauteur": 523.25,
+      "sources": [
+        "cloche"
+      ]
+    },
+    "choeur": {
+      "boucle": [
+        12248,
+        16758
+      ],
+      "note": "F-2",
+      "hauteur": 174.61,
+      "sources": [
+        "choeur"
+      ]
+    },
+    "cordes-F": {
+      "boucle": [
+        14916,
+        21546
+      ],
+      "note": "C-3",
+      "accord": [
+        "C3",
+        "F3",
+        "A3",
+        "C4",
+        "A4"
+      ],
+      "sources": [
+        "violoncelles-B2",
+        "altos-E3",
+        "altos-G3",
+        "altos-B3",
+        "violons-A4"
+      ]
+    },
+    "cordes-Dm": {
+      "boucle": [
+        14916,
+        21546
+      ],
+      "note": "C-3",
+      "accord": [
+        "D3",
+        "F3",
+        "A3",
+        "D4",
+        "A4"
+      ],
+      "sources": [
+        "violoncelles-D3",
+        "altos-E3",
+        "altos-G3",
+        "altos-D4",
+        "violons-A4"
+      ]
+    },
+    "cordes-C": {
+      "boucle": [
+        14916,
+        21546
+      ],
+      "note": "C-3",
+      "accord": [
+        "C3",
+        "E3",
+        "G3",
+        "C4",
+        "G4"
+      ],
+      "sources": [
+        "violoncelles-B2",
+        "violoncelles-F3",
+        "altos-G3",
+        "altos-B3",
+        "violons-F#4"
+      ]
+    },
+    "cordes-Bb": {
+      "boucle": [
+        14916,
+        21546
+      ],
+      "note": "C-3",
+      "accord": [
+        "A#2",
+        "D3",
+        "F3",
+        "A#3",
+        "F4"
+      ],
+      "sources": [
+        "violoncelles-B2",
+        "violoncelles-D3",
+        "altos-E3",
+        "altos-B3",
+        "violons-F#4"
+      ]
+    },
+    "cordes-Gm": {
+      "boucle": [
+        14916,
+        21546
+      ],
+      "note": "C-3",
+      "accord": [
+        "G2",
+        "A#2",
+        "D3",
+        "G3",
+        "D4"
+      ],
+      "sources": [
+        "violoncelles-G2",
+        "violoncelles-B2",
+        "violoncelles-D3",
+        "altos-G3",
+        "altos-D4"
+      ]
+    }
+  },
+  "sources": {
+    "flute": {
+      "origine": "VSCO 2 CE, flûte, son tenu sans vibrato",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susNV/LDFlute_susNV_A3_v1_1.wav"
+    },
+    "harpe": {
+      "origine": "VSCO 2 CE, harpe de concert",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Harp/KSHarp_D4_mf.wav"
+    },
+    "cloche": {
+      "origine": "VCSL, cloches tubulaires",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Idiophones/Struck%20Idiophones/Tubular%20Bells%201/chimes_C4_p_rr1.wav"
+    },
+    "choeur": {
+      "origine": "Freesound n° 763910, ShangusBurger (Shane Vincent), GameSoundCon 2024 : un groupe chante « ah » sur un fa",
+      "adresse": "https://freesound.org/people/ShangusBurger/sounds/763910/"
+    },
+    "violoncelles-E2": {
+      "origine": "VSCO 2 CE, violoncelles",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_E1_v1_1.wav"
+    },
+    "violoncelles-G2": {
+      "origine": "VSCO 2 CE, violoncelles",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_G1_v1_1.wav"
+    },
+    "violoncelles-B2": {
+      "origine": "VSCO 2 CE, violoncelles",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_B1_v1_1.wav"
+    },
+    "violoncelles-D3": {
+      "origine": "VSCO 2 CE, violoncelles",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_D2_v1_1.wav"
+    },
+    "violoncelles-F3": {
+      "origine": "VSCO 2 CE, violoncelles",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_F2_v1_1.wav"
+    },
+    "violoncelles-A3": {
+      "origine": "VSCO 2 CE, violoncelles",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_A2_v1_1.wav"
+    },
+    "altos-C3": {
+      "origine": "VSCO 2 CE, altos",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/susvib/ViolaEns_susvib_C2_v1_1.wav"
+    },
+    "altos-D3": {
+      "origine": "VSCO 2 CE, altos",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/susvib/ViolaEns_susvib_D2_v1_1.wav"
+    },
+    "altos-E3": {
+      "origine": "VSCO 2 CE, altos",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/susvib/ViolaEns_susvib_E2_v1_1.wav"
+    },
+    "altos-G3": {
+      "origine": "VSCO 2 CE, altos",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/susvib/ViolaEns_susvib_G2_v1_1.wav"
+    },
+    "altos-B3": {
+      "origine": "VSCO 2 CE, altos",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/susvib/ViolaEns_susvib_B2_v1_1.wav"
+    },
+    "altos-D4": {
+      "origine": "VSCO 2 CE, altos",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/susvib/ViolaEns_susvib_D3_v1_1.wav"
+    },
+    "altos-F4": {
+      "origine": "VSCO 2 CE, altos",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/susvib/ViolaEns_susvib_F3_v1_1.wav"
+    },
+    "altos-A4": {
+      "origine": "VSCO 2 CE, altos",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/susvib/ViolaEns_susvib_A3_v1_1.wav"
+    },
+    "violons-G3": {
+      "origine": "VSCO 2 CE, violons",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/susVib/VlnEns_susVib_G2_v1.wav"
+    },
+    "violons-A3": {
+      "origine": "VSCO 2 CE, violons",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/susVib/VlnEns_susVib_A2_v1.wav"
+    },
+    "violons-B3": {
+      "origine": "VSCO 2 CE, violons",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/susVib/VlnEns_susVib_B2_v1.wav"
+    },
+    "violons-D4": {
+      "origine": "VSCO 2 CE, violons",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/susVib/VlnEns_susVib_D3_v1.wav"
+    },
+    "violons-F#4": {
+      "origine": "VSCO 2 CE, violons",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/susVib/VlnEns_susVib_F%233_v1.wav"
+    },
+    "violons-A4": {
+      "origine": "VSCO 2 CE, violons",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/susVib/VlnEns_susVib_A3_v1.wav"
+    },
+    "violons-C5": {
+      "origine": "VSCO 2 CE, violons",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/susVib/VlnEns_susVib_C4_v1.wav"
+    },
+    "violons-E5": {
+      "origine": "VSCO 2 CE, violons",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/susVib/VlnEns_susVib_E4_v1.wav"
+    },
+    "violons-G5": {
+      "origine": "VSCO 2 CE, violons",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/susVib/VlnEns_susVib_G4_v1.wav"
+    }
+  }
+}

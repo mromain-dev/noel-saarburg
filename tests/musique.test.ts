@@ -45,6 +45,29 @@ describe('musique au format ProTracker', () => {
   });
 });
 
+describe('les échantillons enregistrés (assets/sons/)', () => {
+  it('tiennent dans un module ProTracker et bouclent sans saut', async () => {
+    const { echantillon } = await import('../src/audio/mod/echantillons');
+    const { readFileSync } = await import('node:fs');
+    const { sons } = JSON.parse(readFileSync(new URL('../assets/sons/sons.json', import.meta.url), 'utf8')) as { sons: Record<string, unknown> };
+    expect(Object.keys(sons).length).toBeGreaterThan(0);
+    for (const nom of Object.keys(sons)) {
+      const e = echantillon(nom, 64);
+      // Longueurs comptées en mots de 2 octets, sur 16 bits : 131 070 octets au plus.
+      expect(e.data.length % 2, nom).toBe(0);
+      expect(e.data.length, nom).toBeLessThanOrEqual(131070);
+      expect(e.name.length, nom).toBeLessThanOrEqual(22);
+      if (e.loopLength) {
+        expect(e.loopStart % 2, nom).toBe(0);
+        expect(e.loopStart + e.loopLength, nom).toBe(e.data.length);
+        // Au raccord, l'onde ne saute pas plus qu'entre deux échantillons voisins ordinaires.
+        const saut = Math.abs(e.data[e.data.length - 1] - e.data[e.loopStart]);
+        expect(saut, nom).toBeLessThan(40);
+      }
+    }
+  });
+});
+
 describe('la musique de l’intro', () => {
   it('se construit, se relit, et le fichier de music/ est à jour', async () => {
     const { sapinDeSaarburg } = await import('../src/music/noel');

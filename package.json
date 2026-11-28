@@ -12,7 +12,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "images": "node scripts/convertir-image.mjs",
-    "musique": "node --no-warnings scripts/exporter-musique.ts"
+    "musique": "node --no-warnings scripts/exporter-musique.ts",
+    "sons": "node scripts/preparer-sons.mjs"
   },
   "dependencies": {
     "phaser": "4.2.1"

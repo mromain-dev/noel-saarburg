@@ -22,6 +22,12 @@ Contact : https://github.com/mromain-dev
 La mélodie de « O Tannenbaum » est dans le domaine public : seul
 l'arrangement est couvert par cette licence.
 
+Les instruments de la musique (dossier assets/sons/) sont tirés
+d'enregistrements placés dans le domaine public (CC0 1.0) : Versilian
+Studios (VSCO 2 Community Edition, Versilian Community Sample Library)
+et Freesound. Ils restent libres de tout droit ; la liste des sources
+est dans assets/sons/sons.json.
+
 Le code du jeu relève d'une autre licence, PolyForm Noncommercial 1.0.0 :
 voir le fichier LICENSE.
 

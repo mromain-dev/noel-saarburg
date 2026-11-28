@@ -8,3 +8,6 @@ essais/
 
 # Copies de travail des agents
 .claude/worktrees/
+
+# Enregistrements d’origine des sons (trop lourds) : npm run sons les retélécharge
+assets/sources/sons/
