@@ -177,6 +177,7 @@ Dans l'ordre. Chaque étape se vérifie à l'œil avant la suivante.
    - de vraies cloches, enregistrées (domaine public), et la musique qui baisse pendant les douze coups.
 9. Le porteur dessiné avec Canva (planche de sprites D1 de [prompts-gemini.md](prompts-gemini.md)), repris comme base de travail. **Fait le 28 novembre 2026** : six poses de 34 pixels de haut, dans la marche.
 10. La marche refaite avec Canva, en morceaux. **Fait le 28 novembre 2026** : chaque maison est une image à part, posée sur un trottoir et un quai dessinés par le jeu ; plus aucun raccord d'images. Six plans de parallaxe : collines et château (0,12), toits (0,3), maisons dans la brume (0,55), la rue (1), les grands sapins (3) et les lanternes (1,6). La rivière longe toute la rue : elle reflète le ciel copper et les fenêtres allumées, en tremblant. Un garde-corps de fer passe devant les jambes du porteur.
+11. La fenêtre et la façade refaites avec Canva. **Fait le 28 novembre 2026** : la vue sur Saarburg (cascade, sapin suspendu, pont, château en haut à droite) vient de Canva ; le bois de la fenêtre est dessiné par le jeu autour des carreaux, qui gardent leur place. La façade de la montée est une nouvelle maison à colombages, avec la grande fenêtre givrée sous le toit ; la caméra s'arrête dessus.
 
 ## À trancher plus tard
 

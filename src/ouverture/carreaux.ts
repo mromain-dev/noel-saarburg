@@ -1,6 +1,7 @@
 /**
  * Les carreaux de la fenêtre de l'écran d'ouverture, en pixels du jeu (image 320 × 256).
- * Relevés sur assets/ouverture/saarburg-vide.png (la fenêtre aux nouvelles couleurs) : à reprendre si l'image change.
+ * Depuis la vue faite avec Canva, le bois de la fenêtre est dessiné par le jeu autour de ces carreaux (cadre.ts) :
+ * ils ne dépendent plus de l'image. Relevés à l'origine sur la fenêtre faite avec Gemini.
  * De chaque côté, deux colonnes et quatre rangées ; au centre, un seul grand carreau, du haut en bas.
  * `ordre` : le givre quitte les carreaux dans cet ordre (0 d'abord), du centre vers les bords.
  */

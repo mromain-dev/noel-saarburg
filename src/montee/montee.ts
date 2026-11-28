@@ -23,7 +23,7 @@ export const TEMPS_MONTEE = {
 } as const;
 
 /** La façade : sa hauteur, et le haut de l'écran (en pixels de la façade) au départ et à l'arrivée. */
-export const FACADE = { hauteur: 573, depart: 573 - H, arrivee: 62 } as const;
+export const FACADE = { hauteur: 553, depart: 553 - H, arrivee: 0 } as const;
 
 const adoucir = (v: number) => {
   const x = Math.min(1, Math.max(0, v));

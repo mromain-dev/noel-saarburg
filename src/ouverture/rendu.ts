@@ -2,6 +2,7 @@ import { H, W } from '../config';
 import type { Copper, Rgb } from '../gfx/copper';
 import type { EcranAnime } from '../gfx/cycle';
 import { bayer, rgb } from '../gfx/palette';
+import { cadreDeLaFenetre } from './cadre';
 import { CARREAUX, CARREAU_CENTRAL, dansRect } from './carreaux';
 import { FENETRES_DE_LA_VILLE, type FenetresDeLaVille, copperDeLaFenetre, masqueDuCiel } from './cycles';
 import { BORD, GIVRE_BLANC, GIVRE_BLEU, GIVRE_CLAIR, SANS, bruit, clair, distanceAuCoin, etatGivre } from './givre';
@@ -48,10 +49,10 @@ const ILLUMINE = ['#ee9922', '#dd9944', '#aa4455', '#991133', '#33aadd', '#99bbe
 /** La traîne de l'étoile filante, de la tête à la queue : blanc, or pâle, bleu, puis violet qui s'efface. */
 const TRAINE = ['#ffffff', '#fff6cc', '#ffe9a0', '#cce4ff', '#99bbee', '#7799dd', '#6655bb', '#443399'].map(rgb);
 /**
- * Le trajet de l'étoile filante : elle part tout en haut à droite, plonge derrière la tour du château, franchit les montants,
- * passe derrière le sapin du grand carreau et disparaît derrière les toits.
+ * Le trajet de l'étoile filante : elle part tout en haut à droite, plonge derrière la tour et les remparts du château,
+ * franchit les montants, passe derrière le sapin suspendu du grand carreau et disparaît derrière les toits.
  */
-const ETOILE = { depart: [318, 8], arrivee: [96, 97], traine: 90 } as const;
+const ETOILE = { depart: [319, 6], arrivee: [96, 86], traine: 90 } as const;
 /** Ce qui apparaît au bord de l'écran quand il vibre. */
 const FOND_VIBRATION = rgb('#000011');
 
@@ -89,6 +90,8 @@ export class RenduDeLaFenetre {
   /** Le ciel derrière la vitre : l'étoile filante n'est dessinée que là (derrière le château, derrière le sapin). */
   private readonly ciel: Uint8Array;
   private readonly copie = new Uint8Array(W * H * 4);
+  /** Le bois de la fenêtre, dessiné par le jeu : la couleur de chaque pixel, ou null sur le verre. */
+  private readonly cadre: (Rgb | null)[];
 
   constructor(
     readonly decor: EcranAnime,
@@ -98,6 +101,7 @@ export class RenduDeLaFenetre {
     readonly fenetres: FenetresDeLaVille,
   ) {
     this.copper = copperDeLaFenetre(palette);
+    this.cadre = cadreDeLaFenetre().map((c) => (c ? rgb(c) : null));
     this.ciel = masqueDuCiel(decor.image);
     this.eteinte = rgb(FENETRES_DE_LA_VILLE.eteinte);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) this.vitre.push(rgb(couleurDeLaVitreDuDehors(x, y)));
@@ -149,6 +153,11 @@ export class RenduDeLaFenetre {
     // Les fenêtres de la ville s'allument une à une ; avant, une vitre éteinte.
     const { pixels, allumage } = this.fenetres;
     for (let k = 0; k < pixels.length; k++) if (allumage[k] > t) poser(pixels[k] % W, Math.floor(pixels[k] / W), this.eteinte);
+    // Le bois de la fenêtre, par-dessus la vue : seuls les carreaux laissent voir la ville.
+    for (let i = 0; i < W * H; i++) {
+      const c = this.cadre[i];
+      if (c) poser(i % W, (i - (i % W)) / W, c);
+    }
 
     // 2. Le porteur de sapin, sur le pont, caché par les montants hors du grand carreau.
     if (t >= TEMPS.porteur) {

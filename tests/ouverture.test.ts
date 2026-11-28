@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
+import { COULEURS_CADRE } from '../src/ouverture/cadre';
 import { describe, expect, it } from 'vitest';
 import { COULEURS_DECOR, COULEURS_MAX, H, W } from '../src/config';
 import { estCouleurAmiga } from '../src/gfx/palette';
@@ -51,7 +52,7 @@ const palette = JSON.parse(readFileSync(new URL('../assets/ouverture/saarburg.pa
 
 describe('les images de l’ouverture', () => {
   it('ont la résolution Amiga', () => {
-    for (const f of ['saarburg.png', 'saarburg-vide.png']) {
+    for (const f of ['saarburg-vide.png']) {
       const png = lire(f);
       expect([png.width, png.height]).toEqual([W, H]);
     }
@@ -69,7 +70,7 @@ describe('les images de l’ouverture', () => {
     // Les reflets prennent leur rampe de teintes pâles, à part.
     for (const f of ['reflet-1.png', 'reflet-2.png', 'reflet-3.png', 'reflet-4.png']) for (const c of couleursDe(lire(f))) toutes.add(c);
     for (const pose of ['marche', 'arret', 'regard'] as const) for (const p of pixelsDuPorteur(pose, 1)) toutes.add(p.couleur);
-    for (const c of [GIVRE_BLANC, GIVRE_CLAIR, GIVRE_BLEU]) toutes.add(c);
+    for (const c of [GIVRE_BLANC, GIVRE_CLAIR, GIVRE_BLEU, ...Object.values(COULEURS_CADRE)]) toutes.add(c);
     expect(toutes.size).toBeLessThanOrEqual(COULEURS_MAX);
   });
 

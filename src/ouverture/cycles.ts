@@ -12,9 +12,9 @@ import { bruit } from './givre';
  */
 
 /** La chute d'eau, dans le grand carreau, entre les deux maisons. */
-export const ZONE_CASCADE = { x: 141, y: 112, w: 46, h: 88 } as const;
+export const ZONE_CASCADE = { x: 135, y: 88, w: 58, h: 118 } as const;
 /** Le sapin suspendu au-dessus de la cascade. */
-export const ZONE_SAPIN = { x: 134, y: 14, w: 62, h: 90 } as const;
+export const ZONE_SAPIN = { x: 126, y: 2, w: 78, h: 84 } as const;
 
 /** Clarté perçue d'une teinte, de 0 à 255. */
 export const clarte = (r: number, g: number, b: number) => 0.299 * r + 0.587 * g + 0.114 * b;
@@ -60,11 +60,10 @@ const ETOILES = ['#443399', '#6655bb', '#99bbee', '#ccddff', '#ffffff', '#ccddff
 /** Vitesses, en places de rampe par seconde. */
 export const VITESSES = { cascade: 12, lumieres: 2.5, etoiles: 2, fumees: 5 } as const;
 
-/** Les fumées peintes au-dessus des cheminées des carreaux de gauche. */
+/** Les fumées peintes au-dessus des deux cheminées des carreaux de gauche (relevées sur la vue faite avec Canva). */
 const FUMEES = [
-  { x: 17, y: 52, w: 12, h: 27 },
-  { x: 58, y: 52, w: 14, h: 28 },
-  { x: 8, y: 118, w: 22, h: 50 },
+  { x: 25, y: 5, w: 26, h: 37 },
+  { x: 66, y: 34, w: 19, h: 35 },
 ];
 const FUMEE = ['#6655bb', '#8899ee', '#99bbee', '#bbccff', '#99bbee', '#8899ee'];
 

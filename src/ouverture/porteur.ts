@@ -128,8 +128,8 @@ export const TRAJET = {
   depart: 230,
   /** … et s'arrête au milieu du pont, au pied de la cascade. */
   arrivee: 158,
-  /** Bas des pieds, sur le tablier du pont. */
-  sol: 213,
+  /** Bas des pieds, sur la neige du parapet du pont. */
+  sol: 210,
   /** Vitesse, en pixels par seconde. */
   vitesse: 11,
 } as const;

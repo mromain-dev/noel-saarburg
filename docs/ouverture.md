@@ -49,29 +49,29 @@ Rien n'est expliqué, ni par un texte, ni par une réaction de l'adulte. Le titr
 
 ## Images
 
-Depuis le 28 novembre 2026, la fenêtre est celle de la version 2, aux nouvelles couleurs (prompts : [prompts-gemini.md](prompts-gemini.md), partie A).
-La cascade tombe entre les maisons et le sapin est suspendu au-dessus d'elle, comme dans le vrai Saarburg.
+Depuis le 28 novembre 2026 (au soir), la vue sur Saarburg est faite avec Canva, dans le style de la nouvelle marche (prompts : [prompts-gemini.md](prompts-gemini.md), partie E).
+Le bois de la fenêtre n'est plus dans l'image : le jeu le dessine autour des carreaux (`src/ouverture/cadre.ts`). Les carreaux, le givre, le reflet, l'empreinte de la main et le titre restent ainsi à leur place, quelle que soit la vue.
+La cascade tombe entre les maisons et le sapin est suspendu au-dessus d'elle, comme dans le vrai Saarburg ; le château est en haut à droite.
 
 | Fichier | D'où il vient | Comment |
 | --- | --- | --- |
-| `assets/ouverture/saarburg.png` | `fenetre-v2-gemini.jpg` | Image de référence ; c'est elle qui fixe la palette de l'écran (30 couleurs). Les trois couleurs du givre et deux verts de sapin (pour le porteur) y sont imposés. |
-| `assets/ouverture/saarburg-vide.png` | `fenetre-v2-vide-gemini.jpg` | Décor de l'ouverture, sans garçon ni porteur, converti avec la palette de référence. |
+| `assets/ouverture/saarburg-vide.png` et `saarburg.palette.json` | `fenetre-vue-canva.jpg` | La vue sur Saarburg, sans fenêtre, sans garçon ni porteur. Elle fixe la palette de l'écran (200 couleurs), avec les trois couleurs du givre imposées. |
 | `assets/ouverture/garcon.png` | `garcon-v2-gemini.jpg` (fond magenta) | Détouré, réduit (100 de large) et placé en bas à gauche, la main sur le grand carreau. Il dépasse du bas de l'écran. |
 | `assets/ouverture/reflet-1.png` à `reflet-4.png` | `reflet-v2-visages-gemini.jpg` (fond magenta) | Quatre visages : yeux ouverts, mi-clos, fermés, sourire. Teintes pâles d'une seule rampe (violet, ambre, bleu pâle, blanc) selon la clarté. Dans le jeu, le clair se reflète fort et le sombre presque pas : les yeux et la bouche apparaissent en creux. |
 | porteur de sapin | dessiné dans `src/ouverture/porteur.ts` | 18 × 18 pixels : quatre images de marche, l'arrêt, la tête levée. Bonnet bordeaux, écharpe rouge, sapin vert. |
 
-Après un changement d'image, relever à nouveau : les carreaux (`src/ouverture/carreaux.ts`), le trajet du porteur (`TRAJET`, `src/ouverture/porteur.ts`), l'empreinte de la main (`EMPREINTE`, `src/ouverture/sequence.ts`).
+Après un changement de la vue, relever à nouveau : les zones de la cascade, du sapin et des fumées (`src/ouverture/cycles.ts`), le trajet du porteur sur le pont (`TRAJET`, `src/ouverture/porteur.ts`) et celui de l'étoile filante (`ETOILE`, `src/ouverture/rendu.ts`). Les carreaux ne bougent plus.
 
 Pour refaire ces fichiers :
 
 ```sh
-npm run images -- assets/sources/fenetre-v2-gemini.jpg assets/ouverture/saarburg --fixes "#eeeeff,#bbccff,#8899ee,#225533,#448844"
-npm run images -- assets/sources/fenetre-v2-vide-gemini.jpg assets/ouverture/saarburg-vide --palette assets/ouverture/saarburg.palette.json
+npm run images -- assets/sources/fenetre-vue-canva.jpg assets/ouverture/saarburg --fixes "#eeeeff,#bbccff,#8899ee"
+mv assets/ouverture/saarburg.png assets/ouverture/saarburg-vide.png
 node scripts/detourer.mjs assets/sources/garcon-v2-gemini.jpg assets/ouverture/garcon --palette assets/ouverture/saarburg.palette.json --cadre "40,150,100" --fond magenta
 for i in 1 2 3 4; do node scripts/detourer.mjs assets/sources/reflet-v2-visages-gemini.jpg assets/ouverture/reflet-$i --palette assets/ouverture/saarburg.palette.json --cadre "96,112,40" --fond magenta --zone "$(( (i-1)*644 )),0,644,1438" --rampe "#6655bb,#dd9944,#99bbee,#eeeeff" --seuils "75,150,222"; done
 ```
 
-Les images de la première fenêtre (`saarburg-fenetre-gemini.jpg`, `saarburg-fenetre-sans-enfant-gemini.jpg`, `garcon-de-dos-gemini.jpg`, `reflet-visages-gemini.jpg`, `reflet-visages-gemini-damier.jpg`) restent dans `assets/sources/` pour mémoire ; elles ne servent plus.
+Les fenêtres faites avec Gemini (`fenetre-v2-gemini.jpg`, `fenetre-v2-vide-gemini.jpg`, puis la première : `saarburg-fenetre-gemini.jpg`, `saarburg-fenetre-sans-enfant-gemini.jpg`, `garcon-de-dos-gemini.jpg`, `reflet-visages-gemini.jpg`, `reflet-visages-gemini-damier.jpg`) restent dans `assets/sources/` pour mémoire ; elles ne servent plus.
 
 ## À fabriquer
 
