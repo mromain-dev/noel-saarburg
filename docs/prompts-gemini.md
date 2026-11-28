@@ -16,18 +16,20 @@ Fait par code, dans le jeu : le ciel en dégradé (copper), les étoiles, la nei
 
 ## La liste
 
-| Ordre | Fichier | Plan | Format | Fond | Taille dans le jeu |
-| --- | --- | --- | --- | --- | --- |
-| A1 | `fenetre-v2-gemini.jpg` | 4, 5, 6 | 4:3 | décor complet | 320 × 256 |
-| A2 | `fenetre-v2-vide-gemini.jpg` | 4, 5, 6 | 4:3 | décor complet | 320 × 256 |
-| A3 | `garcon-v2-gemini.jpg` | 4, 5 | 3:4 | magenta | environ 114 × 159 |
-| A4 | `reflet-v2-visages-gemini.jpg` | 4, 5 | 16:9 | magenta | 4 visages de 40 × 65 |
-| B1 | `marche-chateau-gemini.jpg` | 2, plan lointain | 21:9 | ciel magenta | 430 × 184 |
-| B2 | `marche-toits-gemini.jpg` | 2, plan moyen | 21:9 | ciel magenta | 610 × 261 |
-| B3 | `marche-fonderie-gemini.jpg` | 2, la rue | 21:9 | ciel magenta | 448 × 192 |
-| B4 | `marche-sarre-gemini.jpg` | 2, la rue | 16:9 | ciel magenta | 341 × 192 |
-| B5 | `marche-pont-gemini.jpg` | 2, la rue | 4:3 | ciel magenta | 256 × 192 |
-| C1 | `facade-gemini.jpg` | 3 | 9:16 | ciel magenta | 320 × 569 |
+| Ordre | Fichier | Plan | Format | Fond | Taille dans le jeu | État |
+| --- | --- | --- | --- | --- | --- | --- |
+| A1 | `fenetre-v2-gemini.jpg` | 4, 5, 6 | 4:3 | décor complet | 320 × 256 | reçue |
+| A2 | `fenetre-v2-vide-gemini.jpg` | 4, 5, 6 | 4:3 | décor complet | 320 × 256 | reçue |
+| A3 | `garcon-v2-gemini.jpg` | 4, 5 | 3:4 | magenta | environ 114 × 159 | reçue |
+| A4 | `reflet-v2-visages-gemini.jpg` | 4, 5 | 16:9 | magenta | 4 visages de 40 × 65 | à refaire (A4 bis) |
+| B1 | `marche-chateau-gemini.jpg` | 2, plan lointain | 21:9 | ciel magenta | 430 × 184 | reçue |
+| B2 | `marche-toits-gemini.jpg` | 2, plan moyen | 21:9 | ciel magenta | 610 × 261 | reçue |
+| B3 | `marche-fonderie-gemini.jpg` | 2, la rue | 21:9 | ciel magenta | 448 × 192 | à refaire (B3 bis) |
+| B4 | `marche-sarre-gemini.jpg` | 2, la rue | 16:9 | ciel magenta | 341 × 192 | reçue |
+| B5 | `marche-pont-gemini.jpg` | 2, la rue | 4:3 | ciel magenta | 256 × 192 | reçue |
+| C1 | `facade-gemini.jpg` | 3 | 9:16 | ciel magenta | 320 × 569 | reçue |
+
+Premières images reçues le 28 novembre 2026. Une image refaite garde le même nom de fichier ; la première version est gardée sous le nom suivi de `-essai1`.
 
 Le **magenta** (`#ff00ff`) marque ce qui sera retiré : le ciel du jeu ou le fond derrière un personnage. Sans lui, Gemini peint un faux damier qui ne s'enlève pas.
 
@@ -69,7 +71,7 @@ Reprends exactement l'image jointe. Supprime le petit garçon dans la pièce, et
 `garcon-v2-gemini.jpg`, format 3:4, en joignant A1.
 
 ```text
-À partir de l'image jointe, isole uniquement le petit garçon vu de dos : bonnet rouge à pompon, écharpe, une main levée posée sur une vitre invisible. Même pose, même style de pixel art 16 bits, mêmes couleurs, gros pixels nets, aucun lissage. Il est entier, des pieds au pompon, et ne touche pas les bords de l'image. Fond magenta pur #ff00ff, uni, sans dégradé, sans ombre portée, sans damier. Format portrait 3:4. Aucun texte.
+À partir de l'image jointe, isole uniquement le petit garçon vu de dos : bonnet rouge à pompon, quelques mèches de cheveux châtain clair et raides qui dépassent du bonnet, écharpe, une main levée posée sur une vitre invisible. Même pose, même style de pixel art 16 bits, mêmes couleurs, gros pixels nets, aucun lissage. Il est entier, des pieds au pompon, et ne touche pas les bords de l'image. Fond magenta pur #ff00ff, uni, sans dégradé, sans ombre portée, sans damier. Format portrait 3:4. Aucun texte.
 ```
 
 ### A4. Les quatre visages du reflet
@@ -79,13 +81,25 @@ Reprends exactement l'image jointe. Supprime le petit garçon dans la pièce, et
 ```text
 Pixel art 16 bits, comme un jeu d'aventure Amiga de 1991. Gros pixels carrés bien nets, aucun lissage, aucun flou. Palette limitée, vive.
 
-Une planche de quatre visages du même petit garçon que dans l'image jointe, vus de face, alignés de gauche à droite, à la même taille et au même cadrage : du pompon du bonnet jusqu'au menton, avec le haut de l'écharpe. Bonnet rouge à pompon, écharpe, joues rosées, visage doux. Éclairage chaud venant d'en bas, comme une ville illuminée.
+Une planche de quatre visages du même petit garçon que dans l'image jointe, vus de face, alignés de gauche à droite, à la même taille et au même cadrage : du pompon du bonnet jusqu'au menton, avec le haut de l'écharpe. Bonnet rouge à pompon, cheveux châtain clair, raides et lisses, frange droite, yeux marron, écharpe, joues rosées, visage doux. Éclairage chaud venant d'en bas, comme une ville illuminée.
 1. Yeux ouverts, regard rêveur vers le haut.
 2. Yeux mi-clos.
-3. Yeux fermés, comme pour faire un vœu.
+3. Yeux fermés, visage serein, sourcils détendus, bouche douce : comme pour faire un vœu. Pas de froncement, pas de moue.
 4. Yeux rouverts, avec un léger sourire.
 
 Les quatre visages sont bien séparés. Fond magenta pur #ff00ff, uni, sans dégradé, sans damier, entre et autour des visages. Format paysage 16:9. Aucun texte, aucun chiffre.
+```
+
+### A4 bis. Les visages, deuxième essai
+
+Au premier essai (`reflet-v2-visages-gemini-essai1.jpg`), le troisième visage fronce les sourcils et boude : il a l'air fâché, pas de faire un vœu. Les cheveux sont aussi à préciser.
+Même nom de fichier que A4, format 16:9, en joignant le premier essai.
+
+```text
+Reprends exactement l'image jointe : même cadrage, même taille, même style de pixel art, même bonnet rouge à pompon, même écharpe, même fond magenta pur #ff00ff uni. Change seulement deux choses.
+1. Sur les quatre visages : cheveux châtain clair, raides et lisses, avec une frange droite, sans mèches en pointes. Les yeux restent marron.
+2. Sur le troisième visage : les yeux sont fermés, mais le visage est serein, comme un enfant qui fait un vœu. Sourcils détendus et un peu relevés, bouche douce, presque un sourire. Aucun froncement, aucune moue.
+Ne change rien d'autre. Format paysage 16:9. Aucun texte, aucun chiffre.
 ```
 
 ## B. La marche du porteur (plan 2)
@@ -138,6 +152,23 @@ Une rue enneigée de la vieille ville de Saarburg. Le sol de la rue, en neige ta
 Moitié gauche : la fonderie de cloches, un bâtiment de pierre plus massif que les maisons, avec une grande vitrine en arc au rez-de-chaussée. Dans la vitrine, une grande cloche de bronze doré est suspendue. Derrière elle, la lueur orange et rouge d'une forge éclaire l'atelier. Au-dessus de la vitrine, une enseigne de fer forgé en forme de cloche, sans aucun texte.
 Moitié droite : une rangée de maisons à colombages de deux ou trois étages, poutres brun-rouge, torchis clair, toits pointus enneigés, fenêtres allumées jaune d'or, une porte avec une couronne de sapin et un ruban rouge.
 Les bâtiments se touchent. Aucun personnage. Les bords gauche et droit coupent les bâtiments net, sans cadre ni vignettage.
+
+Le ciel au-dessus des toits est un aplat magenta pur #ff00ff : uni, sans dégradé, sans étoiles, sans damier.
+```
+
+### B3 bis. La fonderie et les maisons, deuxième essai
+
+Au premier essai (`marche-fonderie-gemini-essai1.jpg`), la rue part en perspective, la fonderie est coupée en haut et le sol est plus bas que sur le quai. Ce deuxième essai prend le quai (B4), réussi, comme modèle.
+Même nom de fichier que B3, format 21:9, en joignant B4.
+
+```text
+Pixel art 16 bits, même style, mêmes couleurs, même échelle et même vue que l'image jointe. Gros pixels carrés bien nets, aucun lissage, aucun flou, tramage ordonné. Veille de Noël, à l'heure bleue, vieille ville de Saarburg. Aucun texte, aucune lettre, aucun logo, aucune signature, aucune interface.
+
+Format paysage très large 21:9. Premier plan d'un décor de jeu à défilement horizontal, vu bien de face, sans aucune perspective : toutes les façades sont parallèles à l'écran et alignées sur une même ligne, comme un décor de théâtre, exactement comme dans l'image jointe. Les maisons ont la même taille que dans l'image jointe. Le trottoir enneigé où l'on marche est à la même hauteur que le trottoir du quai de l'image jointe, aux sept dixièmes de la hauteur. Dessous, la rue enneigée descend jusqu'en bas de l'image, sans rivière.
+
+Moitié gauche : la fonderie de cloches, entière, toit compris. Un bâtiment de pierre sombre de deux étages, un peu plus haut que les maisons, avec un toit enneigé et une cheminée qui fume. Au rez-de-chaussée, une grande vitrine en arc. Dans la vitrine, une grande cloche de bronze doré est suspendue ; derrière elle, la lueur orange et rouge d'une forge éclaire l'atelier. À côté de la vitrine, une enseigne de fer forgé en forme de cloche, sans aucun texte.
+Moitié droite : une rangée de maisons à colombages de deux ou trois étages, poutres brun-rouge, torchis clair, toits pointus enneigés, fenêtres allumées jaune d'or, une porte avec une couronne de sapin et un ruban rouge.
+Aucun personnage. Les bords gauche et droit coupent le décor net, sans cadre ni vignettage.
 
 Le ciel au-dessus des toits est un aplat magenta pur #ff00ff : uni, sans dégradé, sans étoiles, sans damier.
 ```
@@ -209,3 +240,10 @@ Pour la session qui intégrera les images.
 - **Marche** : B1 à B5 partagent une palette, calculée sur les cinq images ensemble, en laissant de la place au porteur et à une couleur de ciel par ligne (copper). Le script de conversion recadre au centre ; il faudra lui apprendre à retirer le ciel magenta et à garder d'autres tailles que 320 × 256 (le détourage sait déjà retirer le magenta).
 - **Façade** : C1, convertie en 320 de large, avec la palette de la marche si elle suffit.
 - **Fenêtres allumées** : réparties en trois groupes de couleurs, pour les allumer l'un après l'autre.
+
+Relevé sur les premières images (essai de conversion du 28 novembre 2026) :
+
+- **Fenêtre** : A1 et A2 se convertissent bien (30 couleurs, dont 10 chaudes). Le quadrillage a changé : deux colonnes et quatre rangées de chaque côté, un seul grand carreau au centre, du haut en bas. `CARREAUX`, l'empreinte, le reflet et le trajet du porteur sur le pont sont à relever à nouveau. Le garçon de A1 ressemble à un ourson ; ce n'est pas grave, le jeu montre celui de A3.
+- **Rue** : le sol où l'on marche n'est pas tout à fait à la même hauteur d'une image à l'autre (environ 70 % de la hauteur pour B4, 68 % pour B5). Chaque image se place et se met à l'échelle à part, pour aligner les sols. Les maisons de B5 sont plus grandes que celles de B4 : réduire B5 d'environ un cinquième.
+- **Façade** : C1 se convertit bien ; sa fenêtre a aussi deux colonnes et quatre rangées de chaque côté.
+- **Porteur** : c'est l'adulte. Dessiné en grand pour la marche, il laisse voir des mèches très brunes et raides sous le bonnet (voir « Pierre, enfant et adulte » dans [conception.md](conception.md)).
