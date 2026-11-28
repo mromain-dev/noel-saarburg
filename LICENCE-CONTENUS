@@ -33,6 +33,12 @@ ST-01 à ST-05 de l'Amiga (1987), diffusées librement sans licence et
 sans auteur connu. Ils ne sont pas couverts par cette licence : voir
 assets/disquettes/README.md.
 
+Les sons du dossier assets/sotb/ sont les instruments des musiques de
+Shadow of the Beast (David Whittaker, Psygnosis, 1989), utilisés avec
+l'autorisation obtenue par le porteur du projet. Ils restent à leurs
+auteurs et ne sont pas couverts par cette licence : voir
+assets/sotb/README.md.
+
 Le code du jeu relève d'une autre licence, PolyForm Noncommercial 1.0.0 :
 voir le fichier LICENSE.
 

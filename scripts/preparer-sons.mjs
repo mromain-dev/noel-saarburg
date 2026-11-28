@@ -11,7 +11,7 @@
 // sa fréquence d'enregistrement est celle de cette note sur l'Amiga, corrigée par la justesse de l'enregistrement.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const PAULA = 3546894.6;
 const PERIODES = { 'C-2': 428, 'F-2': 320, 'C-3': 214 };
@@ -49,7 +49,7 @@ const SOURCES = {
   },
 };
 const CORDES = {
-  violoncelles: ['E2', 'G2', 'B2', 'D3', 'F3', 'A3'],
+  violoncelles: ['C2', 'E2', 'G2', 'B2', 'D3', 'F3', 'A3'],
   altos: ['C3', 'D3', 'E3', 'G3', 'B3', 'D4', 'F4', 'A4'],
   violons: ['G3', 'A3', 'B3', 'D4', 'F#4', 'A4', 'C5', 'E5', 'G5'],
 };
@@ -60,14 +60,24 @@ for (const n of CORDES.altos) SOURCES[`altos-${n}`] = { url: `${VSCO}Strings/Vio
 for (const n of CORDES.violons)
   SOURCES[`violons-${n}`] = { url: `${VSCO}Strings/Violin%20Section/susVib/VlnEns_susVib_${encodeURIComponent(nomVsco(n))}_v1.wav`, note: n, origine: 'VSCO 2 CE, violons' };
 
-/** Les accords de cordes : les notes réelles (comme `CHORDS` de instruments.ts). */
+/**
+ * Les accords de cordes : les notes réelles (comme `CHORDS` de instruments.ts), la fondamentale
+ * jouée en plus par les violoncelles quand elle est dans leur registre (`racine`), et la basse profonde
+ * une octave encore en dessous (`basse`), comme les nappes graves des musiques de David Whittaker.
+ */
 const ACCORDS = {
-  F: ['C3', 'F3', 'A3', 'C4', 'A4'],
-  Dm: ['D3', 'F3', 'A3', 'D4', 'A4'],
-  C: ['C3', 'E3', 'G3', 'C4', 'G4'],
-  Bb: ['A#2', 'D3', 'F3', 'A#3', 'F4'],
-  Gm: ['G2', 'A#2', 'D3', 'G3', 'D4'],
+  F: { notes: ['C3', 'F3', 'A3', 'C4', 'A4'], racine: 'F2', basse: 'F1' },
+  Dm: { notes: ['D3', 'F3', 'A3', 'D4', 'A4'], racine: 'D2', basse: 'D2' },
+  C: { notes: ['C3', 'E3', 'G3', 'C4', 'G4'], racine: 'C2', basse: 'C2' },
+  Bb: { notes: ['A#2', 'D3', 'F3', 'A#3', 'F4'], basse: 'A#1' },
+  Gm: { notes: ['G2', 'A#2', 'D3', 'G3', 'D4'], basse: 'G1' },
 };
+
+/**
+ * La basse profonde : un son de Shadow of the Beast (David Whittaker), utilisé avec l'autorisation
+ * obtenue par le porteur du projet (assets/sotb/README.md). Elle sonne la 0 (27,5 Hz) jouée à 8 287 Hz.
+ */
+const BASSE = { fichier: 'assets/sotb/basse-profonde.raw', hauteur: hz('A0'), frequence: 8287, boucle: [4994, 9682], gain: 1.6 };
 
 const ICI = new URL('..', import.meta.url);
 const CACHE = new URL('assets/sources/sons/', ICI);
@@ -180,12 +190,30 @@ function eteindre(f, duree) {
 
 const pair = (n) => n - (n % 2);
 
-/** En 8 bits signés, à pleine échelle : le son garde le grain de l'Amiga. */
-function huitBits(f) {
+/**
+ * En 8 bits signés, à pleine échelle : le son garde le grain de l'Amiga.
+ * `densite` (niveau moyen voulu, sur 127) : le son est tassé par une saturation douce jusqu'à ce niveau,
+ * comme les échantillons « poussés au maximum » des musiques de l'époque (40 à 50 chez David Whittaker).
+ */
+function huitBits(f, densite = 0) {
   let pic = 1e-9;
   for (const v of f) pic = Math.max(pic, Math.abs(v));
+  const x = Float32Array.from(f, (v) => v / pic);
+  const niveau = (g) => {
+    let e = 0;
+    const t = Math.tanh(g);
+    for (const v of x) e += (Math.tanh(g * v) / t) ** 2;
+    return 126 * Math.sqrt(e / x.length);
+  };
+  let g = 1e-3;
+  if (densite && niveau(g) < densite) {
+    let [bas, haut] = [1e-3, 8];
+    for (let k = 0; k < 40; k++) [bas, haut] = niveau((bas + haut) / 2) < densite ? [(bas + haut) / 2, haut] : [bas, (bas + haut) / 2];
+    g = (bas + haut) / 2;
+  }
+  const t = Math.tanh(g);
   const out = new Int8Array(pair(f.length));
-  for (let i = 0; i < out.length; i++) out[i] = Math.max(-128, Math.min(127, Math.round((f[i] / pic) * 126)));
+  for (let i = 0; i < out.length; i++) out[i] = Math.max(-128, Math.min(127, Math.round((Math.tanh(g * x[i]) / t) * 126)));
   return out;
 }
 
@@ -226,7 +254,7 @@ function lire(nom) {
  * Un instrument à une seule note : rejoué sur `note`, il sonne `hauteur`.
  * `duree` en secondes ; `boucle` : [début, fondu] en secondes, ou rien pour un son qui s'éteint.
  */
-function instrument(nom, { source, note, hauteur, duree, boucle, saut = 0 }) {
+function instrument(nom, { source, note, hauteur, duree, boucle, saut = 0, densite = 0 }) {
   const { x, f0 } = lire(source);
   const frequence = (frequenceAmiga(note) * f0) / hauteur;
   const pas = SR / frequence;
@@ -248,19 +276,40 @@ function instrument(nom, { source, note, hauteur, duree, boucle, saut = 0 }) {
     f = f.subarray(0, debutBoucle + longueurBoucle);
     fondreBoucle(f, debutBoucle, Math.floor(boucle[1] * frequence));
   } else eteindre(f, Math.floor(0.15 * frequence));
-  const data = huitBits(f);
+  const data = huitBits(f, densite);
   ecrireWav(new URL(`${nom}.wav`, SORTIE), data, Math.round(frequence));
   sons[nom] = { boucle: longueurBoucle ? [debutBoucle, longueurBoucle] : null, note, hauteur: Math.round(hauteur * 100) / 100, sources: [source] };
   console.log(`${nom} : ${data.length} octets, ${Math.round(frequence)} Hz, source à ${f0.toFixed(2)} Hz`);
 }
 
-/** Un accord de cordes, joué par les pupitres (violoncelles en bas, violons en haut) : rejoué sur C-3, il sonne tel quel. */
-function accord(nom, notes, duree = 2.2, boucle = [0.9, 0.5]) {
+/** La basse profonde, en 8 bits, sa boucle déroulée assez de fois pour couvrir `secondes`. */
+function basseDeroulee(secondes) {
+  const o = readFileSync(new URL(BASSE.fichier, ICI));
+  const x = Float32Array.from(new Int8Array(o.buffer, o.byteOffset, o.length), (v) => v / 128);
+  const [debut, longueur] = BASSE.boucle;
+  const tours = Math.ceil((secondes * BASSE.frequence) / longueur) + 1;
+  const y = new Float32Array(debut + tours * longueur);
+  y.set(x.subarray(0, debut));
+  for (let t = 0; t < tours; t++) y.set(x.subarray(debut, debut + longueur), debut + t * longueur);
+  return y;
+}
+
+/**
+ * Un accord de cordes, joué par les pupitres (violoncelles en bas, violons en haut) : rejoué sur C-3, il sonne tel quel.
+ * La boucle dure un nombre entier de tours de la boucle de la basse profonde : la basse s'y raccorde sans couture.
+ */
+function accord(nom, { notes, racine, basse }, duree = 2.2, boucle = [0.9, 0.5]) {
   const frequence = frequenceAmiga('C-3');
-  const n = Math.floor(duree * frequence);
+  // Pas de lecture de la basse : échantillons de la basse par échantillon produit.
+  const pasBasse = (hz(basse) / BASSE.hauteur) * (BASSE.frequence / frequence);
+  const tourBasse = BASSE.boucle[1] / pasBasse;
+  const voulu = (duree - boucle[0]) * frequence;
+  const longueurBoucle = pair(Math.round(Math.max(1, Math.round(voulu / tourBasse)) * tourBasse));
+  const debutBoucle = pair(Math.floor(boucle[0] * frequence));
+  const n = debutBoucle + longueurBoucle;
   const f = new Float32Array(n);
   const sources = [];
-  notes.forEach((note, k) => {
+  [...(racine ? [racine] : []), ...notes].forEach((note, k) => {
     const voulue = hz(note);
     const pupitre = voulue < 170 ? 'violoncelles' : voulue < 300 ? 'altos' : 'violons';
     const proche = CORDES[pupitre].reduce((a, b) => (Math.abs(Math.log(hz(b) / voulue)) < Math.abs(Math.log(hz(a) / voulue)) ? b : a));
@@ -274,21 +323,30 @@ function accord(nom, notes, duree = 2.2, boucle = [0.9, 0.5]) {
     const gain = 1 / Math.sqrt(e / (n / 2) + 1e-12);
     for (let i = 0; i < n; i++) f[i] += y[i] * gain;
   });
-  const debutBoucle = pair(Math.floor(boucle[0] * frequence));
   fondreBoucle(f, debutBoucle, Math.floor(boucle[1] * frequence));
-  const data = huitBits(f);
+  // La basse s'ajoute après le fondu : sa boucle tombe juste, elle n'en a pas besoin.
+  const b = reechantillonner(basseDeroulee(duree * 2), pasBasse, n);
+  let eb = 0;
+  for (let i = debutBoucle; i < n; i++) eb += b[i] * b[i];
+  let ef = 0;
+  for (let i = debutBoucle; i < n; i++) ef += f[i] * f[i];
+  const gainBasse = BASSE.gain * Math.sqrt(ef / eb);
+  for (let i = 0; i < n; i++) f[i] += b[i] * gainBasse;
+  const data = huitBits(f, 46);
   ecrireWav(new URL(`${nom}.wav`, SORTIE), data, Math.round(frequence));
-  sons[nom] = { boucle: [debutBoucle, data.length - debutBoucle], note: 'C-3', accord: notes, sources };
-  console.log(`${nom} : ${data.length} octets, accord ${notes.join(' ')} (${sources.join(', ')})`);
+  sons[nom] = { boucle: [debutBoucle, data.length - debutBoucle], note: 'C-3', accord: notes, racine: racine ?? null, basse, sources: [...sources, 'sotb:basse-profonde'] };
+  console.log(`${nom} : ${data.length} octets, accord ${notes.join(' ')}, racine ${racine ?? '-'}, basse ${basse} (${sources.join(', ')})`);
 }
 
 instrument('flute', { source: 'flute', note: 'C-2', hauteur: hz('C4'), duree: 1.3, boucle: [0.55, 0.25] });
-instrument('harpe', { source: 'harpe', note: 'C-3', hauteur: hz('C4'), duree: 1.7 });
+instrument('harpe', { source: 'harpe', note: 'C-3', hauteur: hz('C4'), duree: 1.7, densite: 28 });
 instrument('cloche', { source: 'cloche', note: 'C-3', hauteur: hz('C5'), duree: 3.0 });
 // Le chœur chante une octave plus bas que la note écrite : hommes et femmes ensemble, c'est plus doux.
-instrument('choeur', { source: 'choeur', note: 'F-2', hauteur: hz('F3'), duree: 2.6, saut: 1.2, boucle: [1.0, 0.45] });
-for (const [nom, notes] of Object.entries(ACCORDS)) accord(`cordes-${nom}`, notes);
+instrument('choeur', { source: 'choeur', note: 'F-2', hauteur: hz('F3'), duree: 2.6, saut: 1.2, boucle: [1.0, 0.45], densite: 44 });
+for (const [nom, def] of Object.entries(ACCORDS)) accord(`cordes-${nom}`, def);
 
 const credits = Object.fromEntries(Object.entries(SOURCES).map(([nom, s]) => [nom, { origine: s.origine, adresse: s.page ?? s.url }]));
-writeFileSync(new URL('sons.json', SORTIE), `${JSON.stringify({ licence: 'CC0 1.0 (domaine public)', sons, sources: credits }, null, 2)}\n`);
+credits['sotb:basse-profonde'] = { origine: 'Shadow of the Beast, musique de David Whittaker (module beast-title, son 2), avec autorisation', adresse: 'assets/sotb/README.md' };
+const licence = 'CC0 1.0 (domaine public) pour les enregistrements ; la basse profonde mêlée aux cordes vient de assets/sotb/ (voir son README)';
+writeFileSync(new URL('sons.json', SORTIE), `${JSON.stringify({ licence, sons, sources: credits }, null, 2)}\n`);
 console.log('assets/sons/sons.json écrit');

@@ -94,6 +94,21 @@ describe('les sons des disquettes ST (assets/disquettes/)', () => {
   });
 });
 
+describe('les instruments de Shadow of the Beast (assets/sotb/)', () => {
+  it('se lisent tous et tiennent dans un module ProTracker', async () => {
+    const { sotb } = await import('../src/audio/mod/sotb');
+    const { readFileSync } = await import('node:fs');
+    const catalogue = JSON.parse(readFileSync(new URL('../assets/sotb/sotb.json', import.meta.url), 'utf8')) as Record<string, unknown>;
+    expect(Object.keys(catalogue).length).toBeGreaterThan(30);
+    for (const nom of Object.keys(catalogue)) {
+      const e = sotb(nom, 64);
+      expect(e.data.length % 2, nom).toBe(0);
+      expect(e.data.length, nom).toBeLessThanOrEqual(131070);
+      if (e.loopLength) expect(e.loopStart + e.loopLength, nom).toBe(e.data.length);
+    }
+  });
+});
+
 describe('la musique de l’intro', () => {
   it('se construit, se relit, et le fichier de music/ est à jour', async () => {
     const { sapinDeSaarburg } = await import('../src/music/noel');
@@ -124,5 +139,36 @@ describe('la musique de l’intro', () => {
       if (e < 1e-4) silences.push(s);
     }
     expect(silences).toEqual([]);
+  });
+
+  it('a des graves et du corps, comme les musiques Amiga de l’époque', async () => {
+    const { sapinDeSaarburg } = await import('../src/music/noel');
+    const sr = 11025;
+    const Replayer = defineReplayer();
+    const r = new Replayer(sr);
+    r.command({ type: 'load', song: packSong(sapinDeSaarburg()) });
+    r.command({ type: 'play' });
+    const n = sr * 40;
+    const g = new Float32Array(n);
+    const d = new Float32Array(n);
+    r.render(g, d, n);
+    // Part de l'énergie sous 150 Hz et sous 500 Hz (filtres du second ordre).
+    const sous = (fc: number) => {
+      const a = 1 - Math.exp((-2 * Math.PI * fc) / sr);
+      let y = 0;
+      let y2 = 0;
+      let e = 0;
+      let total = 0;
+      for (let i = 0; i < n; i++) {
+        const x = (g[i] + d[i]) / 2;
+        y += a * (x - y);
+        y2 += a * (y - y2);
+        e += y2 * y2;
+        total += x * x;
+      }
+      return e / total;
+    };
+    expect(sous(150)).toBeGreaterThan(0.06);
+    expect(sous(500)).toBeGreaterThan(0.3);
   });
 });

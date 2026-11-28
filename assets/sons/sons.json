@@ -1,5 +1,5 @@
 {
-  "licence": "CC0 1.0 (domaine public)",
+  "licence": "CC0 1.0 (domaine public) pour les enregistrements ; la basse profonde mêlée aux cordes vient de assets/sotb/ (voir son README)",
   "sons": {
     "flute": {
       "boucle": [
@@ -42,7 +42,7 @@
     "cordes-F": {
       "boucle": [
         14916,
-        21546
+        24398
       ],
       "note": "C-3",
       "accord": [
@@ -52,18 +52,22 @@
         "C4",
         "A4"
       ],
+      "racine": "F2",
+      "basse": "F1",
       "sources": [
+        "violoncelles-E2",
         "violoncelles-B2",
         "altos-E3",
         "altos-G3",
         "altos-B3",
-        "violons-A4"
+        "violons-A4",
+        "sotb:basse-profonde"
       ]
     },
     "cordes-Dm": {
       "boucle": [
         14916,
-        21546
+        21760
       ],
       "note": "C-3",
       "accord": [
@@ -73,18 +77,22 @@
         "D4",
         "A4"
       ],
+      "racine": "D2",
+      "basse": "D2",
       "sources": [
+        "violoncelles-C2",
         "violoncelles-D3",
         "altos-E3",
         "altos-G3",
         "altos-D4",
-        "violons-A4"
+        "violons-A4",
+        "sotb:basse-profonde"
       ]
     },
     "cordes-C": {
       "boucle": [
         14916,
-        21546
+        24424
       ],
       "note": "C-3",
       "accord": [
@@ -94,18 +102,22 @@
         "C4",
         "G4"
       ],
+      "racine": "C2",
+      "basse": "C2",
       "sources": [
+        "violoncelles-C2",
         "violoncelles-B2",
         "violoncelles-F3",
         "altos-G3",
         "altos-B3",
-        "violons-F#4"
+        "violons-F#4",
+        "sotb:basse-profonde"
       ]
     },
     "cordes-Bb": {
       "boucle": [
         14916,
-        21546
+        18276
       ],
       "note": "C-3",
       "accord": [
@@ -115,18 +127,21 @@
         "A#3",
         "F4"
       ],
+      "racine": null,
+      "basse": "A#1",
       "sources": [
         "violoncelles-B2",
         "violoncelles-D3",
         "altos-E3",
         "altos-B3",
-        "violons-F#4"
+        "violons-F#4",
+        "sotb:basse-profonde"
       ]
     },
     "cordes-Gm": {
       "boucle": [
         14916,
-        21546
+        21736
       ],
       "note": "C-3",
       "accord": [
@@ -136,12 +151,15 @@
         "G3",
         "D4"
       ],
+      "racine": null,
+      "basse": "G1",
       "sources": [
         "violoncelles-G2",
         "violoncelles-B2",
         "violoncelles-D3",
         "altos-G3",
-        "altos-D4"
+        "altos-D4",
+        "sotb:basse-profonde"
       ]
     }
   },
@@ -161,6 +179,10 @@
     "choeur": {
       "origine": "Freesound n° 763910, ShangusBurger (Shane Vincent), GameSoundCon 2024 : un groupe chante « ah » sur un fa",
       "adresse": "https://freesound.org/people/ShangusBurger/sounds/763910/"
+    },
+    "violoncelles-C2": {
+      "origine": "VSCO 2 CE, violoncelles",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_C1_v1_1.wav"
     },
     "violoncelles-E2": {
       "origine": "VSCO 2 CE, violoncelles",
@@ -253,6 +275,10 @@
     "violons-G5": {
       "origine": "VSCO 2 CE, violons",
       "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/susVib/VlnEns_susVib_G4_v1.wav"
+    },
+    "sotb:basse-profonde": {
+      "origine": "Shadow of the Beast, musique de David Whittaker (module beast-title, son 2), avec autorisation",
+      "adresse": "assets/sotb/README.md"
     }
   }
 }
