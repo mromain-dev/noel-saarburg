@@ -51,7 +51,7 @@ Chaque plan se passe d'un appui.
 
 Comme aujourd'hui : le logo chrome apparaît en tramage, l'éclat le balaie deux fois, la neige tient sur les lettres, « Présente », puis tout s'efface.
 Nouveau : trois barres copper (violet, turquoise, or) montent et descendent derrière le logo. Le chrome passe à la nouvelle palette : bleu roi vers blanc en haut, or vers rouille en bas.
-Proposé par défaut : cette question n'a pas été posée.
+Proposé par défaut : cette question n'a pas été posée. Les barres sont en place ; le chrome n'a pas encore changé de couleurs.
 
 ### 2. La marche du porteur (0:10, 40 s)
 
@@ -159,7 +159,7 @@ Les fumées et l'étoile filante empruntent des couleurs existantes. Au plan 5, 
 
 Dans l'ordre. Chaque étape se vérifie à l'œil avant la suivante.
 
-1. Copper et cycle de couleurs dans le moteur. Les tests passent à 32 couleurs par ligne.
+1. Copper et cycle de couleurs dans le moteur. Les tests passent à 32 couleurs par ligne. **Fait le 28 novembre 2026** : cascade, sapin, étoiles et ciel de la fenêtre ; barres du studio.
 2. Maquette de la marche : couches dessinées par code, le porteur en grand, le ciel qui tombe à la nuit.
 3. La montée le long de la façade et le fondu en tramage.
 4. La fenêtre allongée : allumage, fumées, étoile filante, nouveau minutage (`src/ouverture/sequence.ts`).

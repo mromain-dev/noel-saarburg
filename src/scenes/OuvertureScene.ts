@@ -2,9 +2,12 @@ import * as Phaser from 'phaser';
 import { audio } from '../audio/audio';
 import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
+import type { Copper } from '../gfx/copper';
+import { EcranAnime, indexer } from '../gfx/cycle';
 import { bayer, rgb } from '../gfx/palette';
 import { pollPads } from '../input/gamepad';
 import { CARREAUX, CARREAU_CENTRAL, dansRect } from '../ouverture/carreaux';
+import { copperDeLaFenetre, cyclesDeLaFenetre } from '../ouverture/cycles';
 import { BORD, GIVRE_BLANC, GIVRE_BLEU, GIVRE_CLAIR, SANS, bruit, clair, distanceAuCoin, etatGivre } from '../ouverture/givre';
 import { Neige, pixelLibre } from '../ouverture/neige';
 import { HAUTEUR_PORTEUR, TRAJET, etatDuPorteur, pixelsDuPorteur } from '../ouverture/porteur';
@@ -19,6 +22,7 @@ import {
   presenceDuReflet,
 } from '../ouverture/sequence';
 import garcon from '../../assets/ouverture/garcon.json';
+import palette from '../../assets/ouverture/saarburg.palette.json';
 import reflet1 from '../../assets/ouverture/reflet-1.json';
 import reflet2 from '../../assets/ouverture/reflet-2.json';
 import reflet3 from '../../assets/ouverture/reflet-3.json';
@@ -75,6 +79,9 @@ export class OuvertureScene extends Phaser.Scene {
   private surcouche!: Phaser.Textures.CanvasTexture;
   private ctx!: CanvasRenderingContext2D;
   private pixels!: ImageData;
+  /** Le décor, en couleurs indexées : la cascade coule, les lumières clignotent (cycle de couleurs, copper). */
+  private decor!: EcranAnime;
+  private copper!: Copper;
   private garcon!: Calque;
   private reflets: Calque[] = [];
   private couleursPorteur = new Map<string, [number, number, number]>();
@@ -89,8 +96,6 @@ export class OuvertureScene extends Phaser.Scene {
     this.t = 0;
     this.clocheSonnee = false;
 
-    this.add.image(0, 0, 'saarburg-vide').setOrigin(0);
-
     const canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H;
@@ -99,6 +104,12 @@ export class OuvertureScene extends Phaser.Scene {
     if (this.textures.exists('surcouche')) this.textures.remove('surcouche');
     this.surcouche = this.textures.addCanvas('surcouche', canvas)!;
     this.add.image(0, 0, 'surcouche').setOrigin(0);
+
+    // Le décor, lu une fois et indexé sur la palette de l'écran : il est redessiné à chaque image.
+    const fond = this.calque('saarburg-vide', { x: 0, y: 0, largeur: W, hauteur: H });
+    const image = indexer(fond.pixels, W, H, palette.palette, false);
+    this.decor = new EcranAnime(image, cyclesDeLaFenetre(image));
+    this.copper = copperDeLaFenetre(palette.palette);
 
     // Les pixels du garçon et de ses reflets, lus une fois, pour les faire apparaître par tramage.
     this.garcon = this.calque('garcon', garcon);
@@ -184,7 +195,9 @@ export class OuvertureScene extends Phaser.Scene {
 
   private dessiner(): void {
     const d = this.pixels.data;
-    d.fill(0);
+    const t = this.t;
+    // Le décor d'abord, avec ses couleurs qui tournent ; le reste se pose par-dessus.
+    this.decor.rendre(t, d, this.copper);
     const poser = (x: number, y: number, c: readonly [number, number, number]) => {
       const i = (y * W + x) * 4;
       d[i] = c[0];
@@ -192,7 +205,6 @@ export class OuvertureScene extends Phaser.Scene {
       d[i + 2] = c[2];
       d[i + 3] = 255;
     };
-    const t = this.t;
 
     // Le porteur de sapin, sur le pont, caché par les montants hors du carreau.
     const porteur = etatDuPorteur(t, TEMPS.porteur, TEMPS.regard);

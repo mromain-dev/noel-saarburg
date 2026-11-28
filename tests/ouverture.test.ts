@@ -3,12 +3,15 @@ import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import { COULEURS_MAX, H, W } from '../src/config';
 import { estCouleurAmiga } from '../src/gfx/palette';
-import { CARREAUX, CARREAU_CENTRAL } from '../src/ouverture/carreaux';
+import { EcranAnime, indexer } from '../src/gfx/cycle';
+import { CARREAUX, CARREAU_CENTRAL, dansRect } from '../src/ouverture/carreaux';
+import { CIEL_COPPER, ZONE_CASCADE, ZONE_SAPIN, copperDeLaFenetre, cyclesDeLaFenetre } from '../src/ouverture/cycles';
 import { BORD, GIVRE, GIVRE_BLANC, GIVRE_BLEU, GIVRE_CLAIR, SANS, distanceAuCoin, etatGivre, niveauGivre } from '../src/ouverture/givre';
 import { Neige, pixelLibre } from '../src/ouverture/neige';
 import { HAUTEUR_PORTEUR, LARGEUR_PORTEUR, TRAJET, etatDuPorteur, pixelsDuPorteur } from '../src/ouverture/porteur';
 import { FIN_DEGIVRAGE, FIN_SEQUENCE, REFLET, TEMPS, givreAuTemps, imageDuReflet, presenceDuGarcon, presenceDuReflet } from '../src/ouverture/sequence';
 import garcon from '../assets/ouverture/garcon.json';
+import { maxCouleursParLigne, toutesLesCouleurs } from './couleurs';
 
 const hex = (r: number, g: number, b: number) => `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 
@@ -174,5 +177,56 @@ describe('le reflet du garçon dans la vitre', () => {
       expect(r.x + r.largeur).toBeLessThanOrEqual(centre.x + centre.w);
       expect(r.y).toBeGreaterThanOrEqual(centre.y);
     }
+  });
+});
+
+describe('la fenêtre animée (cycle de couleurs et copper)', () => {
+  const png = lire('saarburg-vide.png');
+  const image = indexer(png.data, png.width, png.height, palette.palette);
+  const cycles = cyclesDeLaFenetre(image);
+  const ecran = new EcranAnime(image, cycles);
+  const copper = copperDeLaFenetre(palette.palette);
+  const rendu = (t: number) => {
+    const sortie = new Uint8Array(W * H * 4);
+    ecran.rendre(t, sortie, copper);
+    return sortie;
+  };
+
+  it('garde au plus 32 couleurs par ligne, toutes Amiga', () => {
+    for (const t of [0, 0.37, 3.7, 12.3, 20]) {
+      const s = rendu(t);
+      expect(maxCouleursParLigne(s, W, H)).toBeLessThanOrEqual(COULEURS_MAX);
+      for (const c of toutesLesCouleurs(s, W, H)) expect(estCouleurAmiga(c)).toBe(true);
+    }
+  });
+
+  it('fait couler la cascade, et seulement elle', () => {
+    const a = rendu(0);
+    const b = rendu(0.2);
+    let change = 0;
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 4;
+        const differe = a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2];
+        if (!differe) continue;
+        // Hors de la cascade, du sapin et des étoiles, rien ne bouge (le copper ne dépend pas du temps).
+        expect(ecran.cycleDuPixel[y * W + x]).toBeGreaterThanOrEqual(0);
+        if (dansRect(ZONE_CASCADE, x, y)) change++;
+      }
+    }
+    expect(change).toBeGreaterThan(500);
+  });
+
+  it('trouve des lumières dans le sapin et des étoiles dans le ciel', () => {
+    const compter = (k: number) => [...ecran.cycleDuPixel].filter((c) => c === k).length;
+    expect(compter(1)).toBeGreaterThan(60);
+    expect(compter(2)).toBeGreaterThan(5);
+    for (let i = 0; i < W * H; i++) if (ecran.cycleDuPixel[i] === 1) expect(dansRect(ZONE_SAPIN, i % W, Math.floor(i / W))).toBe(true);
+  });
+
+  it('fonce le ciel par le copper, en haut seulement', () => {
+    expect(copper(CIEL_COPPER.haut)?.size).toBe(1);
+    expect(copper(CIEL_COPPER.bas + 1)).toBeUndefined();
+    expect(copper(0)).toBeUndefined();
   });
 });

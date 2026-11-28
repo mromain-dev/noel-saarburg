@@ -5,7 +5,7 @@ Ce document décrit l'intro actuelle, courte (environ 30 secondes). Une version 
 L'intro enchaîne trois écrans, puis reprend en boucle, comme celles des jeux de l'époque :
 
 1. **« Insère la disquette 1 »** (`DisquetteScene`) : le geste du joueur débloque le son.
-2. **Le studio** (`StudioScene`, 9 secondes) : « Infinite Mega Stars présente ». Le logo chrome apparaît en tramage, un éclat de lumière le balaie deux fois, la neige tombe et tient sur les lettres. La musique démarre.
+2. **Le studio** (`StudioScene`, 9 secondes) : « Infinite Mega Stars présente ». Le logo chrome apparaît en tramage, un éclat de lumière le balaie deux fois, la neige tombe et tient sur les lettres. Derrière lui, trois barres copper (violet, turquoise, or) montent et descendent (`src/studio/barres.ts`). La musique démarre.
 3. **L'ouverture à Saarburg** (`OuvertureScene`, environ 22 secondes), décrite plus bas.
 
 Un appui passe à l'écran suivant. Musique : « Sapin de Saarburg » (`src/music/noel.ts`, `music/sapin-de-saarburg.mod`), l'air traditionnel « O Tannenbaum » arrangé façon Whittaker et Tim Wright.
@@ -19,7 +19,7 @@ Le garçon, vu de dos, n'est pas un reflet : il est dans la pièce. Il apparaît
 Minutage : `src/ouverture/sequence.ts`.
 
 1. Tous les carreaux (dix-sept) sont blancs de givre. Le givre recule, carreau par carreau, et découvre la ville. **Fait.**
-2. La neige tombe derrière la vitre. **Fait.** La cascade qui coule et les lumières qui scintillent restent à faire (cycle de couleurs).
+2. La neige tombe derrière la vitre. La cascade coule, les lumières du sapin clignotent, les étoiles scintillent (cycle de couleurs) ; le haut du ciel fonce, ligne par ligne (copper). **Fait.**
 3. Le porteur de sapin sort de derrière le montant, traverse le pont et s'arrête au pied de la cascade. **Fait.**
 4. Le garçon apparaît peu à peu devant la fenêtre, de dos, la main sur la vitre. **Fait.**
 5. Le porteur lève la tête. Une cloche sonne au loin. Dans la vitre, le reflet du visage du garçon ferme les yeux, puis les rouvre avec un léger sourire. **Fait.**
@@ -61,7 +61,9 @@ Les images de la première fenêtre (`saarburg-fenetre-gemini.jpg`, `saarburg-fe
 ## Techniques
 
 - **Givre** : niveau par carreau, qui tient plus longtemps dans les coins, frange cristalline, givre translucide tramé (`src/ouverture/givre.ts`).
-- **Cascade et guirlandes** : cycle de couleurs, la vieille astuce de l'Amiga. On fait tourner quelques couleurs de la palette ; l'eau coule et les lumières clignotent sans redessiner l'image.
+- **Cycle de couleurs** (`src/gfx/cycle.ts`) : la vieille astuce de l'Amiga. On fait tourner quelques couleurs de la palette ; l'eau coule et les lumières clignotent sans redessiner l'image. Le décor est indexé sur la palette de l'écran et redessiné à chaque image. Nos images venant de Gemini, la cascade partage ses couleurs avec la neige : chaque cycle ne touche que les pixels de sa zone, et ne prend que des couleurs de la palette.
+- **Ce qui tourne dans la fenêtre** (`src/ouverture/cycles.ts`) : l'écume claire de la cascade descend en filets (les filets bleus restent en place) ; chaque lumière du sapin change de couleur à son heure, et s'éteint parfois ; les étoiles montent du violet au blanc.
+- **Copper** (`src/gfx/copper.ts`) : une couleur de la palette change d'une ligne à l'autre. Dans la fenêtre, le bleu nuit fonce en haut des carreaux ; au studio, le fond prend la couleur des barres. Chaque ligne garde au plus 32 couleurs ; les tests le vérifient ligne par ligne.
 - **Apparitions** : par tramage progressif, pixel par pixel, plutôt que par transparence douce.
 - **Neige** : flocons à deux vitesses, seulement dans les carreaux (`src/ouverture/neige.ts`). Sur l'écran du studio, la neige tient sur les lettres (`src/studio/neigeQuiTient.ts`).
 - **Carreaux** : leurs positions sont relevées sur l'image actuelle (`CARREAUX`). À reprendre si l'image change.
