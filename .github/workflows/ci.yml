@@ -23,25 +23,38 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - name: Préparer la publication
+      - name: Garder le jeu compilé pour la publication
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !github.event.repository.private
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
+          name: jeu
           path: dist
+          retention-days: 1
 
+  # GitHub Pages sert la branche gh-pages : on y remplace le jeu à chaque envoi sur main.
   publier:
     needs: verifier
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !github.event.repository.private
     runs-on: ubuntu-latest
     permissions:
-      pages: write
-      id-token: write
+      contents: write
     concurrency:
       group: pages
       cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deploiement.outputs.page_url }}
     steps:
-      - id: deploiement
-        uses: actions/deploy-pages@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: jeu
+          path: dist
+      - name: Envoyer le jeu sur la branche gh-pages
+        working-directory: dist
+        env:
+          JETON: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          touch .nojekyll
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Version publiée du jeu (${GITHUB_SHA::7})"
+          git push -q -f "https://x-access-token:${JETON}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

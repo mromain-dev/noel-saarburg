@@ -1,26 +1,25 @@
 # Publication
 
 Le jeu est publié sur GitHub Pages, en accès libre : un lien suffit pour jouer, sur PC, Android ou iPhone.
-Adresse, une fois activée : **https://mromain-dev.github.io/noel-saarburg/**
+Adresse : **https://mromain-dev.github.io/noel-saarburg/**
 
 ## Comment ça marche
 
 À chaque envoi sur `main`, l'action GitHub `.github/workflows/ci.yml` :
 
 1. installe le projet, vérifie les types, lance les tests et compile le jeu ;
-2. si le dépôt est public, publie le dossier `dist/` sur GitHub Pages. Le lien est à jour une à deux minutes plus tard.
+2. si le dépôt est public, remplace le contenu de la branche `gh-pages` par le dossier `dist/`.
+
+GitHub Pages sert cette branche. Le lien est à jour une à deux minutes après l'envoi.
+La branche `gh-pages` ne contient que le jeu compilé, en un seul commit réécrit à chaque fois. On n'y travaille jamais.
 
 Sur les autres branches, l'action vérifie seulement : rien n'est publié.
 
-## Réglages à faire une seule fois
+## Réglages
 
-Avec un compte GitHub gratuit, GitHub Pages ne publie que les dépôts publics.
-
-1. **Settings → General → Danger Zone → Change visibility → Make public.**
-   Le code, les images et les textes deviennent lisibles par tous.
-2. **Settings → Pages → Build and deployment → Source : « GitHub Actions ».**
-
-Ensuite, relancer la dernière action (onglet **Actions**, « Re-run all jobs ») ou envoyer un nouveau commit sur `main`.
+Avec un compte GitHub gratuit, GitHub Pages ne publie que les dépôts publics. Le dépôt l'est.
+La publication s'est activée d'elle-même au premier envoi de la branche `gh-pages`.
+Si elle se désactive un jour : **Settings → Pages → Source : « Deploy from a branch », branche `gh-pages`, dossier `/`.**
 
 ## Si un jour le jeu doit rester discret
 
