@@ -1,12 +1,13 @@
 import * as Phaser from 'phaser';
 import { audio } from '../audio/audio';
+import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
 import { EcranAnime, indexer } from '../gfx/cycle';
 import { pollPads } from '../input/gamepad';
 import { cyclesDeLaFenetre, fenetresDeLaVille } from '../ouverture/cycles';
 import { type Calque, RenduDeLaFenetre } from '../ouverture/rendu';
-import { COUPS, FIN_SEQUENCE, coupsSonnes, ecritureDuTitre } from '../ouverture/sequence';
+import { COUPS, FIN_SEQUENCE, MESURE, coupsSonnes, ecritureDuTitre } from '../ouverture/sequence';
 import { debutsDesLettres } from '../ouverture/titre';
 import garcon from '../../assets/ouverture/garcon.json';
 import reflet1 from '../../assets/ouverture/reflet-1.json';
@@ -47,6 +48,7 @@ export class OuvertureScene extends Phaser.Scene {
     this.t = 0;
     this.coups = 0;
     this.lettres = 0;
+    audio.precharger();
 
     const canvas = document.createElement('canvas');
     canvas.width = W;
@@ -105,10 +107,12 @@ export class OuvertureScene extends Phaser.Scene {
     const appui = pad.south || pad.east || pad.start;
     if (appui && !this.padAvant) this.geste();
     this.padAvant = appui;
-    // Les douze coups de minuit, une mesure de la musique entre deux ; le dernier un peu plus fort.
+    // Les douze coups de minuit, une vraie cloche d'église, une mesure de la musique entre deux ; le dernier plus fort.
+    // La musique s'efface sous les coups.
     while (this.coups < coupsSonnes(this.t)) {
       this.coups++;
-      audio.cloche(147, this.coups === COUPS ? 0.45 : 0.32);
+      if (this.coups === 1) musique.attenuer(0.3, COUPS * MESURE + 1.5);
+      audio.son('cloche', 1, this.coups === COUPS ? 1.2 : 0.95);
     }
     // Un petit crissement de doigt sur la vitre à chaque lettre du titre.
     const ecrit = ecritureDuTitre(this.t);

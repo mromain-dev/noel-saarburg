@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { audio } from '../audio/audio';
+import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
 import { EcranAnime, indexer } from '../gfx/cycle';
@@ -35,6 +36,7 @@ export class MarcheScene extends Phaser.Scene {
     this.t = 0;
     this.clocheSonnee = false;
     this.padAvant = true;
+    audio.precharger();
 
     const canvas = document.createElement('canvas');
     canvas.width = W;
@@ -82,7 +84,8 @@ export class MarcheScene extends Phaser.Scene {
     // Devant la fonderie, une cloche grave sonne une fois : elle annonce celle de minuit.
     if (!this.clocheSonnee && this.t >= TEMPS_MARCHE.cloche) {
       this.clocheSonnee = true;
-      audio.cloche(98, 0.4);
+      musique.attenuer(0.5, 4);
+      audio.son('cloche', 0.8, 0.85);
     }
     if (this.t >= DUREE_MARCHE) this.suite();
   }

@@ -53,6 +53,23 @@ class Musique {
     });
   }
 
+  /**
+   * Baisse la musique à `niveau` (0 à 1) pendant `duree` secondes, puis la remonte : on entend mieux un bruitage
+   * (les douze coups de minuit, la cloche de la fonderie).
+   */
+  attenuer(niveau: number, duree: number, transition = 0.4): void {
+    const s = audio.sortie;
+    const lecteur = this.lecteur;
+    if (!s || !lecteur || !this.courant) return;
+    const g = lecteur.output.gain;
+    const t = s.ctx.currentTime;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(VOLUME * niveau, t + transition);
+    g.setValueAtTime(VOLUME * niveau, t + transition + duree);
+    g.linearRampToValueAtTime(VOLUME, t + 2 * transition + duree);
+  }
+
   arreter(fondu = 1.5): void {
     const s = audio.sortie;
     const lecteur = this.lecteur;

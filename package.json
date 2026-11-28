@@ -14,7 +14,8 @@
     "images": "node scripts/convertir-image.mjs",
     "couches": "node scripts/couches.mjs",
     "musique": "node --no-warnings scripts/exporter-musique.ts",
-    "sons": "node scripts/preparer-sons.mjs"
+    "sons": "node scripts/preparer-sons.mjs",
+    "bruitages": "node scripts/preparer-bruitages.mjs"
   },
   "dependencies": {
     "phaser": "4.2.1"

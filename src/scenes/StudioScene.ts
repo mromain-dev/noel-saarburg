@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { audio } from '../audio/audio';
 import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
@@ -44,6 +45,8 @@ export class StudioScene extends Phaser.Scene {
     this.logo = construireLogo(W);
     this.neige = new NeigeQuiTient(W, H, this.logo.estLettre);
     musique.jouer('sapin-de-saarburg.mod', 3);
+    // Les bruitages enregistrés (les cloches) se chargent pendant le studio : ils seront prêts pour la fonderie et minuit.
+    audio.precharger();
 
     const canvas = document.createElement('canvas');
     canvas.width = W;

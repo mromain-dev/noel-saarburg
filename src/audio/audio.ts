@@ -1,3 +1,12 @@
+import cloche from '../../assets/bruitages/cloche.wav';
+
+/**
+ * Les bruitages enregistrés (voir assets/bruitages/bruitages.json et `npm run bruitages`) :
+ * de vrais sons libres de droits, passés en 8 bits comme à l'époque.
+ */
+const BRUITAGES = { cloche } as const;
+export type NomDeBruitage = keyof typeof BRUITAGES;
+
 /**
  * Sortie audio commune à la musique et aux sons.
  * Les navigateurs bloquent le son tant que le joueur n'a pas fait un geste : `debloquer()` est
@@ -6,6 +15,8 @@
 class Audio {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  private readonly tampons = new Map<string, AudioBuffer>();
+  private readonly chargements = new Map<string, Promise<void>>();
   muet = false;
 
   debloquer(): void {
@@ -83,6 +94,47 @@ class Audio {
       osc.start(t);
       osc.stop(t + duree + 0.05);
     }
+  }
+
+  /** Charge les bruitages enregistrés, dès que le son est débloqué. Sans effet pour ceux qui sont déjà là. */
+  precharger(): void {
+    const s = this.sortie;
+    if (!s) return;
+    for (const [nom, url] of Object.entries(BRUITAGES)) {
+      if (this.chargements.has(nom)) continue;
+      const chargement = fetch(url)
+        .then((r) => r.arrayBuffer())
+        .then((octets) => s.ctx.decodeAudioData(octets))
+        .then((tampon) => {
+          this.tampons.set(nom, tampon);
+        })
+        .catch(() => {
+          this.chargements.delete(nom);
+        });
+      this.chargements.set(nom, chargement);
+    }
+  }
+
+  /**
+   * Joue un bruitage enregistré. `vitesse` le rend plus grave (moins de 1) ou plus aigu ; `volume` de 0 à 1 et plus.
+   * Tant qu'il n'est pas chargé, la cloche retombe sur la cloche calculée.
+   */
+  son(nom: NomDeBruitage, vitesse = 1, volume = 1): void {
+    const s = this.sortie;
+    if (!s) return;
+    const tampon = this.tampons.get(nom);
+    if (!tampon) {
+      this.precharger();
+      if (nom === 'cloche') this.cloche(147 * vitesse, 0.5 * volume);
+      return;
+    }
+    const source = s.ctx.createBufferSource();
+    source.buffer = tampon;
+    source.playbackRate.value = vitesse;
+    const g = s.ctx.createGain();
+    g.gain.value = volume;
+    source.connect(g).connect(s.out);
+    source.start();
   }
 
   /** Un doigt qui frotte la vitre givrée : un petit crissement aigu qui glisse, très court. */
