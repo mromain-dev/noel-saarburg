@@ -56,11 +56,11 @@ npm run musique    # réécrit les .mod de music/ après une retouche dans src/m
 ## Où sont les choses
 
 - `src/scenes/` : les écrans (Phaser). `BootScene` charge, puis `DisquetteScene` (« Insère la disquette 1 »), `StudioScene` (logo du studio) et `OuvertureScene` (Saarburg).
-- `src/ouverture/` : la logique de l'ouverture, sans Phaser (carreaux, givre, neige, porteur de sapin, minutage), testée.
-- `src/studio/` : le logo chrome, son éclat, la neige qui tient sur les lettres.
+- `src/ouverture/` : la logique de l'ouverture, sans Phaser (carreaux, givre, neige, porteur de sapin, minutage, cycles de couleurs de la fenêtre), testée.
+- `src/studio/` : le logo chrome, son éclat, la neige qui tient sur les lettres, les barres copper.
 - `src/music/` : les musiques composées par code ; `npm run musique` les écrit dans `music/`.
 - `src/audio/` : sortie audio, cloche, musique ; `src/audio/mod/` : format, lecteur et compositeur de modules (repris de The End of All Stars).
 - `src/input/` : manettes et plein écran (repris de The End of All Stars).
-- `src/gfx/` : palette Amiga, tramage, police en pixels.
+- `src/gfx/` : palette Amiga, tramage, police en pixels, copper (`copper.ts`) et cycle de couleurs (`cycle.ts`).
 - `assets/sources/` : images de départ ; `assets/ouverture/` : images converties.
 - `docs/` : conception, ouverture, storyboard de l'intro, prompts Gemini des images, publication.
