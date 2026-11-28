@@ -1,0 +1,972 @@
+{
+  "basse-profonde": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-title",
+    "son": 2,
+    "boucle": [
+      4994,
+      9682
+    ],
+    "volume": 64,
+    "hauteur": "la 0 (27,5 Hz) sur C-2",
+    "notes": [
+      "A#2",
+      "C-3",
+      "D#2",
+      "G#2"
+    ],
+    "aussi": [
+      "beast-exploring (son 2)",
+      "beast-final (son 8)",
+      "beast-gameover (son 2)"
+    ]
+  },
+  "battement": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-title",
+    "son": 3,
+    "boucle": null,
+    "volume": 64,
+    "hauteur": "coup sourd, environ 58 Hz sur C-2",
+    "notes": [
+      "A#2"
+    ]
+  },
+  "titre-1": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-title",
+    "son": 1,
+    "boucle": [
+      10700,
+      9296
+    ],
+    "volume": 53,
+    "notes": [
+      "A#1",
+      "A#2",
+      "C#2",
+      "C#3",
+      "C-1",
+      "C-2",
+      "C-3",
+      "D#1",
+      "D#2",
+      "D#3",
+      "D-1",
+      "D-2",
+      "D-3",
+      "G#1",
+      "G#2",
+      "G#3",
+      "G-1",
+      "G-2",
+      "G-3"
+    ],
+    "aussi": [
+      "beast-exploring (son 1)",
+      "beast-in tree (son 1)",
+      "beast-attack (son 1)",
+      "beast-final (son 1)"
+    ]
+  },
+  "chateau-1": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-in castle",
+    "son": 1,
+    "boucle": null,
+    "volume": 57,
+    "notes": [
+      "A#2",
+      "C#3",
+      "D#3",
+      "F#2",
+      "G#2",
+      "G-2"
+    ]
+  },
+  "chateau-2": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-in castle",
+    "son": 2,
+    "boucle": [
+      4536,
+      10354
+    ],
+    "volume": 52,
+    "notes": [
+      "D#2",
+      "D#3",
+      "E-2",
+      "E-3"
+    ]
+  },
+  "chateau-3": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-in castle",
+    "son": 3,
+    "boucle": null,
+    "volume": 64,
+    "notes": [
+      "A#2",
+      "A#3",
+      "B-2",
+      "B-3",
+      "C#3",
+      "D#3",
+      "E-3",
+      "F#3",
+      "F-3"
+    ]
+  },
+  "chateau-4": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-in castle",
+    "son": 4,
+    "boucle": null,
+    "volume": 64,
+    "notes": [
+      "D#3",
+      "E-3"
+    ]
+  },
+  "chateau-5": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-in castle",
+    "son": 5,
+    "boucle": null,
+    "volume": 55,
+    "notes": [
+      "A#2",
+      "B-2",
+      "C#3",
+      "D#3",
+      "E-3",
+      "F#2",
+      "F#3",
+      "F-3",
+      "G#3"
+    ]
+  },
+  "chateau-6": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-in castle",
+    "son": 6,
+    "boucle": null,
+    "volume": 64,
+    "notes": [
+      "A#2",
+      "B-2",
+      "C#3",
+      "D#3",
+      "F#2",
+      "F#3",
+      "F-3",
+      "G#3"
+    ]
+  },
+  "chateau-7": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-in castle",
+    "son": 7,
+    "boucle": [
+      4526,
+      13520
+    ],
+    "volume": 44,
+    "notes": [
+      "D#3",
+      "E-3"
+    ]
+  },
+  "exploration-3": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-exploring",
+    "son": 3,
+    "boucle": null,
+    "volume": 64,
+    "notes": [
+      "A#2",
+      "B-2",
+      "C#3",
+      "D#2",
+      "D#3",
+      "E-2",
+      "E-3",
+      "F#2",
+      "F#3",
+      "G#2",
+      "G#3",
+      "G-2"
+    ]
+  },
+  "exploration-4": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-exploring",
+    "son": 4,
+    "boucle": null,
+    "volume": 50,
+    "notes": [
+      "C#3",
+      "D#3"
+    ]
+  },
+  "exploration-5": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-exploring",
+    "son": 5,
+    "boucle": null,
+    "volume": 13,
+    "notes": [
+      "A-2"
+    ],
+    "aussi": [
+      "beast-in tree (son 5)"
+    ]
+  },
+  "exploration-6": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-exploring",
+    "son": 6,
+    "boucle": null,
+    "volume": 64,
+    "notes": [
+      "C#2"
+    ]
+  },
+  "arbre-2": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-in tree",
+    "son": 2,
+    "boucle": [
+      4994,
+      9682
+    ],
+    "volume": 64,
+    "notes": [
+      "A#2",
+      "C-3",
+      "D#2",
+      "D#3",
+      "F-2",
+      "G#2"
+    ],
+    "aussi": [
+      "beast-attack (son 2)"
+    ]
+  },
+  "arbre-3": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-in tree",
+    "son": 3,
+    "boucle": null,
+    "volume": 52,
+    "notes": [
+      "C#3",
+      "D#3",
+      "D-3"
+    ]
+  },
+  "arbre-4": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-in tree",
+    "son": 4,
+    "boucle": [
+      3488,
+      2214
+    ],
+    "volume": 56,
+    "notes": [
+      "C-2",
+      "C-3",
+      "D#2",
+      "D#3",
+      "F-2",
+      "G#2"
+    ]
+  },
+  "arbre-6": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-in tree",
+    "son": 6,
+    "boucle": null,
+    "volume": 64,
+    "notes": [
+      "A#1",
+      "B-1",
+      "C#2"
+    ]
+  },
+  "arbre-7": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-in tree",
+    "son": 7,
+    "boucle": null,
+    "volume": 64,
+    "notes": [
+      "A#2",
+      "C#3",
+      "C-2",
+      "C-3",
+      "D#2",
+      "D#3",
+      "F-2",
+      "F-3",
+      "G#2",
+      "G-2"
+    ]
+  },
+  "attaque-3": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-attack",
+    "son": 3,
+    "boucle": null,
+    "volume": 59,
+    "notes": [
+      "A#2",
+      "A#3",
+      "A-2",
+      "A-3",
+      "B-2",
+      "B-3",
+      "C#3",
+      "C-3",
+      "D#2",
+      "D#3",
+      "D-3",
+      "E-2",
+      "E-3",
+      "F#2",
+      "F#3",
+      "F-2",
+      "F-3",
+      "G#2",
+      "G#3",
+      "G-2",
+      "G-3"
+    ]
+  },
+  "attaque-4": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-attack",
+    "son": 4,
+    "boucle": null,
+    "volume": 50,
+    "notes": [
+      "D#3"
+    ]
+  },
+  "attaque-5": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-attack",
+    "son": 5,
+    "boucle": null,
+    "volume": 16,
+    "notes": [
+      "A-2"
+    ]
+  },
+  "attaque-6": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-attack",
+    "son": 6,
+    "boucle": null,
+    "volume": 54,
+    "notes": [
+      "C#2"
+    ]
+  },
+  "final-2": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-final",
+    "son": 2,
+    "boucle": null,
+    "volume": 52,
+    "notes": [
+      "A#2",
+      "A-2",
+      "B-2",
+      "C#3",
+      "D#2",
+      "D#3",
+      "E-2",
+      "E-3",
+      "F#2",
+      "F#3",
+      "G#2",
+      "G#3"
+    ]
+  },
+  "final-3": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-final",
+    "son": 3,
+    "boucle": null,
+    "volume": 64,
+    "notes": [
+      "E-3"
+    ]
+  },
+  "final-4": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-final",
+    "son": 4,
+    "boucle": null,
+    "volume": 64,
+    "notes": [
+      "A-2",
+      "B-2",
+      "D#3",
+      "E-3",
+      "F#3",
+      "G#2"
+    ]
+  },
+  "final-5": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-final",
+    "son": 5,
+    "boucle": null,
+    "volume": 45,
+    "notes": [
+      "C-3"
+    ]
+  },
+  "final-6": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-final",
+    "son": 6,
+    "boucle": null,
+    "volume": 64,
+    "notes": [
+      "D#3",
+      "F#3",
+      "F-3",
+      "G-3"
+    ]
+  },
+  "final-7": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-final",
+    "son": 7,
+    "boucle": null,
+    "volume": 64,
+    "notes": [
+      "C-3"
+    ]
+  },
+  "fin-de-partie-1": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-gameover",
+    "son": 1,
+    "boucle": [
+      5138,
+      12678
+    ],
+    "volume": 54,
+    "notes": [
+      "A#2",
+      "F-3"
+    ]
+  },
+  "fin-de-partie-3": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-gameover",
+    "son": 3,
+    "boucle": [
+      1978,
+      3792
+    ],
+    "volume": 64,
+    "notes": [
+      "A#2",
+      "C#2",
+      "C#3",
+      "C-2",
+      "C-3",
+      "D#2",
+      "D#3",
+      "F-2",
+      "F-3",
+      "G#3"
+    ]
+  },
+  "fin-de-partie-4": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-gameover",
+    "son": 4,
+    "boucle": null,
+    "volume": 64,
+    "notes": [
+      "C#3",
+      "C-3",
+      "D#3",
+      "F-3"
+    ]
+  },
+  "fin-de-partie-5": {
+    "jeu": "Shadow of the Beast",
+    "module": "beast-gameover",
+    "son": 5,
+    "boucle": [
+      238,
+      8102
+    ],
+    "volume": 29,
+    "notes": [
+      "D#3",
+      "F-2"
+    ]
+  },
+  "ii-jeu-1": {
+    "jeu": "Shadow of the Beast II",
+    "module": "ingame",
+    "son": 1,
+    "nomDOrigine": "g1 perc3",
+    "boucle": null,
+    "volume": 64,
+    "notes": [
+      "A-1",
+      "A-2",
+      "A-3",
+      "B-2",
+      "B-3",
+      "C#3",
+      "C-2",
+      "C-3",
+      "D#3",
+      "D-1",
+      "D-2",
+      "E-2",
+      "E-3",
+      "F#2",
+      "F#3",
+      "F-2",
+      "F-3",
+      "G#2",
+      "G-1",
+      "G-2",
+      "G-3"
+    ]
+  },
+  "ii-jeu-2": {
+    "jeu": "Shadow of the Beast II",
+    "module": "ingame",
+    "son": 2,
+    "nomDOrigine": "g1 perc4",
+    "boucle": null,
+    "volume": 64,
+    "notes": [
+      "A#2",
+      "A#3",
+      "A-2",
+      "A-3",
+      "B-2",
+      "B-3",
+      "D#2",
+      "D-2",
+      "D-3",
+      "E-3",
+      "F#2",
+      "F#3",
+      "F-2",
+      "F-3",
+      "G#3",
+      "G-2",
+      "G-3"
+    ]
+  },
+  "ii-jeu-3": {
+    "jeu": "Shadow of the Beast II",
+    "module": "ingame",
+    "son": 3,
+    "nomDOrigine": "g1 drop",
+    "boucle": null,
+    "volume": 64,
+    "notes": [
+      "B-2",
+      "E-1",
+      "E-2",
+      "E-3",
+      "F-1",
+      "G#1",
+      "G-1",
+      "G-2"
+    ]
+  },
+  "ii-jeu-4": {
+    "jeu": "Shadow of the Beast II",
+    "module": "ingame",
+    "son": 4,
+    "nomDOrigine": "g1 lore",
+    "boucle": null,
+    "volume": 64,
+    "notes": [
+      "A#2",
+      "A-1",
+      "B-1",
+      "B-2",
+      "C-1",
+      "C-2",
+      "C-3",
+      "D#2",
+      "D#3",
+      "D-3",
+      "E-2",
+      "F-1",
+      "G#1",
+      "G-1",
+      "G-2"
+    ]
+  },
+  "ii-jeu-5": {
+    "jeu": "Shadow of the Beast II",
+    "module": "ingame",
+    "son": 5,
+    "nomDOrigine": "g1 dudera",
+    "boucle": null,
+    "volume": 64,
+    "notes": [
+      "G-2"
+    ]
+  },
+  "ii-jeu-6": {
+    "jeu": "Shadow of the Beast II",
+    "module": "ingame",
+    "son": 6,
+    "nomDOrigine": "g1 wooah",
+    "boucle": null,
+    "volume": 64,
+    "notes": [
+      "A-2",
+      "B-2",
+      "G-1"
+    ]
+  },
+  "ii-jeu-7": {
+    "jeu": "Shadow of the Beast II",
+    "module": "ingame",
+    "son": 7,
+    "nomDOrigine": "g1 lead2",
+    "boucle": null,
+    "volume": 64,
+    "notes": [
+      "A#1",
+      "A#2",
+      "A-1",
+      "A-2",
+      "A-3",
+      "B-1",
+      "B-2",
+      "C#1",
+      "C#2",
+      "C#3",
+      "C-1",
+      "C-2",
+      "C-3",
+      "D#2",
+      "D#3",
+      "D-2",
+      "D-3",
+      "E-2",
+      "E-3",
+      "F#2",
+      "F#3",
+      "F-2",
+      "F-3",
+      "G#1",
+      "G#2",
+      "G#3",
+      "G-1",
+      "G-2",
+      "G-3"
+    ]
+  },
+  "ii-jeu-8": {
+    "jeu": "Shadow of the Beast II",
+    "module": "ingame",
+    "son": 8,
+    "nomDOrigine": "g1 midi",
+    "boucle": [
+      4,
+      9378
+    ],
+    "volume": 25,
+    "notes": [
+      "A#1",
+      "A#2",
+      "A-1",
+      "A-2",
+      "B-1",
+      "B-2",
+      "C#2",
+      "C#3",
+      "C-2",
+      "D#2",
+      "D#3",
+      "E-2",
+      "F#1",
+      "F#2",
+      "F-1",
+      "F-2",
+      "G#1",
+      "G#2"
+    ]
+  },
+  "ii-jeu-bis-1": {
+    "jeu": "Shadow of the Beast II",
+    "module": "in gmae two bkp",
+    "son": 1,
+    "nomDOrigine": "string1",
+    "boucle": [
+      2,
+      9872
+    ],
+    "volume": 64,
+    "notes": [
+      "A#2",
+      "A-2",
+      "A-3",
+      "B-2",
+      "C#3",
+      "C-3",
+      "D-3",
+      "E-3",
+      "F#2",
+      "F#3",
+      "F-1",
+      "F-2",
+      "G-2",
+      "G-3"
+    ]
+  },
+  "ii-jeu-bis-2": {
+    "jeu": "Shadow of the Beast II",
+    "module": "in gmae two bkp",
+    "son": 2,
+    "nomDOrigine": "bass",
+    "boucle": [
+      2,
+      18758
+    ],
+    "volume": 64,
+    "notes": [
+      "A#2",
+      "A-2",
+      "B-1",
+      "B-2",
+      "C#2",
+      "C#3",
+      "C-2",
+      "E-2",
+      "E-3",
+      "F#2",
+      "F-2",
+      "G#2"
+    ]
+  },
+  "ii-jeu-bis-3": {
+    "jeu": "Shadow of the Beast II",
+    "module": "in gmae two bkp",
+    "son": 3,
+    "nomDOrigine": "prac1",
+    "boucle": null,
+    "volume": 64,
+    "notes": [
+      "A#1",
+      "A-1",
+      "A-2",
+      "B-1",
+      "C#2",
+      "C#3",
+      "C-2",
+      "D#2",
+      "D#3",
+      "D-2",
+      "E-2",
+      "F#2",
+      "F#3",
+      "F-2",
+      "G#2",
+      "G#3",
+      "G-1",
+      "G-2"
+    ]
+  },
+  "ii-jeu-bis-4": {
+    "jeu": "Shadow of the Beast II",
+    "module": "in gmae two bkp",
+    "son": 4,
+    "nomDOrigine": "prac2",
+    "boucle": null,
+    "volume": 64,
+    "notes": [
+      "A-2",
+      "F-2",
+      "G#2",
+      "G-2",
+      "G-3"
+    ]
+  },
+  "ii-jeu-bis-5": {
+    "jeu": "Shadow of the Beast II",
+    "module": "in gmae two bkp",
+    "son": 5,
+    "nomDOrigine": "prac3",
+    "boucle": null,
+    "volume": 64,
+    "notes": [
+      "A-1",
+      "A-2",
+      "B-1",
+      "D-2",
+      "E-2",
+      "F#2",
+      "G-1"
+    ]
+  },
+  "ii-jeu-bis-6": {
+    "jeu": "Shadow of the Beast II",
+    "module": "in gmae two bkp",
+    "son": 6,
+    "nomDOrigine": "prac4",
+    "boucle": null,
+    "volume": 25,
+    "notes": [
+      "A#2",
+      "A-1",
+      "A-2",
+      "B-1",
+      "B-2",
+      "C#2",
+      "C-2",
+      "C-3",
+      "D#2",
+      "D-1",
+      "D-2",
+      "D-3",
+      "E-1",
+      "E-2",
+      "F#1",
+      "F#2",
+      "F-2",
+      "G#2",
+      "G-1",
+      "G-2"
+    ]
+  },
+  "ii-jeu-bis-7": {
+    "jeu": "Shadow of the Beast II",
+    "module": "in gmae two bkp",
+    "son": 7,
+    "nomDOrigine": "prac5",
+    "boucle": null,
+    "volume": 64,
+    "notes": [
+      "A-2",
+      "B-2",
+      "D-2",
+      "E-2",
+      "F#2",
+      "F#3",
+      "G#2",
+      "G#3"
+    ]
+  },
+  "ii-jeu-bis-8": {
+    "jeu": "Shadow of the Beast II",
+    "module": "in gmae two bkp",
+    "son": 8,
+    "nomDOrigine": "bell",
+    "boucle": null,
+    "volume": 64,
+    "notes": [
+      "A#2",
+      "A-1",
+      "A-2",
+      "A-3",
+      "B-1",
+      "B-2",
+      "B-3",
+      "C#1",
+      "C#2",
+      "C#3",
+      "C-2",
+      "C-3",
+      "D-3",
+      "E-2",
+      "E-3",
+      "F#2",
+      "F#3",
+      "F-2",
+      "F-3",
+      "G#2",
+      "G-2",
+      "G-3"
+    ]
+  },
+  "ii-jeu-bis-9": {
+    "jeu": "Shadow of the Beast II",
+    "module": "in gmae two bkp",
+    "son": 9,
+    "nomDOrigine": "flute",
+    "boucle": [
+      2,
+      5416
+    ],
+    "volume": 14,
+    "notes": [
+      "A-2",
+      "B-2",
+      "C#2",
+      "E-2",
+      "F#2",
+      "G#2"
+    ]
+  },
+  "ii-fin-de-partie-11": {
+    "jeu": "Shadow of the Beast II",
+    "module": "gameover",
+    "son": 11,
+    "nomDOrigine": "b10",
+    "boucle": [
+      4,
+      19708
+    ],
+    "volume": 64,
+    "notes": [
+      "A#2",
+      "D-3"
+    ]
+  },
+  "ii-fin-de-partie-12": {
+    "jeu": "Shadow of the Beast II",
+    "module": "gameover",
+    "son": 12,
+    "nomDOrigine": "b11",
+    "boucle": [
+      4,
+      16670
+    ],
+    "volume": 64,
+    "notes": [
+      "E-3",
+      "F#2"
+    ]
+  },
+  "ii-fin-de-partie-13": {
+    "jeu": "Shadow of the Beast II",
+    "module": "gameover",
+    "son": 13,
+    "nomDOrigine": "b12",
+    "boucle": [
+      8,
+      15506
+    ],
+    "volume": 64,
+    "notes": [
+      "A#2",
+      "C#3",
+      "D-3"
+    ]
+  }
+}

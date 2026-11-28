@@ -45,6 +45,70 @@ describe('musique au format ProTracker', () => {
   });
 });
 
+describe('les échantillons enregistrés (assets/sons/)', () => {
+  it('tiennent dans un module ProTracker et bouclent sans saut', async () => {
+    const { echantillon } = await import('../src/audio/mod/echantillons');
+    const { readFileSync } = await import('node:fs');
+    const { sons } = JSON.parse(readFileSync(new URL('../assets/sons/sons.json', import.meta.url), 'utf8')) as { sons: Record<string, unknown> };
+    expect(Object.keys(sons).length).toBeGreaterThan(0);
+    for (const nom of Object.keys(sons)) {
+      const e = echantillon(nom, 64);
+      // Longueurs comptées en mots de 2 octets, sur 16 bits : 131 070 octets au plus.
+      expect(e.data.length % 2, nom).toBe(0);
+      expect(e.data.length, nom).toBeLessThanOrEqual(131070);
+      expect(e.name.length, nom).toBeLessThanOrEqual(22);
+      if (e.loopLength) {
+        expect(e.loopStart % 2, nom).toBe(0);
+        expect(e.loopStart + e.loopLength, nom).toBe(e.data.length);
+        // Au raccord, l'onde ne saute pas plus qu'entre deux échantillons voisins ordinaires.
+        const saut = Math.abs(e.data[e.data.length - 1] - e.data[e.loopStart]);
+        expect(saut, nom).toBeLessThan(40);
+      }
+    }
+  });
+});
+
+describe('les sons des disquettes ST (assets/disquettes/)', () => {
+  it('se lisent tous et tiennent dans un module ProTracker', async () => {
+    const { disquette } = await import('../src/audio/mod/disquettes');
+    const { readdirSync } = await import('node:fs');
+    const dossier = new URL('../assets/disquettes/', import.meta.url);
+    const chemins = readdirSync(dossier)
+      .filter((d) => d.startsWith('st-'))
+      .flatMap((d) => readdirSync(new URL(`${d}/`, dossier)).map((f) => `${d}/${f}`));
+    expect(chemins.length).toBeGreaterThan(200);
+    for (const c of chemins) {
+      const e = disquette(c, 64);
+      expect(e.data.length % 2, c).toBe(0);
+      expect(e.data.length, c).toBeLessThanOrEqual(131070);
+      expect(e.name.length, c).toBeLessThanOrEqual(22);
+    }
+  });
+
+  it('trouve une boucle sans saut pour la flûte de Pan', async () => {
+    const { disquette } = await import('../src/audio/mod/disquettes');
+    const e = disquette('st-01/PanFlute', 64, { boucle: true, avant: 3900 });
+    expect(e.loopStart + e.loopLength).toBe(e.data.length);
+    expect(e.loopStart + e.loopLength).toBeLessThanOrEqual(3900);
+    expect(Math.abs(e.data[e.data.length - 1] - e.data[e.loopStart])).toBeLessThan(40);
+  });
+});
+
+describe('les instruments de Shadow of the Beast (assets/sotb/)', () => {
+  it('se lisent tous et tiennent dans un module ProTracker', async () => {
+    const { sotb } = await import('../src/audio/mod/sotb');
+    const { readFileSync } = await import('node:fs');
+    const catalogue = JSON.parse(readFileSync(new URL('../assets/sotb/sotb.json', import.meta.url), 'utf8')) as Record<string, unknown>;
+    expect(Object.keys(catalogue).length).toBeGreaterThan(30);
+    for (const nom of Object.keys(catalogue)) {
+      const e = sotb(nom, 64);
+      expect(e.data.length % 2, nom).toBe(0);
+      expect(e.data.length, nom).toBeLessThanOrEqual(131070);
+      if (e.loopLength) expect(e.loopStart + e.loopLength, nom).toBe(e.data.length);
+    }
+  });
+});
+
 describe('la musique de l’intro', () => {
   it('se construit, se relit, et le fichier de music/ est à jour', async () => {
     const { sapinDeSaarburg } = await import('../src/music/noel');
@@ -75,5 +139,36 @@ describe('la musique de l’intro', () => {
       if (e < 1e-4) silences.push(s);
     }
     expect(silences).toEqual([]);
+  });
+
+  it('a des graves et du corps, comme les musiques Amiga de l’époque', async () => {
+    const { sapinDeSaarburg } = await import('../src/music/noel');
+    const sr = 11025;
+    const Replayer = defineReplayer();
+    const r = new Replayer(sr);
+    r.command({ type: 'load', song: packSong(sapinDeSaarburg()) });
+    r.command({ type: 'play' });
+    const n = sr * 40;
+    const g = new Float32Array(n);
+    const d = new Float32Array(n);
+    r.render(g, d, n);
+    // Part de l'énergie sous 150 Hz et sous 500 Hz (filtres du second ordre).
+    const sous = (fc: number) => {
+      const a = 1 - Math.exp((-2 * Math.PI * fc) / sr);
+      let y = 0;
+      let y2 = 0;
+      let e = 0;
+      let total = 0;
+      for (let i = 0; i < n; i++) {
+        const x = (g[i] + d[i]) / 2;
+        y += a * (x - y);
+        y2 += a * (y - y2);
+        e += y2 * y2;
+        total += x * x;
+      }
+      return e / total;
+    };
+    expect(sous(150)).toBeGreaterThan(0.06);
+    expect(sous(500)).toBeGreaterThan(0.3);
   });
 });
