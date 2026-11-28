@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.wrangler/
+*.log
+
+# Captures des essais automatiques
+essais/
+
+# Copies de travail des agents
+.claude/worktrees/

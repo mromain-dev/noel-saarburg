@@ -1,0 +1,59 @@
+# Noël à Saarburg (titre provisoire)
+
+Un jeu hommage aux jeux Amiga de l'enfance (Shadow of the Beast, Lotus Turbo Challenge 2, Spindizzy Worlds, Dune, Dynablaster, Turrican 2, Les Voyageurs du Temps), offert par Mathieu à son frère Pierre.
+Une aventure d'hiver, qui commence à Noël à Saarburg et passe par Lure. Le héros, Pierre, se retrouve en alternant entre l'enfant et l'adulte qu'il est.
+
+Lire avant toute tâche : [docs/conception.md](docs/conception.md). Pour l'écran d'ouverture : [docs/ouverture.md](docs/ouverture.md).
+
+## Règles fixes
+
+- **Résolution** : 320 × 256 (basse résolution PAL de l'Amiga), constantes `W` et `H` dans `src/config.ts`. Tout est dessiné à cette taille ; le navigateur agrandit par un nombre entier (voir `cadrer()` dans `src/main.ts`).
+- **Couleurs** : 32 au plus par écran, toutes des teintes Amiga (chaque canal multiple de 17 : 0, 17, 34… 255). Les tests le vérifient pour chaque image d'écran.
+- **Rythme** : la logique avance par pas fixes de 1/50 de seconde (`PasFixe`, `src/core/pasFixe.ts`). Aucune logique dans le temps réel de l'écran. Le hasard passe par un générateur à graine, jamais `Math.random` dans la logique.
+- **Moteur** : Phaser 4.2.1, TypeScript strict, Vite, Vitest. Pas de nouvelle dépendance sans raison écrite dans le commit.
+- **Musique** : modules ProTracker (`.mod`, 4 voies, échantillons 8 bits) dans `music/`, lus par `src/audio/mod/`. Composés par code (`SongBuilder`, `src/audio/mod/builder.ts`) ou dans un tracker. Les sons sont fabriqués par calcul (`src/audio/audio.ts`).
+- **Commandes** : chaque écran se joue au clavier, à la manette et au tactile. Cibles : PC et Android d'abord ; iPhone en bonus (Safari : pas de plein écran, ajout à l'écran d'accueil).
+
+## Images
+
+- Les images de départ (souvent faites avec Gemini) vont dans `assets/sources/` et n'y sont jamais retouchées.
+- Conversion en image d'écran : `npm run images -- <source> <sortie sans extension>`. Elle écrit le PNG en 320 × 256 et sa palette (`.palette.json`). Garder au moins 8 couleurs chaudes (lumières) et le blanc `#eeeeff` (neige, givre).
+- Les personnages et les éléments animés se dessinent à part, avec la palette de l'écran où ils apparaissent. Une image à détourer se demande sur fond magenta uni.
+
+## Droits
+
+Aucun nom, musique, image, sprite ou texte des jeux d'origine : ni Turrican, ni Lotus, ni Dynablaster, ni Arrakis, Fremen ou Atréides, ni la Bête. On reprend les sensations et les mécaniques, avec des noms, des images et des musiques nouvelles.
+
+## Écriture
+
+- Textes du jeu, documents, commentaires et messages de commit en français. Phrases courtes, mots simples.
+- Le thème (l'enfant et l'adulte) ne s'explique jamais dans le jeu : il se joue et se montre.
+
+## Méthode de travail
+
+1. Partir de `main` à jour.
+2. Après chaque changement : `npm run typecheck`, `npm test`, `npm run build`.
+3. Tout changement visible se vérifie à l'œil : capture de l'écran dans un navigateur sans fenêtre (adresse terminée par `?test`, qui expose `window.__game`).
+4. Un commit par sujet, message en français qui dit ce qui change pour le joueur.
+5. En fin de session, tout est fusionné dans `main` : rien ne reste sur une branche oubliée. `main` est publié automatiquement (voir [docs/publication.md](docs/publication.md)).
+
+## Commandes
+
+```sh
+npm install
+npm run dev        # serveur local, avec rechargement
+npm test           # tests
+npm run typecheck  # vérification des types
+npm run build      # version publiable dans dist/
+npm run images -- assets/sources/x.jpg assets/ouverture/x
+```
+
+## Où sont les choses
+
+- `src/scenes/` : les écrans (Phaser). `BootScene` charge, `OuvertureScene` joue la séquence d'ouverture.
+- `src/ouverture/` : la logique de l'ouverture, sans Phaser (carreaux, givre, neige), testée.
+- `src/audio/` : sortie audio, cloche, musique ; `src/audio/mod/` : format, lecteur et compositeur de modules (repris de The End of All Stars).
+- `src/input/` : manettes et plein écran (repris de The End of All Stars).
+- `src/gfx/` : palette Amiga, tramage, police en pixels.
+- `assets/sources/` : images de départ ; `assets/ouverture/` : images converties.
+- `docs/` : conception, ouverture, publication.

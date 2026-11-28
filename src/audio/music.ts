@@ -1,0 +1,72 @@
+import { packSong, readMod, type PackedSong } from './mod/format.ts';
+import { ModPlayer } from './mod/player.ts';
+import { audio } from './audio.ts';
+
+/**
+ * Musique du jeu : des modules ProTracker (.mod, 4 voies, échantillons 8 bits) rangés dans music/.
+ * Ils sont composés pour le jeu, par code (src/audio/mod/builder.ts) ou dans un tracker (OpenMPT, MilkyTracker).
+ */
+
+const FICHIERS = import.meta.glob('../../music/*.mod', { eager: true, query: '?inline', import: 'default' }) as Record<string, string>;
+
+function lire(nom: string): PackedSong | null {
+  const entree = Object.entries(FICHIERS).find(([chemin]) => chemin.endsWith(`/${nom}`));
+  if (!entree) return null;
+  try {
+    const base64 = entree[1].slice(entree[1].indexOf(',') + 1);
+    const bin = atob(base64);
+    const octets = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) octets[i] = bin.charCodeAt(i);
+    return packSong(readMod(octets));
+  } catch {
+    return null;
+  }
+}
+
+const VOLUME = 0.9;
+
+class Musique {
+  private lecteur: ModPlayer | null = null;
+  courant: string | null = null;
+
+  /** Lance un module de music/ (par exemple « ouverture.mod »), en fondu. Sans effet s'il joue déjà. */
+  jouer(nom: string, fondu = 1.5): void {
+    const s = audio.sortie;
+    if (!s || this.courant === nom) return;
+    const morceau = lire(nom);
+    if (!morceau) {
+      console.info(`Musique absente : music/${nom}`);
+      return;
+    }
+    if (!this.lecteur) this.lecteur = new ModPlayer(s.ctx, s.out);
+    const lecteur = this.lecteur;
+    this.courant = nom;
+    void lecteur.init().then(() => {
+      if (this.courant !== nom) return;
+      lecteur.send({ type: 'load', song: morceau });
+      lecteur.send({ type: 'play' });
+      const g = lecteur.output.gain;
+      const t = s.ctx.currentTime;
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(0, t);
+      g.linearRampToValueAtTime(VOLUME, t + fondu);
+    });
+  }
+
+  arreter(fondu = 1.5): void {
+    const s = audio.sortie;
+    const lecteur = this.lecteur;
+    this.courant = null;
+    if (!s || !lecteur) return;
+    const g = lecteur.output.gain;
+    const t = s.ctx.currentTime;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(0, t + fondu);
+    window.setTimeout(() => {
+      if (this.courant === null) lecteur.send({ type: 'stop' });
+    }, fondu * 1000 + 50);
+  }
+}
+
+export const musique = new Musique();

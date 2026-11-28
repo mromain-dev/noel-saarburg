@@ -1,0 +1,27 @@
+{
+  "name": "noel-saarburg",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Jeu hommage aux jeux Amiga, pour Pierre. Titre provisoire.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "images": "node scripts/convertir-image.mjs"
+  },
+  "dependencies": {
+    "phaser": "4.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "@types/pngjs": "6.0.5",
+    "jpeg-js": "0.4.4",
+    "pngjs": "7.0.0",
+    "typescript": "5.9.3",
+    "vite": "7.3.7",
+    "vitest": "4.1.12"
+  }
+}
