@@ -7,6 +7,13 @@ Elle commence en hiver, à Noël, à Saarburg, puis passe par Lure. Forêts de s
 
 Le héros s'appelle Pierre. Au fil de l'aventure, il retrouve qui il est : il se reconnecte entre son cœur d'enfant et son cœur d'adulte.
 
+## Pierre, enfant et adulte
+
+Précisé par Mathieu le 28 novembre 2026. À respecter dans chaque image et chaque sprite.
+
+- **Enfant** : cheveux châtain clair, raides ; yeux marron.
+- **Adulte** : cheveux très bruns, raides.
+
 ## Le thème se joue, il ne s'explique pas
 
 - **Deux Pierre à jouer.** Pierre enfant est petit, passe partout, voit ce qui est caché, joue. Pierre adulte conduit, gère, combat.
