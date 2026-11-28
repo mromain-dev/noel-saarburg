@@ -44,3 +44,36 @@ describe('musique au format ProTracker', () => {
     expect(energie).toBeGreaterThan(0);
   });
 });
+
+describe('la musique de l’intro', () => {
+  it('se construit, se relit, et le fichier de music/ est à jour', async () => {
+    const { sapinDeSaarburg } = await import('../src/music/noel');
+    const { readFileSync } = await import('node:fs');
+    const octets = writeMod(sapinDeSaarburg());
+    const fichier = new Uint8Array(readFileSync(new URL('../music/sapin-de-saarburg.mod', import.meta.url)));
+    expect(Buffer.from(fichier).equals(Buffer.from(octets))).toBe(true);
+    const song = readMod(octets);
+    expect(song.samples.length).toBeLessThanOrEqual(31);
+    expect(song.order.length).toBe(6);
+  });
+
+  it('dure moins d’une minute par tour et produit du son tout du long', async () => {
+    const { dureeDuMorceau, sapinDeSaarburg } = await import('../src/music/noel');
+    expect(dureeDuMorceau()).toBeLessThan(60);
+    const Replayer = defineReplayer();
+    const r = new Replayer(8000);
+    r.command({ type: 'load', song: packSong(sapinDeSaarburg()) });
+    r.command({ type: 'play' });
+    const secondes = Math.ceil(dureeDuMorceau());
+    const silences: number[] = [];
+    for (let s = 0; s < secondes; s++) {
+      const g = new Float32Array(8000);
+      const d = new Float32Array(8000);
+      r.render(g, d, 8000);
+      let e = 0;
+      for (const v of g) e += v * v;
+      if (e < 1e-4) silences.push(s);
+    }
+    expect(silences).toEqual([]);
+  });
+});
