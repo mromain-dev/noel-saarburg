@@ -5,6 +5,7 @@ import { H, W } from './config';
 import { BootScene } from './scenes/BootScene';
 import { DisquetteScene } from './scenes/DisquetteScene';
 import { MarcheScene } from './scenes/MarcheScene';
+import { MonteeScene } from './scenes/MonteeScene';
 import { OuvertureScene } from './scenes/OuvertureScene';
 import { StudioScene } from './scenes/StudioScene';
 
@@ -34,7 +35,7 @@ const game = new Phaser.Game({
   input: {
     activePointers: 3,
   },
-  scene: [BootScene, DisquetteScene, StudioScene, MarcheScene, OuvertureScene],
+  scene: [BootScene, DisquetteScene, StudioScene, MarcheScene, MonteeScene, OuvertureScene],
 });
 
 // Pour les essais automatiques (adresse terminée par ?test).

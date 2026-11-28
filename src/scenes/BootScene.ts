@@ -10,6 +10,7 @@ import marcheFonderie from '../../assets/marche/fonderie.png';
 import marchePont from '../../assets/marche/pont.png';
 import marcheSarre from '../../assets/marche/sarre.png';
 import marcheToits from '../../assets/marche/toits.png';
+import monteeFacade from '../../assets/montee/facade.png';
 import { registerPixelFont } from '../gfx/font';
 
 /** Charge les images, prépare la police en pixels, puis affiche « Insère la disquette 1 ». */
@@ -28,6 +29,8 @@ export class BootScene extends Phaser.Scene {
     this.load.image('marche-pont', marchePont);
     this.load.image('marche-sarre', marcheSarre);
     this.load.image('marche-fonderie', marcheFonderie);
+    // La façade de la montée.
+    this.load.image('montee-facade', monteeFacade);
   }
 
   create(): void {

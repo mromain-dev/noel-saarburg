@@ -13,7 +13,7 @@ import palette from '../../assets/marche/marche.palette.json';
  * La marche du porteur (storyboard, plan 2) : il traverse Saarburg au crépuscule, sous un ciel copper,
  * s'arrête devant la fonderie de cloches, longe la Sarre et s'arrête sur le pont quand la nuit est tombée.
  * Toute l'image vient de src/marche/ (testé) ; cet écran lit les images, avance le temps et passe la main.
- * Un appui passe à la fenêtre.
+ * Un appui passe à la montée le long de la façade.
  */
 export class MarcheScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
@@ -65,7 +65,7 @@ export class MarcheScene extends Phaser.Scene {
   }
 
   private suite(): void {
-    this.scene.start('ouverture');
+    this.scene.start('montee');
   }
 
   update(_time: number, delta: number): void {
