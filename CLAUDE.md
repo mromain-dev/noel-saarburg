@@ -23,6 +23,8 @@ Lire avant toute tâche : [docs/conception.md](docs/conception.md). Pour l'écra
 
 ## Droits
 
+Le jeu est sous licence CC BY-NC-SA 4.0 (`LICENSE`) : code, images, musique et textes. Phaser reste sous licence MIT ; sa notice est ajoutée en tête du jeu compilé (`vite.config.ts`).
+
 Aucun nom, musique, image, sprite ou texte des jeux d'origine : ni Turrican, ni Lotus, ni Dynablaster, ni Arrakis, Fremen ou Atréides, ni la Bête. On reprend les sensations et les mécaniques, avec des noms, des images et des musiques nouvelles.
 
 ## Écriture

@@ -6,7 +6,9 @@ const licencePhaser = readFileSync(new URL('./node_modules/phaser/LICENSE.md', i
 const bandeau = [
   '/*!',
   ' * Noël à Saarburg : un jeu du studio Infinite Mega Stars.',
-  ' * Code du jeu : licence GNU GPL version 3 (voir LICENSE), sources sur https://github.com/mromain-dev/noel-saarburg',
+  ' * Code, images, musique et textes du jeu : licence CC BY-NC-SA 4.0.',
+  ' * https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr',
+  ' * Sources : https://github.com/mromain-dev/noel-saarburg',
   ' *',
   ' * Ce fichier contient Phaser (https://phaser.io), sous la licence suivante :',
   ' *',

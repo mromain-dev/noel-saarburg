@@ -13,5 +13,5 @@ npm run dev
 
 ## Licence
 
-Le code du jeu est sous licence GNU GPL version 3 : voir [LICENSE](LICENSE).
+Code, images, musique et textes du jeu : licence Creative Commons Attribution, Pas d'utilisation commerciale, Partage dans les mêmes conditions 4.0 International (CC BY-NC-SA 4.0). Voir [LICENSE](LICENSE) et le [résumé en français](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr).
 Le jeu compilé contient Phaser (licence MIT), dont la notice est reprise en tête du fichier publié.

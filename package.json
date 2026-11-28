@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "description": "Jeu hommage aux jeux Amiga, pour Pierre. Titre provisoire.",
-  "license": "GPL-3.0-only",
+  "license": "CC-BY-NC-SA-4.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
