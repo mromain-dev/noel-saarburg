@@ -68,6 +68,32 @@ describe('les échantillons enregistrés (assets/sons/)', () => {
   });
 });
 
+describe('les sons des disquettes ST (assets/disquettes/)', () => {
+  it('se lisent tous et tiennent dans un module ProTracker', async () => {
+    const { disquette } = await import('../src/audio/mod/disquettes');
+    const { readdirSync } = await import('node:fs');
+    const dossier = new URL('../assets/disquettes/', import.meta.url);
+    const chemins = readdirSync(dossier)
+      .filter((d) => d.startsWith('st-'))
+      .flatMap((d) => readdirSync(new URL(`${d}/`, dossier)).map((f) => `${d}/${f}`));
+    expect(chemins.length).toBeGreaterThan(200);
+    for (const c of chemins) {
+      const e = disquette(c, 64);
+      expect(e.data.length % 2, c).toBe(0);
+      expect(e.data.length, c).toBeLessThanOrEqual(131070);
+      expect(e.name.length, c).toBeLessThanOrEqual(22);
+    }
+  });
+
+  it('trouve une boucle sans saut pour la flûte de Pan', async () => {
+    const { disquette } = await import('../src/audio/mod/disquettes');
+    const e = disquette('st-01/PanFlute', 64, { boucle: true, avant: 3900 });
+    expect(e.loopStart + e.loopLength).toBe(e.data.length);
+    expect(e.loopStart + e.loopLength).toBeLessThanOrEqual(3900);
+    expect(Math.abs(e.data[e.data.length - 1] - e.data[e.loopStart])).toBeLessThan(40);
+  });
+});
+
 describe('la musique de l’intro', () => {
   it('se construit, se relit, et le fichier de music/ est à jour', async () => {
     const { sapinDeSaarburg } = await import('../src/music/noel');

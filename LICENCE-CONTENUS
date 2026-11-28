@@ -28,6 +28,11 @@ Studios (VSCO 2 Community Edition, Versilian Community Sample Library)
 et Freesound. Ils restent libres de tout droit ; la liste des sources
 est dans assets/sons/sons.json.
 
+Les sons du dossier assets/disquettes/ viennent des disquettes de sons
+ST-01 à ST-05 de l'Amiga (1987), diffusées librement sans licence et
+sans auteur connu. Ils ne sont pas couverts par cette licence : voir
+assets/disquettes/README.md.
+
 Le code du jeu relève d'une autre licence, PolyForm Noncommercial 1.0.0 :
 voir le fichier LICENSE.
 
