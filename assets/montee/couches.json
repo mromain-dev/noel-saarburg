@@ -1,7 +1,7 @@
 {
   "palette": "assets/montee/montee.palette.json",
-  "total": 31,
-  "chaudes": 8,
+  "total": 200,
+  "chaudes": 70,
   "fixes": ["#eeeeff", "#440000", "#772200", "#dd9944", "#ee9922"],
   "couches": [
     { "nom": "facade", "source": "assets/sources/facade-gemini.jpg", "largeur": 320, "hauteur": 573 }

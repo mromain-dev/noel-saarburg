@@ -51,11 +51,11 @@ describe('la montée le long de la façade', () => {
 });
 
 describe('la fenêtre vue du dehors', () => {
-  it('ne prend que des couleurs présentes dans la palette de la montée et dans celle de la fenêtre', () => {
-    for (const c of Object.values(COULEURS_VITRE_DEHORS)) {
-      expect(palette).toContain(c);
-      expect(paletteFenetre).toContain(c);
-    }
+  it('ajoute au plus cinq teintes aux palettes de la montée et de la fenêtre : on reste sous les 256 registres', () => {
+    const teintes = Object.values(COULEURS_VITRE_DEHORS);
+    expect(teintes.length).toBeLessThanOrEqual(5);
+    expect(new Set([...palette, ...teintes]).size).toBeLessThanOrEqual(COULEURS_MAX);
+    expect(new Set([...paletteFenetre, ...teintes]).size).toBeLessThanOrEqual(COULEURS_MAX);
   });
 
   it('montre le quadrillage à l’envers : le grand carreau au milieu, du givre lumineux', () => {

@@ -119,10 +119,10 @@ export function coupeMediane(pixels, n) {
   });
 }
 
-/** Arrondit à la teinte Amiga la plus proche : 16 niveaux par canal (0, 17, 34… 255). */
-export const amiga = (v) => Math.min(15, Math.max(0, Math.round(v / 17))) * 17;
+/** Arrondit à la teinte AGA (Amiga 1200) : 256 niveaux par canal. */
+export const amiga = (v) => Math.min(255, Math.max(0, Math.round(v)));
 
-/** « #rrggbb » → [r, g, b], ramené aux teintes Amiga. */
+/** « #rrggbb » → [r, g, b]. */
 export const depuisHex = (h) => {
   const n = Number.parseInt(h.replace('#', ''), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(amiga);
@@ -130,7 +130,7 @@ export const depuisHex = (h) => {
 
 export const versHex = (c) => `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 
-/** Garde chaque teinte une fois, dans l'ordre, ramenée aux teintes Amiga. */
+/** Garde chaque teinte une fois, dans l'ordre. */
 export function dedoublonner(couleurs) {
   const vues = new Set();
   const palette = [];

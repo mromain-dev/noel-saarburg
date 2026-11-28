@@ -61,7 +61,7 @@ Réponses de Mathieu, le 28 novembre 2026, après le premier essai en ligne. Dé
 - **Couleurs.** L'intro manquait de couleurs vives pour un jeu de Noël. Nouvelle palette : la nuit bleu roi de Monkey Island, avec les violets et le turquoise de Day of the Tentacle.
 - **Rythme.** L'intro était trop courte. Elle passe à environ deux minutes, en six plans.
 - **Cycle de couleurs.** Oui : cascade, guirlandes, fenêtres qui s'allument, fumées, étoiles, forge, eau de la Sarre, givre illuminé.
-- **Copper.** Oui : ciel en dégradé, barres de couleur, reflets dans l'eau. La règle devient 32 couleurs au plus par ligne.
+- **Copper.** Oui : ciel en dégradé, barres de couleur, reflets dans l'eau. La règle devient 32 couleurs au plus par ligne. Le 28 novembre 2026, passage à l'Amiga AGA (A1200) : 256 couleurs par ligne, 16 millions de teintes.
 - **Parallaxe.** Oui, pour la marche du porteur dans la ville.
 - **Effets de démo** (plasma, étoiles en 3D, texte qui ondule) : non.
 

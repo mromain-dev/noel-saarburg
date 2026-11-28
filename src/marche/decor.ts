@@ -79,10 +79,13 @@ export const TEINTES_ETOILES = ['#eeeeff', '#ccddff', '#8899ff', '#ccddff'] as c
 
 const ROSE = rgb('#ffaacc');
 const VEILLEUSE = rgb('#331122');
-/** Les fenêtres s'allument en deux temps : les jaunes d'abord, les orangées ensuite. */
+/**
+ * Les fenêtres s'allument en deux temps : les plus jaunes d'abord, les plus orangées ensuite.
+ * Une teinte de fenêtre : un jaune ou un orangé clair et chaud.
+ */
 export const FENETRES = [
-  { couleur: '#ffbb33', allumage: 3 },
-  { couleur: '#dd9966', allumage: 7 },
+  { famille: (c: Rgb) => c[0] > 200 && c[1] > 175 && c[2] < 150, allumage: 3 },
+  { famille: (c: Rgb) => c[0] > 190 && c[1] > 120 && c[1] <= 175 && c[2] < 140, allumage: 7 },
 ] as const;
 
 const adoucir = (v: number) => {
@@ -101,7 +104,7 @@ export function teintesDuSoir(palette: readonly string[], t: number, nuit: numbe
   const rose = 0.4 * (1 - adoucir(nuit / 0.55));
   return palette.map((hex) => {
     const c = rgb(hex);
-    const fenetre = FENETRES.find((f) => f.couleur === hex);
+    const fenetre = FENETRES.find((f) => f.famille(c));
     if (fenetre) return melanger(VEILLEUSE, c, adoucir((t - fenetre.allumage) / 0.6));
     if (estNeige(c) && rose > 0) return melanger(c, ROSE, rose);
     return melanger(c, c, 0);
@@ -141,24 +144,34 @@ export const FLOCONS = Array.from({ length: 28 }, (_, i) => ({ x: bruit(i, 31) *
 type Rect = { x: number; y: number; w: number; h: number };
 const dans = (r: Rect, x: number, y: number) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 
+/** Clarté perçue d'une teinte, de 0 à 255. */
+const clarte = (r: number, g: number, b: number) => 0.299 * r + 0.587 * g + 0.114 * b;
+/** Une place de départ dans une rampe de n teintes, selon la clarté (de `bas` à `haut`). */
+const place = (r: number, g: number, b: number, n: number, bas: number, haut: number) =>
+  Math.max(0, Math.min(n - 1, Math.floor(((clarte(r, g, b) - bas) / (haut - bas)) * n)));
+
 /** L'eau qui coule de côté (la Sarre, le ruisseau sous le pont) : des reflets clairs glissent sur le bleu nuit. */
 function eau(zone: Rect): Cycle {
   return {
-    rampe: ['#110044', '#111144', '#112266', '#112266', '#6666cc', '#112266', '#111144'],
-    couleurs: { '#110044': 0, '#111144': 1, '#112266': 2 },
+    rampe: ['#0a0a44', '#111a55', '#14226a', '#14226a', '#6666cc', '#14226a', '#111a55'],
+    // Un bleu nuit : l'eau sombre de la rivière.
+    couleurs: (r, g, b) => (b > r + 20 && clarte(r, g, b) < 90 ? place(r, g, b, 3, 15, 75) : undefined),
     vitesse: 6,
     zone: (x, y) => dans(zone, x, y),
     decalage: (x, y) => -Math.floor((x + Math.floor(bruit(y, 41) * 12)) / 5),
   };
 }
 
-/** Les cycles de chaque couche, en pixels de la couche. */
+/**
+ * Les cycles de chaque couche, en pixels de la couche. Depuis le passage à l'AGA, les pixels animés se reconnaissent
+ * à leur famille de teintes (un rouge de forge, un bleu d'eau), et non à une couleur exacte.
+ */
 export const CYCLES_DES_COUCHES: Partial<Record<NomDeCouche, Cycle[]>> = {
   fonderie: [
     {
       // La forge pulse : des anneaux de lumière partent du foyer, la cloche reste dorée.
-      rampe: ['#661122', '#883322', '#bb4422', '#cc7722', '#ffbb33', '#cc7722', '#bb4422', '#883322'],
-      couleurs: { '#883322': 1, '#bb4422': 2, '#cc7722': 3, '#ffbb33': 4, '#dd9966': 4 },
+      rampe: ['#661122', '#883322', '#bb4422', '#dd7722', '#ffbb33', '#dd7722', '#bb4422', '#883322'],
+      couleurs: (r, g, b) => (r > 110 && r > b + 50 ? 1 + place(r, g, b, 4, 50, 200) : undefined),
       vitesse: 5,
       zone: (x, y) => dans({ x: 42, y: 100, w: 93, h: 42 }, x, y) && !dans({ x: 98, y: 100, w: 34, h: 38 }, x, y),
       decalage: (x, y) => -Math.floor(Math.hypot(x - 72, (y - 128) * 1.5) / 4),
@@ -168,16 +181,16 @@ export const CYCLES_DES_COUCHES: Partial<Record<NomDeCouche, Cycle[]>> = {
   pont: [
     {
       // L'écume de la cascade descend en filets ; les filets bleus restent en place.
-      rampe: ['#6666cc', '#7799dd', '#aaaadd', '#ccddff', '#eeeeff', '#ccddff', '#aaaadd', '#7799dd'],
-      couleurs: { '#7799dd': 1, '#8899ff': 1, '#aaaadd': 2, '#ccccff': 2, '#ccddff': 3, '#eeeeff': 4 },
+      rampe: ['#6666cc', '#7799dd', '#aaaadd', '#ccddff', '#f0f4ff', '#ccddff', '#aaaadd', '#7799dd'],
+      couleurs: (r, g, b) => (b >= r && clarte(r, g, b) > 130 ? 1 + place(r, g, b, 4, 130, 240) : undefined),
       vitesse: 12,
       zone: (x, y) => dans({ x: 88, y: 60, w: 40, h: 44 }, x, y),
       decalage: (x, y) => -Math.floor((y + Math.floor(bruit(Math.floor(x / 3), 7) * 8)) / 4),
     },
     {
       // Les lumières du sapin suspendu clignotent.
-      rampe: ['#ffbb33', '#cc7722', '#991133', '#7799dd', '#ccddff', '#225533'],
-      couleurs: { '#ffbb33': 0, '#dd9966': 0, '#cc7722': 1, '#bb4422': 2, '#991133': 2, '#ccddff': 4 },
+      rampe: ['#ffbb33', '#dd7722', '#cc1133', '#7799dd', '#eef0ff', '#1a4a2a'],
+      couleurs: (r, g, b) => ((r > 150 && r > b + 40) || clarte(r, g, b) > 200 ? 0 : undefined),
       vitesse: 2.5,
       zone: (x, y) => dans({ x: 84, y: 8, w: 42, h: 52 }, x, y),
       decalage: (x, y) => Math.floor(bruit(Math.floor(x / 2), Math.floor(y / 2)) * 24),

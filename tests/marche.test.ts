@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
-import { COULEURS_MAX, H, W } from '../src/config';
+import { COULEURS_DECOR, COULEURS_MAX, H, W } from '../src/config';
 import { EcranAnime, indexer } from '../src/gfx/cycle';
 import { estCouleurAmiga, rgb } from '../src/gfx/palette';
 import { CYCLES_DES_COUCHES, FENETRES, PLACEMENTS, couleurDuCiel, couleursDuPorteur, teintesDuSoir, type NomDeCouche } from '../src/marche/decor';
@@ -15,8 +15,8 @@ const lire = (nom: string) => PNG.sync.read(readFileSync(new URL(`../assets/marc
 const NOMS = Object.keys(PLACEMENTS) as NomDeCouche[];
 
 describe('les couches de la marche', () => {
-  it('partagent une palette de 31 couleurs au plus, toutes Amiga : il en reste une pour le ciel', () => {
-    expect(palette.length).toBeLessThanOrEqual(COULEURS_MAX - 1);
+  it('partagent une palette de 200 couleurs au plus : le reste des registres sert au ciel, aux cycles et au porteur', () => {
+    expect(palette.length).toBeLessThanOrEqual(COULEURS_DECOR);
     for (const c of palette) expect(estCouleurAmiga(c)).toBe(true);
   });
 
@@ -29,10 +29,12 @@ describe('les couches de la marche', () => {
     }
   });
 
-  it('ont des cycles dont toutes les couleurs sont dans la palette', () => {
+  it('ont des cycles qui tiennent dans les 256 registres, et qui animent des pixels', () => {
     for (const nom of NOMS) {
       const png = lire(nom);
-      expect(() => new EcranAnime(indexer(png.data, png.width, png.height, palette), CYCLES_DES_COUCHES[nom] ?? [])).not.toThrow();
+      const e = new EcranAnime(indexer(png.data, png.width, png.height, palette), CYCLES_DES_COUCHES[nom] ?? []);
+      expect(e.paletteEtendue.length).toBeLessThan(COULEURS_MAX);
+      if (CYCLES_DES_COUCHES[nom]) expect([...e.cycleDuPixel].some((k) => k >= 0)).toBe(true);
     }
   }, LONG);
 });
@@ -120,11 +122,11 @@ describe('le soir qui tombe', () => {
 
   it('allume les fenêtres par groupe, éteintes au début', () => {
     for (const f of FENETRES) {
-      const k = palette.indexOf(f.couleur);
+      const k = palette.findIndex((hex) => f.famille(rgb(hex)));
       expect(k).toBeGreaterThanOrEqual(0);
       const avant = teintesDuSoir(palette, 0, 0)[k];
       const apres = teintesDuSoir(palette, f.allumage + 1, 0.3)[k];
-      expect(apres).toEqual(rgb(f.couleur));
+      expect(apres).toEqual(rgb(palette[k]));
       expect(avant[0] + avant[1] + avant[2]).toBeLessThan(apres[0] + apres[1] + apres[2]);
     }
   });

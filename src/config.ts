@@ -6,5 +6,11 @@ export const H = 256;
 export const PAS_PAR_SECONDE = 50;
 export const PAS = 1 / PAS_PAR_SECONDE;
 
-/** Au plus 32 couleurs par écran, prises dans les 4 096 teintes de l'Amiga (4 bits par canal). */
-export const COULEURS_MAX = 32;
+/**
+ * Au plus 256 couleurs par ligne d'écran, comme sur l'Amiga 1200 (jeu de puces AGA) : 256 registres,
+ * pris dans 16,8 millions de teintes (8 bits par canal). Le copper peut changer un registre d'une ligne à l'autre.
+ */
+export const COULEURS_MAX = 256;
+
+/** Couleurs que garde un décor converti : le reste des 256 registres sert aux cycles, aux personnages et aux effets. */
+export const COULEURS_DECOR = 200;

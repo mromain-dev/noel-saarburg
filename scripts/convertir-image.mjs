@@ -1,15 +1,16 @@
 // Convertit une image (JPEG ou PNG, par exemple sortie de Gemini) en écran Amiga :
-// 320 × 256 pixels, au plus 32 couleurs, toutes prises dans les 4 096 teintes de l'Amiga (4 bits par canal).
+// 320 × 256 pixels, au plus 256 couleurs (Amiga 1200, AGA : 8 bits par canal). Un décor en garde 200 (--total 200) :
+// le reste des registres sert aux cycles de couleurs, aux personnages et aux effets.
 //
 // Les couleurs sont choisies en deux groupes, sinon les bleus de la nuit prennent toute la palette
 // et les lumières chaudes (fenêtres, marché, sapin) s'éteignent :
-//   - les pixels chauds (rouge nettement au-dessus du bleu) reçoivent `--chaudes` couleurs (10 par défaut) ;
+//   - les pixels chauds (rouge nettement au-dessus du bleu) reçoivent `--chaudes` couleurs (70 par défaut) ;
 //   - tous les autres se partagent le reste.
 //
 // Usage :
 //   npm run images -- assets/sources/saarburg-fenetre-gemini.jpg assets/ouverture/saarburg
 //   (écrit saarburg.png et saarburg.palette.json)
-// Options : --total 32  --chaudes 10  --largeur 320  --hauteur 256
+// Options : --total 200  --chaudes 70  --largeur 320  --hauteur 256
 //           --fixes "#eeeeff"  couleurs gardées d'office (séparées par des virgules), comptées dans le total :
 //                              le blanc bleuté de la neige et du givre, absent de l'image de départ.
 //           --palette x.palette.json  reprend une palette existante au lieu d'en calculer une :
@@ -26,7 +27,7 @@ import { PNG } from 'pngjs';
 import { amiga, coupeMediane, estChaud, lireImage, recadrer, reduire } from './outils-images.mjs';
 
 function lireOptions(argv) {
-  const opts = { total: 32, chaudes: 10, largeur: 320, hauteur: 256, fixes: '#eeeeff' };
+  const opts = { total: 200, chaudes: 70, largeur: 320, hauteur: 256, fixes: '#eeeeff' };
   const libres = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];

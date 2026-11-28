@@ -62,10 +62,17 @@ export function indexer(rgba: ArrayLike<number>, largeur: number, hauteur: numbe
 }
 
 export interface Cycle {
-  /** Les couleurs qui tournent, dans l'ordre. Toutes dans la palette de l'écran. */
+  /**
+   * Les couleurs qui tournent, dans l'ordre. Celles qui manquent à la palette de l'image deviennent des registres
+   * en plus, à la suite (l'AGA en a 256 : un décor en garde 200, le reste sert à cela).
+   */
   rampe: readonly string[];
-  /** Les couleurs de l'image que le cycle reprend, chacune avec sa place de départ dans la rampe. */
-  couleurs: Readonly<Record<string, number>>;
+  /**
+   * Les couleurs de l'image que le cycle reprend, avec leur place de départ dans la rampe : une table de teintes
+   * exactes, ou une fonction qui reconnaît une famille de teintes (un bleu clair, un or vif) et rend la place, ou undefined.
+   * La fonction résiste aux reconversions d'images, qui changent les teintes exactes.
+   */
+  couleurs: Readonly<Record<string, number>> | ((r: number, g: number, b: number) => number | undefined);
   /** Places de rampe parcourues par seconde. */
   vitesse: number;
   /** Le cycle ne touche que les pixels de cette zone. */
@@ -86,32 +93,50 @@ export class EcranAnime {
   private readonly rampes: number[][];
   private readonly teintes: Rgb[];
 
+  /** La palette de l'image, suivie des couleurs de rampe qui y manquaient. */
+  readonly paletteEtendue: readonly string[];
+
   constructor(
     readonly image: ImageIndexee,
     readonly cycles: readonly Cycle[],
   ) {
     if (cycles.length > 127) throw new Error('Trop de cycles.');
     const { largeur, hauteur, registres, palette } = image;
+    const etendue = [...palette];
     const numero = new Map(palette.map((c, i) => [c, i]));
-    this.teintes = palette.map(rgb);
     this.rampes = cycles.map((c) =>
       c.rampe.map((couleur) => {
-        const n = numero.get(couleur);
-        if (n === undefined) throw new Error(`Couleur de cycle hors palette : ${couleur}.`);
+        let n = numero.get(couleur);
+        if (n === undefined) {
+          n = etendue.length;
+          etendue.push(couleur);
+          numero.set(couleur, n);
+        }
         return n;
       }),
     );
+    if (etendue.length >= TRANSPARENT) throw new Error(`Trop de registres : ${etendue.length}.`);
+    this.paletteEtendue = etendue;
+    this.teintes = etendue.map(rgb);
+    const departs = cycles.map((c) => {
+      const f = c.couleurs;
+      const cache = new Map<number, number | undefined>();
+      return (reg: number): number | undefined => {
+        if (typeof f !== 'function') return f[palette[reg]];
+        if (!cache.has(reg)) cache.set(reg, f(...this.teintes[reg]));
+        return cache.get(reg);
+      };
+    });
     this.cycleDuPixel = new Int8Array(largeur * hauteur).fill(-1);
     this.phase = new Int32Array(largeur * hauteur);
     for (let y = 0; y < hauteur; y++) {
       for (let x = 0; x < largeur; x++) {
         const i = y * largeur + x;
         if (registres[i] === TRANSPARENT) continue;
-        const couleur = palette[registres[i]];
         // Le premier cycle qui reprend le pixel l'emporte.
         for (let k = 0; k < cycles.length; k++) {
           const c = cycles[k];
-          const depart = c.couleurs[couleur];
+          const depart = departs[k](registres[i]);
           if (depart === undefined || !c.zone(x, y)) continue;
           this.cycleDuPixel[i] = k;
           this.phase[i] = depart + Math.round(c.decalage?.(x, y) ?? 0);

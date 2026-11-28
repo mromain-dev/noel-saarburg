@@ -1,7 +1,7 @@
 {
   "palette": "assets/marche/marche.palette.json",
-  "total": 31,
-  "chaudes": 9,
+  "total": 200,
+  "chaudes": 70,
   "fixes": ["#eeeeff", "#000022", "#991133", "#225533", "#448844", "#aa8844", "#661122"],
   "couches": [
     { "nom": "chateau", "source": "assets/sources/marche-chateau-gemini.jpg", "largeur": 432, "hauteur": 183 },

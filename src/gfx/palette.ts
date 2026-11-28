@@ -1,17 +1,18 @@
 /**
- * Couleurs, à la manière de l'Amiga OCS : chaque canal n'a que 16 niveaux (0, 17, 34… 255),
- * soit 4 096 teintes en tout, dont 32 au plus à l'écran.
+ * Couleurs, à la manière de l'Amiga 1200 (jeu de puces AGA) : 8 bits par canal, soit 16,8 millions de teintes,
+ * dont 256 au plus sur une ligne d'écran (voir COULEURS_MAX dans src/config.ts).
+ * L'intro est d'abord partie sur l'Amiga de base (OCS, 4 096 teintes, 32 couleurs) ; elle est passée à l'AGA
+ * le 28 novembre 2026, à la demande de Mathieu.
  */
 
-/** Ramène une valeur de canal (0 à 255) au niveau Amiga le plus proche. */
+/** Ramène une valeur de canal à un entier de 0 à 255 (les 256 niveaux de l'AGA). */
 export function amiga(v: number): number {
-  return Math.min(15, Math.max(0, Math.round(v / 17))) * 17;
+  return Math.min(255, Math.max(0, Math.round(v)));
 }
 
-/** Vrai si la couleur (#rrggbb) existe sur Amiga. */
+/** Vrai si la chaîne est une teinte AGA valide (#rrggbb). */
 export function estCouleurAmiga(hex: string): boolean {
-  const [r, g, b] = rgb(hex);
-  return r % 17 === 0 && g % 17 === 0 && b % 17 === 0;
+  return /^#[0-9a-f]{6}$/i.test(hex);
 }
 
 export function rgb(hex: string): [number, number, number] {
