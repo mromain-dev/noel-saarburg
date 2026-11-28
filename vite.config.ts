@@ -1,6 +1,35 @@
-import { defineConfig } from 'vite';
+import { readFileSync } from 'node:fs';
+import { defineConfig, type Plugin } from 'vite';
+
+// Phaser est sous licence MIT : sa notice doit accompagner toute copie du jeu compilé.
+const licencePhaser = readFileSync(new URL('./node_modules/phaser/LICENSE.md', import.meta.url), 'utf8');
+const bandeau = [
+  '/*!',
+  ' * Noël à Saarburg : un jeu du studio Infinite Mega Stars.',
+  ' * Code du jeu : licence GNU GPL version 3 (voir LICENSE), sources sur https://github.com/mromain-dev/noel-saarburg',
+  ' *',
+  ' * Ce fichier contient Phaser (https://phaser.io), sous la licence suivante :',
+  ' *',
+  ...licencePhaser.trim().split('\n').map((l) => (l ? ` * ${l}` : ' *')),
+  ' */',
+].join('\n');
+
+/** Ajoute la notice après la minification, qui retirerait sinon les commentaires. */
+function bandeauDeLicence(): Plugin {
+  return {
+    name: 'noel-bandeau-licence',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      for (const morceau of Object.values(bundle)) {
+        if (morceau.type === 'chunk' && morceau.isEntry) morceau.code = `${bandeau}\n${morceau.code}`;
+      }
+    },
+  };
+}
 
 export default defineConfig({
+  plugins: [bandeauDeLicence()],
   // Les modules de musique (.mod) sont des fichiers binaires, intégrés au jeu.
   assetsInclude: ['**/*.mod'],
   base: './',

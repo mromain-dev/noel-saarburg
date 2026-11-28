@@ -10,3 +10,8 @@ Pour travailler sur le jeu : [CLAUDE.md](CLAUDE.md), puis [docs/conception.md](d
 npm install
 npm run dev
 ```
+
+## Licence
+
+Le code du jeu est sous licence GNU GPL version 3 : voir [LICENSE](LICENSE).
+Le jeu compilé contient Phaser (licence MIT), dont la notice est reprise en tête du fichier publié.
