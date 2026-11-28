@@ -254,6 +254,28 @@ Format portrait 9:16. Un grand sapin de Noël, seul, vu bien de face, qui rempli
 Le fond : un aplat magenta pur #ff00ff, uni, sans dégradé, sans étoiles, sans sol, sans damier.
 ```
 
+## E. La marche refaite avec Canva (28 novembre 2026)
+
+Générées avec le connecteur Canva (générateur d'images), puis posées chacune seule sur une page Canva et exportées en PNG pour les avoir en grand. Rangées dans `assets/sources/` sous `marche-<nom>-canva.jpg`. La première maison sert de modèle : les autres la reçoivent en image jointe, avec la consigne « reprendre seulement son style, pas son sujet ».
+
+Bloc de style commun : « Pixel art 16 bits, comme un jeu d'aventure Amiga 1200 de 1993, façon Monkey Island 2 et Day of the Tentacle. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Soir d'hiver, Noël, vieille ville d'Allemagne. Aucun texte, aucune lettre, aucun logo, aucune signature, aucun personnage. »
+
+Puis, pour chaque maison : « Une seule maison, isolée, vue parfaitement de face, sans aucune perspective, façade toute droite. […] La maison est entière, du sommet du toit jusqu'au bas de la porte ; le bas de la façade est coupé net, à l'horizontale. Tout autour : un aplat magenta pur #ff00ff, uni, sans sol, sans ciel, sans damier. »
+
+| Fichier | Sujet | Format |
+| --- | --- | --- |
+| `marche-maison-colombages-canva.jpg` | haute maison à colombages, torchis violet clair, couronne sur la porte (le modèle) | 3:4 |
+| `marche-boulangerie-canva.jpg` | maison de pierre, boulangerie en vitrine verte, enseigne en bretzel | 3:4 |
+| `marche-maison-ocre-canva.jpg` | maison étroite à colombages ocre, oriel, guirlande | 2:3 |
+| `marche-maison-bleue-canva.jpg` | maison bleu ciel à pignon à redents, vitrine de jouets | 3:4 |
+| `marche-fonderie-canva.jpg` | fonderie de cloches : vitrine en arc, cloche dorée, forge | 5:4 |
+| `marche-pont-canva.jpg` | la cascade entre deux maisons, le sapin suspendu, le pont de pierre (magenta sous l'arche) | 5:4 |
+| `marche-collines-canva.jpg` | collines enneigées, sapins, ruines du château sur l'éperon (plan lointain) | 2:1 |
+| `marche-toits-canva.jpg` | toits enneigés de la vieille ville, clocher, cheminées (plan moyen) | 2:1 |
+| `marche-sapin-canva.jpg` | grand sapin enneigé et décoré (premier plan) | 1:2 |
+
+À savoir : poser plusieurs images sur une même présentation Canva ne marche pas (Canva invente d'autres images, en photo). Une fois, Canva a ajouté une phrase dans une vitrine : refaire la page, en demandant de ne rien ajouter.
+
 ## Avant de m'envoyer les images
 
 Pour chaque image, vérifier :
