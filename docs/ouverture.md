@@ -1,38 +1,61 @@
-# La séquence d'ouverture
+# L'intro
 
-Environ trente secondes, qu'on peut passer d'un appui. Elle reprend les quatre leviers de l'écran d'ouverture des Voyageurs du Temps :
+L'intro enchaîne trois écrans, puis reprend en boucle, comme celles des jeux de l'époque :
+
+1. **« Insère la disquette 1 »** (`DisquetteScene`) : le geste du joueur débloque le son.
+2. **Le studio** (`StudioScene`, 9 secondes) : « Infinite Mega Stars présente ». Le logo chrome apparaît en tramage, un éclat de lumière le balaie deux fois, la neige tombe et tient sur les lettres. La musique démarre.
+3. **L'ouverture à Saarburg** (`OuvertureScene`, environ 22 secondes), décrite plus bas.
+
+Un appui passe à l'écran suivant. Musique : « Sapin de Saarburg » (`src/music/noel.ts`, `music/sapin-de-saarburg.mod`), l'air traditionnel « O Tannenbaum » arrangé façon Whittaker et Tim Wright.
+
+## L'ouverture
+
+Elle reprend les quatre leviers de l'écran d'ouverture des Voyageurs du Temps :
 un quadrillage de vitre sur tout l'écran, un héros minuscule dans un grand décor, une palette presque réduite à deux teintes, un geste banal avant l'extraordinaire.
 
-Image de départ : `assets/sources/saarburg-fenetre-gemini.jpg`. Un garçon, vu de dos, devant une fenêtre à petits carreaux givrés ; dehors, Saarburg la nuit de Noël.
-Sur le pont, un adulte minuscule porte un sapin. Le garçon n'est pas un reflet : il est dans la pièce. On le fait apparaître peu à peu, comme une présence venue du passé.
-
-## Les sept temps
+Le garçon, vu de dos, n'est pas un reflet : il est dans la pièce. Il apparaît peu à peu, comme une présence venue du passé.
+Minutage : `src/ouverture/sequence.ts`.
 
 1. Tous les carreaux sont blancs de givre. Le givre recule, carreau par carreau, et découvre la ville. **Fait.**
-2. La cascade coule, le sapin et le marché scintillent, la neige tombe. **Neige faite ; cascade et lumières à faire (cycle de couleurs).**
-3. L'adulte traverse le pont avec son sapin et s'arrête au pied de la cascade. **À faire.**
-4. Le garçon apparaît peu à peu devant la fenêtre, de dos. Il lève la main et la pose sur la vitre. **À faire.**
-5. L'adulte lève la tête. Une cloche sonne au loin. **Cloche faite (`audio.cloche()`).**
-6. Le garçon s'efface. Seule reste l'empreinte de sa main dans la buée. **À faire.**
-7. Le givre recouvre tous les carreaux, puis l'empreinte, et le jeu commence. **À faire.**
+2. La neige tombe derrière la vitre. **Fait.** La cascade qui coule et les lumières qui scintillent restent à faire (cycle de couleurs).
+3. Le porteur de sapin sort de derrière le montant, traverse le pont et s'arrête au pied de la cascade. **Fait.**
+4. Le garçon apparaît peu à peu devant la fenêtre, de dos, la main sur la vitre. **Fait.**
+5. Le porteur lève la tête. Une cloche sonne au loin. **Fait.**
+6. Le garçon s'efface. Seule reste l'empreinte de sa main dans la buée. **Fait.**
+7. Le givre recouvre tous les carreaux, puis l'empreinte. **Fait.** Ensuite, l'intro reprend ; plus tard, le jeu commencera ici.
 
 Rien n'est expliqué, ni par un texte, ni par une réaction de l'adulte.
 
-## Calques à fabriquer
+## Images
 
-Chaque demande à Gemini se fait en joignant l'image de départ, avec « même style et même palette que l'image jointe ».
+| Fichier | D'où il vient | Comment |
+| --- | --- | --- |
+| `assets/ouverture/saarburg.png` | `saarburg-fenetre-gemini.jpg` | Image de référence ; c'est elle qui fixe la palette de l'écran (32 couleurs). |
+| `assets/ouverture/saarburg-vide.png` | `saarburg-fenetre-sans-enfant-gemini.jpg` | Décor de l'ouverture, converti avec la palette de référence ; le porteur de sapin est effacé du pont. |
+| `assets/ouverture/garcon.png` | `garcon-de-dos-gemini.jpg` | Faux damier de Gemini retiré, réduit et placé à l'endroit du garçon de l'image de référence. |
+| porteur de sapin | dessiné dans `src/ouverture/porteur.ts` | 18 × 18 pixels : quatre images de marche, l'arrêt, la tête levée. |
 
-- **Le décor vide** : « Même image exactement, mais sans l'enfant. Garde tout le reste identique. » C'est la priorité : tant qu'il manque, le garçon est toujours là, et la neige évite la zone `GARCON` (`src/ouverture/carreaux.ts`).
-- **Le garçon seul** : « le petit garçon seul, vu de dos, main levée vers la vitre, sur fond magenta uni ». Sa main, son apparition et l'empreinte s'animent sur un calque séparé.
-- **L'adulte** : une dizaine de pixels de haut. À dessiner image par image (marche, arrêt, tête levée), avec la palette de l'écran.
-- **La fenêtre et le givre** : les montants peuvent être redessinés à la main, bien droits, si on veut les animer.
+Pour refaire ces fichiers :
+
+```sh
+npm run images -- assets/sources/saarburg-fenetre-gemini.jpg assets/ouverture/saarburg
+npm run images -- assets/sources/saarburg-fenetre-sans-enfant-gemini.jpg assets/ouverture/saarburg-vide --palette assets/ouverture/saarburg.palette.json --effacer "157,183,20,20"
+node scripts/detourer.mjs assets/sources/garcon-de-dos-gemini.jpg assets/ouverture/garcon --palette assets/ouverture/saarburg.palette.json --cadre "43,103,114"
+```
+
+## À fabriquer
+
+- **Les visages du reflet** : `reflet-visages-gemini-damier.jpg` ne sert pas. Gemini y a peint un faux damier de transparence, qui se voit à travers les visages pâles. À redemander, en joignant l'image de référence :
+  « Quatre portraits du même petit garçon en bonnet et écharpe, vu de face, la main levée, paume vers nous, comme posée sur une vitre : 1. yeux ouverts ; 2. yeux mi-clos ; 3. yeux fermés ; 4. yeux ouverts, un léger sourire. Pixel art 16 bits, même style et même palette que l'image jointe. Visages opaques, tons ambre très pâles. Fond magenta uni, sans damier ni transparence. »
+  Le jeu les rendra translucides par tramage. Place prévue : dans le grand carreau du centre, un peu à droite de la tête du garçon, comme vu de biais (vu de dos, sa tête cacherait le vrai reflet).
+- **Le logo du studio** : celui-ci est calculé à partir de la police en pixels (`src/studio/logo.ts`). Un logo dessiné le remplacera s'il existe ; l'éclat et la neige se poseront dessus de la même façon.
 
 ## Techniques
 
 - **Givre** : niveau par carreau, qui tient plus longtemps dans les coins, frange cristalline, givre translucide tramé (`src/ouverture/givre.ts`).
 - **Cascade et guirlandes** : cycle de couleurs, la vieille astuce de l'Amiga. On fait tourner quelques couleurs de la palette ; l'eau coule et les lumières clignotent sans redessiner l'image.
-- **Apparition du garçon** : par tramage progressif, pixel par pixel, plutôt que par transparence douce.
-- **Neige** : flocons à deux vitesses, seulement dans les carreaux (`src/ouverture/neige.ts`). Avec le décor vide, ajouter une couche de gros flocons devant.
+- **Apparitions** : par tramage progressif, pixel par pixel, plutôt que par transparence douce.
+- **Neige** : flocons à deux vitesses, seulement dans les carreaux (`src/ouverture/neige.ts`). Sur l'écran du studio, la neige tient sur les lettres (`src/studio/neigeQuiTient.ts`).
 - **Carreaux** : leurs positions sont relevées sur l'image actuelle (`CARREAUX`). À reprendre si l'image change.
 
 ## Prompt Gemini de l'image de référence

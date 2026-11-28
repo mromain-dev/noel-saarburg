@@ -18,7 +18,8 @@ Lire avant toute tâche : [docs/conception.md](docs/conception.md). Pour l'écra
 
 - Les images de départ (souvent faites avec Gemini) vont dans `assets/sources/` et n'y sont jamais retouchées.
 - Conversion en image d'écran : `npm run images -- <source> <sortie sans extension>`. Elle écrit le PNG en 320 × 256 et sa palette (`.palette.json`). Garder au moins 8 couleurs chaudes (lumières) et le blanc `#eeeeff` (neige, givre).
-- Les personnages et les éléments animés se dessinent à part, avec la palette de l'écran où ils apparaissent. Une image à détourer se demande sur fond magenta uni.
+- Les personnages et les éléments animés se dessinent à part, avec la palette de l'écran où ils apparaissent. Une image à détourer se demande sur fond magenta uni : Gemini peint sinon un faux damier, qui ne s'enlève que si le personnage est opaque (`scripts/detourer.mjs`).
+- Toutes les images d'un même écran partagent sa palette (`--palette` du script de conversion).
 
 ## Droits
 
@@ -46,12 +47,16 @@ npm test           # tests
 npm run typecheck  # vérification des types
 npm run build      # version publiable dans dist/
 npm run images -- assets/sources/x.jpg assets/ouverture/x
+node scripts/detourer.mjs <image> <sortie> --palette p.json --cadre "x,y,largeur"
+npm run musique    # réécrit les .mod de music/ après une retouche dans src/music/
 ```
 
 ## Où sont les choses
 
-- `src/scenes/` : les écrans (Phaser). `BootScene` charge, `OuvertureScene` joue la séquence d'ouverture.
-- `src/ouverture/` : la logique de l'ouverture, sans Phaser (carreaux, givre, neige), testée.
+- `src/scenes/` : les écrans (Phaser). `BootScene` charge, puis `DisquetteScene` (« Insère la disquette 1 »), `StudioScene` (logo du studio) et `OuvertureScene` (Saarburg).
+- `src/ouverture/` : la logique de l'ouverture, sans Phaser (carreaux, givre, neige, porteur de sapin, minutage), testée.
+- `src/studio/` : le logo chrome, son éclat, la neige qui tient sur les lettres.
+- `src/music/` : les musiques composées par code ; `npm run musique` les écrit dans `music/`.
 - `src/audio/` : sortie audio, cloche, musique ; `src/audio/mod/` : format, lecteur et compositeur de modules (repris de The End of All Stars).
 - `src/input/` : manettes et plein écran (repris de The End of All Stars).
 - `src/gfx/` : palette Amiga, tramage, police en pixels.
