@@ -1,11 +1,12 @@
 import { ROWS, type ModSong } from '../audio/mod/format.ts';
 import { SongBuilder, type PatternWriter } from '../audio/mod/builder.ts';
+import { disquette } from '../audio/mod/disquettes.ts';
 import { echantillon } from '../audio/mod/echantillons.ts';
 
 /**
  * « Sapin de Saarburg » : l'air traditionnel « O Tannenbaum » (domaine public), arrangé pour l'intro
  * dans l'esprit des musiques Amiga de David Whittaker et Tim Wright : tempo lent, nappes de cordes,
- * harpe en arpèges, flûte avec vibrato, cloches tubulaires lointaines, chœur, et un écho fait main
+ * harpe en arpèges, flûte de Pan avec vibrato, cloches tubulaires lointaines, chœur, et un écho fait main
  * (la mélodie rejouée plus bas, trois lignes plus tard), l'astuce des trackers pour simuler la réverbération.
  *
  * En fa majeur, à 3/4 : une noire vaut 4 lignes, une mesure 12, un motif 4 mesures (48 lignes,
@@ -13,7 +14,9 @@ import { echantillon } from '../audio/mod/echantillons.ts';
  * sous un la) pour la couleur mélancolique.
  *
  * Voies : 1 mélodie, 2 cordes, 3 harpe, 4 cloches, chœur ou écho.
- * Instruments : de vrais enregistrements libres (CC0), passés en 8 bits (assets/sons/, `npm run sons`).
+ * Instruments : la flûte de Pan de la disquette ST-01 (assets/disquettes/), qui sonne une octave
+ * au-dessus de la note écrite (do 5 sur C-2), et de vrais enregistrements libres (CC0) passés en 8 bits
+ * pour le reste (assets/sons/, `npm run sons`).
  * La harpe et les cordes sont enregistrées une octave plus haut que les autres pour garder leurs aigus :
  * elles s'écrivent une octave au-dessus de ce qu'on entend (C-3 sonne do 4).
  * Syntaxe TypeScript effaçable uniquement : Node peut exécuter ce fichier (scripts/exporter-musique.ts).
@@ -37,7 +40,7 @@ function piste(notes: Note[], suffixeLong = '~24', seuilLong = 6): string {
 }
 
 /** Même mélodie, plus douce et sans vibrato, décalée de `retard` lignes : l'écho. */
-function echo(notes: Note[], retard = 3, volume = '15'): string {
+function echo(notes: Note[], retard = 3, volume = '13'): string {
   const total = notes.reduce((s, [, d]) => s + d, 0);
   const decalees: Note[] = [['.', retard], ...notes];
   // On coupe ce qui dépasse du motif.
@@ -79,11 +82,12 @@ const ARPEGES: Record<string, string> = {
 };
 
 /** Volume de chaque instrument (0 à 64), réglés pour garder l'équilibre de la première version. */
-const VOLUMES = { flute: 64, harpe: 32, cloche: 30, choeur: 48, cordes: 40 };
+const VOLUMES = { flute: 60, harpe: 32, cloche: 30, choeur: 48, cordes: 40 };
 
 export function sapinDeSaarburg(): ModSong {
   const s = new SongBuilder(TITRE);
-  const flute = s.add(echantillon('flute', VOLUMES.flute));
+  // Sa boucle se prend avant le vibrato enregistré : la partition décide seule du vibrato.
+  const flute = s.add(disquette('st-01/PanFlute', VOLUMES.flute, { boucle: true, avant: 3900 }));
   const harpe = s.add(echantillon('harpe', VOLUMES.harpe));
   const cloche = s.add(echantillon('cloche', VOLUMES.cloche));
   const choeur = s.add(echantillon('choeur', VOLUMES.choeur));
