@@ -1,0 +1,43 @@
+{
+  "sources": [
+    "assets/sources/marche-chateau-gemini.jpg",
+    "assets/sources/marche-toits-gemini.jpg",
+    "assets/sources/marche-pont-gemini.jpg",
+    "assets/sources/marche-sarre-gemini.jpg",
+    "assets/sources/marche-fonderie-gemini.jpg"
+  ],
+  "couleurs": 30,
+  "chaudes": 10,
+  "palette": [
+    "#eeeeff",
+    "#000022",
+    "#991133",
+    "#225533",
+    "#448844",
+    "#aa8844",
+    "#661122",
+    "#220022",
+    "#110044",
+    "#111144",
+    "#331144",
+    "#222244",
+    "#552255",
+    "#112266",
+    "#442277",
+    "#665588",
+    "#6666cc",
+    "#7799dd",
+    "#8899ff",
+    "#aaaadd",
+    "#ccccff",
+    "#ccddff",
+    "#883322",
+    "#bb4422",
+    "#cc7722",
+    "#885555",
+    "#bb7766",
+    "#dd9966",
+    "#ffbb33",
+    "#dd9988"
+  ]
+}

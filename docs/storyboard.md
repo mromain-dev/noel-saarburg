@@ -56,8 +56,11 @@ Proposé par défaut : cette question n'a pas été posée. Les barres sont en p
 ### 2. La marche du porteur (0:10, 40 s)
 
 Défilement horizontal. Le porteur marche de droite à gauche, comme sur le pont de la fenêtre. La caméra le suit.
-Il est dessiné deux fois plus grand qu'à la fenêtre (36 pixels de haut).
-La rue mesure environ 1 045 pixels : trois images côte à côte, de gauche à droite le pont, le quai, la fonderie et les maisons. Le porteur avance d'environ 25 pixels par seconde.
+**En place depuis le 28 novembre 2026** (`MarcheScene`, logique dans `src/marche/`), avec les images Gemini.
+Le porteur garde sa taille de la fenêtre (18 pixels) : sur les images reçues, une porte fait environ 24 pixels de haut, et un porteur de 36 pixels aurait été plus grand que les maisons.
+La rue mesure 954 pixels : trois images côte à côte, de gauche à droite le pont, le quai, la fonderie et les maisons. Deux images voisines se chevauchent de 24 pixels, en fondu tramé, et un réverbère est planté sur chaque raccord. Le porteur avance d'environ 25 pixels par seconde.
+Déroulé dans le jeu : départ devant les maisons, arrêt devant la fonderie de 6 à 12 s (il lève la tête à 7 s, une cloche grave sonne à 8 s), arrivée sur le pont à 35 s, regard vers le haut à 36 s. Les fenêtres s'allument en deux groupes, à 3 s et à 7 s. La forge pulse, l'eau de la Sarre et du ruisseau coule, la cascade et le sapin du pont s'animent.
+En attendant le plan 3, la marche passe directement à la fenêtre.
 
 Plans de parallaxe, du fond vers l'avant :
 
@@ -160,7 +163,7 @@ Les fumées et l'étoile filante empruntent des couleurs existantes. Au plan 5, 
 Dans l'ordre. Chaque étape se vérifie à l'œil avant la suivante.
 
 1. Copper et cycle de couleurs dans le moteur. Les tests passent à 32 couleurs par ligne. **Fait le 28 novembre 2026** : cascade, sapin, étoiles et ciel de la fenêtre ; barres du studio.
-2. Maquette de la marche : couches dessinées par code, le porteur en grand, le ciel qui tombe à la nuit.
+2. La marche : couches en parallaxe, le porteur, le ciel qui tombe à la nuit. **Fait le 28 novembre 2026**, directement avec les images Gemini (la maquette par code n'a pas servi : les images sont arrivées avant).
 3. La montée le long de la façade et le fondu en tramage.
 4. La fenêtre allongée : allumage, fumées, étoile filante, nouveau minutage (`src/ouverture/sequence.ts`).
 5. Minuit : ondes, barres, givre illuminé, titre dans le givre.

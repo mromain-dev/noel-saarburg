@@ -1,5 +1,5 @@
 import type { Copper, Rgb } from './copper';
-import { rgb } from './palette';
+import { bayer, rgb } from './palette';
 
 /**
  * Le cycle de couleurs, la vieille astuce de l'Amiga : on fait tourner quelques couleurs de la palette,
@@ -20,18 +20,26 @@ export interface ImageIndexee {
   palette: readonly string[];
 }
 
+/** Le registre des pixels transparents (une couche de décor laisse voir ce qu'il y a derrière). */
+export const TRANSPARENT = 255;
+
 const hex = (r: number, g: number, b: number) => `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 
 /**
  * Indexe une image RGBA sur la palette de l'écran. En mode strict (les tests), une couleur hors palette est une erreur ;
  * sinon (le jeu, où un navigateur peut décaler une teinte en lisant l'image), elle prend le registre le plus proche.
+ * Un pixel transparent prend le registre TRANSPARENT.
  */
 export function indexer(rgba: ArrayLike<number>, largeur: number, hauteur: number, palette: readonly string[], strict = true): ImageIndexee {
-  if (palette.length > 256) throw new Error('Palette trop longue.');
+  if (palette.length >= TRANSPARENT) throw new Error('Palette trop longue.');
   const numero = new Map(palette.map((c, i) => [c, i]));
   const teintes = palette.map(rgb);
   const registres = new Uint8Array(largeur * hauteur);
   for (let i = 0; i < largeur * hauteur; i++) {
+    if (rgba[i * 4 + 3] < 128) {
+      registres[i] = TRANSPARENT;
+      continue;
+    }
     const r = rgba[i * 4];
     const g = rgba[i * 4 + 1];
     const b = rgba[i * 4 + 2];
@@ -98,6 +106,7 @@ export class EcranAnime {
     for (let y = 0; y < hauteur; y++) {
       for (let x = 0; x < largeur; x++) {
         const i = y * largeur + x;
+        if (registres[i] === TRANSPARENT) continue;
         const couleur = palette[registres[i]];
         // Le premier cycle qui reprend le pixel l'emporte.
         for (let k = 0; k < cycles.length; k++) {
@@ -119,6 +128,55 @@ export class EcranAnime {
     if (k < 0) return this.image.registres[i];
     const r = this.rampes[k];
     return r[modulo(this.phase[i] + Math.floor(t * this.cycles[k].vitesse), r.length)];
+  }
+
+  /** La palette de l'image, en teintes : de quoi la modifier image par image (fondus) avant de la passer à `poser`. */
+  get teintesDeBase(): readonly Rgb[] {
+    return this.teintes;
+  }
+
+  /**
+   * Pose l'image (une couche de décor) dans un tampon plus grand, en (dx, dy) : ses pixels transparents laissent voir dessous.
+   * `teintes` remplace la palette pour cette image (le soir qui tombe, les fenêtres qui s'allument) ;
+   * `prolonger` répète sa dernière ligne jusqu'en bas du tampon (une rue qui continue sous le bord de l'image) ;
+   * `fonduGauche` fait apparaître ses premières colonnes en tramage, pour se raccorder sans bord net à l'image d'à côté.
+   */
+  poser(
+    t: number,
+    sortie: Uint8ClampedArray | Uint8Array,
+    largeurSortie: number,
+    hauteurSortie: number,
+    dx: number,
+    dy: number,
+    teintes: readonly Rgb[] = this.teintes,
+    prolonger = false,
+    fonduGauche = 0,
+  ): void {
+    const { largeur, hauteur, registres } = this.image;
+    const pas = this.cycles.map((c) => Math.floor(t * c.vitesse));
+    const yFin = prolonger ? hauteurSortie : Math.min(hauteurSortie, dy + hauteur);
+    const x0 = Math.max(0, dx);
+    const x1 = Math.min(largeurSortie, dx + largeur);
+    for (let y = Math.max(0, dy); y < yFin; y++) {
+      const sy = Math.min(hauteur - 1, y - dy);
+      for (let x = x0; x < x1; x++) {
+        const i = sy * largeur + (x - dx);
+        let reg = registres[i];
+        if (reg === TRANSPARENT) continue;
+        if (x - dx < fonduGauche && bayer(x, y) >= (x - dx + 0.5) / fonduGauche) continue;
+        const k = this.cycleDuPixel[i];
+        if (k >= 0) {
+          const r = this.rampes[k];
+          reg = r[modulo(this.phase[i] + pas[k], r.length)];
+        }
+        const c = teintes[reg];
+        const o = (y * largeurSortie + x) * 4;
+        sortie[o] = c[0];
+        sortie[o + 1] = c[1];
+        sortie[o + 2] = c[2];
+        sortie[o + 3] = 255;
+      }
+    }
   }
 
   /** Écrit l'écran au temps t dans un tampon RGBA opaque : registres, cycles, puis copper. */

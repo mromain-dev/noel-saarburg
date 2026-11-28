@@ -13,7 +13,7 @@ import { NeigeQuiTient } from '../studio/neigeQuiTient';
 /**
  * L'écran du studio : « Infinite Mega Stars présente ».
  * Le logo apparaît en tramage, un éclat de lumière le balaie deux fois, la neige tombe et tient sur les lettres.
- * Puis tout s'efface et l'ouverture commence. Un appui passe directement à l'ouverture.
+ * Puis tout s'efface et la marche du porteur commence. Un appui y passe directement.
  */
 
 export const DUREE_STUDIO = 9;
@@ -54,8 +54,8 @@ export class StudioScene extends Phaser.Scene {
     this.surcouche = this.textures.addCanvas('studio', canvas)!;
     this.add.image(0, 0, 'studio').setOrigin(0);
 
-    this.input.on('pointerdown', () => this.scene.start('ouverture'));
-    this.input.keyboard?.on('keydown', () => this.scene.start('ouverture'));
+    this.input.on('pointerdown', () => this.scene.start('marche'));
+    this.input.keyboard?.on('keydown', () => this.scene.start('marche'));
   }
 
   update(_time: number, delta: number): void {
@@ -68,9 +68,9 @@ export class StudioScene extends Phaser.Scene {
     this.neige.pas();
     const pad = pollPads();
     const appui = pad.south || pad.east || pad.start;
-    if (appui && !this.padAvant) this.scene.start('ouverture');
+    if (appui && !this.padAvant) this.scene.start('marche');
     this.padAvant = appui;
-    if (this.t >= DUREE_STUDIO) this.scene.start('ouverture');
+    if (this.t >= DUREE_STUDIO) this.scene.start('marche');
   }
 
   private couleur(hex: string): [number, number, number] {

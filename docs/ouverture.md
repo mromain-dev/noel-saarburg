@@ -2,11 +2,12 @@
 
 Ce document décrit l'intro actuelle, courte (environ 30 secondes). Une version 2, plus longue et plus colorée, est décidée : voir [storyboard.md](storyboard.md). Elle reprend l'ouverture ci-dessous en la prolongeant.
 
-L'intro enchaîne trois écrans, puis reprend en boucle, comme celles des jeux de l'époque :
+L'intro enchaîne quatre écrans, puis reprend en boucle, comme celles des jeux de l'époque :
 
 1. **« Insère la disquette 1 »** (`DisquetteScene`) : le geste du joueur débloque le son.
 2. **Le studio** (`StudioScene`, 9 secondes) : « Infinite Mega Stars présente ». Le logo chrome apparaît en tramage, un éclat de lumière le balaie deux fois, la neige tombe et tient sur les lettres. Derrière lui, trois barres copper (violet, turquoise, or) montent et descendent (`src/studio/barres.ts`). La musique démarre.
-3. **L'ouverture à Saarburg** (`OuvertureScene`, environ 22 secondes), décrite plus bas.
+3. **La marche du porteur** (`MarcheScene`, 40 secondes) : il traverse Saarburg au crépuscule, en parallaxe, sous un ciel copper qui passe à la nuit ; arrêt devant la fonderie de cloches, puis le quai de la Sarre et le pont. Voir le plan 2 de [storyboard.md](storyboard.md) et `src/marche/`.
+4. **L'ouverture à Saarburg** (`OuvertureScene`, environ 22 secondes), décrite plus bas.
 
 Un appui passe à l'écran suivant. Musique : « Sapin de Saarburg » (`src/music/noel.ts`, `music/sapin-de-saarburg.mod`), l'air traditionnel « O Tannenbaum » arrangé façon Whittaker et Tim Wright.
 

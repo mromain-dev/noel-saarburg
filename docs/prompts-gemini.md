@@ -237,13 +237,13 @@ Pour chaque image, vérifier :
 Pour la session qui intégrera les images.
 
 - **Fenêtre** : A1 fixe la palette de l'écran (`npm run images`), en gardant d'office les couleurs des cycles (cascade, guirlandes) avec `--fixes`. A2, A3 et A4 la reprennent avec `--palette`. Relever à nouveau les carreaux (`CARREAUX`, `src/ouverture/carreaux.ts`) et l'empreinte de la main.
-- **Marche** : B1 à B5 partagent une palette, calculée sur les cinq images ensemble, en laissant de la place au porteur et à une couleur de ciel par ligne (copper). Le script de conversion recadre au centre ; il faudra lui apprendre à retirer le ciel magenta et à garder d'autres tailles que 320 × 256 (le détourage sait déjà retirer le magenta).
+- **Marche** : B1 à B5 partagent une palette de 30 couleurs, calculée sur les cinq images ensemble, avec les couleurs du porteur imposées ; il reste de quoi mettre une couleur de ciel par ligne (copper). Conversion : `npm run couches -- assets/marche/couches.json` (le ciel magenta devient transparent, chaque image garde sa taille de jeu).
 - **Façade** : C1, convertie en 320 de large, avec la palette de la marche si elle suffit.
 - **Fenêtres allumées** : réparties en trois groupes de couleurs, pour les allumer l'un après l'autre.
 
 Relevé sur les premières images (essai de conversion du 28 novembre 2026) :
 
 - **Fenêtre** : en place dans l'ouverture actuelle depuis le 28 novembre 2026 (voir [ouverture.md](ouverture.md)). A1 et A2 se convertissent bien (30 couleurs, dont 10 chaudes). Le quadrillage a changé : deux colonnes et quatre rangées de chaque côté, un seul grand carreau au centre, du haut en bas. `CARREAUX`, l'empreinte, le reflet et le trajet du porteur sur le pont sont à relever à nouveau. Le garçon de A1 ressemble à un ourson ; ce n'est pas grave, le jeu montre celui de A3.
-- **Rue** : le sol où l'on marche n'est pas tout à fait à la même hauteur d'une image à l'autre (environ 70 % de la hauteur pour B4, 68 % pour B5). Chaque image se place et se met à l'échelle à part, pour aligner les sols. Les maisons de B5 sont plus grandes que celles de B4 : réduire B5 d'environ un cinquième.
+- **Rue** : le sol où l'on marche n'est pas tout à fait à la même hauteur d'une image à l'autre : relevé à 152 pixels pour B3 (en 192 de haut), 138 pour B4, 108 pour B5 (en 154 de haut). Chaque image se place à part pour aligner les sols (`PLACEMENTS`, `src/marche/decor.ts`). B5 est réduit d'environ un cinquième, pour que ses maisons aient la taille de celles de B4. B1 à B5 sont dans le jeu depuis le 28 novembre 2026.
 - **Façade** : C1 se convertit bien ; sa fenêtre a aussi deux colonnes et quatre rangées de chaque côté.
 - **Porteur** : c'est l'adulte. Dessiné en grand pour la marche, il laisse voir des mèches très brunes et raides sous le bonnet (voir « Pierre, enfant et adulte » dans [conception.md](conception.md)).
