@@ -1,9 +1,9 @@
 # This Old Dream (titre provisoire)
 
 Un jeu hommage aux jeux Amiga de l'enfance (Shadow of the Beast, Lotus Turbo Challenge 2, Spindizzy Worlds, Dune, Dynablaster, Turrican 2, Les Voyageurs du Temps), offert par Mathieu à son frère Pierre.
-Une aventure d'hiver, qui commence à Noël à Saarburg et passe par Lure. Le héros, Pierre, se retrouve en alternant entre l'enfant et l'adulte qu'il est.
+Une aventure d'hiver, qui commence à Noël à Saarburg et passe par Lure. Le héros, Peter, trouve dans la Sarre une bouteille : la lettre d'un enfant, datée du 25 décembre 1986. Il part le retrouver, à travers les époques et les mondes, et se retrouve lui-même entre l'enfant et l'adulte.
 
-Lire avant toute tâche : [docs/conception.md](docs/conception.md). Pour l'écran d'ouverture : [docs/ouverture.md](docs/ouverture.md). Pour l'intro de deux minutes et ses choix : [docs/storyboard.md](docs/storyboard.md).
+Lire avant toute tâche : [docs/conception.md](docs/conception.md). Pour l'histoire : [docs/histoire.md](docs/histoire.md). Pour l'écran d'ouverture : [docs/ouverture.md](docs/ouverture.md). Pour l'intro de deux minutes et ses choix : [docs/storyboard.md](docs/storyboard.md).
 
 ## Règles fixes
 
@@ -32,6 +32,7 @@ Une seule exception : les instruments (les sons seuls) des musiques de Shadow of
 
 - Textes du jeu, documents, commentaires et messages de commit en français. Phrases courtes, mots simples.
 - Le thème (l'enfant et l'adulte) ne s'explique jamais dans le jeu : il se joue et se montre.
+- Le jeu parle au joueur (« tu »), jamais à Pierre. Le héros s'appelle Peter. Le nom de l'enfant n'apparaît nulle part.
 
 ## Méthode de travail
 
@@ -73,4 +74,4 @@ npm run bruitages  # retélécharge et refait les bruitages enregistrés de asse
 - `src/input/` : manettes et plein écran (repris de The End of All Stars).
 - `src/gfx/` : palette Amiga, tramage, police en pixels, copper (`copper.ts`) et cycle de couleurs (`cycle.ts`).
 - `assets/sources/` : images de départ ; `assets/ouverture/`, `assets/marche/` et `assets/montee/` : images converties (`couches.json` : réglages des couches ; `assets/marche/tailles.json` : la taille de chaque image, d'où la rue se pose).
-- `docs/` : conception, ouverture, storyboard de l'intro, prompts Gemini des images, publication.
+- `docs/` : conception, histoire, ouverture, storyboard de l'intro, prompts Gemini des images, publication.

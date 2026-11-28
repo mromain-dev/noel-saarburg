@@ -5,18 +5,21 @@
 Un cadeau de Mathieu à son frère Pierre : une aventure qui rend hommage aux jeux Amiga de leur enfance, et à leur enfance elle-même.
 Elle commence en hiver, à Noël, à Saarburg, puis passe par Lure. Forêts de sapins, neige, l'Est de la France et l'Allemagne.
 
-Le héros s'appelle Pierre. Au fil de l'aventure, il retrouve qui il est : il se reconnecte entre son cœur d'enfant et son cœur d'adulte.
+Le héros s'appelle Peter, un adulte. Une lettre trouvée dans une bouteille l'envoie sauver un enfant dont on ne saura jamais le nom. L'histoire : [histoire.md](histoire.md).
+Au fil de l'aventure, il retrouve qui il est : il se reconnecte entre son cœur d'enfant et son cœur d'adulte.
 
-## Pierre, enfant et adulte
+Le jeu parle au joueur, jamais à Pierre. Pierre y jouera, et l'histoire lui fera écho.
+
+## Peter et l'enfant
 
 Précisé par Mathieu le 28 novembre 2026. À respecter dans chaque image et chaque sprite.
 
-- **Enfant** : cheveux châtain clair, raides ; yeux marron.
-- **Adulte** : cheveux très bruns, raides.
+- **L'enfant** : cheveux châtain clair, raides ; yeux marron.
+- **Peter, l'adulte** : cheveux très bruns, raides.
 
 ## Le thème se joue, il ne s'explique pas
 
-- **Deux Pierre à jouer.** Pierre enfant est petit, passe partout, voit ce qui est caché, joue. Pierre adulte conduit, gère, combat.
+- **Deux héros à jouer.** L'enfant est petit, passe partout, voit ce qui est caché, joue. Peter conduit, gère, combat. Quand l'enfant devient jouable : voir [histoire.md](histoire.md).
 - Chaque monde réclame plutôt l'un ou l'autre ; le dernier oblige à passer de l'un à l'autre sans arrêt.
 - Aucun texte n'explique le thème, aucune morale à la fin. Le joueur fait le lien.
 - Un cadeau touche par des détails que seuls les deux frères connaissent : les souvenirs de Mathieu (voir plus bas) passent avant toute idée générique.
@@ -26,7 +29,7 @@ Précisé par Mathieu le 28 novembre 2026. À respecter dans chaque image et cha
 Chaque jeu de l'enfance donne un type de niveau. Le voyage dans le temps, emprunté aux Voyageurs du Temps, relie les mondes et justifie de changer de genre.
 Trois mondes courts et réussis valent mieux que sept bancals : l'histoire décidera lesquels garder.
 
-| Jeu évoqué | Type de niveau | Lieu | Pierre sollicité | Commandes idéales |
+| Jeu évoqué | Type de niveau | Lieu | Héros sollicité | Commandes idéales |
 | --- | --- | --- | --- | --- |
 | Les Voyageurs du Temps | Prologue, passages entre mondes | Saarburg, la fenêtre, le marché de Noël | L'adulte qui a oublié | Souris, tactile |
 | Shadow of the Beast | Plaine contemplative, long défilement, révélation | Ruines du château de Saarburg | L'enfant qui revient | Manette, clavier |
@@ -68,9 +71,10 @@ Réponses de Mathieu, le 28 novembre 2026, après le premier essai en ligne. Dé
 ## Questions ouvertes
 
 Elles attendent une réponse de Mathieu. Une session qui en obtient une la reporte ici, puis la retire de la liste.
+Les questions de l'histoire (la lettre, le premier indice, la fin) sont dans [histoire.md](histoire.md).
 
 - **Souvenirs.** Cinq à dix souvenirs précis : la chambre, la manette ou le joystick, un jeu qu'on se disputait, une phrase de famille, un Noël en particulier. Ils passent avant toute autre idée.
-- **Mathieu dans le jeu ?** Apparaît-il, comme le guide qui aide Pierre à se souvenir ?
+- **Mathieu dans le jeu ?** Apparaît-il, comme le guide qui aide Peter à se souvenir ?
 - **La musique.** Avis à l'écoute de « Le sapin de Saarburg » (`music/sapin-de-saarburg.mod`, écran du studio et ouverture). La mélodie de « O Tannenbaum » a été écrite de mémoire : relever les fausses notes. Juger aussi le tempo, les instruments et la couleur visée, celle de David Whittaker et Tim Wright. Les instruments sont maintenant la flûte de Pan de la disquette ST-01, de vrais enregistrements en 8 bits (harpe, cordes, cloche tubulaire, chœur) et la basse profonde de Shadow of the Beast sous les accords. Le rendu a été mesuré et réglé sur celui de Shadow of the Beast (`music/README.md`) : reste à le juger à l'oreille.
 - **Dune ou Dune II ?** Lequel Pierre a-t-il joué ? Le premier mêle aventure et gestion, le second est un jeu de stratégie en temps réel. La réponse change le type de niveau. Reste aussi à trancher le lieu (voir le tableau des mondes).
 - **Premier essai en ligne.** Retours sur l'intro publiée (https://mromain-dev.github.io/noel-saarburg/) : reflet dans la vitre, lisibilité et commandes sur téléphone. (Couleurs et rythme : réponse dans « Direction artistique ».)

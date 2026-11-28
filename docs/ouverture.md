@@ -21,6 +21,7 @@ Elle reprend les quatre leviers de l'écran d'ouverture des Voyageurs du Temps :
 un quadrillage de vitre sur tout l'écran, un héros minuscule dans un grand décor, une palette tenue (la nuit bleu roi et ses lumières vives), un geste banal avant l'extraordinaire.
 
 Le garçon, vu de dos, n'est pas un reflet : il est dans la pièce. Il apparaît peu à peu, comme une présence venue du passé.
+Dans l'histoire ([histoire.md](histoire.md)), le porteur est Peter et le garçon est l'enfant de la lettre. L'intro ne le dit pas.
 Minutage : `src/ouverture/sequence.ts` ; image : `src/ouverture/rendu.ts` (sans Phaser, testée image par image).
 
 **Plan 4, la fenêtre (0 à 24 s)**
