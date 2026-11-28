@@ -9,7 +9,30 @@ import { CIEL_COPPER, ZONE_CASCADE, ZONE_SAPIN, copperDeLaFenetre, cyclesDeLaFen
 import { BORD, GIVRE, GIVRE_BLANC, GIVRE_BLEU, GIVRE_CLAIR, SANS, distanceAuCoin, etatGivre, niveauGivre } from '../src/ouverture/givre';
 import { Neige, pixelLibre } from '../src/ouverture/neige';
 import { HAUTEUR_PORTEUR, LARGEUR_PORTEUR, TRAJET, etatDuPorteur, pixelsDuPorteur } from '../src/ouverture/porteur';
-import { FIN_DEGIVRAGE, FIN_SEQUENCE, REFLET, TEMPS, givreAuTemps, imageDuReflet, presenceDuGarcon, presenceDuReflet } from '../src/ouverture/sequence';
+import {
+  COUPS,
+  EMPREINTE,
+  FIN_DEGIVRAGE,
+  FIN_SEQUENCE,
+  REFLET,
+  TEMPS,
+  coupsSonnes,
+  ecritureDuTitre,
+  empreinte,
+  etoileFilante,
+  fonduDEntree,
+  givreAuTemps,
+  illumination,
+  imageDuReflet,
+  instantDuCoup,
+  ondes,
+  presenceDuGarcon,
+  presenceDuReflet,
+  recouvrement,
+} from '../src/ouverture/sequence';
+import { fenetresDeLaVille } from '../src/ouverture/cycles';
+import { RenduDeLaFenetre, type Calque } from '../src/ouverture/rendu';
+import { pixelsDuTitre } from '../src/ouverture/titre';
 import garcon from '../assets/ouverture/garcon.json';
 import { maxCouleursParLigne, toutesLesCouleurs } from './couleurs';
 
@@ -128,7 +151,7 @@ describe('le porteur de sapin', () => {
     expect(milieu.pose).toBe('marche');
     expect(milieu.x).toBeLessThan(TRAJET.depart);
     expect(etatDuPorteur(TEMPS.garconApparait, TEMPS.porteur, TEMPS.regard)).toEqual({ x: TRAJET.arrivee, pose: 'arret', image: 0 });
-    expect(etatDuPorteur(TEMPS.cloche, TEMPS.porteur, TEMPS.regard).pose).toBe('regard');
+    expect(etatDuPorteur(TEMPS.regard + 0.1, TEMPS.porteur, TEMPS.regard).pose).toBe('regard');
   });
 
   it('change d’image en marchant', () => {
@@ -143,7 +166,7 @@ describe('le minutage de la séquence', () => {
     expect(givreAuTemps(0, 0)).toBe(1);
     expect(givreAuTemps(0, FIN_DEGIVRAGE)).toBe(0);
     expect(presenceDuGarcon(TEMPS.garconApparait - 0.1)).toBe(0);
-    expect(presenceDuGarcon(TEMPS.cloche)).toBe(1);
+    expect(presenceDuGarcon(TEMPS.minuit)).toBe(1);
     expect(presenceDuGarcon(TEMPS.garconParti)).toBe(0);
     for (let o = 0; o <= 3; o++) expect(givreAuTemps(o, FIN_SEQUENCE)).toBe(1);
   });
@@ -155,10 +178,12 @@ describe('le minutage de la séquence', () => {
 });
 
 describe('le reflet du garçon dans la vitre', () => {
-  it('ferme les yeux à la cloche, puis les rouvre en souriant', () => {
+  it('ferme les yeux à l’étoile filante, puis les rouvre en souriant au premier coup', () => {
     expect(imageDuReflet(REFLET.apparait - 0.1)).toBe(-1);
     expect(imageDuReflet(REFLET.apparait + 0.1)).toBe(0);
-    expect(imageDuReflet(TEMPS.cloche)).toBe(1);
+    expect(imageDuReflet(REFLET.miClos + 0.1)).toBe(1);
+    expect(REFLET.fermes).toBeGreaterThan(TEMPS.etoile);
+    expect(REFLET.sourire).toBeGreaterThanOrEqual(TEMPS.minuit);
     expect(imageDuReflet(REFLET.fermes + 0.1)).toBe(2);
     expect(imageDuReflet(REFLET.sourire + 0.1)).toBe(3);
     expect(imageDuReflet(TEMPS.garconParti)).toBe(-1);
@@ -228,5 +253,93 @@ describe('la fenêtre animée (cycle de couleurs et copper)', () => {
     expect(copper(CIEL_COPPER.haut)?.size).toBe(1);
     expect(copper(CIEL_COPPER.bas + 1)).toBeUndefined();
     expect(copper(0)).toBeUndefined();
+  });
+});
+
+describe('minuit et le titre dans le givre', () => {
+  it('sonne douze coups, une mesure entre deux, le dernier avant le calme', () => {
+    expect(coupsSonnes(TEMPS.minuit - 0.01)).toBe(0);
+    expect(coupsSonnes(TEMPS.minuit)).toBe(1);
+    expect(coupsSonnes(instantDuCoup(COUPS))).toBe(COUPS);
+    expect(coupsSonnes(FIN_SEQUENCE)).toBe(COUPS);
+    expect(instantDuCoup(COUPS)).toBe(TEMPS.dernierCoup);
+    expect(TEMPS.dernierCoup).toBeLessThan(TEMPS.finDuCalme);
+  });
+
+  it('fait repousser le givre au cinquième coup, des bords vers le centre, et couvre tout au douzième', () => {
+    expect(givreAuTemps(3, TEMPS.illumination - 0.1)).toBe(0);
+    expect(givreAuTemps(3, TEMPS.illumination + 3)).toBeGreaterThan(givreAuTemps(0, TEMPS.illumination + 3));
+    for (let o = 0; o <= 3; o++) expect(givreAuTemps(o, TEMPS.dernierCoup)).toBe(1);
+  });
+
+  it('allume les couleurs du givre entre le cinquième coup et le calme', () => {
+    expect(illumination(TEMPS.illumination - 0.1)).toBe(0);
+    expect(illumination(TEMPS.illumination + 2)).toBe(1);
+    expect(illumination(TEMPS.finDuCalme)).toBe(0);
+  });
+
+  it('envoie une barre et une onde à chaque coup, du deuxième au douzième, puis se calme', () => {
+    expect(ondes(TEMPS.minuit + 0.5).barres).toHaveLength(0);
+    expect(ondes(instantDuCoup(2) + 0.5).barres).toHaveLength(1);
+    expect(ondes(instantDuCoup(2) + 0.5).amplitude).toBeGreaterThan(1);
+    expect(ondes(TEMPS.finDuCalme + 0.1)).toEqual({ amplitude: 0, barres: [] });
+  });
+
+  it('passe l’étoile filante avant que le garçon ferme les yeux', () => {
+    expect(etoileFilante(TEMPS.etoile - 0.1)).toBe(-1);
+    expect(etoileFilante(TEMPS.etoile + 0.6)).toBeGreaterThan(0);
+    expect(etoileFilante(REFLET.fermes + 1)).toBe(-1);
+  });
+
+  it('laisse l’empreinte en buée, puis nette dans le givre qui repousse', () => {
+    expect(empreinte(TEMPS.garconSefface - 0.1)).toBe('aucune');
+    expect(empreinte(TEMPS.garconSefface + 0.1)).toBe('buee');
+    expect(empreinte(TEMPS.illumination + 0.1)).toBe('nette');
+    expect(EMPREINTE.x).toBeGreaterThanOrEqual(CARREAU_CENTRAL.x);
+  });
+
+  it('écrit le titre dans le grand carreau, au-dessus de l’empreinte, puis le recouvre', () => {
+    const titre = pixelsDuTitre();
+    expect(titre.length).toBeGreaterThan(200);
+    for (const p of titre) {
+      expect(p.x).toBeGreaterThanOrEqual(CARREAU_CENTRAL.x);
+      expect(p.x).toBeLessThan(CARREAU_CENTRAL.x + CARREAU_CENTRAL.w);
+      expect(p.y).toBeLessThan(EMPREINTE.y);
+      expect(p.ordre).toBeGreaterThanOrEqual(0);
+      expect(p.ordre).toBeLessThan(1);
+    }
+    expect(ecritureDuTitre(TEMPS.titre)).toBe(0);
+    expect(ecritureDuTitre(TEMPS.titreEcrit)).toBe(1);
+    expect(recouvrement(TEMPS.regivrage)).toBe(0);
+    expect(recouvrement(FIN_SEQUENCE)).toBe(1);
+  });
+
+  it('commence par la fenêtre vue du dehors, qui laisse place à la pièce', () => {
+    expect(fonduDEntree(0)).toBe(0);
+    expect(fonduDEntree(TEMPS.fondu)).toBe(1);
+  });
+});
+
+describe('l’image complète de la fenêtre', () => {
+  const png = lire('saarburg-vide.png');
+  const image = indexer(png.data, png.width, png.height, palette.palette);
+  const calque = (nom: string, place: { x: number; y: number; largeur: number; hauteur: number }): Calque => ({ ...place, pixels: lire(`${nom}.png`).data });
+  const reflets = [1, 2, 3, 4].map((i) => calque(`reflet-${i}`, JSON.parse(readFileSync(new URL(`../assets/ouverture/reflet-${i}.json`, import.meta.url), 'utf8'))));
+  const rendu = new RenduDeLaFenetre(new EcranAnime(image, cyclesDeLaFenetre(image)), palette.palette, calque('garcon', garcon), reflets, fenetresDeLaVille(image));
+
+  it('garde au plus 32 couleurs par ligne, toutes Amiga, à chaque moment de la séquence', () => {
+    const instants = [0.3, 0.9, 2.5, 6, 9, 13.5, 17.5, 19.6, 20.5, 23.5, 24.5, 26.6, 27.4, 30, 33.5, 36.2, 40, 45, 48.9, 50, 53, 56.4, 59, 62];
+    for (const t of instants) {
+      const sortie = new Uint8Array(W * H * 4);
+      rendu.dessiner(t, sortie);
+      expect(maxCouleursParLigne(sortie, W, H), `à ${t} s`).toBeLessThanOrEqual(COULEURS_MAX);
+      for (const c of toutesLesCouleurs(sortie, W, H)) expect(estCouleurAmiga(c)).toBe(true);
+    }
+  });
+
+  it('éteint des fenêtres de la ville au début, et les allume toutes avant l’arrivée du garçon', () => {
+    const f = fenetresDeLaVille(image);
+    expect(f.pixels.length).toBeGreaterThan(100);
+    expect(Math.max(...f.allumage)).toBeLessThan(TEMPS.garconApparait);
   });
 });

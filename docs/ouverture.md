@@ -1,33 +1,51 @@
 # L'intro
 
-Ce document décrit l'intro actuelle, courte (environ 30 secondes). Une version 2, plus longue et plus colorée, est décidée : voir [storyboard.md](storyboard.md). Elle reprend l'ouverture ci-dessous en la prolongeant.
+L'intro de deux minutes du storyboard ([storyboard.md](storyboard.md)) est complète depuis le 28 novembre 2026.
+Elle enchaîne cinq écrans, puis reprend en boucle au studio, comme celles des jeux de l'époque :
 
-L'intro enchaîne quatre écrans, puis reprend en boucle, comme celles des jeux de l'époque :
+| Écran | Durée | Ce qu'on voit | Logique |
+| --- | --- | --- | --- |
+| « Insère la disquette 1 » (`DisquetteScene`) | jusqu'à l'appui | Le geste du joueur débloque le son. | |
+| Le studio (`StudioScene`) | 9 s | « Infinite Mega Stars présente » : le logo chrome en tramage, l'éclat, la neige qui tient sur les lettres, trois barres copper derrière. La musique démarre. | `src/studio/` |
+| La marche du porteur (`MarcheScene`) | 40 s | Saarburg au crépuscule, en parallaxe, sous un ciel copper qui passe à la nuit : la fonderie de cloches, le quai de la Sarre, le pont. | `src/marche/` |
+| La montée (`MonteeScene`) | 8 s | La caméra monte le long d'une façade jusqu'à une grande fenêtre givrée, qui emplit l'écran. | `src/montee/` |
+| La fenêtre (`OuvertureScene`) | 63 s | Plans 4 à 6 du storyboard, décrits plus bas. | `src/ouverture/` |
 
-1. **« Insère la disquette 1 »** (`DisquetteScene`) : le geste du joueur débloque le son.
-2. **Le studio** (`StudioScene`, 9 secondes) : « Infinite Mega Stars présente ». Le logo chrome apparaît en tramage, un éclat de lumière le balaie deux fois, la neige tombe et tient sur les lettres. Derrière lui, trois barres copper (violet, turquoise, or) montent et descendent (`src/studio/barres.ts`). La musique démarre.
-3. **La marche du porteur** (`MarcheScene`, 40 secondes) : il traverse Saarburg au crépuscule, en parallaxe, sous un ciel copper qui passe à la nuit ; arrêt devant la fonderie de cloches, puis le quai de la Sarre et le pont. Voir le plan 2 de [storyboard.md](storyboard.md) et `src/marche/`.
-4. **L'ouverture à Saarburg** (`OuvertureScene`, environ 22 secondes), décrite plus bas.
+Un appui passe à l'écran suivant ; à la fenêtre, un premier appui saute à la fin, un second relance l'intro.
+Musique : « Sapin de Saarburg » (`src/music/noel.ts`, `music/sapin-de-saarburg.mod`, voir `music/README.md`), du studio à la fin, en boucle.
+Les cloches (une à la fonderie, douze à minuit) et le doigt sur la vitre sont des bruitages calculés (`src/audio/audio.ts`).
 
-Un appui passe à l'écran suivant. Musique : « Sapin de Saarburg » (`src/music/noel.ts`, `music/sapin-de-saarburg.mod`), l'air traditionnel « O Tannenbaum » arrangé façon Whittaker et Tim Wright.
-
-## L'ouverture
+## La fenêtre
 
 Elle reprend les quatre leviers de l'écran d'ouverture des Voyageurs du Temps :
-un quadrillage de vitre sur tout l'écran, un héros minuscule dans un grand décor, une palette tenue (au départ deux teintes ; depuis la fenêtre v2, la nuit bleu roi et ses lumières vives), un geste banal avant l'extraordinaire.
+un quadrillage de vitre sur tout l'écran, un héros minuscule dans un grand décor, une palette tenue (la nuit bleu roi et ses lumières vives), un geste banal avant l'extraordinaire.
 
 Le garçon, vu de dos, n'est pas un reflet : il est dans la pièce. Il apparaît peu à peu, comme une présence venue du passé.
-Minutage : `src/ouverture/sequence.ts`.
+Minutage : `src/ouverture/sequence.ts` ; image : `src/ouverture/rendu.ts` (sans Phaser, testée image par image).
 
-1. Tous les carreaux (dix-sept) sont blancs de givre. Le givre recule, carreau par carreau, et découvre la ville. **Fait.**
-2. La neige tombe derrière la vitre. La cascade coule, les lumières du sapin clignotent, les étoiles scintillent (cycle de couleurs) ; le haut du ciel fonce, ligne par ligne (copper). **Fait.**
-3. Le porteur de sapin sort de derrière le montant, traverse le pont et s'arrête au pied de la cascade. **Fait.**
-4. Le garçon apparaît peu à peu devant la fenêtre, de dos, la main sur la vitre. **Fait.**
-5. Le porteur lève la tête. Une cloche sonne au loin. Dans la vitre, le reflet du visage du garçon ferme les yeux, puis les rouvre avec un léger sourire. **Fait.**
-6. Le garçon s'efface. Seule reste l'empreinte de sa main dans la buée. **Fait.**
-7. Le givre recouvre tous les carreaux, puis l'empreinte. **Fait.** Ensuite, l'intro reprend ; plus tard, le jeu commencera ici.
+**Plan 4, la fenêtre (0 à 24 s)**
 
-Rien n'est expliqué, ni par un texte, ni par une réaction de l'adulte.
+1. La fenêtre vue du dehors (fin de la montée) laisse place, en tramage, à la fenêtre vue de la pièce, couverte de givre (0 à 1,2 s).
+2. Le givre recule, carreau par carreau (dix-sept carreaux), et découvre la ville. Les fenêtres de la ville s'allument une à une (2 à 9 s).
+3. Tout le long : la neige tombe derrière la vitre, la cascade coule, les lumières du sapin clignotent, les étoiles scintillent, les fumées des cheminées montent (cycle de couleurs) ; le haut du ciel fonce, ligne par ligne (copper).
+4. Le porteur de sapin sort de derrière le montant et traverse le pont (5 s).
+5. Le garçon apparaît peu à peu devant la fenêtre, de dos, la main sur la vitre (12 à 15 s). Son reflet apparaît dans la vitre (16,5 s).
+6. Une étoile filante passe au-dessus du château (19 s). Dans le reflet, il ferme les yeux. Le porteur lève la tête (23 s).
+
+**Plan 5, minuit (24 à 51 s)**
+
+7. Douze coups, une mesure de la musique entre deux (2,25 s) : le premier à 24 s, le douzième à 48,75 s.
+8. Au premier coup, le reflet rouvre les yeux et sourit. Le garçon s'efface ; l'empreinte de sa main reste dans la buée (26 à 29 s).
+9. À chaque coup, une barre copper (or, magenta, turquoise) descend l'écran, et la ville ondule derrière la vitre ; les montants restent droits.
+10. Au cinquième coup, le givre repousse, des carreaux du bord vers le centre, et s'illumine : deux bras de spirale or, rose et turquoise tournent dans les cristaux. Au douzième, la vitre est pleine. L'empreinte reste nette.
+11. Les ondes se calment, les couleurs s'éteignent : givre blanc (48,75 à 51 s).
+
+**Plan 6, le titre dans le givre (51 à 63 s)**
+
+12. Comme un doigt sur la buée, le titre s'écrit lettre par lettre en haut du grand carreau (52 à 58 s), avec un petit crissement à chaque lettre. À travers les lettres, on voit la nuit et les lumières du sapin.
+13. Le givre recouvre les lettres et l'empreinte (61 à 63 s). L'intro reprend au studio.
+
+Rien n'est expliqué, ni par un texte, ni par une réaction de l'adulte. Le titre est provisoire (« Noël à Saarburg ») : voir les questions ouvertes de [conception.md](conception.md).
 
 ## Images
 

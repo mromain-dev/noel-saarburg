@@ -3,7 +3,7 @@
 Un jeu hommage aux jeux Amiga de l'enfance (Shadow of the Beast, Lotus Turbo Challenge 2, Spindizzy Worlds, Dune, Dynablaster, Turrican 2, Les Voyageurs du Temps), offert par Mathieu à son frère Pierre.
 Une aventure d'hiver, qui commence à Noël à Saarburg et passe par Lure. Le héros, Pierre, se retrouve en alternant entre l'enfant et l'adulte qu'il est.
 
-Lire avant toute tâche : [docs/conception.md](docs/conception.md). Pour l'écran d'ouverture : [docs/ouverture.md](docs/ouverture.md). Pour la nouvelle intro de deux minutes, à fabriquer : [docs/storyboard.md](docs/storyboard.md).
+Lire avant toute tâche : [docs/conception.md](docs/conception.md). Pour l'écran d'ouverture : [docs/ouverture.md](docs/ouverture.md). Pour l'intro de deux minutes et ses choix : [docs/storyboard.md](docs/storyboard.md).
 
 ## Règles fixes
 
@@ -58,8 +58,9 @@ npm run sons       # retélécharge les enregistrements et refait les échantill
 
 ## Où sont les choses
 
-- `src/scenes/` : les écrans (Phaser). `BootScene` charge, puis `DisquetteScene` (« Insère la disquette 1 »), `StudioScene` (logo du studio), `MarcheScene` (la marche du porteur dans Saarburg) et `OuvertureScene` (la fenêtre).
-- `src/ouverture/` : la logique de l'ouverture, sans Phaser (carreaux, givre, neige, porteur de sapin, minutage, cycles de couleurs de la fenêtre), testée.
+- `src/scenes/` : les écrans (Phaser). `BootScene` charge, puis `DisquetteScene` (« Insère la disquette 1 »), `StudioScene` (logo du studio), `MarcheScene` (la marche du porteur dans Saarburg), `MonteeScene` (la montée le long de la façade) et `OuvertureScene` (la fenêtre, minuit, le titre dans le givre).
+- `src/ouverture/` : la logique de la fenêtre, sans Phaser (carreaux, givre, neige, porteur de sapin, minutage, cycles de couleurs, titre, vitre vue du dehors, rendu complet), testée.
+- `src/montee/` : la montée le long de la façade, sans Phaser, testée.
 - `src/marche/` : la marche du porteur, sans Phaser (trajet, placement des couches, ciel copper, soir qui tombe, cycles, rendu), testée.
 - `src/studio/` : le logo chrome, son éclat, la neige qui tient sur les lettres, les barres copper.
 - `src/music/` : les musiques composées par code ; `npm run musique` les écrit dans `music/`.
@@ -69,5 +70,5 @@ npm run sons       # retélécharge les enregistrements et refait les échantill
 - `assets/sotb/` : les instruments des musiques de Shadow of the Beast I et II, sons seuls (lus par `src/audio/mod/sotb.ts`).
 - `src/input/` : manettes et plein écran (repris de The End of All Stars).
 - `src/gfx/` : palette Amiga, tramage, police en pixels, copper (`copper.ts`) et cycle de couleurs (`cycle.ts`).
-- `assets/sources/` : images de départ ; `assets/ouverture/` et `assets/marche/` : images converties (`assets/marche/couches.json` : réglages des couches).
+- `assets/sources/` : images de départ ; `assets/ouverture/`, `assets/marche/` et `assets/montee/` : images converties (`couches.json` : réglages des couches).
 - `docs/` : conception, ouverture, storyboard de l'intro, prompts Gemini des images, publication.

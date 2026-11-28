@@ -2,38 +2,121 @@ import { ORDRE_MAX } from './carreaux';
 import { adoucir, niveauGivre } from './givre';
 
 /**
- * Le minutage de la séquence d'ouverture, en secondes (voir docs/ouverture.md).
- * Tout est calculé à partir du temps de la séquence : la même seconde donne toujours la même image.
+ * Le minutage de l'écran de la fenêtre, en secondes depuis son début (storyboard, plans 4 à 6 ; voir docs/storyboard.md).
+ * Tout est calculé à partir du temps : la même seconde donne toujours la même image.
+ *
+ *   plan 4, la fenêtre    0 à 24 s : fondu depuis la vitre vue du dehors, le givre recule, les fenêtres s'allument,
+ *                                    le porteur traverse le pont, le garçon apparaît, l'étoile filante, le vœu ;
+ *   plan 5, minuit       24 à 51 s : douze coups, le sourire, le garçon s'efface, les ondes, le givre s'illumine ;
+ *   plan 6, le titre     51 à 63 s : le titre s'écrit au doigt dans le givre, puis le givre recouvre tout.
  */
+
+/** Une mesure de la musique (3 temps à 80 battements par minute) : l'écart entre deux coups de minuit. */
+export const MESURE = 2.25;
+export const COUPS = 12;
+
 export const TEMPS = {
+  /** Fin du fondu depuis la vitre vue du dehors (fin de la montée). */
+  fondu: 1.2,
   /** Le givre commence à fondre, carreau par carreau. */
-  degivrage: 1,
+  degivrage: 1.5,
   /** Le porteur de sapin sort de derrière le montant. */
-  porteur: 3,
+  porteur: 5,
   /** Le garçon apparaît devant la fenêtre. */
-  garconApparait: 10,
-  garconVisible: 12,
-  /** Le porteur lève la tête. */
-  regard: 12.5,
-  /** La cloche sonne au loin. */
-  cloche: 13,
+  garconApparait: 12,
+  garconVisible: 15,
+  /** L'étoile filante passe au-dessus du château. */
+  etoile: 19,
+  /** Le porteur lève la tête vers la fenêtre. */
+  regard: 23,
+  /** Premier coup de minuit. */
+  minuit: 24,
   /** Le garçon s'efface ; l'empreinte de sa main reste sur la vitre. */
-  garconSefface: 15.5,
-  garconParti: 17,
-  /** Le givre revient, des bords vers le centre, et recouvre tout. */
-  regivrage: 18,
+  garconSefface: 26,
+  garconParti: 29,
+  /** Au cinquième coup, le givre repousse et s'illumine. */
+  illumination: 24 + 4 * MESURE,
+  /** Le douzième coup. */
+  dernierCoup: 24 + 11 * MESURE,
+  /** Les ondes se calment, les couleurs du givre s'éteignent. */
+  finDuCalme: 51,
+  /** Le titre s'écrit au doigt dans le givre. */
+  titre: 52,
+  titreEcrit: 58,
+  /** Le givre recouvre les lettres et l'empreinte. */
+  regivrage: 61,
+  fin: 63,
 } as const;
 
-const ECART_REGIVRAGE = 0.6;
-const DUREE_REGIVRAGE = 2;
-
+export const FIN_SEQUENCE = TEMPS.fin;
 export const FIN_DEGIVRAGE = TEMPS.degivrage + ORDRE_MAX * 0.9 + 2.4;
-export const FIN_SEQUENCE = TEMPS.regivrage + ORDRE_MAX * ECART_REGIVRAGE + DUREE_REGIVRAGE;
+export const DUREE_ETOILE = 1.2;
 
-/** Niveau de givre d'un carreau : il fond au début, puis revient à la fin, les carreaux du bord d'abord. */
+const entre = (t: number, a: number, b: number) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+
+/** Part de l'écran déjà passée de la vitre vue du dehors à la fenêtre vue de la pièce. */
+export function fonduDEntree(t: number): number {
+  return entre(t, 0, TEMPS.fondu);
+}
+
+/** L'instant du coup numéro k (1 à 12). */
+export function instantDuCoup(k: number): number {
+  return TEMPS.minuit + (k - 1) * MESURE;
+}
+
+/** Le nombre de coups déjà sonnés au temps t. */
+export function coupsSonnes(t: number): number {
+  if (t < TEMPS.minuit) return 0;
+  return Math.min(COUPS, Math.floor((t - TEMPS.minuit) / MESURE) + 1);
+}
+
+/** Le temps que met un carreau à se couvrir quand le givre repousse ; ceux du bord commencent les premiers. */
+const DUREE_REPOUSSE = 7;
+const ECART_REPOUSSE = (TEMPS.dernierCoup - DUREE_REPOUSSE - TEMPS.illumination) / ORDRE_MAX;
+
+/**
+ * Niveau de givre d'un carreau : il fond au début ; au cinquième coup, il repousse des carreaux du bord vers le centre,
+ * et couvre toute la vitre au douzième.
+ */
 export function givreAuTemps(ordre: number, t: number): number {
-  if (t < TEMPS.regivrage) return niveauGivre(ordre, t, TEMPS.degivrage);
-  return adoucir((t - TEMPS.regivrage - (ORDRE_MAX - ordre) * ECART_REGIVRAGE) / DUREE_REGIVRAGE);
+  if (t < TEMPS.illumination) return niveauGivre(ordre, t, TEMPS.degivrage);
+  return adoucir((t - TEMPS.illumination - (ORDRE_MAX - ordre) * ECART_REPOUSSE) / DUREE_REPOUSSE);
+}
+
+/** Force des couleurs dans le givre (0 à 1) : elles montent au cinquième coup et s'éteignent après le douzième. */
+export function illumination(t: number): number {
+  return entre(t, TEMPS.illumination, TEMPS.illumination + 1) * (1 - adoucir(entre(t, TEMPS.dernierCoup, TEMPS.finDuCalme)));
+}
+
+/** Une barre copper qui descend l'écran après un coup : sa ligne centrale et sa couleur (0 or, 1 magenta, 2 turquoise). */
+export interface Barre {
+  centre: number;
+  couleur: number;
+}
+
+/** Durée de la descente d'une barre, en secondes. */
+const DESCENTE = 1.6;
+
+/**
+ * Les ondes de cloche, du deuxième au douzième coup : l'amplitude de l'ondulation de la ville (en pixels)
+ * et les barres copper qui descendent. Tout se calme à la fin du plan 5.
+ */
+export function ondes(t: number): { amplitude: number; barres: Barre[] } {
+  const barres: Barre[] = [];
+  let amplitude = 0;
+  for (let k = 2; k <= COUPS; k++) {
+    const d = t - instantDuCoup(k);
+    if (d < 0) continue;
+    if (d < DESCENTE) barres.push({ centre: -10 + (d / DESCENTE) * 280, couleur: k % 3 });
+    amplitude = Math.max(amplitude, 3.5 * Math.exp(-d * 1.3));
+  }
+  return { amplitude: amplitude * (1 - entre(t, TEMPS.dernierCoup, TEMPS.finDuCalme)), barres };
+}
+
+/** Où en est l'étoile filante (0 à 1), ou -1 si elle n'est pas là. */
+export function etoileFilante(t: number): number {
+  const u = (t - TEMPS.etoile) / DUREE_ETOILE;
+  return u >= 0 && u <= 1 ? u : -1;
 }
 
 /** Présence du garçon, de 0 (absent) à 1 (là) : elle se lit en tramage, pixel par pixel. */
@@ -46,15 +129,16 @@ export function presenceDuGarcon(t: number): number {
 
 /**
  * Le reflet du visage du garçon dans la vitre, un peu à droite de sa tête (vu de dos, sa tête cacherait le vrai reflet).
- * Quatre images : yeux ouverts, mi-clos, fermés, puis rouverts avec un léger sourire.
+ * Quatre images : yeux ouverts ; mi-clos, puis fermés quand passe l'étoile filante (un vœu, jamais dit) ;
+ * rouverts avec un léger sourire au premier coup de minuit.
  */
 export const REFLET = {
-  apparait: 12,
-  visible: 12.8,
-  miClos: 13,
-  fermes: 13.4,
-  sourire: 14.6,
-  /** Part maximale de pixels montrés ; chaque pixel la module encore selon sa clarté (voir OuvertureScene). */
+  apparait: 16.5,
+  visible: 17.3,
+  miClos: TEMPS.etoile + 0.9,
+  fermes: TEMPS.etoile + 1.3,
+  sourire: TEMPS.minuit + 0.2,
+  /** Part maximale de pixels montrés ; chaque pixel la module encore selon sa clarté (voir le rendu). */
   intensite: 0.95,
 } as const;
 
@@ -75,9 +159,23 @@ export function presenceDuReflet(t: number): number {
   return REFLET.intensite * entree * sortie;
 }
 
-/** L'empreinte de la main existe dès que le garçon commence à s'effacer ; le givre la recouvre ensuite. */
-export function empreinteVisible(t: number): boolean {
-  return t >= TEMPS.garconSefface;
+/**
+ * L'empreinte de la main : de la buée quand le garçon s'efface ; puis, quand le givre repousse, elle reste nette,
+ * une petite main de verre clair au milieu du givre, jusqu'à ce que le givre la recouvre à la fin.
+ */
+export function empreinte(t: number): 'aucune' | 'buee' | 'nette' {
+  if (t < TEMPS.garconSefface) return 'aucune';
+  return t < TEMPS.illumination ? 'buee' : 'nette';
+}
+
+/** Ce qui est déjà écrit du titre (0 à 1). */
+export function ecritureDuTitre(t: number): number {
+  return entre(t, TEMPS.titre, TEMPS.titreEcrit);
+}
+
+/** Part du titre et de l'empreinte déjà recouverte par le givre, à la toute fin (0 à 1). */
+export function recouvrement(t: number): number {
+  return adoucir(entre(t, TEMPS.regivrage, TEMPS.fin - 0.4));
 }
 
 /** L'empreinte de la main du garçon sur la vitre, en buée. Coin haut gauche à l'écran. */

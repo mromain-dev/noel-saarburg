@@ -36,7 +36,16 @@ const POINTS_CLAIRS = ['#eeeeff', '#ccddff', '#bbccff', '#99bbee', '#8899ee', '#
 const NUIT = new Set(['#000022', '#000077', '#002288', '#331155']);
 
 /** Vitesses, en places de rampe par seconde. */
-export const VITESSES = { cascade: 12, lumieres: 2.5, etoiles: 2 } as const;
+export const VITESSES = { cascade: 12, lumieres: 2.5, etoiles: 2, fumees: 5 } as const;
+
+/** Les fumées peintes au-dessus des cheminées des carreaux de gauche. Dans celle du bas, le violet est aussi celui des murs : il reste en place. */
+const FUMEES = [
+  { zone: { x: 17, y: 52, w: 12, h: 27 }, avecLeViolet: true },
+  { zone: { x: 58, y: 52, w: 14, h: 28 }, avecLeViolet: true },
+  { zone: { x: 8, y: 118, w: 22, h: 50 }, avecLeViolet: false },
+];
+const FUMEE = ['#6655bb', '#8899ee', '#99bbee', '#bbccff', '#99bbee', '#8899ee'];
+const DEPART_FUMEE: Record<string, number> = { '#8899ee': 1, '#99bbee': 2, '#bbccff': 3 };
 
 export function cyclesDeLaFenetre(image: ImageIndexee): Cycle[] {
   const { largeur, hauteur, registres, palette } = image;
@@ -102,7 +111,56 @@ export function cyclesDeLaFenetre(image: ImageIndexee): Cycle[] {
       zone: estEtoile,
       decalage: (x, y) => Math.floor(bruit(points[y * largeur + x], 13) * ETOILES.length * 4),
     },
+    // Les fumées des cheminées montent : leurs teintes lilas tournent vers le haut.
+    ...FUMEES.map(
+      (f): Cycle => ({
+        rampe: FUMEE,
+        couleurs: f.avecLeViolet ? { '#6655bb': 0, ...DEPART_FUMEE } : DEPART_FUMEE,
+        vitesse: VITESSES.fumees,
+        zone: (x, y) => dansRect(f.zone, x, y),
+        decalage: (x, y) => Math.floor(y / 3) + Math.floor(bruit(x, 61) * 2),
+      }),
+    ),
   ];
+}
+
+/**
+ * Les fenêtres de la ville : chaque petite tache de lumière chaude sur le verre (hors du sapin et de la cascade)
+ * reçoit son heure d'allumage. Avant, elle prend la teinte d'une vitre éteinte, prise dans la palette :
+ * aucune couleur nouvelle à l'écran.
+ */
+export const FENETRES_DE_LA_VILLE = {
+  couleurs: ['#ee9922', '#dd9944', '#aa8844'],
+  eteinte: '#331155',
+  premiere: 2,
+  derniere: 9,
+} as const;
+
+export interface FenetresDeLaVille {
+  /** Indice de chaque pixel de fenêtre dans l'image. */
+  pixels: Int32Array;
+  /** Son heure d'allumage, en secondes. */
+  allumage: Float32Array;
+}
+
+export function fenetresDeLaVille(image: ImageIndexee): FenetresDeLaVille {
+  const { largeur, hauteur, registres, palette } = image;
+  const chaudes = new Set<string>(FENETRES_DE_LA_VILLE.couleurs);
+  const estFenetre = (x: number, y: number) =>
+    chaudes.has(palette[registres[y * largeur + x]]) &&
+    CARREAUX.some((c) => dansRect(c, x, y)) &&
+    !dansRect(ZONE_SAPIN, x, y) &&
+    !dansRect(ZONE_CASCADE, x, y);
+  const taches = numeroterTaches(largeur, hauteur, estFenetre);
+  const pixels: number[] = [];
+  const allumage: number[] = [];
+  const { premiere, derniere } = FENETRES_DE_LA_VILLE;
+  for (let i = 0; i < taches.length; i++) {
+    if (!taches[i]) continue;
+    pixels.push(i);
+    allumage.push(premiere + bruit(taches[i], 71) * (derniere - premiere));
+  }
+  return { pixels: Int32Array.from(pixels), allumage: Float32Array.from(allumage) };
 }
 
 /** Le copper du ciel : en haut des carreaux, le bleu nuit fonce, ligne par ligne, jusqu'au bleu de l'image. */

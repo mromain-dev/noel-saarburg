@@ -1,7 +1,7 @@
 # Storyboard de l'intro, version 2
 
-Décidé par QCM avec Mathieu le 28 novembre 2026.
-Cette version remplacera l'intro courte décrite dans [ouverture.md](ouverture.md), une fois fabriquée.
+Décidé par QCM avec Mathieu le 28 novembre 2026. **Fabriqué en entier le même jour** : ce qui tourne dans le jeu est décrit dans [ouverture.md](ouverture.md).
+Écarts avec ce document, notés plus bas : le porteur garde sa taille (18 pixels), le titre est en haut du grand carreau, la musique reste un seul air (« Sapin de Saarburg »).
 
 Vignettes animées, palette et décisions sur une page : https://claude.ai/artifact/JnYzdkdggmbg2iqvp4Pdss
 Les vignettes sont des croquis : le décor de l'ouverture actuelle, recoloré, et le reste dessiné par code.
@@ -164,11 +164,11 @@ Dans l'ordre. Chaque étape se vérifie à l'œil avant la suivante.
 
 1. Copper et cycle de couleurs dans le moteur. Les tests passent à 32 couleurs par ligne. **Fait le 28 novembre 2026** : cascade, sapin, étoiles et ciel de la fenêtre ; barres du studio.
 2. La marche : couches en parallaxe, le porteur, le ciel qui tombe à la nuit. **Fait le 28 novembre 2026**, directement avec les images Gemini (la maquette par code n'a pas servi : les images sont arrivées avant).
-3. La montée le long de la façade et le fondu en tramage.
-4. La fenêtre allongée : allumage, fumées, étoile filante, nouveau minutage (`src/ouverture/sequence.ts`).
-5. Minuit : ondes, barres, givre illuminé, titre dans le givre.
-6. La musique : un module en six parties, calé sur le minutage.
-7. Les images Gemini à la place des décors de la maquette : prompts, formats et tailles dans [prompts-gemini.md](prompts-gemini.md). La fenêtre est refaite dans la nouvelle palette.
+3. La montée le long de la façade et le fondu en tramage. **Fait.**
+4. La fenêtre allongée : allumage, fumées, étoile filante, nouveau minutage (`src/ouverture/sequence.ts`). **Fait.**
+5. Minuit : ondes, barres, givre illuminé, titre dans le givre. **Fait.**
+6. La musique : un module en six parties, calé sur le minutage. **Pas fait** : la musique a été retravaillée dans une autre session (« Sapin de Saarburg », en boucle) ; les douze coups suivent sa mesure (2,25 s), en bruitage.
+7. Les images Gemini : prompts, formats et tailles dans [prompts-gemini.md](prompts-gemini.md). **Fait** : toutes sont dans le jeu.
 
 ## À trancher plus tard
 

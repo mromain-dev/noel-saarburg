@@ -84,6 +84,29 @@ class Audio {
       osc.stop(t + duree + 0.05);
     }
   }
+
+  /** Un doigt qui frotte la vitre givrée : un petit crissement aigu qui glisse, très court. */
+  doigt(volume = 0.05): void {
+    const s = this.sortie;
+    if (!s) return;
+    const { ctx, out } = s;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    const filtre = ctx.createBiquadFilter();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(1700, t);
+    osc.frequency.exponentialRampToValueAtTime(2500, t + 0.14);
+    filtre.type = 'bandpass';
+    filtre.frequency.value = 2200;
+    filtre.Q.value = 3;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(volume, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+    osc.connect(filtre).connect(g).connect(out);
+    osc.start(t);
+    osc.stop(t + 0.2);
+  }
 }
 
 export const audio = new Audio();
