@@ -20,7 +20,7 @@ Minutage : `src/ouverture/sequence.ts`.
 2. La neige tombe derrière la vitre. **Fait.** La cascade qui coule et les lumières qui scintillent restent à faire (cycle de couleurs).
 3. Le porteur de sapin sort de derrière le montant, traverse le pont et s'arrête au pied de la cascade. **Fait.**
 4. Le garçon apparaît peu à peu devant la fenêtre, de dos, la main sur la vitre. **Fait.**
-5. Le porteur lève la tête. Une cloche sonne au loin. **Fait.**
+5. Le porteur lève la tête. Une cloche sonne au loin. Dans la vitre, le reflet du visage du garçon ferme les yeux, puis les rouvre avec un léger sourire. **Fait.**
 6. Le garçon s'efface. Seule reste l'empreinte de sa main dans la buée. **Fait.**
 7. Le givre recouvre tous les carreaux, puis l'empreinte. **Fait.** Ensuite, l'intro reprend ; plus tard, le jeu commencera ici.
 
@@ -33,6 +33,7 @@ Rien n'est expliqué, ni par un texte, ni par une réaction de l'adulte.
 | `assets/ouverture/saarburg.png` | `saarburg-fenetre-gemini.jpg` | Image de référence ; c'est elle qui fixe la palette de l'écran (32 couleurs). |
 | `assets/ouverture/saarburg-vide.png` | `saarburg-fenetre-sans-enfant-gemini.jpg` | Décor de l'ouverture, converti avec la palette de référence ; le porteur de sapin est effacé du pont. |
 | `assets/ouverture/garcon.png` | `garcon-de-dos-gemini.jpg` | Faux damier de Gemini retiré, réduit et placé à l'endroit du garçon de l'image de référence. |
+| `assets/ouverture/reflet-1.png` à `reflet-4.png` | `reflet-visages-gemini.jpg` (fond magenta) | Quatre visages : yeux ouverts, mi-clos, fermés, sourire. Teintes pâles d'une seule rampe (lilas, ambre, blanc) selon la clarté. Dans le jeu, le clair se reflète fort et le sombre presque pas : les yeux et la bouche apparaissent en creux. |
 | porteur de sapin | dessiné dans `src/ouverture/porteur.ts` | 18 × 18 pixels : quatre images de marche, l'arrêt, la tête levée. |
 
 Pour refaire ces fichiers :
@@ -41,13 +42,13 @@ Pour refaire ces fichiers :
 npm run images -- assets/sources/saarburg-fenetre-gemini.jpg assets/ouverture/saarburg
 npm run images -- assets/sources/saarburg-fenetre-sans-enfant-gemini.jpg assets/ouverture/saarburg-vide --palette assets/ouverture/saarburg.palette.json --effacer "157,183,20,20"
 node scripts/detourer.mjs assets/sources/garcon-de-dos-gemini.jpg assets/ouverture/garcon --palette assets/ouverture/saarburg.palette.json --cadre "43,103,114"
+for i in 1 2 3 4; do node scripts/detourer.mjs assets/sources/reflet-visages-gemini.jpg assets/ouverture/reflet-$i --palette assets/ouverture/saarburg.palette.json --cadre "128,98,40" --fond magenta --zone "$(( (i-1)*600 )),0,600,1792" --rampe "#665588,#9988dd,#cc9977,#eeeeff" --seuils "75,150,222"; done
 ```
+
+`reflet-visages-gemini-damier.jpg` (la première version, avec le faux damier peint à travers les visages) est gardée pour mémoire ; elle ne sert pas.
 
 ## À fabriquer
 
-- **Les visages du reflet** : `reflet-visages-gemini-damier.jpg` ne sert pas. Gemini y a peint un faux damier de transparence, qui se voit à travers les visages pâles. À redemander, en joignant l'image de référence :
-  « Quatre portraits du même petit garçon en bonnet et écharpe, vu de face, la main levée, paume vers nous, comme posée sur une vitre : 1. yeux ouverts ; 2. yeux mi-clos ; 3. yeux fermés ; 4. yeux ouverts, un léger sourire. Pixel art 16 bits, même style et même palette que l'image jointe. Visages opaques, tons ambre très pâles. Fond magenta uni, sans damier ni transparence. »
-  Le jeu les rendra translucides par tramage. Place prévue : dans le grand carreau du centre, un peu à droite de la tête du garçon, comme vu de biais (vu de dos, sa tête cacherait le vrai reflet).
 - **Le logo du studio** : celui-ci est calculé à partir de la police en pixels (`src/studio/logo.ts`). Un logo dessiné le remplacera s'il existe ; l'éclat et la neige se poseront dessus de la même façon.
 
 ## Techniques

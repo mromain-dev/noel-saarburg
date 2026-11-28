@@ -7,7 +7,7 @@ import { CARREAUX } from '../src/ouverture/carreaux';
 import { BORD, GIVRE, SANS, distanceAuCoin, etatGivre, niveauGivre } from '../src/ouverture/givre';
 import { Neige, pixelLibre } from '../src/ouverture/neige';
 import { HAUTEUR_PORTEUR, LARGEUR_PORTEUR, TRAJET, etatDuPorteur, pixelsDuPorteur } from '../src/ouverture/porteur';
-import { FIN_DEGIVRAGE, FIN_SEQUENCE, TEMPS, givreAuTemps, presenceDuGarcon } from '../src/ouverture/sequence';
+import { FIN_DEGIVRAGE, FIN_SEQUENCE, REFLET, TEMPS, givreAuTemps, imageDuReflet, presenceDuGarcon, presenceDuReflet } from '../src/ouverture/sequence';
 import garcon from '../assets/ouverture/garcon.json';
 
 const hex = (r: number, g: number, b: number) => `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
@@ -37,7 +37,9 @@ describe('les images de l’ouverture', () => {
 
   it('partagent la même palette : décor vide, garçon, porteur et givre', () => {
     const toutes = new Set<string>();
-    for (const f of ['saarburg-vide.png', 'garcon.png']) for (const c of couleursDe(lire(f))) toutes.add(c);
+    for (const f of ['saarburg-vide.png', 'garcon.png', 'reflet-1.png', 'reflet-2.png', 'reflet-3.png', 'reflet-4.png']) {
+      for (const c of couleursDe(lire(f))) toutes.add(c);
+    }
     for (const pose of ['marche', 'arret', 'regard'] as const) for (const p of pixelsDuPorteur(pose, 1)) toutes.add(p.couleur);
     for (const c of ['#eeeeff', '#9988dd', '#7788cc']) toutes.add(c);
     for (const c of toutes) expect(palette.palette).toContain(c);
@@ -146,5 +148,31 @@ describe('le minutage de la séquence', () => {
   it('fait arriver le porteur avant le garçon', () => {
     const arrivee = TEMPS.porteur + (TRAJET.depart - TRAJET.arrivee) / TRAJET.vitesse;
     expect(arrivee).toBeLessThanOrEqual(TEMPS.garconApparait);
+  });
+});
+
+describe('le reflet du garçon dans la vitre', () => {
+  it('ferme les yeux à la cloche, puis les rouvre en souriant', () => {
+    expect(imageDuReflet(REFLET.apparait - 0.1)).toBe(-1);
+    expect(imageDuReflet(REFLET.apparait + 0.1)).toBe(0);
+    expect(imageDuReflet(TEMPS.cloche)).toBe(1);
+    expect(imageDuReflet(REFLET.fermes + 0.1)).toBe(2);
+    expect(imageDuReflet(REFLET.sourire + 0.1)).toBe(3);
+    expect(imageDuReflet(TEMPS.garconParti)).toBe(-1);
+  });
+
+  it('reste pâle, et s’efface avec le garçon', () => {
+    for (let t = 0; t < FIN_SEQUENCE; t += 0.1) expect(presenceDuReflet(t)).toBeLessThanOrEqual(REFLET.intensite);
+    expect(presenceDuReflet(TEMPS.garconParti - 0.01)).toBeLessThan(0.05);
+  });
+
+  it('se pose dans le grand carreau du centre, sans toucher le garçon de trop', () => {
+    const centre = CARREAUX[6];
+    for (let i = 1; i <= 4; i++) {
+      const r = JSON.parse(readFileSync(new URL(`../assets/ouverture/reflet-${i}.json`, import.meta.url), 'utf8'));
+      expect(r.x).toBeGreaterThanOrEqual(centre.x);
+      expect(r.x + r.largeur).toBeLessThanOrEqual(centre.x + centre.w);
+      expect(r.y).toBeGreaterThanOrEqual(centre.y);
+    }
   });
 });

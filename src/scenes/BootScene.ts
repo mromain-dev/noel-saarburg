@@ -1,5 +1,9 @@
 import * as Phaser from 'phaser';
 import garcon from '../../assets/ouverture/garcon.png';
+import reflet1 from '../../assets/ouverture/reflet-1.png';
+import reflet2 from '../../assets/ouverture/reflet-2.png';
+import reflet3 from '../../assets/ouverture/reflet-3.png';
+import reflet4 from '../../assets/ouverture/reflet-4.png';
 import saarburgVide from '../../assets/ouverture/saarburg-vide.png';
 import { registerPixelFont } from '../gfx/font';
 
@@ -12,6 +16,7 @@ export class BootScene extends Phaser.Scene {
   preload(): void {
     this.load.image('saarburg-vide', saarburgVide);
     this.load.image('garcon', garcon);
+    [reflet1, reflet2, reflet3, reflet4].forEach((url, i) => this.load.image(`reflet-${i}`, url));
   }
 
   create(): void {

@@ -44,6 +44,37 @@ export function presenceDuGarcon(t: number): number {
   return 1 - adoucir((t - TEMPS.garconSefface) / (TEMPS.garconParti - TEMPS.garconSefface));
 }
 
+/**
+ * Le reflet du visage du garçon dans la vitre, un peu à droite de sa tête (vu de dos, sa tête cacherait le vrai reflet).
+ * Quatre images : yeux ouverts, mi-clos, fermés, puis rouverts avec un léger sourire.
+ */
+export const REFLET = {
+  apparait: 12,
+  visible: 12.8,
+  miClos: 13,
+  fermes: 13.4,
+  sourire: 14.6,
+  /** Part maximale de pixels montrés ; chaque pixel la module encore selon sa clarté (voir OuvertureScene). */
+  intensite: 0.95,
+} as const;
+
+/** L'image du reflet à montrer (0 à 3), ou -1 s'il n'y en a pas. */
+export function imageDuReflet(t: number): number {
+  if (t < REFLET.apparait || t >= TEMPS.garconParti) return -1;
+  if (t < REFLET.miClos) return 0;
+  if (t < REFLET.fermes) return 1;
+  if (t < REFLET.sourire) return 2;
+  return 3;
+}
+
+/** Part de pixels du reflet qu'on voit (tramage), de 0 à REFLET.intensite. */
+export function presenceDuReflet(t: number): number {
+  if (imageDuReflet(t) < 0) return 0;
+  const entree = adoucir((t - REFLET.apparait) / (REFLET.visible - REFLET.apparait));
+  const sortie = t < TEMPS.garconSefface ? 1 : 1 - adoucir((t - TEMPS.garconSefface) / (TEMPS.garconParti - TEMPS.garconSefface));
+  return REFLET.intensite * entree * sortie;
+}
+
 /** L'empreinte de la main existe dès que le garçon commence à s'effacer ; le givre la recouvre ensuite. */
 export function empreinteVisible(t: number): boolean {
   return t >= TEMPS.garconSefface;

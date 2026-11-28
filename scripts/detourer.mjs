@@ -4,7 +4,12 @@
 // à la position voulue de l'écran, et chaque pixel prend la couleur la plus proche de la palette.
 //
 // Usage :
-//   node scripts/detourer.mjs <image> <sortie sans extension> --palette x.palette.json --cadre "x,y,largeur" [--fond damier|magenta]
+//   node scripts/detourer.mjs <image> <sortie sans extension> --palette x.palette.json --cadre "x,y,largeur" [--fond damier|magenta] [--zone "x,y,l,h"]
+// --zone ne regarde qu'une partie de l'image source (une image d'une planche, par exemple).
+// --rampe "#665588,#9988dd,#cc9977,#eeeeff" : au lieu des couleurs les plus proches, chaque pixel prend
+//   une teinte de la rampe selon sa clarté (du plus sombre au plus clair) : à parts égales, ou selon
+//   --seuils "70,150,215" (clartés de 0 à 255 où l'on passe à la teinte suivante).
+//   Sert aux reflets et aux fantômes, qui doivent rester pâles et d'une seule famille de couleurs.
 // Écrit <sortie>.png (fond transparent) et <sortie>.json (position du sprite à l'écran).
 //
 // Fonds reconnus :
@@ -38,7 +43,8 @@ function lire(chemin) {
 
 function estFond(r, g, b, a, fond) {
   if (a < 128) return true;
-  if (fond === 'magenta') return r > 180 && b > 180 && g < 90;
+  // Magenta, et la frange rosée que la compression JPEG laisse autour du personnage.
+  if (fond === 'magenta') return r - g > 60 && b - g > 60;
   // Damier : gris neutres, ni très sombres ni très clairs.
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
@@ -55,8 +61,9 @@ function main() {
   let y0 = h;
   let x1 = -1;
   let y1 = -1;
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
+  const [zx, zy, zl, zh] = o.zone ? o.zone.split(',').map(Number) : [0, 0, w, h];
+  for (let y = zy; y < Math.min(h, zy + zh); y++) {
+    for (let x = zx; x < Math.min(w, zx + zl); x++) {
       const i = (y * w + x) * 4;
       if (estFond(data[i], data[i + 1], data[i + 2], data[i + 3], o.fond)) continue;
       masque[y * w + x] = 1;
@@ -76,6 +83,13 @@ function main() {
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   });
 
+  const rampe = o.rampe
+    ? o.rampe.split(',').map((hex) => {
+        const n = Number.parseInt(hex.trim().slice(1), 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      })
+    : null;
+  const clartes = [];
   const png = new PNG({ width: sw, height: sh });
   for (let ty = 0; ty < sh; ty++) {
     const ya = y0 + Math.floor(ty / echelle);
@@ -105,6 +119,12 @@ function main() {
       r /= n;
       g /= n;
       b /= n;
+      if (rampe) {
+        // Clarté retenue pour l'instant ; la teinte est choisie une fois toutes les clartés connues.
+        clartes.push([d, 0.299 * r + 0.587 * g + 0.114 * b]);
+        png.data[d + 3] = 255;
+        continue;
+      }
       let best = palette[0];
       let bestD = Infinity;
       for (const c of palette) {
@@ -118,6 +138,19 @@ function main() {
       png.data[d + 1] = best[1];
       png.data[d + 2] = best[2];
       png.data[d + 3] = 255;
+    }
+  }
+  if (rampe) {
+    const triees = clartes.map(([, l]) => l).sort((a, b) => a - b);
+    const seuils = o.seuils
+      ? o.seuils.split(',').map(Number)
+      : rampe.slice(1).map((_, k) => triees[Math.floor(((k + 1) * triees.length) / rampe.length)]);
+    for (const [d, l] of clartes) {
+      let k = 0;
+      while (k < seuils.length && l >= seuils[k]) k++;
+      png.data[d] = rampe[k][0];
+      png.data[d + 1] = rampe[k][1];
+      png.data[d + 2] = rampe[k][2];
     }
   }
   writeFileSync(`${o.sortie}.png`, PNG.sync.write(png));
