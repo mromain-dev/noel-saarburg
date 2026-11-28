@@ -57,6 +57,7 @@ Proposé par défaut : cette question n'a pas été posée.
 
 Défilement horizontal. Le porteur marche de droite à gauche, comme sur le pont de la fenêtre. La caméra le suit.
 Il est dessiné deux fois plus grand qu'à la fenêtre (36 pixels de haut).
+La rue mesure environ 1 045 pixels : trois images côte à côte, de gauche à droite le pont, le quai, la fonderie et les maisons. Le porteur avance d'environ 25 pixels par seconde.
 
 Plans de parallaxe, du fond vers l'avant :
 
@@ -164,7 +165,7 @@ Dans l'ordre. Chaque étape se vérifie à l'œil avant la suivante.
 4. La fenêtre allongée : allumage, fumées, étoile filante, nouveau minutage (`src/ouverture/sequence.ts`).
 5. Minuit : ondes, barres, givre illuminé, titre dans le givre.
 6. La musique : un module en six parties, calé sur le minutage.
-7. Les prompts Gemini, puis les images à la place des décors de la maquette. La fenêtre est à refaire dans la nouvelle palette.
+7. Les images Gemini à la place des décors de la maquette : prompts, formats et tailles dans [prompts-gemini.md](prompts-gemini.md). La fenêtre est refaite dans la nouvelle palette.
 
 ## À trancher plus tard
 

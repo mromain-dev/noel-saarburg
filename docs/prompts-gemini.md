@@ -1,0 +1,211 @@
+# Images à demander à Gemini
+
+Pour l'intro de deux minutes ([storyboard.md](storyboard.md)). Dix images.
+Chaque prompt se copie tel quel : le bloc de style est déjà dedans.
+
+## Comment faire
+
+- Tout faire dans **une seule conversation Gemini**, dans l'ordre ci-dessous. La première image (A1) sert de modèle : la joindre aux demandes suivantes quand le prompt le dit.
+- Choisir le **format** indiqué dans les réglages de Gemini si c'est possible. Sinon, il est déjà écrit dans le prompt.
+- Enregistrer chaque image sous le **nom de fichier** indiqué, dans `assets/sources/`. Ne jamais la retoucher : la conversion s'occupe des pixels et des couleurs.
+- Si une image rate, la redemander avec le même prompt plutôt que de la corriger à la main.
+
+## Ce qui ne passe pas par Gemini
+
+Fait par code, dans le jeu : le ciel en dégradé (copper), les étoiles, la neige, l'eau qui coule, les lanternes du premier plan, le givre, la fenêtre vue du dehors (plan 3), le porteur de sapin (dessiné en pixels, 36 de haut pendant la marche), le logo du studio, le titre écrit dans le givre, et tous les effets.
+
+## La liste
+
+| Ordre | Fichier | Plan | Format | Fond | Taille dans le jeu |
+| --- | --- | --- | --- | --- | --- |
+| A1 | `fenetre-v2-gemini.jpg` | 4, 5, 6 | 4:3 | décor complet | 320 × 256 |
+| A2 | `fenetre-v2-vide-gemini.jpg` | 4, 5, 6 | 4:3 | décor complet | 320 × 256 |
+| A3 | `garcon-v2-gemini.jpg` | 4, 5 | 3:4 | magenta | environ 114 × 159 |
+| A4 | `reflet-v2-visages-gemini.jpg` | 4, 5 | 16:9 | magenta | 4 visages de 40 × 65 |
+| B1 | `marche-chateau-gemini.jpg` | 2, plan lointain | 21:9 | ciel magenta | 430 × 184 |
+| B2 | `marche-toits-gemini.jpg` | 2, plan moyen | 21:9 | ciel magenta | 610 × 261 |
+| B3 | `marche-fonderie-gemini.jpg` | 2, la rue | 21:9 | ciel magenta | 448 × 192 |
+| B4 | `marche-sarre-gemini.jpg` | 2, la rue | 16:9 | ciel magenta | 341 × 192 |
+| B5 | `marche-pont-gemini.jpg` | 2, la rue | 4:3 | ciel magenta | 256 × 192 |
+| C1 | `facade-gemini.jpg` | 3 | 9:16 | ciel magenta | 320 × 569 |
+
+Le **magenta** (`#ff00ff`) marque ce qui sera retiré : le ciel du jeu ou le fond derrière un personnage. Sans lui, Gemini peint un faux damier qui ne s'enlève pas.
+
+## A. La fenêtre (plans 4, 5 et 6)
+
+L'image actuelle est refaite dans la nouvelle palette. On en profite pour corriger deux écarts avec le vrai Saarburg : la cascade tombe entre les maisons (pas dans une gorge), et le sapin est suspendu au-dessus d'elle.
+Le quadrillage reste le même, pour que le raccord du plan 3 tombe juste.
+
+### A1. La fenêtre, avec le garçon et le porteur
+
+`fenetre-v2-gemini.jpg`, format 4:3. C'est l'image de référence de tout l'écran.
+
+```text
+Pixel art 16 bits, comme un jeu d'aventure Amiga de 1991. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné pour les transitions. Palette limitée à 32 couleurs, vives et saturées, comme les jeux d'aventure en point-and-click du début des années 1990. Nuit d'hiver, veille de Noël, dans une vieille ville d'Allemagne. Couleurs : bleu roi profond pour la nuit et les lointains (#110044, #2233aa) ; ombres violettes (#552266, #773399) ; neige blanc pervenche (#eeeeff, #bbccff) avec un liseré turquoise sur les arêtes éclairées (#44ccbb) ; fenêtres jaune d'or et orange vif (#ffcc33, #ff9922) ; bois brun-rouge (#552211, #883322) ; petites touches de rouge (#dd2244) et de rose (#ff66aa). Ambiance chaleureuse, joyeuse, un peu magique. Aucun texte, aucune lettre, aucun logo, aucune signature, aucune interface.
+
+Format paysage 4:3.
+
+Cadrage : on regarde depuis l'intérieur d'une pièce sombre, à travers une grande fenêtre de bois à petits carreaux qui couvre tout l'écran. Le quadrillage est exactement celui-ci : à gauche, un bloc de deux colonnes et trois rangées de petits carreaux ; au centre, un grand carreau haut (les deux tiers de la hauteur) avec un carreau plus bas en dessous ; à droite, un bloc de deux colonnes et trois rangées, symétrique de celui de gauche. Montants de bois brun-rouge, épais et nets. Aucun givre sur les carreaux.
+
+Dehors, la vieille ville de Saarburg, la nuit de Noël. Dans le grand carreau du centre : une cascade d'une vingtaine de mètres tombe au milieu de la ville, entre deux hautes maisons à colombages couvertes de neige. L'eau est blanc bleuté et turquoise, en larges bandes verticales bien lisibles. Au-dessus de la cascade, un grand sapin illuminé est suspendu dans les airs par des câbles, couvert de petites lumières rouges, dorées, turquoise et roses, bien séparées les unes des autres. Dans le carreau du bas, au centre : un petit pont de pierre à une arche enjambe le ruisseau, au pied de la cascade.
+
+En haut à droite, dans les carreaux du haut : les ruines enneigées d'un château sur un éperon rocheux, devant un ciel bleu roi avec quelques étoiles. Dans les autres carreaux : des maisons à colombages aux toits enneigés, beaucoup de petites fenêtres allumées, des cheminées. En bas à gauche et à droite : les chalets de bois d'un marché de Noël, avec des guirlandes.
+
+Personnages : sur le pont, un homme adulte minuscule, en manteau d'hiver, porte un sapin sur l'épaule et regarde vers le haut. Dans la pièce, en bas à gauche, un petit garçon vu de dos, en bonnet rouge à pompon et écharpe, pose une main sur la vitre du grand carreau central. On ne voit pas son visage. Sa silhouette est sombre, bordée d'une lumière chaude.
+
+Plan d'ouverture de film, grande profondeur, forte verticalité.
+```
+
+### A2. La même fenêtre, vide
+
+`fenetre-v2-vide-gemini.jpg`. Dans la même conversation, juste après A1, en joignant A1.
+
+```text
+Reprends exactement l'image jointe. Supprime le petit garçon dans la pièce, et l'homme au sapin sur le pont. Ne change rien d'autre : même cadrage, même quadrillage, mêmes couleurs, mêmes pixels partout ailleurs, même format 4:3. À la place du garçon, on voit la suite des carreaux, des montants et du décor. Le pont est vide. Aucun texte.
+```
+
+### A3. Le garçon de dos, sur fond magenta
+
+`garcon-v2-gemini.jpg`, format 3:4, en joignant A1.
+
+```text
+À partir de l'image jointe, isole uniquement le petit garçon vu de dos : bonnet rouge à pompon, écharpe, une main levée posée sur une vitre invisible. Même pose, même style de pixel art 16 bits, mêmes couleurs, gros pixels nets, aucun lissage. Il est entier, des pieds au pompon, et ne touche pas les bords de l'image. Fond magenta pur #ff00ff, uni, sans dégradé, sans ombre portée, sans damier. Format portrait 3:4. Aucun texte.
+```
+
+### A4. Les quatre visages du reflet
+
+`reflet-v2-visages-gemini.jpg`, format 16:9, en joignant A3.
+
+```text
+Pixel art 16 bits, comme un jeu d'aventure Amiga de 1991. Gros pixels carrés bien nets, aucun lissage, aucun flou. Palette limitée, vive.
+
+Une planche de quatre visages du même petit garçon que dans l'image jointe, vus de face, alignés de gauche à droite, à la même taille et au même cadrage : du pompon du bonnet jusqu'au menton, avec le haut de l'écharpe. Bonnet rouge à pompon, écharpe, joues rosées, visage doux. Éclairage chaud venant d'en bas, comme une ville illuminée.
+1. Yeux ouverts, regard rêveur vers le haut.
+2. Yeux mi-clos.
+3. Yeux fermés, comme pour faire un vœu.
+4. Yeux rouverts, avec un léger sourire.
+
+Les quatre visages sont bien séparés. Fond magenta pur #ff00ff, uni, sans dégradé, sans damier, entre et autour des visages. Format paysage 16:9. Aucun texte, aucun chiffre.
+```
+
+## B. La marche du porteur (plan 2)
+
+Un décor à défilement horizontal, vu de côté, en plusieurs plans qui glissent à des vitesses différentes. Le ciel de chaque image est magenta : le jeu met son propre ciel derrière.
+
+Le porteur marche de droite à gauche. La rue (plan 4 de parallaxe) se monte avec trois images côte à côte, de gauche à droite : **B5 le pont, B4 le quai, B3 la fonderie et les maisons**. Les lanternes du premier plan cachent les raccords.
+Dans les trois images de la rue, le sol où l'on marche est à la même hauteur : **aux trois quarts de l'image, en partant du haut**.
+
+Les fenêtres sont peintes allumées : le jeu les éteint au début, puis les allume une à une. La lumière est celle de l'heure bleue ; le jeu fait passer les couleurs du crépuscule à la nuit.
+
+### B1. Collines et château, plan lointain
+
+`marche-chateau-gemini.jpg`, format 21:9.
+
+```text
+Pixel art 16 bits, comme un jeu d'aventure Amiga de 1991. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné pour les transitions. Palette limitée à 32 couleurs. Nuit d'hiver en Allemagne, à l'heure bleue. Aucun texte, aucune lettre, aucun logo, aucune signature, aucune interface.
+
+Format paysage très large 21:9. Plan lointain d'un décor de jeu à défilement horizontal, vu de côté.
+
+Une ligne de collines enneigées et de forêts de sapins sombres traverse toute l'image, dans sa moitié basse. Un peu à droite du centre, un éperon rocheux monte plus haut que les collines. Il porte les ruines d'un château médiéval : une tour carrée à moitié écroulée, des pans de murs crénelés, des fenêtres vides. Silhouettes simples et lisibles, peu de détails, en violets et en bleus (#331144, #552266, #221166), neige pervenche sur les crêtes (#bbccff). Aucune fenêtre allumée, aucun personnage.
+
+Le ciel, au-dessus des collines, est un aplat magenta pur #ff00ff : uni, sans dégradé, sans étoiles, sans lune, sans nuages, sans damier. Il sera remplacé par le ciel du jeu. En bas, les collines remplissent l'image jusqu'au bord.
+```
+
+### B2. Toits lointains, plan moyen
+
+`marche-toits-gemini.jpg`, format 21:9. Une seule image : elle se répète.
+
+```text
+Pixel art 16 bits, comme un jeu d'aventure Amiga de 1991. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné pour les transitions. Palette limitée à 32 couleurs. Nuit d'hiver en Allemagne, à l'heure bleue. Aucun texte, aucune lettre, aucun logo, aucune signature, aucune interface.
+
+Format paysage très large 21:9. Plan moyen d'un décor de jeu à défilement horizontal, vu de côté.
+
+Dans le tiers bas de l'image, une rangée continue de toits lointains d'une vieille ville allemande : toits pointus couverts de neige, pignons à colombages, un clocher pointu, des cheminées. Les façades sont sombres, bleu nuit (#221166), percées de nombreuses petites fenêtres allumées jaune d'or (#ffcc33), bien séparées. Les toits se touchent d'un bord à l'autre de l'image, sans trou. Aucun personnage.
+
+Au-dessus des toits, le ciel est un aplat magenta pur #ff00ff : uni, sans dégradé, sans étoiles, sans damier. En bas, les façades remplissent l'image jusqu'au bord.
+```
+
+### B3. La fonderie de cloches et les maisons
+
+`marche-fonderie-gemini.jpg`, format 21:9. Le début de la marche (à droite), puis la fonderie (à gauche).
+
+```text
+Pixel art 16 bits, comme un jeu d'aventure Amiga de 1991. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné pour les transitions. Palette limitée à 32 couleurs, vives et saturées, comme les jeux d'aventure en point-and-click du début des années 1990. Veille de Noël, à l'heure bleue, dans une vieille ville d'Allemagne. Couleurs : ombres violettes (#552266, #773399) ; neige blanc pervenche (#eeeeff, #bbccff) avec un liseré turquoise sur les arêtes éclairées (#44ccbb) ; fenêtres jaune d'or et orange vif (#ffcc33, #ff9922) ; bois brun-rouge (#552211, #883322) ; touches de rouge (#dd2244). Aucun texte, aucune lettre, aucun logo, aucune signature, aucune interface.
+
+Format paysage très large 21:9. Premier plan d'un décor de jeu à défilement horizontal : une rue, vue de face, comme dans un jeu de plateforme.
+
+Une rue enneigée de la vieille ville de Saarburg. Le sol de la rue, en neige tassée, occupe tout le quart bas de l'image, sur toute la largeur ; on y marche aux trois quarts de la hauteur.
+Moitié gauche : la fonderie de cloches, un bâtiment de pierre plus massif que les maisons, avec une grande vitrine en arc au rez-de-chaussée. Dans la vitrine, une grande cloche de bronze doré est suspendue. Derrière elle, la lueur orange et rouge d'une forge éclaire l'atelier. Au-dessus de la vitrine, une enseigne de fer forgé en forme de cloche, sans aucun texte.
+Moitié droite : une rangée de maisons à colombages de deux ou trois étages, poutres brun-rouge, torchis clair, toits pointus enneigés, fenêtres allumées jaune d'or, une porte avec une couronne de sapin et un ruban rouge.
+Les bâtiments se touchent. Aucun personnage. Les bords gauche et droit coupent les bâtiments net, sans cadre ni vignettage.
+
+Le ciel au-dessus des toits est un aplat magenta pur #ff00ff : uni, sans dégradé, sans étoiles, sans damier.
+```
+
+### B4. Le quai de la Sarre
+
+`marche-sarre-gemini.jpg`, format 16:9, en joignant B3 pour garder le même style.
+
+```text
+Pixel art 16 bits, même style, mêmes couleurs et même échelle que l'image jointe. Gros pixels carrés bien nets, aucun lissage, aucun flou, tramage ordonné. Veille de Noël, à l'heure bleue, vieille ville de Saarburg. Aucun texte, aucune lettre, aucun logo, aucune signature, aucune interface.
+
+Format paysage 16:9. Premier plan d'un décor de jeu à défilement horizontal, vu de face, qui fait suite à la rue de l'image jointe.
+
+Le quai de la Sarre. En haut, une rangée de maisons à colombages et de maisons de pierre, fenêtres allumées jaune d'or, toits pointus enneigés, deux réverbères allumés. Le trottoir enneigé du quai passe aux trois quarts de la hauteur de l'image : on y marche. Juste dessous, un muret de quai en pierre. Tout en bas, sur un peu moins du quart de l'image, la rivière : une eau bleu nuit calme, en bandes horizontales simples, presque sans reflets.
+Aucun personnage. Les bords gauche et droit coupent le décor net, sans cadre ni vignettage.
+
+Le ciel au-dessus des toits est un aplat magenta pur #ff00ff : uni, sans dégradé, sans étoiles, sans damier.
+```
+
+### B5. Le pont, au pied de la cascade
+
+`marche-pont-gemini.jpg`, format 4:3, en joignant A1 et B3.
+
+```text
+Pixel art 16 bits, même style, mêmes couleurs et même échelle que la rue de la deuxième image jointe. Gros pixels carrés bien nets, aucun lissage, aucun flou, tramage ordonné. Veille de Noël, à l'heure bleue, vieille ville de Saarburg. Aucun texte, aucune lettre, aucun logo, aucune signature, aucune interface.
+
+Format paysage 4:3. Premier plan d'un décor de jeu à défilement horizontal, vu de face. C'est le même lieu que le grand carreau central de la première image jointe, vu cette fois depuis la rue.
+
+Au fond, une cascade d'une vingtaine de mètres tombe entre deux hautes maisons à colombages enneigées. L'eau est blanc bleuté et turquoise, en larges bandes verticales. Au-dessus de la cascade, le grand sapin illuminé suspendu par des câbles, avec ses lumières rouges, dorées, turquoise et roses.
+Devant, un pont de pierre à une arche traverse le ruisseau de gauche à droite. Son tablier enneigé, où l'on marche, est aux trois quarts de la hauteur de l'image. Sous l'arche, l'eau bleu nuit.
+Aucun personnage. Les bords gauche et droit coupent le décor net, sans cadre ni vignettage.
+
+Le ciel au-dessus des toits est un aplat magenta pur #ff00ff : uni, sans dégradé, sans étoiles, sans damier.
+```
+
+## C. La caméra monte (plan 3)
+
+### C1. La façade
+
+`facade-gemini.jpg`, format 9:16, en joignant A1 pour la fenêtre.
+
+```text
+Pixel art 16 bits, comme un jeu d'aventure Amiga de 1991. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné pour les transitions. Palette limitée à 32 couleurs, vives et saturées. Nuit de Noël dans une vieille ville d'Allemagne. Couleurs : torchis violet clair, poutres brun-rouge (#552211), fenêtres jaune d'or (#ffcc33), neige blanc pervenche (#eeeeff, #bbccff). Aucun texte, aucune lettre, aucun logo, aucune signature, aucune interface.
+
+Format portrait 9:16. La façade d'une haute maison à colombages, vue bien de face, toute droite, qui remplit toute la largeur de l'image. Quatre étages. Poutres brun-rouge, croix de Saint-André entre les fenêtres. À chaque étage, deux ou trois fenêtres allumées jaune d'or, aux appuis couverts de neige. Une couronne de sapin à la porte du rez-de-chaussée.
+
+Au dernier étage, au centre, une grande fenêtre de bois à petits carreaux, bien plus grande que les autres, avec le même quadrillage que la fenêtre de l'image jointe : à gauche un bloc de deux colonnes et trois rangées de petits carreaux, au centre un grand carreau haut avec un petit carreau dessous, à droite un bloc de deux colonnes et trois rangées. Tous ses carreaux sont couverts de givre blanc, éclairés de l'intérieur par une lumière ambrée. On ne voit personne derrière.
+
+Tout en haut, le toit pointu enneigé, puis le ciel : un aplat magenta pur #ff00ff, uni, sans dégradé, sans étoiles, sans damier. Aucun personnage.
+```
+
+## Avant de m'envoyer les images
+
+Pour chaque image, vérifier :
+
+- Les pixels sont gros et nets. Sinon, ajouter au prompt : « pixel art authentique, chaque pixel visible, comme une capture d'écran agrandie sans filtre ».
+- Aucun texte, aucune signature, aucun filigrane.
+- Le magenta est uni, sans dégradé ni damier. Sinon : « le fond doit être un seul magenta #ff00ff, sans aucune variation ».
+- A1 et A2 : le quadrillage de la fenêtre est respecté (2 × 3, le grand carreau, 2 × 3). La cascade et les lumières du sapin se voient bien.
+- A2 : rien n'a bougé à part le garçon et le porteur.
+- B3, B4, B5 : le sol où l'on marche est aux trois quarts de la hauteur.
+- C1 : la façade est bien droite, sans perspective.
+
+## Notes pour la conversion
+
+Pour la session qui intégrera les images.
+
+- **Fenêtre** : A1 fixe la palette de l'écran (`npm run images`), en gardant d'office les couleurs des cycles (cascade, guirlandes) avec `--fixes`. A2, A3 et A4 la reprennent avec `--palette`. Relever à nouveau les carreaux (`CARREAUX`, `src/ouverture/carreaux.ts`) et l'empreinte de la main.
+- **Marche** : B1 à B5 partagent une palette, calculée sur les cinq images ensemble, en laissant de la place au porteur et à une couleur de ciel par ligne (copper). Le script de conversion recadre au centre ; il faudra lui apprendre à retirer le ciel magenta et à garder d'autres tailles que 320 × 256 (le détourage sait déjà retirer le magenta).
+- **Façade** : C1, convertie en 320 de large, avec la palette de la marche si elle suffit.
+- **Fenêtres allumées** : réparties en trois groupes de couleurs, pour les allumer l'un après l'autre.

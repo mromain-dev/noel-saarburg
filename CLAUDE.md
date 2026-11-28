@@ -63,4 +63,4 @@ npm run musique    # réécrit les .mod de music/ après une retouche dans src/m
 - `src/input/` : manettes et plein écran (repris de The End of All Stars).
 - `src/gfx/` : palette Amiga, tramage, police en pixels.
 - `assets/sources/` : images de départ ; `assets/ouverture/` : images converties.
-- `docs/` : conception, ouverture, publication.
+- `docs/` : conception, ouverture, storyboard de l'intro, prompts Gemini des images, publication.
