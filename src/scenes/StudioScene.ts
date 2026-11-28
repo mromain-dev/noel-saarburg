@@ -6,6 +6,7 @@ import { GLYPH_TOP, glyphPixels } from '../gfx/glyphs';
 import { bayer, rgb } from '../gfx/palette';
 import { pollPads } from '../input/gamepad';
 import { adoucir } from '../ouverture/givre';
+import { NEIGE, NEIGE_LOIN, TEXTE, fondDesLignes } from '../studio/barres';
 import { construireLogo, eclat, type Logo } from '../studio/logo';
 import { NeigeQuiTient } from '../studio/neigeQuiTient';
 
@@ -21,10 +22,6 @@ const ECLATS = [
   [5.2, 6.1],
 ] as const;
 
-const FOND = rgb('#000022');
-const NEIGE = rgb('#eeeeff');
-const NEIGE_LOIN = rgb('#7788cc');
-const TEXTE = rgb('#9988dd');
 
 export class StudioScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
@@ -88,11 +85,18 @@ export class StudioScene extends Phaser.Scene {
   private dessiner(): void {
     const d = this.pixels.data;
     const t = this.t;
-    for (let i = 0; i < d.length; i += 4) {
-      d[i] = FOND[0];
-      d[i + 1] = FOND[1];
-      d[i + 2] = FOND[2];
-      d[i + 3] = 255;
+    // Apparition au début, effacement à la fin : le même tramage, dans un sens puis dans l'autre.
+    const presence = adoucir(t / 1.2) * (1 - adoucir((t - (DUREE_STUDIO - 1)) / 0.9));
+    // Le fond, ligne par ligne : le copper y fait passer trois barres de couleur, derrière le logo.
+    const lignes = fondDesLignes(t, presence);
+    for (let y = 0; y < H; y++) {
+      const c = lignes[y];
+      for (let i = y * W * 4; i < (y + 1) * W * 4; i += 4) {
+        d[i] = c[0];
+        d[i + 1] = c[1];
+        d[i + 2] = c[2];
+        d[i + 3] = 255;
+      }
     }
     const poser = (x: number, y: number, c: readonly [number, number, number]) => {
       if (x < 0 || x >= W || y < 0 || y >= H) return;
@@ -101,13 +105,11 @@ export class StudioScene extends Phaser.Scene {
       d[i + 1] = c[1];
       d[i + 2] = c[2];
     };
-    // Apparition au début, effacement à la fin : le même tramage, dans un sens puis dans l'autre.
-    const presence = adoucir(t / 1.2) * (1 - adoucir((t - (DUREE_STUDIO - 1)) / 0.9));
     const visible = (x: number, y: number) => bayer(x, y) < presence;
 
     for (const f of this.neige.flocons) {
       const { x, y } = this.neige.position(f);
-      if (visible(x, y)) poser(x, y, f.vy > 0.5 ? NEIGE : NEIGE_LOIN);
+      if (visible(x, y)) poser(x, y, f.vy > 0.5 ? this.couleur(NEIGE) : this.couleur(NEIGE_LOIN));
     }
     for (const p of this.logo.ombre) if (visible(p.x, p.y)) poser(p.x, p.y, this.couleur(p.couleur));
     const balayage = ECLATS.map(([a, b]) => (t - a) / (b - a)).find((v) => v > 0 && v < 1) ?? 0;
@@ -117,7 +119,7 @@ export class StudioScene extends Phaser.Scene {
     }
     const posee = this.neige.posee;
     for (let y = 0; y < H; y++) {
-      for (let x = 0; x < W; x++) if (posee[y * W + x] && visible(x, y)) poser(x, y, NEIGE);
+      for (let x = 0; x < W; x++) if (posee[y * W + x] && visible(x, y)) poser(x, y, this.couleur(NEIGE));
     }
 
     // « PRÉSENTE », en petites lettres, sous le logo.
@@ -129,7 +131,7 @@ export class StudioScene extends Phaser.Scene {
         for (const [gx, gy] of glyphPixels(ch)) {
           const x = x0 + k * 6 + gx;
           const y = 150 + gy - GLYPH_TOP;
-          if (bayer(x, y) < presente) poser(x, y, TEXTE);
+          if (bayer(x, y) < presente) poser(x, y, this.couleur(TEXTE));
         }
       });
     }
