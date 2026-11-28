@@ -28,7 +28,7 @@ Fait par code, dans le jeu : le ciel en dégradé (copper), les étoiles, la nei
 | B4 | `marche-sarre-gemini.jpg` | 2, la rue | 16:9 | ciel magenta | 341 × 192 | reçue |
 | B5 | `marche-pont-gemini.jpg` | 2, la rue | 4:3 | ciel magenta | 256 × 192 | reçue |
 | C1 | `facade-gemini.jpg` | 3 | 9:16 | ciel magenta | 320 × 569 | reçue |
-| D1 | `porteur-gemini.png` | 2, 3, 4 | 16:9 | magenta | 6 poses d'environ 40 de haut | demandée |
+| D1 | `porteur-canva.png` | 2, 3, 4 | 16:9 | magenta | 6 poses d'environ 40 de haut | reçue, faite avec Canva |
 | D2 | `sapin-raccord-gemini.png` | 2, premier plan | 9:16 | magenta | 100 × 200 | facultative |
 
 Premières images reçues le 28 novembre 2026. Une image refaite garde le même nom de fichier ; la première version est gardée sous le nom suivi de `-essai1`.
@@ -228,7 +228,7 @@ Depuis le passage à l'Amiga AGA (256 couleurs), le style peut être plus riche 
 
 ### D1. Le porteur de sapin, planche de sprites
 
-`porteur-gemini.png`, format 16:9. Il remplacera le porteur dessiné par code, comme base de travail : chaque pose sera détourée (`scripts/detourer.mjs`), réduite à environ 40 pixels de haut et reprise à la main.
+`porteur-gemini.png`, format 16:9. Faite le 28 novembre 2026 avec le générateur d'images de Canva, même prompt (`porteur-canva.png`, 2720 × 1530) : le fond est un violet-magenta uni (`#c52bff`), que le détourage reconnaît ; un trait de sol sous les pieds est à retirer. Il remplacera le porteur dessiné par code, comme base de travail : chaque pose sera détourée (`scripts/detourer.mjs`), réduite à environ 40 pixels de haut et reprise à la main.
 
 ```text
 Pixel art 16 bits, comme un jeu d'aventure Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs d'un pixel plus sombre, aucun lissage, aucun flou, aucun dégradé doux. Couleurs vives et saturées, façon Monkey Island 2 et Day of the Tentacle. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune signature, aucune grille, aucun cadre.
