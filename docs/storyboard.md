@@ -1,0 +1,174 @@
+# Storyboard de l'intro, version 2
+
+Décidé par QCM avec Mathieu le 28 novembre 2026.
+Cette version remplacera l'intro courte décrite dans [ouverture.md](ouverture.md), une fois fabriquée.
+
+Vignettes animées, palette et décisions sur une page : https://claude.ai/artifact/JnYzdkdggmbg2iqvp4Pdss
+Les vignettes sont des croquis : le décor de l'ouverture actuelle, recoloré, et le reste dessiné par code.
+
+## Pourquoi une version 2
+
+L'intro actuelle manque de couleurs vives pour un jeu de Noël, et elle est trop courte (environ 30 secondes).
+Références de Mathieu : les palettes de Day of the Tentacle et de Monkey Island.
+Les animations passent par le cycle de couleurs et des effets programmés, comme sur l'Amiga.
+
+## Les choix
+
+| Question | Réponse |
+| --- | --- |
+| Palette | Nuit de pirate (Monkey Island), avec les violets et le turquoise de Day of the Tentacle |
+| Durée | Environ 2 minutes |
+| Nouveaux plans | La marche du porteur (survol de Saarburg), Minuit (passage du temps) |
+| Effets | Cycle de couleurs, copper, parallaxe. Pas d'effets de démo (plasma, étoiles en 3D, texte qui ondule) |
+| Survol | Le porteur de sapin marche dans la ville, défilement horizontal en parallaxe |
+| Ciel | Du crépuscule à la nuit pendant la marche |
+| Rencontres | La fonderie de cloches, le quai de la Sarre |
+| Fenêtre | Étoile filante, fumées des cheminées, fenêtres qui s'allument une à une |
+| Cloche | Ondes de cloche, puis le givre qui s'illumine |
+| Coups | Douze coups de minuit |
+| Raccord | La caméra monte le long d'une façade jusqu'à la fenêtre |
+| Garçon | Il ferme les yeux à l'étoile filante |
+| Fin | Le titre s'écrit dans le givre |
+| Couleurs | 32 au plus par ligne (voir plus bas) |
+| Musique | Un air par plan, dans un seul module |
+| Fabrication | Maquette par code d'abord, images Gemini ensuite |
+
+## Déroulé
+
+Avant : « Insère la disquette 1 », jusqu'à l'appui du joueur. Après 2:00 : retour au studio.
+Chaque plan se passe d'un appui.
+
+| Plan | Début | Durée | Musique |
+| --- | --- | --- | --- |
+| 1. Studio | 0:00 | 10 s | Fanfare courte, cloches tubulaires |
+| 2. La marche du porteur | 0:10 | 40 s | Air de marche calé sur le pas, grelots |
+| 3. La caméra monte | 0:50 | 8 s | Arpèges qui montent |
+| 4. La fenêtre | 0:58 | 24 s | O Tannenbaum, boîte à musique et cordes |
+| 5. Minuit | 1:22 | 26 s | Douze coups, le thème en grands accords |
+| 6. Le titre dans le givre | 1:48 | 12 s | Dernière phrase, accord tenu |
+
+### 1. Studio (0:00, 10 s)
+
+Comme aujourd'hui : le logo chrome apparaît en tramage, l'éclat le balaie deux fois, la neige tient sur les lettres, « Présente », puis tout s'efface.
+Nouveau : trois barres copper (violet, turquoise, or) montent et descendent derrière le logo. Le chrome passe à la nouvelle palette : bleu roi vers blanc en haut, or vers rouille en bas.
+Proposé par défaut : cette question n'a pas été posée.
+
+### 2. La marche du porteur (0:10, 40 s)
+
+Défilement horizontal. Le porteur marche de droite à gauche, comme sur le pont de la fenêtre. La caméra le suit.
+Il est dessiné deux fois plus grand qu'à la fenêtre (36 pixels de haut).
+
+Plans de parallaxe, du fond vers l'avant :
+
+| Plan | Contenu | Vitesse |
+| --- | --- | --- |
+| 1 | Ciel copper (une couleur par ligne) et étoiles | immobile |
+| 2 | Collines, ruines du château sur l'éperon | 0,15 |
+| 3 | Toits lointains, fenêtres | 0,4 |
+| 4 | Rue, fonderie, quai, porteur | 1 |
+| 5 | Gros flocons, lanternes | 1,6 |
+
+- **0:10, crépuscule.** Ciel orange, rose et violet. Le château se découpe en violet sombre. La neige des toits prend le rose du couchant. Le porteur entre, le sapin sur l'épaule.
+- **0:16, la fonderie de cloches.** Une grande vitrine en arc, une cloche dorée suspendue. Au fond, la forge pulse (cycle de couleurs). Le porteur s'arrête, lève la tête vers la cloche. Une cloche grave sonne une fois dans la musique. Il repart vers 0:26.
+- **0:28, le quai de la Sarre.** L'eau coule (cycle de couleurs). Les reflets des fenêtres tremblent : chaque ligne de l'eau est décalée d'une onde (copper). Le ciel passe au bleu roi. Les étoiles apparaissent et scintillent. Les fenêtres s'allument une à une.
+- **0:44, le pont.** La caméra ralentit au pied de la cascade. Le porteur s'arrête sur le pont et lève les yeux.
+
+Le ciel suit trois clés, du haut vers l'horizon. La marche passe de l'une à l'autre :
+
+| Clé | Couleurs |
+| --- | --- |
+| Crépuscule | `#221155` `#663399` `#ee4477` `#ff9933` |
+| Entre chien et loup | `#110033` `#331166` `#882266` `#cc5544` |
+| Nuit | `#000022` `#000044` `#112266` `#2233aa` |
+
+### 3. La caméra monte (0:50, 8 s)
+
+- **0:50.** La caméra monte le long d'une haute façade à colombages : fenêtres chaudes, appuis enneigés, flocons qui filent plus vite (la caméra monte). Les façades voisines défilent un peu moins vite.
+- **0:55.** En haut, une grande fenêtre couverte de givre, éclairée de l'intérieur (givre ambré). Personne derrière. Fondu en tramage, pixel par pixel : on passe de l'autre côté de la vitre, sur le givre bleuté du plan 4.
+  Vu du dehors, le quadrillage est à l'envers ; il tombe pile sur celui du dedans.
+
+Le porteur a levé les yeux deux fois vers cette fenêtre : vide au plan 3, avec l'enfant au plan 5. Rien ne le souligne.
+
+### 4. La fenêtre (0:58, 24 s)
+
+- **0:58.** Le givre recule carreau par carreau (comme aujourd'hui). Pendant ce temps, les fenêtres de la ville s'allument une à une. La cascade coule, les guirlandes du sapin clignotent, les fumées des cheminées montent. La neige tombe derrière la vitre.
+- **1:02.** Le porteur sort de derrière le montant, traverse le pont, s'arrête au pied de la cascade.
+- **1:10.** Le garçon apparaît peu à peu en tramage, de dos, la main sur la vitre.
+- **1:15.** Le reflet de son visage apparaît dans la vitre, yeux ouverts.
+- **1:17.** Une étoile filante traverse le ciel au-dessus du château.
+- **1:18.** Dans le reflet, il ferme les yeux. Le vœu n'est jamais dit.
+- **1:21.** Le porteur lève la tête vers la fenêtre.
+
+### 5. Minuit (1:22, 26 s)
+
+Douze coups, un toutes les deux secondes environ : le premier à 1:22, le douzième à 1:44.
+Les coups tombent sur les temps forts de la musique ; c'est elle qui fixe l'écart exact.
+
+- **1:22, premier coup.** Le reflet rouvre les yeux, avec un léger sourire.
+- **1:24 à 1:27.** Le garçon s'efface. L'empreinte de sa main reste dans la buée.
+- **Coups 2 à 12, les ondes.** Chaque coup envoie une barre copper (or, magenta, turquoise, à tour de rôle) qui descend l'écran. La ville ondule derrière la vitre, ligne par ligne, puis se calme avant le coup suivant. Les montants, le givre et l'empreinte restent nets : seule la ville ondule.
+- **Coups 5 à 12, le givre s'illumine (1:30 à 1:44).** Le givre repousse, des carreaux du bord vers le centre, et dans chaque carreau des bords vers le milieu. Dans les cristaux tournent deux bras en spirale, faits d'arcs or, magenta et turquoise (cycle de couleurs). Chaque coup en ajoute. Au douzième, la vitre est pleine.
+- **1:44 à 1:48.** Les ondes se calment. Les couleurs s'éteignent en tramage : le givre redevient blanc. L'empreinte reste nette, sans givre.
+
+### 6. Le titre dans le givre (1:48, 12 s)
+
+- **1:49 à 1:56.** Comme un doigt sur la buée, le titre s'écrit lettre par lettre, dans le grand carreau du centre, au-dessus de l'empreinte. Un petit son de doigt sur la vitre à chaque trait (fabriqué par calcul).
+  À travers les lettres, on voit la nuit : le sapin clignote et la cascade coule encore.
+- **1:56 à 2:00.** Le givre recouvre les lettres, puis l'empreinte. Noir. L'intro reprend au studio.
+
+Titre provisoire : « Noël à Saarburg » (voir les questions ouvertes de [conception.md](conception.md)).
+
+## Palette
+
+La nuit bleu roi de Monkey Island, avec les violets et le turquoise de Day of the Tentacle sur les ombres et les reflets. Plus de couleurs saturées que dans l'image actuelle.
+
+| Rôle | Couleurs |
+| --- | --- |
+| Nuit et ciel | `#000022` `#110044` `#221166` `#2233aa` `#3355cc` |
+| Ombres violettes | `#331144` `#552266` `#773399` `#9955bb` |
+| Neige et givre | `#eeeeff` `#bbccff` `#8899ee` `#7766dd` |
+| Reflets turquoise | `#44ccbb` `#88eedd` |
+| Lumières | `#ffee88` `#ffcc33` `#ff9922` `#ee6611` `#aa3311` |
+| Bois et accents | `#331111` `#552211` `#883322` `#dd2244` `#ff66aa` |
+
+Couleurs qui tournent (cycle de couleurs) :
+
+| Cycle | Couleurs |
+| --- | --- |
+| Cascade | `#2244bb` `#4466dd` `#66cccc` `#aaeeff` `#eeeeff` `#88ddee` |
+| Guirlandes | `#ff2244` `#ffcc33` `#44ccbb` `#ff66cc` `#ffee88` |
+| Forge | `#661111` `#aa3311` `#ee6611` `#ff9922` `#ffcc33` |
+| Sarre | `#112277` `#1133aa` `#2244bb` `#3355cc` `#3388cc` |
+| Givre illuminé | `#ffcc33` `#ff9922` `#dd3388` `#9955bb` `#44ccbb` `#88eedd` |
+| Fumées | `#9988cc` `#7766aa` `#554488` `#443377` |
+
+Répartition indicative pour l'écran de la fenêtre : une vingtaine de couleurs fixes, une douzaine qui tournent (cascade 5, guirlandes 4, fenêtres en 3 groupes qui s'allument l'un après l'autre).
+Les fumées et l'étoile filante empruntent des couleurs existantes. Au plan 5, les couleurs de la cascade et des guirlandes passent au givre illuminé.
+
+## La règle des couleurs, avec le copper
+
+**Copper** : sur l'Amiga, un coprocesseur qui change des registres de couleur pendant le balayage de l'écran, d'une ligne à l'autre.
+
+- 32 couleurs au plus sur chaque ligne de l'écran.
+- Une couleur peut changer d'une ligne à l'autre : ciel en dégradé, barres de couleur, eau.
+- Toutes les teintes restent des teintes Amiga : chaque canal est un multiple de 17.
+- Les tests vérifient chaque ligne de chaque image d'écran.
+
+## Fabrication
+
+Dans l'ordre. Chaque étape se vérifie à l'œil avant la suivante.
+
+1. Copper et cycle de couleurs dans le moteur. Les tests passent à 32 couleurs par ligne.
+2. Maquette de la marche : couches dessinées par code, le porteur en grand, le ciel qui tombe à la nuit.
+3. La montée le long de la façade et le fondu en tramage.
+4. La fenêtre allongée : allumage, fumées, étoile filante, nouveau minutage (`src/ouverture/sequence.ts`).
+5. Minuit : ondes, barres, givre illuminé, titre dans le givre.
+6. La musique : un module en six parties, calé sur le minutage.
+7. Les prompts Gemini, puis les images à la place des décors de la maquette. La fenêtre est à refaire dans la nouvelle palette.
+
+## À trancher plus tard
+
+- Le studio : barres copper proposées par défaut.
+- L'air de la marche : une composition nouvelle, ou « Leise rieselt der Schnee » (Eduard Ebel, 1895, domaine public).
+- Le titre définitif, pour le plan 6.
+- L'écran « Insère la disquette 1 » passe-t-il aussi aux nouvelles couleurs ?

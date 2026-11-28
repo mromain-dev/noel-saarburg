@@ -1,5 +1,7 @@
 # L'intro
 
+Ce document décrit l'intro actuelle, courte (environ 30 secondes). Une version 2, plus longue et plus colorée, est décidée : voir [storyboard.md](storyboard.md). Elle reprend l'ouverture ci-dessous en la prolongeant.
+
 L'intro enchaîne trois écrans, puis reprend en boucle, comme celles des jeux de l'époque :
 
 1. **« Insère la disquette 1 »** (`DisquetteScene`) : le geste du joueur débloque le son.

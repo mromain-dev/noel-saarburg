@@ -47,6 +47,17 @@ Trois mondes courts et réussis valent mieux que sept bancals : l'histoire déci
 Shadow of the Beast était plus beau que jouable ; le solo de Dynablaster lassait vite ; l'écran partagé de Lotus 2 tournait deux fois moins vite.
 On garde l'émotion du souvenir, pas les défauts.
 
+## Direction artistique
+
+Réponses de Mathieu, le 28 novembre 2026, après le premier essai en ligne. Détail : [storyboard.md](storyboard.md).
+
+- **Couleurs.** L'intro manquait de couleurs vives pour un jeu de Noël. Nouvelle palette : la nuit bleu roi de Monkey Island, avec les violets et le turquoise de Day of the Tentacle.
+- **Rythme.** L'intro était trop courte. Elle passe à environ deux minutes, en six plans.
+- **Cycle de couleurs.** Oui : cascade, guirlandes, fenêtres qui s'allument, fumées, étoiles, forge, eau de la Sarre, givre illuminé.
+- **Copper.** Oui : ciel en dégradé, barres de couleur, reflets dans l'eau. La règle devient 32 couleurs au plus par ligne.
+- **Parallaxe.** Oui, pour la marche du porteur dans la ville.
+- **Effets de démo** (plasma, étoiles en 3D, texte qui ondule) : non.
+
 ## Questions ouvertes
 
 Elles attendent une réponse de Mathieu. Une session qui en obtient une la reporte ici, puis la retire de la liste.
@@ -55,10 +66,10 @@ Elles attendent une réponse de Mathieu. Une session qui en obtient une la repor
 - **Mathieu dans le jeu ?** Apparaît-il, comme le guide qui aide Pierre à se souvenir ?
 - **La musique.** Avis à l'écoute de « Le sapin de Saarburg » (`music/sapin-de-saarburg.mod`, écran du studio et ouverture). La mélodie de « O Tannenbaum » a été écrite de mémoire : relever les fausses notes. Juger aussi le tempo, les instruments et la couleur visée, celle de David Whittaker et Tim Wright.
 - **Dune ou Dune II ?** Lequel Pierre a-t-il joué ? Le premier mêle aventure et gestion, le second est un jeu de stratégie en temps réel. La réponse change le type de niveau. Reste aussi à trancher le lieu (voir le tableau des mondes).
-- **Cycle de couleurs.** Faire couler la cascade et scintiller les lumières de Saarburg en faisant tourner des couleurs de la palette, à la manière de l'Amiga. Oui ou non, et sur quels éléments ?
-- **Premier essai en ligne.** Retours sur l'intro publiée (https://mromain-dev.github.io/noel-saarburg/) : rythme, reflet dans la vitre, lisibilité et commandes sur téléphone.
+- **Premier essai en ligne.** Retours sur l'intro publiée (https://mromain-dev.github.io/noel-saarburg/) : reflet dans la vitre, lisibilité et commandes sur téléphone. (Couleurs et rythme : réponse dans « Direction artistique ».)
 - **Titre du jeu.** « Noël à Saarburg » reste provisoire.
 
 ## Références
 
 - Analyse des jeux et de leurs moments cultes : document « Hommage Amiga : ce qui a marqué les joueurs » (https://claude.ai/artifact/E5bY1Kqsk2u5tWsTJKZ69V).
+- Storyboard de l'intro, avec vignettes animées : https://claude.ai/artifact/JnYzdkdggmbg2iqvp4Pdss

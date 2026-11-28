@@ -3,12 +3,12 @@
 Un jeu hommage aux jeux Amiga de l'enfance (Shadow of the Beast, Lotus Turbo Challenge 2, Spindizzy Worlds, Dune, Dynablaster, Turrican 2, Les Voyageurs du Temps), offert par Mathieu à son frère Pierre.
 Une aventure d'hiver, qui commence à Noël à Saarburg et passe par Lure. Le héros, Pierre, se retrouve en alternant entre l'enfant et l'adulte qu'il est.
 
-Lire avant toute tâche : [docs/conception.md](docs/conception.md). Pour l'écran d'ouverture : [docs/ouverture.md](docs/ouverture.md).
+Lire avant toute tâche : [docs/conception.md](docs/conception.md). Pour l'écran d'ouverture : [docs/ouverture.md](docs/ouverture.md). Pour la nouvelle intro de deux minutes, à fabriquer : [docs/storyboard.md](docs/storyboard.md).
 
 ## Règles fixes
 
 - **Résolution** : 320 × 256 (basse résolution PAL de l'Amiga), constantes `W` et `H` dans `src/config.ts`. Tout est dessiné à cette taille ; le navigateur agrandit par un nombre entier (voir `cadrer()` dans `src/main.ts`).
-- **Couleurs** : 32 au plus par écran, toutes des teintes Amiga (chaque canal multiple de 17 : 0, 17, 34… 255). Les tests le vérifient pour chaque image d'écran.
+- **Couleurs** : 32 au plus sur chaque ligne de l'écran, toutes des teintes Amiga (chaque canal multiple de 17 : 0, 17, 34… 255). Le copper peut changer une couleur d'une ligne à l'autre (ciel en dégradé, barres), comme sur l'Amiga. Les tests le vérifient pour chaque écran : sur l'écran entier tant qu'il n'a pas de copper, ligne par ligne sinon.
 - **Rythme** : la logique avance par pas fixes de 1/50 de seconde (`PasFixe`, `src/core/pasFixe.ts`). Aucune logique dans le temps réel de l'écran. Le hasard passe par un générateur à graine, jamais `Math.random` dans la logique.
 - **Moteur** : Phaser 4.2.1, TypeScript strict, Vite, Vitest. Pas de nouvelle dépendance sans raison écrite dans le commit.
 - **Musique** : modules ProTracker (`.mod`, 4 voies, échantillons 8 bits) dans `music/`, lus par `src/audio/mod/`. Composés par code (`SongBuilder`, `src/audio/mod/builder.ts`) ou dans un tracker. Les sons sont fabriqués par calcul (`src/audio/audio.ts`).
