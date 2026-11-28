@@ -7,8 +7,8 @@ import { CARREAU_CENTRAL } from './carreaux';
  * À travers les lettres, on voit la nuit : les étoiles et les lumières du sapin qui clignotent.
  */
 
-/** Titre provisoire (voir les questions ouvertes de docs/conception.md). */
-export const LIGNES_DU_TITRE = ['NOËL À', 'SAARBURG'] as const;
+/** Le titre du jeu, encore provisoire (voir les questions ouvertes de docs/conception.md). */
+export const LIGNES_DU_TITRE = ['THIS OLD', 'DREAM'] as const;
 export const ECHELLE_DU_TITRE = 2;
 /**
  * Haut de chaque ligne (haut de sa case, accents compris) : devant le ciel et le sapin, sombres.

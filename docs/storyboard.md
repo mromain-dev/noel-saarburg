@@ -120,7 +120,7 @@ Les coups tombent sur les temps forts de la musique ; c'est elle qui fixe l'éca
   À travers les lettres, on voit la nuit : le sapin clignote et la cascade coule encore.
 - **1:56 à 2:00.** Le givre recouvre les lettres, puis l'empreinte. Noir. L'intro reprend au studio.
 
-Titre provisoire : « Noël à Saarburg » (voir les questions ouvertes de [conception.md](conception.md)).
+Titre provisoire : « This Old Dream », depuis le 28 novembre 2026 ; avant, « Noël à Saarburg » (voir les questions ouvertes de [conception.md](conception.md)).
 
 ## Palette
 

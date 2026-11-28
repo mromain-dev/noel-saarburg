@@ -1,4 +1,4 @@
-# Noël à Saarburg (titre provisoire)
+# This Old Dream (titre provisoire)
 
 Un jeu hommage aux jeux Amiga de l'enfance, pour Pierre. Pixel art en 320 × 256, 256 couleurs comme sur l'Amiga 1200, musique façon tracker.
 

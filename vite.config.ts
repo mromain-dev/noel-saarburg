@@ -5,7 +5,7 @@ import { defineConfig, type Plugin } from 'vite';
 const licencePhaser = readFileSync(new URL('./node_modules/phaser/LICENSE.md', import.meta.url), 'utf8');
 const bandeau = [
   '/*!',
-  ' * Noël à Saarburg : un jeu du studio Infinite Mega Stars.',
+  ' * This Old Dream : un jeu du studio Infinite Mega Stars.',
   ' * Code du jeu : licence PolyForm Noncommercial 1.0.0.',
   ' * https://polyformproject.org/licenses/noncommercial/1.0.0',
   ' * Required Notice: Copyright (c) 2026 Infinite Mega Stars (https://github.com/mromain-dev/noel-saarburg)',

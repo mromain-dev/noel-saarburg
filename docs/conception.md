@@ -74,7 +74,7 @@ Elles attendent une réponse de Mathieu. Une session qui en obtient une la repor
 - **La musique.** Avis à l'écoute de « Le sapin de Saarburg » (`music/sapin-de-saarburg.mod`, écran du studio et ouverture). La mélodie de « O Tannenbaum » a été écrite de mémoire : relever les fausses notes. Juger aussi le tempo, les instruments et la couleur visée, celle de David Whittaker et Tim Wright. Les instruments sont maintenant la flûte de Pan de la disquette ST-01, de vrais enregistrements en 8 bits (harpe, cordes, cloche tubulaire, chœur) et la basse profonde de Shadow of the Beast sous les accords. Le rendu a été mesuré et réglé sur celui de Shadow of the Beast (`music/README.md`) : reste à le juger à l'oreille.
 - **Dune ou Dune II ?** Lequel Pierre a-t-il joué ? Le premier mêle aventure et gestion, le second est un jeu de stratégie en temps réel. La réponse change le type de niveau. Reste aussi à trancher le lieu (voir le tableau des mondes).
 - **Premier essai en ligne.** Retours sur l'intro publiée (https://mromain-dev.github.io/noel-saarburg/) : reflet dans la vitre, lisibilité et commandes sur téléphone. (Couleurs et rythme : réponse dans « Direction artistique ».)
-- **Titre du jeu.** « Noël à Saarburg » reste provisoire.
+- **Titre du jeu.** « This Old Dream » depuis le 28 novembre 2026 ; ça peut encore changer. Avant : « Noël à Saarburg ».
 
 ## Références
 

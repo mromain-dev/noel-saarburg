@@ -45,7 +45,7 @@ Minutage : `src/ouverture/sequence.ts` ; image : `src/ouverture/rendu.ts` (sans 
 12. Comme un doigt sur la buée, le titre s'écrit lettre par lettre en haut du grand carreau (52 à 58 s), avec un petit crissement à chaque lettre. À travers les lettres, on voit la nuit et les lumières du sapin.
 13. Le givre recouvre les lettres et l'empreinte (61 à 63 s). L'intro reprend au studio.
 
-Rien n'est expliqué, ni par un texte, ni par une réaction de l'adulte. Le titre est provisoire (« Noël à Saarburg ») : voir les questions ouvertes de [conception.md](conception.md).
+Rien n'est expliqué, ni par un texte, ni par une réaction de l'adulte. Le titre est provisoire (« This Old Dream », écrit sur deux lignes : THIS OLD / DREAM) : voir les questions ouvertes de [conception.md](conception.md).
 
 ## Images
 

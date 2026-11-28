@@ -1,4 +1,4 @@
-# Noël à Saarburg (titre provisoire)
+# This Old Dream (titre provisoire)
 
 Un jeu hommage aux jeux Amiga de l'enfance (Shadow of the Beast, Lotus Turbo Challenge 2, Spindizzy Worlds, Dune, Dynablaster, Turrican 2, Les Voyageurs du Temps), offert par Mathieu à son frère Pierre.
 Une aventure d'hiver, qui commence à Noël à Saarburg et passe par Lure. Le héros, Pierre, se retrouve en alternant entre l'enfant et l'adulte qu'il est.

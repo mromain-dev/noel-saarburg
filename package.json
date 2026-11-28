@@ -2,7 +2,7 @@
   "name": "noel-saarburg",
   "private": true,
   "version": "0.1.0",
-  "description": "Jeu hommage aux jeux Amiga, pour Pierre. Titre provisoire.",
+  "description": "This Old Dream (titre provisoire) : jeu hommage aux jeux Amiga, pour Pierre.",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "scripts": {

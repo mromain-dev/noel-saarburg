@@ -10,7 +10,7 @@ import { OuvertureScene } from './scenes/OuvertureScene';
 import { StudioScene } from './scenes/StudioScene';
 
 /**
- * Noël à Saarburg (titre provisoire) : un jeu hommage aux jeux Amiga, pour Pierre.
+ * This Old Dream (titre provisoire) : un jeu hommage aux jeux Amiga, pour Pierre.
  */
 
 // Les navigateurs n'autorisent le son qu'après un geste du joueur.
