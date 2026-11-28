@@ -1,9 +1,9 @@
 import { H, W } from '../config';
-import { type Copper, type Rgb, melanger } from '../gfx/copper';
+import type { Copper, Rgb } from '../gfx/copper';
 import type { EcranAnime } from '../gfx/cycle';
 import { bayer, rgb } from '../gfx/palette';
 import { CARREAUX, CARREAU_CENTRAL, dansRect } from './carreaux';
-import { FENETRES_DE_LA_VILLE, type FenetresDeLaVille, copperDeLaFenetre } from './cycles';
+import { FENETRES_DE_LA_VILLE, type FenetresDeLaVille, copperDeLaFenetre, masqueDuCiel } from './cycles';
 import { BORD, GIVRE_BLANC, GIVRE_BLEU, GIVRE_CLAIR, SANS, bruit, clair, distanceAuCoin, etatGivre } from './givre';
 import { Neige, pixelLibre } from './neige';
 import { HAUTEUR_PORTEUR, TRAJET, etatDuPorteur, pixelsDuPorteur } from './porteur';
@@ -21,6 +21,7 @@ import {
   presenceDuGarcon,
   presenceDuReflet,
   recouvrement,
+  vibration,
 } from './sequence';
 import { pixelsDuTitre } from './titre';
 import { couleurDeLaVitreDuDehors } from './vitreDehors';
@@ -44,14 +45,15 @@ type Poser = (x: number, y: number, c: readonly number[]) => void;
 
 /** Les couleurs qui tournent dans le givre illuminé : or, ambre, rose, rouge, turquoise, bleu pâle. */
 const ILLUMINE = ['#ee9922', '#dd9944', '#aa4455', '#991133', '#33aadd', '#99bbee'].map(rgb);
-/** La traîne de l'étoile filante, de la tête à la queue. */
-const TRAINE = ['#eeeeff', '#ccddff', '#99bbee', '#33aadd', '#6655bb'].map(rgb);
-/** Les barres copper des coups de minuit, du bord au milieu : or, magenta, turquoise. */
-const BARRES = [
-  ['#331100', '#663300', '#aa6600', '#ee9922', '#ffcc33', '#ffee88', '#ffffcc'],
-  ['#330022', '#660044', '#991166', '#cc2288', '#ee44aa', '#ff88cc', '#ffccee'],
-  ['#002222', '#114444', '#226666', '#338888', '#44ccbb', '#88eedd', '#ccffff'],
-].map((r) => r.map(rgb));
+/** La traîne de l'étoile filante, de la tête à la queue : blanc, or pâle, bleu, puis violet qui s'efface. */
+const TRAINE = ['#ffffff', '#fff6cc', '#ffe9a0', '#cce4ff', '#99bbee', '#7799dd', '#6655bb', '#443399'].map(rgb);
+/**
+ * Le trajet de l'étoile filante : elle part tout en haut à droite, plonge derrière la tour du château, franchit les montants,
+ * passe derrière le sapin du grand carreau et disparaît derrière les toits.
+ */
+const ETOILE = { depart: [318, 8], arrivee: [96, 97], traine: 90 } as const;
+/** Ce qui apparaît au bord de l'écran quand il vibre. */
+const FOND_VIBRATION = rgb('#000011');
 
 const BLANC = rgb(GIVRE_BLANC);
 const LILAS = rgb(GIVRE_CLAIR);
@@ -84,6 +86,9 @@ export class RenduDeLaFenetre {
   private readonly titre = new Float32Array(W * H).fill(-1);
   private readonly main = new Uint8Array(W * H);
   private readonly couleurs = new Map<string, Rgb>();
+  /** Le ciel derrière la vitre : l'étoile filante n'est dessinée que là (derrière le château, derrière le sapin). */
+  private readonly ciel: Uint8Array;
+  private readonly copie = new Uint8Array(W * H * 4);
 
   constructor(
     readonly decor: EcranAnime,
@@ -93,6 +98,7 @@ export class RenduDeLaFenetre {
     readonly fenetres: FenetresDeLaVille,
   ) {
     this.copper = copperDeLaFenetre(palette);
+    this.ciel = masqueDuCiel(decor.image);
     this.eteinte = rgb(FENETRES_DE_LA_VILLE.eteinte);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) this.vitre.push(rgb(couleurDeLaVitreDuDehors(x, y)));
     for (const p of pixelsDuTitre()) this.titre[p.y * W + p.x] = p.ordre;
@@ -162,26 +168,39 @@ export class RenduDeLaFenetre {
       poser(x, y, f.plan ? BLANC : LILAS);
     }
 
-    // 4. L'étoile filante, au-dessus du château.
+    // 4. La grande étoile filante : elle traverse le ciel de droite à gauche, derrière le château et le sapin.
     const u = etoileFilante(t);
     if (u >= 0) {
-      const hx = 314 - u * 76;
-      const hy = 10 + u * 34;
-      for (let k = 27; k >= 0; k--) {
-        const x = Math.round(hx + k * 1.45);
-        const y = Math.round(hy - k * 0.65);
-        const c = TRAINE[Math.min(TRAINE.length - 1, Math.floor(k / 6))];
-        const points = k < 3 ? [[0, 0], [1, 0], [0, 1], [1, 1]] : [[0, 0]];
-        for (const [i, j] of points) if (pixelLibre(x + i, y + j)) poser(x + i, y + j, c);
+      const [x0, y0] = ETOILE.depart;
+      const [x1, y1] = ETOILE.arrivee;
+      const longueur = Math.hypot(x1 - x0, y1 - y0);
+      const ux = (x1 - x0) / longueur;
+      const uy = (y1 - y0) / longueur;
+      // La tête avance un peu au-delà de l'arrivée pendant que la traîne s'efface.
+      const avance = u * (longueur + ETOILE.traine * 0.5);
+      for (let k = ETOILE.traine; k >= 0; k--) {
+        const d = avance - k;
+        if (d < 0 || d > longueur) continue;
+        const x = Math.round(x0 + ux * d);
+        const y = Math.round(y0 + uy * d);
+        const c = TRAINE[Math.min(TRAINE.length - 1, Math.floor((k / ETOILE.traine) * TRAINE.length))];
+        // Une tête de trois pixels de large, une traîne qui s'amincit.
+        const epaisseur = k < 4 ? 1 : k < ETOILE.traine * 0.35 ? 0.5 : 0;
+        for (let j = -1; j <= 1; j++) {
+          if (Math.abs(j) > epaisseur * 2) continue;
+          const yy = y + j;
+          if (yy >= 0 && yy < H && x >= 0 && x < W && this.ciel[yy * W + x]) poser(x, yy, c);
+        }
+        if (k < 3) for (const dx of [-1, 1]) if (this.ciel[y * W + x + dx]) poser(x + dx, y, TRAINE[0]);
       }
     }
 
     // 5. Les ondes de cloche : derrière la vitre, la ville ondule ligne par ligne. Les montants restent droits.
-    const vague = ondes(t);
-    if (vague.amplitude > 0.05) {
+    const amplitude = ondes(t);
+    if (amplitude > 0.05) {
       const ligne = new Uint8Array(W * 4);
       for (let y = 0; y < H; y++) {
-        const decalage = Math.round(Math.sin(y * 0.09 + t * 5) * vague.amplitude + Math.sin(y * 0.21 - t * 3) * vague.amplitude * 0.4);
+        const decalage = Math.round(Math.sin(y * 0.09 + t * 5) * amplitude + Math.sin(y * 0.21 - t * 3) * amplitude * 0.4);
         if (!decalage) continue;
         ligne.set(d.subarray(y * W * 4, (y + 1) * W * 4));
         for (let x = 0; x < W; x++) {
@@ -256,20 +275,20 @@ export class RenduDeLaFenetre {
     const entree = fonduDEntree(t);
     if (entree < 1) for (let i = 0; i < W * H; i++) if (bayer(i % W, Math.floor(i / W)) >= entree) poser(i % W, Math.floor(i / W), this.vitre[i]);
 
-    // 11. Les barres copper des coups de minuit : sur leurs lignes, chaque couleur prend la teinte de la barre.
-    // Une même couleur devient toujours la même teinte sur une ligne : la ligne ne gagne aucune couleur.
-    for (const b of vague.barres) {
-      for (let j = -6; j <= 6; j++) {
-        const y = Math.round(b.centre) + j;
-        if (y < 0 || y >= H) continue;
-        const cible = BARRES[b.couleur][6 - Math.abs(j)];
-        const part = 0.6 * (1 - Math.abs(j) / 7);
+    // 11. À chaque coup de minuit, tout l'écran vibre.
+    const { x: vx, y: vy } = vibration(t);
+    if (vx || vy) {
+      this.copie.set(d);
+      for (let y = 0; y < H; y++) {
         for (let x = 0; x < W; x++) {
+          const sx = x - vx;
+          const sy = y - vy;
           const o = (y * W + x) * 4;
-          const c = melanger([d[o], d[o + 1], d[o + 2]], cible, part);
-          d[o] = c[0];
-          d[o + 1] = c[1];
-          d[o + 2] = c[2];
+          if (sx < 0 || sy < 0 || sx >= W || sy >= H) {
+            d[o] = FOND_VIBRATION[0];
+            d[o + 1] = FOND_VIBRATION[1];
+            d[o + 2] = FOND_VIBRATION[2];
+          } else d.set(this.copie.subarray((sy * W + sx) * 4, (sy * W + sx) * 4 + 4), o);
         }
       }
     }

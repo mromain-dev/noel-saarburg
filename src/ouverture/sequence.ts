@@ -50,7 +50,7 @@ export const TEMPS = {
 
 export const FIN_SEQUENCE = TEMPS.fin;
 export const FIN_DEGIVRAGE = TEMPS.degivrage + ORDRE_MAX * 0.9 + 2.4;
-export const DUREE_ETOILE = 1.2;
+export const DUREE_ETOILE = 2.2;
 
 const entre = (t: number, a: number, b: number) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 
@@ -88,29 +88,34 @@ export function illumination(t: number): number {
   return entre(t, TEMPS.illumination, TEMPS.illumination + 1) * (1 - adoucir(entre(t, TEMPS.dernierCoup, TEMPS.finDuCalme)));
 }
 
-/** Une barre copper qui descend l'écran après un coup : sa ligne centrale et sa couleur (0 or, 1 magenta, 2 turquoise). */
-export interface Barre {
-  centre: number;
-  couleur: number;
-}
-
-/** Durée de la descente d'une barre, en secondes. */
-const DESCENTE = 1.6;
-
 /**
- * Les ondes de cloche, du deuxième au douzième coup : l'amplitude de l'ondulation de la ville (en pixels)
- * et les barres copper qui descendent. Tout se calme à la fin du plan 5.
+ * Les ondes de cloche, du deuxième au douzième coup : l'amplitude (en pixels) de l'ondulation de la ville derrière la vitre.
+ * Tout se calme à la fin du plan 5.
  */
-export function ondes(t: number): { amplitude: number; barres: Barre[] } {
-  const barres: Barre[] = [];
+export function ondes(t: number): number {
   let amplitude = 0;
   for (let k = 2; k <= COUPS; k++) {
     const d = t - instantDuCoup(k);
-    if (d < 0) continue;
-    if (d < DESCENTE) barres.push({ centre: -10 + (d / DESCENTE) * 280, couleur: k % 3 });
-    amplitude = Math.max(amplitude, 3.5 * Math.exp(-d * 1.3));
+    if (d >= 0) amplitude = Math.max(amplitude, 2.5 * Math.exp(-d * 1.3));
   }
-  return { amplitude: amplitude * (1 - entre(t, TEMPS.dernierCoup, TEMPS.finDuCalme)), barres };
+  return amplitude * (1 - entre(t, TEMPS.dernierCoup, TEMPS.finDuCalme));
+}
+
+/**
+ * La vibration de l'écran à chaque coup de minuit : un décalage de tout l'écran, en pixels, fort au premier instant
+ * puis qui s'éteint en une demi-seconde. Le douzième coup secoue un peu plus.
+ */
+export function vibration(t: number): { x: number; y: number } {
+  let x = 0;
+  let y = 0;
+  for (let k = 1; k <= COUPS; k++) {
+    const d = t - instantDuCoup(k);
+    if (d < 0 || d > 0.8) continue;
+    const force = (k === COUPS ? 4 : 3) * Math.exp(-d * 6);
+    x += force * Math.sin(d * 70 + k);
+    y += force * 0.6 * Math.cos(d * 53 + k * 2);
+  }
+  return { x: Math.round(x), y: Math.round(y) };
 }
 
 /** Où en est l'étoile filante (0 à 1), ou -1 si elle n'est pas là. */
@@ -135,8 +140,8 @@ export function presenceDuGarcon(t: number): number {
 export const REFLET = {
   apparait: 16.5,
   visible: 17.3,
-  miClos: TEMPS.etoile + 0.9,
-  fermes: TEMPS.etoile + 1.3,
+  miClos: TEMPS.etoile + 1.5,
+  fermes: TEMPS.etoile + 1.9,
   sourire: TEMPS.minuit + 0.2,
   /** Part maximale de pixels montrés ; chaque pixel la module encore selon sa clarté (voir le rendu). */
   intensite: 0.95,

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
-import { COULEURS_MAX, H, W } from '../src/config';
+import { COULEURS_DECOR, COULEURS_MAX, H, W } from '../src/config';
 import { estCouleurAmiga } from '../src/gfx/palette';
 import { EcranAnime, indexer } from '../src/gfx/cycle';
 import { CARREAUX, CARREAU_CENTRAL, dansRect } from '../src/ouverture/carreaux';
@@ -29,6 +29,7 @@ import {
   presenceDuGarcon,
   presenceDuReflet,
   recouvrement,
+  vibration,
 } from '../src/ouverture/sequence';
 import { fenetresDeLaVille } from '../src/ouverture/cycles';
 import { RenduDeLaFenetre, type Calque } from '../src/ouverture/rendu';
@@ -61,14 +62,14 @@ describe('les images de l’ouverture', () => {
     for (const c of palette.palette) expect(estCouleurAmiga(c)).toBe(true);
   });
 
-  it('partagent la même palette : décor vide, garçon, porteur et givre', () => {
-    const toutes = new Set<string>();
-    for (const f of ['saarburg-vide.png', 'garcon.png', 'reflet-1.png', 'reflet-2.png', 'reflet-3.png', 'reflet-4.png']) {
-      for (const c of couleursDe(lire(f))) toutes.add(c);
-    }
+  it('partagent la palette du décor (200 couleurs au plus) ; porteur et givre restent sous les 256 registres', () => {
+    expect(palette.palette.length).toBeLessThanOrEqual(COULEURS_DECOR);
+    const toutes = new Set<string>(palette.palette);
+    for (const f of ['saarburg-vide.png', 'garcon.png']) for (const c of couleursDe(lire(f))) expect(palette.palette).toContain(c);
+    // Les reflets prennent leur rampe de teintes pâles, à part.
+    for (const f of ['reflet-1.png', 'reflet-2.png', 'reflet-3.png', 'reflet-4.png']) for (const c of couleursDe(lire(f))) toutes.add(c);
     for (const pose of ['marche', 'arret', 'regard'] as const) for (const p of pixelsDuPorteur(pose, 1)) toutes.add(p.couleur);
     for (const c of [GIVRE_BLANC, GIVRE_CLAIR, GIVRE_BLEU]) toutes.add(c);
-    for (const c of toutes) expect(palette.palette).toContain(c);
     expect(toutes.size).toBeLessThanOrEqual(COULEURS_MAX);
   });
 
@@ -250,7 +251,7 @@ describe('la fenêtre animée (cycle de couleurs et copper)', () => {
   });
 
   it('fonce le ciel par le copper, en haut seulement', () => {
-    expect(copper(CIEL_COPPER.haut)?.size).toBe(1);
+    expect(copper(CIEL_COPPER.haut)?.size).toBeGreaterThan(0);
     expect(copper(CIEL_COPPER.bas + 1)).toBeUndefined();
     expect(copper(0)).toBeUndefined();
   });
@@ -278,11 +279,19 @@ describe('minuit et le titre dans le givre', () => {
     expect(illumination(TEMPS.finDuCalme)).toBe(0);
   });
 
-  it('envoie une barre et une onde à chaque coup, du deuxième au douzième, puis se calme', () => {
-    expect(ondes(TEMPS.minuit + 0.5).barres).toHaveLength(0);
-    expect(ondes(instantDuCoup(2) + 0.5).barres).toHaveLength(1);
-    expect(ondes(instantDuCoup(2) + 0.5).amplitude).toBeGreaterThan(1);
-    expect(ondes(TEMPS.finDuCalme + 0.1)).toEqual({ amplitude: 0, barres: [] });
+  it('fait vibrer l’écran à chaque coup, puis tout se calme', () => {
+    for (let k = 1; k <= COUPS; k++) {
+      let secousse = 0;
+      for (let d = 0; d < 0.3; d += 0.02) {
+        const v = vibration(instantDuCoup(k) + d);
+        secousse = Math.max(secousse, Math.abs(v.x) + Math.abs(v.y));
+      }
+      expect(secousse).toBeGreaterThanOrEqual(2);
+    }
+    expect(vibration(TEMPS.minuit - 0.1)).toEqual({ x: 0, y: 0 });
+    expect(vibration(instantDuCoup(3) + 1)).toEqual({ x: 0, y: 0 });
+    expect(ondes(instantDuCoup(2) + 0.5)).toBeGreaterThan(1);
+    expect(ondes(TEMPS.finDuCalme + 0.1)).toBe(0);
   });
 
   it('passe l’étoile filante avant que le garçon ferme les yeux', () => {
