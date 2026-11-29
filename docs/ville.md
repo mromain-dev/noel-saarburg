@@ -203,7 +203,7 @@ Le chat, c'est Minou, le chat en peluche du frère de Mathieu. Son nom n'appara�
 
 ### L'écran de la pièce (`src/ville/renduDeLaPiece.ts`)
 
-En haut, l'image de la pièce (320 × 224, sa palette à elle) ; derrière les barreaux, la cascade tombe : son eau claire glisse vers le bas d'un pixel tous les trois pas fixes, avec ses propres couleurs (`CASCADE`). Un cycle de couleurs, d'abord essayé, assombrissait le blanc en tournant et faisait scintiller toute la fenêtre. Le chat est un lutin posé au milieu de l'édredon (`PLACE_DU_CHAT`), sur la palette de la pièce ; il regarde Peter de ses grands yeux jaunes, et les ferme quand Peter le prend. Le curseur : quatre coins dorés qui clignotent. En bas, une bande de deux lignes pour le journal.
+En haut, l'image de la pièce (320 × 224, sa palette à elle) ; derrière les barreaux, la cascade tombe : des traînées d'un bleu plus soutenu, prises dans ses propres couleurs, descendent dans son eau blanche d'un pixel tous les deux pas fixes, chaque colonne à son rythme (`CASCADE`). Un cycle de couleurs assombrissait le blanc et faisait scintiller toute la fenêtre ; un simple glissement de l'eau ne se voyait pas, elle est presque d'un seul blanc. La bougie vacille (`BOUGIE`, demandé par Mathieu après l'essai) : sa flamme ondule, le haut plus que le bas, sa pointe s'éteint parfois un instant, et son halo passe d'une teinte chaude à la voisine sur le mur, le lit et la table ; tous les quatre pas fixes, tiré au hasard à graine. Le chat est un lutin posé au milieu de l'édredon (`PLACE_DU_CHAT`), sur la palette de la pièce ; il regarde Peter de ses grands yeux jaunes, et les ferme quand Peter le prend. Le curseur : quatre coins dorés qui clignotent. En bas, une bande de deux lignes pour le journal.
 
 ### La sortie
 

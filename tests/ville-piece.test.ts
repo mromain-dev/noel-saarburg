@@ -13,7 +13,7 @@ import { type Drapeaux, type EtatDeLaVille, etatDeDepart } from '../src/ville/et
 import { actionDuToucher } from '../src/ville/interface';
 import { FIN, IMAGE_DE_LA_PIECE, TEXTES_DE_LA_PIECE, ZONES, entrerDansLaPiece } from '../src/ville/piece';
 import { auFormat } from '../src/ville/rendu';
-import { PLACE_DU_CHAT, RenduDeLaPiece, YEUX_DU_CHAT } from '../src/ville/renduDeLaPiece';
+import { BOUGIE, CASCADE, PLACE_DU_CHAT, RenduDeLaPiece, YEUX_DU_CHAT } from '../src/ville/renduDeLaPiece';
 import { maxCouleursParLigne, toutesLesCouleurs } from './couleurs';
 
 const palette = (JSON.parse(readFileSync(new URL('../assets/marche/marche.palette.json', import.meta.url), 'utf8')) as { palette: string[] }).palette;
@@ -188,26 +188,39 @@ describe('l’image de la pièce', () => {
     for (const e of etats) verifierImage(image(e));
   });
 
-  it('la cascade bouge derrière les barreaux, et seulement dans la fenêtre', () => {
-    const a = dansLaPiece();
-    const b = dansLaPiece();
-    // Le curseur clignote tous les 15 pas : on compare deux pas où il est éteint.
-    a.pas = 16;
-    b.pas = 20;
-    const ia = image(a);
-    const ib = image(b);
+  it('la cascade tombe derrière les barreaux, la bougie vacille ; rien d’autre ne bouge', () => {
     const fenetre = ZONES[0].rect;
-    let dedans = 0;
-    for (let y = 0; y < IMAGE_DE_LA_PIECE.hauteur; y++) {
-      for (let x = 0; x < W; x++) {
-        const o = (y * W + x) * 4;
-        if (ia[o] === ib[o] && ia[o + 1] === ib[o + 1] && ia[o + 2] === ib[o + 2]) continue;
-        const dansLaFenetre = x >= fenetre.x && x < fenetre.x + fenetre.largeur && y >= fenetre.y && y < fenetre.y + fenetre.hauteur;
-        expect(dansLaFenetre, `${x},${y}`).toBe(true);
-        dedans++;
+    const dans = (r: { x: number; y: number; largeur: number; hauteur: number }, x: number, y: number) => x >= r.x && y >= r.y && x < r.x + r.largeur && y < r.y + r.hauteur;
+    // La cascade est dans la fenêtre.
+    expect(dans(fenetre, CASCADE.rect.x, CASCADE.rect.y) && dans(fenetre, CASCADE.rect.x + CASCADE.rect.largeur - 1, CASCADE.rect.y + CASCADE.rect.hauteur - 1)).toBe(true);
+    const compte = { cascade: 0, flamme: 0, halo: 0 };
+    // Sur deux secondes, pas à pas où le curseur est éteint (il clignote tous les 15 pas).
+    const premiere = (() => {
+      const e = dansLaPiece();
+      e.pas = 16;
+      return image(e);
+    })();
+    for (const pas of [18, 20, 22, 24, 26, 28]) {
+      const e = dansLaPiece();
+      e.pas = pas;
+      const ib = image(e);
+      for (let y = 0; y < IMAGE_DE_LA_PIECE.hauteur; y++) {
+        for (let x = 0; x < W; x++) {
+          const o = (y * W + x) * 4;
+          if (premiere[o] === ib[o] && premiere[o + 1] === ib[o + 1] && premiere[o + 2] === ib[o + 2]) continue;
+          if (dans(CASCADE.rect, x, y)) compte.cascade++;
+          else if (dans(BOUGIE.flamme, x, y)) compte.flamme++;
+          else if (dans(BOUGIE.halo, x, y)) compte.halo++;
+          else throw new Error(`Un pixel bouge hors de la cascade et de la bougie : ${x},${y}.`);
+        }
       }
     }
-    expect(dedans).toBeGreaterThan(20);
+    expect(compte.cascade).toBeGreaterThan(50);
+    // La bougie n'est que dans la vraie image (le dessin de secours n'en a pas).
+    if (images.piece) {
+      expect(compte.flamme).toBeGreaterThan(0);
+      expect(compte.halo).toBeGreaterThan(50);
+    }
   });
 
   it('la pièce et le chat sont les images faites pour elles ; le chat ferme les yeux quand Peter le prend', () => {

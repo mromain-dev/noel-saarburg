@@ -34,11 +34,26 @@ export function chatAuxYeuxOuverts(ouverts: ImageIndexee, fermes: ImageIndexee):
 }
 
 /**
- * La cascade derrière les barreaux, relevée sur l'image de la pièce : son eau claire glisse vers le bas d'un pixel tous les trois pas fixes,
- * avec ses propres couleurs (un cycle de couleurs assombrissait le blanc en tournant). Le ciel, les maisons et la neige autour,
- * dans la même fenêtre, ne bougent pas, ni les barreaux devant elle.
+ * La cascade derrière les barreaux, relevée sur l'image de la pièce. Son eau est presque d'un seul blanc : la faire glisser ne se voyait pas.
+ * Des traînées d'un bleu plus soutenu, prises dans ses propres couleurs, y descendent d'un pixel tous les deux pas fixes,
+ * chaque colonne à son rythme. Le ciel, les maisons et la neige autour ne bougent pas, ni les barreaux devant elle.
  */
-export const CASCADE = { pas: 3, rect: { x: 38, y: 50, largeur: 20, hauteur: 85 } } as const;
+export const CASCADE = { pas: 2, periode: 9, rect: { x: 34, y: 62, largeur: 16, hauteur: 74 } } as const;
+
+/**
+ * La bougie sur la table de chevet : sa flamme ondule (chaque ligne se décale d'un pixel, le haut plus que le bas, et la pointe
+ * s'éteint parfois un instant), et son halo vacille : une partie de ses pixels passe à la teinte chaude voisine, plus claire ou plus sombre.
+ * Tout change tous les quatre pas fixes, tiré au hasard à graine.
+ */
+export const BOUGIE = { pas: 4, flamme: { x: 294, y: 123, largeur: 10, hauteur: 14 }, halo: { x: 266, y: 98, largeur: 54, hauteur: 76 } } as const;
+
+/** Un tirage du hasard, de 0 à 1, pour un pas d'animation et une ligne : toujours le même pour les mêmes nombres. */
+function tirage(k: number, y = 0): number {
+  return generateur(((k + 1) * 7919 + y * 104729) >>> 0)();
+}
+
+/** Dans le rectangle ? */
+const dansLe = (r: { x: number; y: number; largeur: number; hauteur: number }, x: number, y: number) => x >= r.x && y >= r.y && x < r.x + r.largeur && y < r.y + r.hauteur;
 
 /** Un pixel est-il de l'eau claire de la cascade (blanc bleuté, bleu clair) ? */
 function estDeLEau(hex: string): boolean {
@@ -99,8 +114,14 @@ export class RenduDeLaPiece {
   readonly remplaces: ('piece' | 'chat')[] = [];
   private readonly teintes: Rgb[];
   private readonly teintesDuChat: Rgb[];
-  /** Les couleurs de l'eau claire de la cascade. */
+  /** Les couleurs de l'eau claire de la cascade, et celles de ses traînées (un bleu soutenu, puis le plus clair). */
   private readonly eau = new Set<number>();
+  private trainee = 0;
+  private ecume = 0;
+  /** Les pixels de la flamme (vrai : flamme), et les teintes chaudes du halo, de la plus sombre à la plus claire. */
+  private readonly flamme: boolean[] = [];
+  private readonly chaudes: number[] = [];
+  private readonly rangChaud = new Map<number, number>();
   private readonly c: Record<'sombre' | 'texte' | 'pale' | 'or' | 'blanc', Rgb>;
 
   /**
@@ -127,6 +148,67 @@ export class RenduDeLaPiece {
         if (estDeLEau(p[r])) this.eau.add(r);
       }
     }
+    const clarte = (r: number) => this.teintes[r][0] + this.teintes[r][1] + this.teintes[r][2];
+    const eau = [...this.eau].sort((a, b) => clarte(a) - clarte(b) || a - b);
+    this.trainee = eau[Math.floor(eau.length * 0.3)] ?? 0;
+    this.ecume = eau[eau.length - 1] ?? 0;
+    // La flamme : les pixels chauds et très clairs de son rectangle.
+    const fl = BOUGIE.flamme;
+    for (let y = 0; y < fl.hauteur; y++) {
+      for (let x = 0; x < fl.largeur; x++) {
+        const [r, g, b] = this.teintes[this.piece.registres[(fl.y + y) * this.piece.largeur + fl.x + x]];
+        this.flamme.push(r > 200 && g > 100 && r > b + 50);
+      }
+    }
+    // Le halo : ses teintes chaudes (le rouge nettement au-dessus du bleu).
+    const ha = BOUGIE.halo;
+    const vues = new Set<number>();
+    for (let y = ha.y; y < ha.y + ha.hauteur; y++) {
+      for (let x = ha.x; x < ha.x + ha.largeur; x++) {
+        const reg = this.piece.registres[y * this.piece.largeur + x];
+        const [r, , b] = this.teintes[reg];
+        if (r > b + 30) vues.add(reg);
+      }
+    }
+    this.chaudes.push(...[...vues].sort((a, b) => clarte(a) - clarte(b) || a - b));
+    this.chaudes.forEach((reg, i) => this.rangChaud.set(reg, i));
+  }
+
+  /** Le registre d'un pixel de la pièce à ce pas : la cascade qui tombe, la flamme qui ondule, le halo qui vacille. */
+  private registreAnime(x: number, y: number, pas: number): number {
+    const { largeur, registres } = this.piece;
+    let r = registres[y * largeur + x];
+    const f = CASCADE.rect;
+    if (dansLe(f, x, y) && this.eau.has(r)) {
+      // Une traînée par colonne, chacune décalée : elle descend d'un pixel tous les deux pas fixes.
+      const decalage = Math.floor(pas / CASCADE.pas) + ((x * 5) % CASCADE.periode);
+      const phase = (((y - decalage) % CASCADE.periode) + CASCADE.periode) % CASCADE.periode;
+      if (phase < 2) return this.trainee;
+      if (phase === 2) return this.ecume;
+      return r;
+    }
+    const k = Math.floor(pas / BOUGIE.pas);
+    const fl = BOUGIE.flamme;
+    if (dansLe(fl, x, y)) {
+      const ligne = y - fl.y;
+      // Le haut de la flamme bouge plus que le bas ; la pointe s'éteint parfois.
+      const ecart = ligne < fl.hauteur * 0.6 ? Math.floor(tirage(k, y) * 3) - 1 : 0;
+      const pointeEteinte = tirage(k) < 0.25 && ligne < 3;
+      const sx = x - ecart - fl.x;
+      const estFlamme = !pointeEteinte && sx >= 0 && sx < fl.largeur && this.flamme[ligne * fl.largeur + sx];
+      if (estFlamme) return registres[y * largeur + fl.x + sx];
+      if (this.flamme[ligne * fl.largeur + (x - fl.x)]) return registres[y * largeur + fl.x - 1];
+      return r;
+    }
+    if (dansLe(BOUGIE.halo, x, y)) {
+      const rang = this.rangChaud.get(r);
+      if (rang !== undefined && bayer(x, y) < 0.5) {
+        const t = tirage(k + 1000);
+        const pas2 = t < 0.3 ? -1 : t > 0.75 ? 1 : 0;
+        r = this.chaudes[Math.max(0, Math.min(this.chaudes.length - 1, rang + pas2))];
+      }
+    }
+    return r;
   }
 
   /** Dessine l'écran de la pièce dans `sortie` (RGBA, 320 × 256). */
@@ -142,21 +224,9 @@ export class RenduDeLaPiece {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) poser(x, y, this.c.sombre);
     const piece = etat.piece;
 
-    // La pièce, et la cascade qui tombe derrière les barreaux.
-    const f = CASCADE.rect;
-    const decalage = Math.floor(etat.pas / CASCADE.pas) % f.hauteur;
-    const { largeur, hauteur, registres } = this.piece;
-    for (let y = 0; y < hauteur; y++) {
-      for (let x = 0; x < largeur; x++) {
-        let r = registres[y * largeur + x];
-        // Dans la cascade, un pixel d'eau prend l'eau d'un peu plus haut (en boucle) : l'eau tombe.
-        if (this.eau.has(r) && x >= f.x && x < f.x + f.largeur && y >= f.y && y < f.y + f.hauteur) {
-          const source = registres[(f.y + ((y - f.y - decalage + f.hauteur) % f.hauteur)) * largeur + x];
-          if (this.eau.has(source)) r = source;
-        }
-        poser(IMAGE_DE_LA_PIECE.x + x, IMAGE_DE_LA_PIECE.y + y, this.teintes[r]);
-      }
-    }
+    // La pièce : la cascade qui tombe derrière les barreaux, la bougie qui vacille.
+    const { largeur, hauteur } = this.piece;
+    for (let y = 0; y < hauteur; y++) for (let x = 0; x < largeur; x++) poser(IMAGE_DE_LA_PIECE.x + x, IMAGE_DE_LA_PIECE.y + y, this.teintes[this.registreAnime(x, y, etat.pas)]);
 
     // Le chat, assis sur le lit ; il ferme les yeux quand Peter le prend.
     const chat = piece && piece.fin !== null ? this.chatContent : this.chat;
