@@ -7,6 +7,7 @@ import reflet4 from '../../assets/ouverture/reflet-4.png';
 import saarburgVide from '../../assets/ouverture/saarburg-vide.png';
 import monteeFacade from '../../assets/montee/facade.png';
 import riviere from '../../assets/bouteille/riviere.png';
+import { premierEcran } from '../core/depart';
 import { registerPixelFont } from '../gfx/font';
 import { NOMS_D_IMAGES } from '../marche/rue';
 import { NOMS_DE_PETER, NOMS_DES_OBJETS } from '../bouteille/images';
@@ -39,6 +40,8 @@ export class BootScene extends Phaser.Scene {
     registerPixelFont(this);
     // Pour les essais automatiques (?test), on passe l'écran de la disquette.
     const essai = new URLSearchParams(window.location.search).has('test');
-    this.scene.start(essai ? 'studio' : 'disquette');
+    // D'ordinaire, on commence au studio ; une adresse terminée par « #titre » ouvre directement cet écran.
+    const premier = premierEcran(window.location.hash);
+    this.scene.start(essai ? premier : 'disquette', { premier });
   }
 }

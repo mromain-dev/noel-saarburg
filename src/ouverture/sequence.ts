@@ -8,7 +8,8 @@ import { adoucir, niveauGivre } from './givre';
  *   plan 4, la fenêtre    0 à 24 s : fondu depuis la vitre vue du dehors, le givre recule, les fenêtres s'allument,
  *                                    le porteur traverse le pont, le garçon apparaît, l'étoile filante, le vœu ;
  *   plan 5, minuit       24 à 51 s : douze coups, le sourire, le garçon s'efface, les ondes, le givre s'illumine ;
- *   plan 6, le titre     51 à 63 s : le titre s'écrit au doigt dans le givre, puis le givre recouvre tout.
+ *   plan 6, le titre     51 à 60 s : le titre s'écrit au doigt dans le givre ; l'écran titre prend alors la suite
+ *                                    (src/menu/). Quand on le quitte, 61 à 63 s : le givre recouvre tout.
  */
 
 /** Une mesure de la musique (3 temps à 80 battements par minute) : l'écart entre deux coups de minuit. */
@@ -43,11 +44,16 @@ export const TEMPS = {
   /** Le titre s'écrit au doigt dans le givre. */
   titre: 52,
   titreEcrit: 58,
-  /** Le givre recouvre les lettres et l'empreinte. */
+  /** L'intro s'arrête là : l'écran titre garde cette image, et y pose son menu. */
+  ecranTitre: 60,
+  /** Quand on quitte l'écran titre, le givre recouvre les lettres et l'empreinte. */
   regivrage: 61,
   fin: 63,
 } as const;
 
+/** La fin de l'intro : le titre est écrit, l'écran titre commence. */
+export const FIN_INTRO = TEMPS.ecranTitre;
+/** La fin de tout : le givre a tout recouvert (à la sortie de l'écran titre). */
 export const FIN_SEQUENCE = TEMPS.fin;
 export const FIN_DEGIVRAGE = TEMPS.degivrage + ORDRE_MAX * 0.9 + 2.4;
 export const DUREE_ETOILE = 2.2;

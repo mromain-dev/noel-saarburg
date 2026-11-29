@@ -1,7 +1,7 @@
 # L'intro
 
 L'intro de deux minutes du storyboard ([storyboard.md](storyboard.md)) est complète depuis le 28 novembre 2026.
-Elle enchaîne cinq écrans, puis reprend en boucle au studio, comme celles des jeux de l'époque :
+Elle enchaîne cinq écrans, puis s'arrête sur l'écran titre ([ecran-titre.md](ecran-titre.md)) :
 
 | Écran | Durée | Ce qu'on voit | Logique |
 | --- | --- | --- | --- |
@@ -9,9 +9,9 @@ Elle enchaîne cinq écrans, puis reprend en boucle au studio, comme celles des 
 | Le studio (`StudioScene`) | 9 s | « Infinite Mega Stars présente » : le logo chrome en tramage, l'éclat, la neige qui tient sur les lettres, trois barres copper derrière. La musique démarre. | `src/studio/` |
 | La marche du porteur (`MarcheScene`) | 40 s | Saarburg au crépuscule, le long de la rivière, sous un ciel copper qui passe à la nuit. Six plans de parallaxe : les collines et le château, les toits, les maisons dans la brume, la rue (maison par maison), les grands sapins et les lanternes. Arrêt devant la fonderie de cloches, puis sur le pont de la cascade. | `src/marche/` |
 | La montée (`MonteeScene`) | 8 s | La caméra monte le long d'une façade jusqu'à une grande fenêtre givrée, qui emplit l'écran. | `src/montee/` |
-| La fenêtre (`OuvertureScene`) | 63 s | Plans 4 à 6 du storyboard, décrits plus bas. | `src/ouverture/` |
+| La fenêtre (`OuvertureScene`) | 60 s | Plans 4 à 6 du storyboard, décrits plus bas. | `src/ouverture/` |
 
-Un appui passe à l'écran suivant ; à la fenêtre, un premier appui saute à la fin, un second lance le jeu : la séquence de la bouteille ([bouteille.md](bouteille.md)). Sans appui, l'intro reprend au studio.
+Au studio, un appui passe à la marche. Ensuite, un appui passe l'intro : on arrive à l'écran titre. De là, JOUER lance la séquence de la bouteille ([bouteille.md](bouteille.md)). Sans un geste pendant une minute, l'intro repasse depuis le studio.
 Musique : « Sapin de Saarburg » (`src/music/noel.ts`, `music/sapin-de-saarburg.mod`, voir `music/README.md`), du studio à la fin, en boucle.
 Les cloches (une à la fonderie, douze à minuit) sont un vrai enregistrement de cloche d'église, passé en 8 bits ([Church Bell — D3](https://freesound.org/people/bassimat/sounds/857912/), par bassimat, domaine public CC0 ; `npm run bruitages`). La musique baisse pendant qu'elles sonnent. Le doigt sur la vitre est un bruitage calculé (`src/audio/audio.ts`).
 
@@ -41,10 +41,10 @@ Minutage : `src/ouverture/sequence.ts` ; image : `src/ouverture/rendu.ts` (sans 
 10. Au cinquième coup, le givre repousse, des carreaux du bord vers le centre, et s'illumine : deux bras de spirale or, rose et turquoise tournent dans les cristaux. Au douzième, la vitre est pleine. L'empreinte reste nette.
 11. Les ondes se calment, les couleurs s'éteignent : givre blanc (48,75 à 51 s).
 
-**Plan 6, le titre dans le givre (51 à 63 s)**
+**Plan 6, le titre dans le givre (51 à 60 s)**
 
 12. Comme un doigt sur la buée, le titre s'écrit lettre par lettre en haut du grand carreau (52 à 58 s), avec un petit crissement à chaque lettre. À travers les lettres, on voit la nuit et les lumières du sapin.
-13. Le givre recouvre les lettres et l'empreinte (61 à 63 s). L'intro reprend au studio.
+13. À 60 s, l'écran titre prend la suite, sur la même image. Quand on le quitte, le givre recouvre les lettres et l'empreinte (61 à 63 s du minutage).
 
 Rien n'est expliqué, ni par un texte, ni par une réaction de l'adulte. Le titre est provisoire (« This Old Dream », écrit sur deux lignes : THIS OLD / DREAM) : voir les questions ouvertes de [conception.md](conception.md).
 

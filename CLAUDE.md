@@ -3,7 +3,7 @@
 Un jeu hommage aux jeux Amiga de l'enfance (Shadow of the Beast, Lotus Turbo Challenge 2, Spindizzy Worlds, Dune, Dynablaster, Turrican 2, Les Voyageurs du Temps), offert par Mathieu à son frère Pierre.
 Une aventure d'hiver, qui commence à Noël à Saarburg et passe par Lure. Le héros, Peter, trouve dans la Sarre une bouteille : la lettre d'un enfant, datée du 25 décembre 1986. Il part le retrouver, à travers les époques et les mondes, et se retrouve lui-même entre l'enfant et l'adulte.
 
-Lire avant toute tâche : [docs/conception.md](docs/conception.md). Pour l'histoire : [docs/histoire.md](docs/histoire.md). Pour la séquence de la bouteille (en images, la lettre en vectoriel) : [docs/bouteille.md](docs/bouteille.md). Pour la séquence titre du studio (logo animé et thème musical) : [docs/titre.md](docs/titre.md). Pour l'écran d'ouverture : [docs/ouverture.md](docs/ouverture.md). Pour l'intro de deux minutes et ses choix : [docs/storyboard.md](docs/storyboard.md).
+Lire avant toute tâche : [docs/conception.md](docs/conception.md). Pour l'histoire : [docs/histoire.md](docs/histoire.md). Pour la séquence de la bouteille (en images, la lettre en vectoriel) : [docs/bouteille.md](docs/bouteille.md). Pour la séquence titre du studio (logo animé et thème musical) : [docs/titre.md](docs/titre.md). Pour l'ordre des écrans et l'écran titre : [docs/ecran-titre.md](docs/ecran-titre.md). Pour l'écran d'ouverture : [docs/ouverture.md](docs/ouverture.md). Pour l'intro de deux minutes et ses choix : [docs/storyboard.md](docs/storyboard.md).
 
 ## Règles fixes
 
@@ -65,11 +65,12 @@ npm run bruitages  # retélécharge et refait les bruitages enregistrés de asse
 
 ## Où sont les choses
 
-- `src/scenes/` : les écrans (Phaser). `BootScene` charge, puis `DisquetteScene` (« Insère la disquette 1 »), `StudioScene` (logo du studio), `MarcheScene` (la marche du porteur dans Saarburg), `MonteeScene` (la montée le long de la façade), `OuvertureScene` (la fenêtre, minuit, le titre dans le givre ; un appui à la fin lance le jeu) et `BouteilleScene` (la bouteille dans la Sarre, la lettre de l'enfant).
+- `src/scenes/` : les écrans (Phaser). `BootScene` charge, puis `DisquetteScene` (« Insère la disquette 1 »), `StudioScene` (logo du studio), `MarcheScene` (la marche du porteur dans Saarburg), `MonteeScene` (la montée le long de la façade), `OuvertureScene` (la fenêtre, minuit, le titre dans le givre), `MenuScene` (l'écran titre : la même fenêtre et son menu) et `BouteilleScene` (la bouteille dans la Sarre, la lettre de l'enfant ; puis retour à l'écran titre, en attendant le premier niveau). `fenetre.ts` prépare l'image de la fenêtre pour les deux écrans qui la montrent.
+- `src/menu/` : l'écran titre, sans Phaser, testé : les choix, leur place, l'invite (`menu.ts`), l'image (`rendu.ts`).
 - `src/ouverture/` : la logique de la fenêtre, sans Phaser (carreaux, bois de la fenêtre dessiné autour d'eux, givre, neige, porteur de sapin, minutage, cycles de couleurs, titre, vitre vue du dehors, rendu complet), testée.
 - `src/montee/` : la montée le long de la façade, sans Phaser, testée.
 - `titre.html`, `src/page-titre.ts`, `src/scenes/TitreScene.ts` : la séquence titre du studio, sur une page à part ; `src/titre/` : sa logique, sans Phaser, testée (étoiles 3D, vol et chocs des lettres, minutage commun avec la musique, rendu) ; `assets/titre/` : les lettres du logo et la nébuleuse.
-- `src/core/cadrage.ts` : l'agrandissement par un nombre entier, commun aux deux pages. `src/core/hasard.ts` : le générateur à graine, commun à tout le jeu.
+- `src/core/cadrage.ts` : l'agrandissement par un nombre entier, commun aux deux pages. `src/core/hasard.ts` : le générateur à graine, commun à tout le jeu. `src/core/depart.ts` : le premier écran, d'après la fin de l'adresse (`#titre`, `#bouteille`…).
 - `src/vectoriel/` : le moteur vectoriel de la lettre (polygones, traits qui se tracent, clés d'animation, montage de plans), testé.
 - `src/bouteille/` : la séquence de la bouteille, sans Phaser, testée : les images qui bougent et leurs points (`images.ts`), les poses de Peter sur le quai (`peter.ts`), la lettre et les dessins de l'enfant en vectoriel (`lettre.ts`), le minutage (`sequence.ts`), le rendu.
 - `src/ville/` : le premier niveau, la ville la nuit, sans Phaser, testé (voir [docs/ville.md](docs/ville.md)) : la carte en texte, ses cases et ses lieux nommés (`carte.ts`), l'état de la partie (`etat.ts`). Pas encore d'écran.
@@ -84,4 +85,4 @@ npm run bruitages  # retélécharge et refait les bruitages enregistrés de asse
 - `src/input/` : manettes et plein écran (repris de The End of All Stars).
 - `src/gfx/` : palette Amiga, tramage, police en pixels, copper (`copper.ts`), cycle de couleurs (`cycle.ts`) et lutins (`lutin.ts` : les images qui bougent, posées par leurs points).
 - `assets/sources/` : images de départ ; `assets/ouverture/`, `assets/marche/`, `assets/montee/` et `assets/bouteille/` : images converties (`couches.json` : réglages des couches ; `assets/marche/tailles.json` : la taille de chaque image, d'où la rue se pose ; `assets/bouteille/*.points.json` : les points de chaque image, relevés à la conversion).
-- `docs/` : conception, histoire, ouverture, storyboard de l'intro, séquence de la bouteille, séquence titre du studio, premier niveau (la ville), guide pour composer, prompts Gemini des images, publication.
+- `docs/` : conception, histoire, ordre des écrans et écran titre, ouverture, storyboard de l'intro, séquence de la bouteille, séquence titre du studio, premier niveau (la ville), guide pour composer, prompts Gemini des images, publication.

@@ -138,7 +138,11 @@ export class RenduDeLaFenetre {
     }
   }
 
-  dessiner(t: number, d: Uint8ClampedArray | Uint8Array): void {
+  /**
+   * `tDecor` : le temps des couleurs qui tournent dans la ville. L'écran titre arrête la séquence sur une image (t fixe),
+   * mais la cascade coule et le sapin clignote toujours derrière le givre.
+   */
+  dessiner(t: number, d: Uint8ClampedArray | Uint8Array, tDecor = t): void {
     const poser: Poser = (x, y, c) => {
       if (x < 0 || x >= W || y < 0 || y >= H) return;
       const i = (y * W + x) * 4;
@@ -149,7 +153,7 @@ export class RenduDeLaFenetre {
     };
 
     // 1. La ville, avec ses couleurs qui tournent et le haut du ciel par le copper.
-    this.decor.rendre(t, d, this.copper);
+    this.decor.rendre(tDecor, d, this.copper);
     // Les fenêtres de la ville s'allument une à une ; avant, une vitre éteinte.
     const { pixels, allumage } = this.fenetres;
     for (let k = 0; k < pixels.length; k++) if (allumage[k] > t) poser(pixels[k] % W, Math.floor(pixels[k] / W), this.eteinte);

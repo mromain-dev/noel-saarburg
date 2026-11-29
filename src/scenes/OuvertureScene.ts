@@ -3,20 +3,12 @@ import { audio } from '../audio/audio';
 import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
-import { EcranAnime, indexer } from '../gfx/cycle';
 import { pollPads } from '../input/gamepad';
-import { cyclesDeLaFenetre, fenetresDeLaVille } from '../ouverture/cycles';
-import { type Calque, RenduDeLaFenetre } from '../ouverture/rendu';
-import { COUPS, FIN_SEQUENCE, MESURE, coupsSonnes, ecritureDuTitre } from '../ouverture/sequence';
+import type { RenduDeLaFenetre } from '../ouverture/rendu';
+import { COUPS, FIN_INTRO, MESURE, coupsSonnes, ecritureDuTitre } from '../ouverture/sequence';
 import { debutsDesLettres } from '../ouverture/titre';
-import garcon from '../../assets/ouverture/garcon.json';
-import reflet1 from '../../assets/ouverture/reflet-1.json';
-import reflet2 from '../../assets/ouverture/reflet-2.json';
-import reflet3 from '../../assets/ouverture/reflet-3.json';
-import reflet4 from '../../assets/ouverture/reflet-4.json';
-import palette from '../../assets/ouverture/saarburg.palette.json';
+import { construireLaFenetre } from './fenetre';
 
-const REFLETS = [reflet1, reflet2, reflet3, reflet4];
 const LETTRES = debutsDesLettres();
 
 /**
@@ -24,9 +16,8 @@ const LETTRES = debutsDesLettres();
  *   la fenêtre vue du dehors laisse place à la pièce ; le givre recule, les fenêtres s'allument, le porteur traverse le pont ;
  *   le garçon apparaît, une étoile filante passe, il ferme les yeux ;
  *   les douze coups de minuit : il sourit et s'efface, la ville ondule, le givre repousse et s'illumine ;
- *   le titre s'écrit au doigt dans le givre, puis le givre recouvre tout.
- * Toute l'image vient de src/ouverture/rendu.ts (testé). Un appui saute à la fin ; un appui à la fin lance le jeu
- * (la séquence de la bouteille). Sans appui, l'intro reprend au studio.
+ *   le titre s'écrit au doigt dans le givre. L'écran titre (MenuScene) prend alors la suite, sur la même image.
+ * Toute l'image vient de src/ouverture/rendu.ts (testé). Un appui passe l'intro : on arrive à l'écran titre.
  */
 export class OuvertureScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
@@ -34,7 +25,7 @@ export class OuvertureScene extends Phaser.Scene {
   t = 0;
   private coups = 0;
   private lettres = 0;
-  private padAvant = false;
+  private padAvant = true;
   private rendu!: RenduDeLaFenetre;
   private surcouche!: Phaser.Textures.CanvasTexture;
   private ctx!: CanvasRenderingContext2D;
@@ -49,6 +40,7 @@ export class OuvertureScene extends Phaser.Scene {
     this.t = 0;
     this.coups = 0;
     this.lettres = 0;
+    this.padAvant = true;
     audio.precharger();
 
     const canvas = document.createElement('canvas');
@@ -60,40 +52,16 @@ export class OuvertureScene extends Phaser.Scene {
     this.surcouche = this.textures.addCanvas('surcouche', canvas)!;
     this.add.image(0, 0, 'surcouche').setOrigin(0);
 
-    // Le décor, lu une fois et indexé sur la palette de l'écran ; le garçon et ses reflets, lus une fois.
-    const fond = this.calque('saarburg-vide', { x: 0, y: 0, largeur: W, hauteur: H });
-    const image = indexer(fond.pixels, W, H, palette.palette, false);
-    this.rendu = new RenduDeLaFenetre(
-      new EcranAnime(image, cyclesDeLaFenetre(image)),
-      palette.palette,
-      this.calque('garcon', garcon),
-      REFLETS.map((r, i) => this.calque(`reflet-${i}`, r)),
-      fenetresDeLaVille(image),
-    );
+    this.rendu = construireLaFenetre(this);
 
     this.input.on('pointerdown', () => this.geste());
     this.input.keyboard?.on('keydown', () => this.geste());
     this.dessiner();
   }
 
-  private calque(cle: string, place: { x: number; y: number; largeur: number; hauteur: number }): Calque {
-    const source = this.textures.get(cle).getSourceImage() as HTMLImageElement;
-    const tampon = document.createElement('canvas');
-    tampon.width = place.largeur;
-    tampon.height = place.hauteur;
-    const tctx = tampon.getContext('2d', { willReadFrequently: true })!;
-    tctx.drawImage(source, 0, 0);
-    return { ...place, pixels: tctx.getImageData(0, 0, place.largeur, place.hauteur).data };
-  }
-
+  /** Un appui passe l'intro. */
   private geste(): void {
-    if (this.t < FIN_SEQUENCE) {
-      this.t = FIN_SEQUENCE;
-      this.coups = COUPS;
-      this.lettres = LETTRES.length;
-    } else {
-      this.scene.start('bouteille');
-    }
+    this.scene.start('menu');
   }
 
   update(_time: number, delta: number): void {
@@ -121,8 +89,8 @@ export class OuvertureScene extends Phaser.Scene {
       this.lettres++;
       audio.doigt();
     }
-    // L'intro tourne en boucle, comme celles des jeux de l'époque.
-    if (this.t >= FIN_SEQUENCE + 2) this.scene.start('studio');
+    // Le titre est écrit : l'écran titre garde cette image et y pose son menu.
+    if (this.t >= FIN_INTRO) this.scene.start('menu', { depuis: 'ouverture' });
   }
 
   private dessiner(): void {

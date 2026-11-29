@@ -3,7 +3,7 @@
 La première séquence du jeu, une fois lancé. Voulue par Mathieu le 28 novembre 2026, fabriquée le même jour, refaite en images le 29 novembre.
 L'histoire qu'elle raconte : [histoire.md](histoire.md).
 
-On y arrive par un appui sur l'écran du titre, à la fin de l'intro. Sans appui, l'intro reprend au studio, comme avant.
+On y arrive par JOUER, sur l'écran titre ([ecran-titre.md](ecran-titre.md)).
 Écran : `BouteilleScene` ; logique et image : `src/bouteille/`, sans Phaser, testées (`tests/bouteille.test.ts`).
 
 ## En images, sauf la lettre
@@ -84,6 +84,6 @@ La rue du plan large et de la fin vient de `assets/marche/`, reprise telle quell
 ## À faire
 
 - **Musique** : un air à elle, pour la lecture de la lettre. Pour l'instant, celle de l'intro continue, plus bas.
-- **La suite** : après le noir, l'intro reprend au studio, en attendant le premier monde.
+- **La suite** : après le noir, on revient à l'écran titre, en attendant le premier niveau ([ville.md](ville.md)).
 - **À l'œil** : avis de Mathieu sur la séquence en images : Peter sur le quai (assez lisible à 34 pixels ?), la main qui saisit la bouteille, les mains qui tiennent la lettre, et le rythme de lecture.
 - **La manche** : celle de la main du gros plan est d'un bleu plus vif que le manteau de Peter. À refaire si ça se voit trop.

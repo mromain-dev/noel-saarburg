@@ -29,7 +29,7 @@ export class StudioScene extends Phaser.Scene {
   t = 0;
   private logo!: Logo;
   private neige!: NeigeQuiTient;
-  private padAvant = false;
+  private padAvant = true;
   private surcouche!: Phaser.Textures.CanvasTexture;
   private ctx!: CanvasRenderingContext2D;
   private pixels!: ImageData;
@@ -42,9 +42,11 @@ export class StudioScene extends Phaser.Scene {
   create(): void {
     this.horloge = new PasFixe(PAS);
     this.t = 0;
+    this.padAvant = true;
     this.logo = construireLogo(W);
     this.neige = new NeigeQuiTient(W, H, this.logo.estLettre);
-    musique.jouer('sapin-de-saarburg.mod', 3);
+    // Depuis le début, même si elle jouait déjà : l'intro qui repasse retrouve sa musique au même endroit.
+    musique.jouer('sapin-de-saarburg.mod', 3, true);
     // Les bruitages enregistrés (les cloches) se chargent pendant le studio : ils seront prêts pour la fonderie et minuit.
     audio.precharger();
 

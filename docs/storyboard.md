@@ -1,6 +1,7 @@
 # Storyboard de l'intro, version 2
 
 Décidé par QCM avec Mathieu le 28 novembre 2026. **Fabriqué en entier le même jour** : ce qui tourne dans le jeu est décrit dans [ouverture.md](ouverture.md).
+Depuis le 29 novembre 2026, l'intro ne reprend plus au studio : elle s'arrête sur l'écran titre ([ecran-titre.md](ecran-titre.md)).
 Écarts avec ce document, notés plus bas : le porteur garde sa taille (18 pixels), le titre est en haut du grand carreau, la musique reste un seul air (« Sapin de Saarburg »).
 
 Vignettes animées, palette et décisions sur une page : https://claude.ai/artifact/JnYzdkdggmbg2iqvp4Pdss

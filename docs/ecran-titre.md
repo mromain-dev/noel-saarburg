@@ -1,0 +1,79 @@
+# L'ordre des écrans et l'écran titre
+
+Mis en ordre le 29 novembre 2026, à la demande de Mathieu. L'écran titre s'inspire de celui de The End of All Stars.
+
+## L'ordre
+
+| Écran | Durée | Ce qui s'y passe | Ensuite |
+| --- | --- | --- | --- |
+| 1. « Insère la disquette 1 » (`DisquetteScene`) | jusqu'à l'appui | Le geste du joueur débloque le son. | Le studio |
+| 2. Le studio (`StudioScene`) | 9 s | « Infinite Mega Stars présente ». La musique démarre. | L'intro du jeu |
+| 3. L'intro du jeu (`MarcheScene`, `MonteeScene`, `OuvertureScene`) | 108 s | La marche du porteur, la montée, la fenêtre, minuit. Le titre s'écrit dans le givre. Voir [ouverture.md](ouverture.md). | L'écran titre |
+| 4. L'écran titre (`MenuScene`) | jusqu'au choix | La même fenêtre, le titre écrit, et le menu. | Selon le choix |
+| 5. La séquence de la bouteille (`BouteilleScene`) | 2 min environ | L'introduction avant le premier niveau. Voir [bouteille.md](bouteille.md). | Le premier niveau |
+| 6. Le premier niveau (la ville, [ville.md](ville.md)) | | Pas encore d'écran. | En attendant : retour à l'écran titre |
+
+**Les appuis.**
+
+- Au studio, un appui passe à l'intro du jeu.
+- Pendant l'intro du jeu, un appui la passe : on arrive à l'écran titre. Avant, il ne passait qu'au plan suivant.
+- Dans la séquence de la bouteille, rien ne change : un appui passe au plan suivant.
+
+**La boucle.** Sur l'écran titre, sans un geste pendant une minute, l'intro repasse depuis le studio, comme sur les jeux de l'époque.
+
+**Aller droit à un écran.** Ajouter son nom à la fin de l'adresse : `#titre`, `#bouteille`, `#marche`, `#montee`, `#fenetre`, `#studio`. Exemple : https://mromain-dev.github.io/noel-saarburg/#titre (`src/core/depart.ts`).
+
+## L'écran titre
+
+C'est la fenêtre de la fin de l'intro, arrêtée au moment où le titre est écrit dans le givre. L'image ne coupe pas : l'intro se pose, le menu apparaît en tramage.
+Derrière le givre, la ville vit toujours : la neige tombe, la cascade coule, le sapin clignote à travers les lettres du titre.
+Si on arrive d'ailleurs (intro passée, fin de la bouteille), l'écran sort du noir en tramage.
+
+Le menu tient dans le grand carreau, entre le titre et l'empreinte de la main :
+
+| Choix | Effet |
+| --- | --- |
+| JOUER | Lance la séquence de la bouteille. |
+| REVOIR L'INTRO | Relance tout depuis le studio ; la musique reprend au début. |
+| PLEIN ÉCRAN (ou FENÊTRE) | Seulement là où le navigateur le permet. Sur iPhone, une ligne explique à la place : Partager, puis écran d'accueil. |
+
+Le choix en cours est entre deux marques (`> JOUER <`) et bat entre deux rouges. Sous les lettres, le givre est plus épais : le texte reste net.
+Quand on quitte l'écran, le menu s'efface et le givre recouvre le titre et l'empreinte (2 s) : c'est l'ancienne fin de l'intro.
+
+**Commandes.**
+
+| | Choisir | Valider |
+| --- | --- | --- |
+| Clavier | Flèches haut et bas (ou Z, S, W) | Entrée ou Espace ; F : plein écran |
+| Manette | Croix ou stick | Bouton du bas (A, Croix) ou Start |
+| Souris | Survoler un choix | Clic |
+| Tactile | | Toucher un choix ; toucher ailleurs prend le choix en cours (JOUER) |
+
+L'invite, sous les choix, suit ce que le joueur a en main : « ENTRÉE : CHOISIR », « TOUCHE POUR CHOISIR », « A : CHOISIR » (ou « CROIX », selon la manette).
+Les premiers instants (0,3 s), les appuis ne comptent pas : celui qui a passé l'intro ne lance pas le jeu.
+Bruitage : le doigt sur la vitre, celui du titre. Musique : celle de l'intro continue.
+
+**Couleurs.** Le menu n'ajoute aucune teinte : il prend les siennes dans la palette de la fenêtre. Un test le vérifie.
+
+**Fichiers.**
+
+| Quoi | Où |
+| --- | --- |
+| Choix, mise en page, zones à toucher, invite, durées | `src/menu/menu.ts` |
+| Image | `src/menu/rendu.ts` (elle prolonge `src/ouverture/rendu.ts`) |
+| Écran : clavier, manette, souris, tactile | `src/scenes/MenuScene.ts` |
+| La fenêtre, préparée pour les deux écrans | `src/scenes/fenetre.ts` |
+| Premier écran d'après l'adresse | `src/core/depart.ts` |
+| Tests | `tests/menu.test.ts` |
+
+## Ce qui reprend The End of All Stars, ce qui change
+
+Repris : le titre en haut, le nom du studio, l'invite qui clignote et change selon les commandes, le choix en cours qui bat, le plein écran dans le menu, la ligne pour l'iPhone, l'intro qu'on peut revoir.
+Changé : les choix sont en colonne (le carreau est étroit), et le fond est l'image de l'intro, pas un décor à part.
+Pas repris, faute de matière pour l'instant : CONTINUER (pas encore de sauvegarde), NIVEAUX, SCORES.
+
+## À trancher
+
+- **Le logo du studio.** Le jeu garde son écran « Infinite Mega Stars présente » (9 s). La séquence titre du studio ([titre.md](titre.md), étoiles en 3D, 18 s) reste sur sa page à part, comme décidé le 29 novembre. Faut-il qu'elle le remplace dans le jeu ?
+- **Le juke-box** (menu pour réécouter les musiques, façon Turrican 2, prévu dans [conception.md](conception.md)) : sa place est sur cet écran. Pas fait : il n'y a que deux musiques.
+- **À l'œil** : la lisibilité du menu sur téléphone, le rouge du choix en cours.

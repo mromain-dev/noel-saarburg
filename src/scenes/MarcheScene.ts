@@ -15,7 +15,7 @@ import palette from '../../assets/marche/marche.palette.json';
  * La marche du porteur (storyboard, plan 2) : il traverse Saarburg au crépuscule, le long de la rivière, sous un ciel copper,
  * s'arrête devant la fonderie de cloches et s'arrête sur le pont quand la nuit est tombée. Six plans en parallaxe.
  * Toute l'image vient de src/marche/ (testé) ; cet écran lit les images, avance le temps et passe la main.
- * Un appui passe à la montée le long de la façade.
+ * À la fin, la caméra monte le long de la façade. Un appui passe l'intro : on arrive à l'écran titre.
  */
 export class MarcheScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
@@ -62,9 +62,14 @@ export class MarcheScene extends Phaser.Scene {
     }
     this.rendu = new RenduDeLaMarche(images, palette.palette);
 
-    this.input.on('pointerdown', () => this.suite());
-    this.input.keyboard?.on('keydown', () => this.suite());
+    this.input.on('pointerdown', () => this.passer());
+    this.input.keyboard?.on('keydown', () => this.passer());
     this.dessiner();
+  }
+
+  /** Un appui passe l'intro. */
+  private passer(): void {
+    this.scene.start('menu');
   }
 
   private suite(): void {
@@ -80,7 +85,7 @@ export class MarcheScene extends Phaser.Scene {
     this.t += PAS;
     const pad = pollPads();
     const appui = pad.south || pad.east || pad.start;
-    if (appui && !this.padAvant) this.suite();
+    if (appui && !this.padAvant) this.passer();
     this.padAvant = appui;
     // Devant la fonderie, une cloche grave sonne une fois : elle annonce celle de minuit.
     if (!this.clocheSonnee && this.t >= TEMPS_MARCHE.cloche) {
