@@ -4,6 +4,7 @@
 
 import { writeFileSync } from 'node:fs';
 import { writeMod } from '../src/audio/mod/format.ts';
+import { meditation } from '../src/music/meditation.ts';
 import { sapinDeSaarburg } from '../src/music/noel.ts';
 import { jingleDeNoel, jingleDuStudio, themeDuStudio } from '../src/music/studio.ts';
 
@@ -12,6 +13,7 @@ const MORCEAUX: [string, () => ReturnType<typeof sapinDeSaarburg>][] = [
   ['infinite-mega-stars.mod', themeDuStudio],
   ['infinite-mega-stars-jingle.mod', jingleDuStudio],
   ['infinite-mega-stars-noel.mod', jingleDeNoel],
+  ['meditation.mod', meditation],
 ];
 
 for (const [fichier, construire] of MORCEAUX) {

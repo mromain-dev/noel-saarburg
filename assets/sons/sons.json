@@ -161,6 +161,31 @@
         "altos-D4",
         "sotb:basse-profonde"
       ]
+    },
+    "piano-grave": {
+      "boucle": null,
+      "note": "C-2",
+      "hauteur": 65.41,
+      "sources": [
+        "piano-C2",
+        "piano-C1"
+      ]
+    },
+    "piano": {
+      "boucle": null,
+      "note": "C-2",
+      "hauteur": 261.63,
+      "sources": [
+        "piano-C4"
+      ]
+    },
+    "piano-aigu": {
+      "boucle": null,
+      "note": "C-2",
+      "hauteur": 523.25,
+      "sources": [
+        "piano-C5"
+      ]
     }
   },
   "sources": {
@@ -179,6 +204,22 @@
     "choeur": {
       "origine": "Freesound n° 763910, ShangusBurger (Shane Vincent), GameSoundCon 2024 : un groupe chante « ah » sur un fa",
       "adresse": "https://freesound.org/people/ShangusBurger/sounds/763910/"
+    },
+    "piano-C1": {
+      "origine": "VSCO 2 CE, piano droit (Upright Nr. 1), mezzo forte",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Keys/Upright%20Nr1/UR1_C1_mf_RR2.wav"
+    },
+    "piano-C2": {
+      "origine": "VSCO 2 CE, piano droit (Upright Nr. 1), mezzo forte",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Keys/Upright%20Nr1/UR1_C2_mf_RR1.wav"
+    },
+    "piano-C4": {
+      "origine": "VSCO 2 CE, piano droit (Upright Nr. 1), mezzo forte",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Keys/Upright%20Nr1/UR1_C4_mf_RR1.wav"
+    },
+    "piano-C5": {
+      "origine": "VSCO 2 CE, piano droit (Upright Nr. 1), mezzo forte",
+      "adresse": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Keys/Upright%20Nr1/UR1_C5_mf_RR1.wav"
     },
     "violoncelles-C2": {
       "origine": "VSCO 2 CE, violoncelles",

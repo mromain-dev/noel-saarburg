@@ -1,5 +1,6 @@
 // Prépare les échantillons de la musique à partir d'enregistrements libres (domaine public, CC0).
-// Usage : npm run sons
+// Usage : npm run sons            (tous)
+//         npm run sons -- piano   (seulement ceux dont le nom commence ainsi : les autres fichiers ne bougent pas)
 //
 // 1. Télécharge chaque enregistrement d'origine dans assets/sources/sons/ (non suivi par git : trop lourd ;
 //    les adresses sont figées sur une version précise, le résultat est donc toujours le même).
@@ -48,6 +49,12 @@ const SOURCES = {
     page: 'https://freesound.org/people/ShangusBurger/sounds/763910/',
   },
 };
+/** Le piano droit de VSCO 2 CE (« Upright Nr. 1 »), joué mezzo forte : une note par registre. */
+// (Le do 1 n'a que sa seconde prise en mezzo forte.)
+for (const [n, prise] of [['C1', 2], ['C2', 1], ['C4', 1], ['C5', 1]])
+  SOURCES[`piano-${n}`] = { url: `${VSCO}Keys/Upright%20Nr1/UR1_${n}_mf_RR${prise}.wav`, note: n, origine: 'VSCO 2 CE, piano droit (Upright Nr. 1), mezzo forte' };
+// La mesure ne descend pas sous 50 Hz : le do 1 (32,7 Hz) est pris tel quel, juste.
+SOURCES['piano-C1'].hauteur = hz('C1');
 const CORDES = {
   violoncelles: ['C2', 'E2', 'G2', 'B2', 'D3', 'F3', 'A3'],
   altos: ['C3', 'D3', 'E3', 'G3', 'B3', 'D4', 'F4', 'A4'],
@@ -239,7 +246,11 @@ function ecrireWav(chemin, data, frequence) {
 
 mkdirSync(CACHE, { recursive: true });
 mkdirSync(SORTIE, { recursive: true });
-const sons = {};
+/** Les noms demandés (le début du nom suffit) ; rien : tous. Les autres gardent leur fichier et leur fiche. */
+const demandes = process.argv.slice(2);
+const demande = (nom) => !demandes.length || demandes.some((d) => nom.startsWith(d));
+const existant = new URL('sons.json', SORTIE);
+const sons = demandes.length && existsSync(existant) ? JSON.parse(readFileSync(existant, 'utf8')).sons : {};
 const lus = {};
 function lire(nom) {
   if (!lus[nom]) {
@@ -254,11 +265,37 @@ function lire(nom) {
  * Un instrument à une seule note : rejoué sur `note`, il sonne `hauteur`.
  * `duree` en secondes ; `boucle` : [début, fondu] en secondes, ou rien pour un son qui s'éteint.
  */
-function instrument(nom, { source, note, hauteur, duree, boucle, saut = 0, densite = 0 }) {
+function instrument(nom, options) {
+  if (demande(nom)) fabriquer(nom, options);
+}
+
+function fabriquer(nom, { source, note, hauteur, duree, boucle, saut = 0, densite = 0, octave = null, graves = null }) {
   const { x, f0 } = lire(source);
   const frequence = (frequenceAmiga(note) * f0) / hauteur;
   const pas = SR / frequence;
   let f = reechantillonner(x.subarray(Math.floor(saut * SR)), pas, Math.floor(duree * frequence));
+  // `octave` : [source, volume] ; la même note une octave plus bas, jouée en même temps (les octaves de la main gauche).
+  if (octave) {
+    const bas = lire(octave[0]);
+    const g = reechantillonner(bas.x, ((hauteur / 2 / bas.f0) * SR) / frequenceAmiga(note), f.length);
+    let ef = 0;
+    let eg = 0;
+    for (let i = 0; i < f.length; i++) [ef, eg] = [ef + f[i] * f[i], eg + g[i] * g[i]];
+    const gain = octave[1] * Math.sqrt(ef / (eg + 1e-12));
+    for (let i = 0; i < f.length; i++) f[i] += g[i] * gain;
+  }
+  // `graves` : [gain, fréquence] ; on renforce ce qui est sous cette fréquence (le signal passé dans un passe-bas,
+  // ajouté `gain` fois), comme un réglage de console : les fondamentales du piano droit, faibles, ressortent.
+  if (graves) {
+    const a = 1 - Math.exp((-2 * Math.PI * graves[1]) / frequence);
+    let y1 = 0;
+    let y2 = 0;
+    for (let i = 0; i < f.length; i++) {
+      y1 += a * (f[i] - y1);
+      y2 += a * (y1 - y2);
+      f[i] += graves[0] * y2;
+    }
+  }
   let debutBoucle = 0;
   let longueurBoucle = 0;
   if (boucle) {
@@ -278,7 +315,8 @@ function instrument(nom, { source, note, hauteur, duree, boucle, saut = 0, densi
   } else eteindre(f, Math.floor(0.15 * frequence));
   const data = huitBits(f, densite);
   ecrireWav(new URL(`${nom}.wav`, SORTIE), data, Math.round(frequence));
-  sons[nom] = { boucle: longueurBoucle ? [debutBoucle, longueurBoucle] : null, note, hauteur: Math.round(hauteur * 100) / 100, sources: [source] };
+  const sources = octave ? [source, octave[0]] : [source];
+  sons[nom] = { boucle: longueurBoucle ? [debutBoucle, longueurBoucle] : null, note, hauteur: Math.round(hauteur * 100) / 100, sources };
   console.log(`${nom} : ${data.length} octets, ${Math.round(frequence)} Hz, source à ${f0.toFixed(2)} Hz`);
 }
 
@@ -298,7 +336,11 @@ function basseDeroulee(secondes) {
  * Un accord de cordes, joué par les pupitres (violoncelles en bas, violons en haut) : rejoué sur C-3, il sonne tel quel.
  * La boucle dure un nombre entier de tours de la boucle de la basse profonde : la basse s'y raccorde sans couture.
  */
-function accord(nom, { notes, racine, basse }, duree = 2.2, boucle = [0.9, 0.5]) {
+function accord(nom, def, duree, boucle) {
+  if (demande(nom)) fabriquerAccord(nom, def, duree, boucle);
+}
+
+function fabriquerAccord(nom, { notes, racine, basse }, duree = 2.2, boucle = [0.9, 0.5]) {
   const frequence = frequenceAmiga('C-3');
   // Pas de lecture de la basse : échantillons de la basse par échantillon produit.
   const pasBasse = (hz(basse) / BASSE.hauteur) * (BASSE.frequence / frequence);
@@ -344,6 +386,11 @@ instrument('cloche', { source: 'cloche', note: 'C-3', hauteur: hz('C5'), duree: 
 // Le chœur chante une octave plus bas que la note écrite : hommes et femmes ensemble, c'est plus doux.
 instrument('choeur', { source: 'choeur', note: 'F-2', hauteur: hz('F3'), duree: 2.6, saut: 1.2, boucle: [1.0, 0.45], densite: 44 });
 for (const [nom, def] of Object.entries(ACCORDS)) accord(`cordes-${nom}`, def);
+// Le piano de l'écran « Guru Meditation » : le grave pour la main gauche (en octaves : do 2 et do 1 ensemble),
+// le médium pour les accords égrenés, l'aigu pour la mélodie. Tous accordés sur C-2 : un son doux, sans souffle aigu.
+instrument('piano-grave', { source: 'piano-C2', note: 'C-2', hauteur: hz('C2'), duree: 3.2, densite: 40, octave: ['piano-C1', 0.9], graves: [3, 120] });
+instrument('piano', { source: 'piano-C4', note: 'C-2', hauteur: hz('C4'), duree: 3.0, densite: 30, graves: [1.5, 300] });
+instrument('piano-aigu', { source: 'piano-C5', note: 'C-2', hauteur: hz('C5'), duree: 2.6, densite: 30 });
 
 const credits = Object.fromEntries(Object.entries(SOURCES).map(([nom, s]) => [nom, { origine: s.origine, adresse: s.page ?? s.url }]));
 credits['sotb:basse-profonde'] = { origine: 'Shadow of the Beast, musique de David Whittaker (module beast-title, son 2), avec autorisation', adresse: 'assets/sotb/README.md' };

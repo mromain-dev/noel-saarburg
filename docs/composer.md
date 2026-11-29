@@ -54,6 +54,7 @@ Planche de 31 sons écoutée par Gemini le 29 novembre 2026. Notes de 1 à 5.
 | Charleston | HiHat3 ST-02 (choisi par mesure, pas encore écouté seul) | | |
 | Calculés | basse du galop (5), nappe (4), souffle (4), arpèges carrés (4, à doser bas) | | |
 | Enregistré CC0 | chœur « ah » (4, légère pulsation de boucle, masquée dans le mélange) | | |
+| Piano | **Piano droit de VSCO 2 CE** (CC0, `assets/sons/piano*`) : mesuré seulement, pas encore écouté | | Les pianos des disquettes ST (Steinway ST-01, AcoPiano, CordPiano, TeaPiano ST-02, rpiano ST-05) : 0,6 à 1 s, ils s'arrêtent net sous une mélodie lente |
 | Boîte à musique | | Glockenspiel ST-02 (presque un son pur, s'éteint en 0,7 s). Sous le filtre, à do 5 : « célesta, vibraphone étouffé » (Gemini). Maintenant sans filtre, une octave plus haut (do 6) : à réécouter | |
 
 **Ce qu'il manque encore** : un cuivre ou un lead doux dans l'aigu (au-dessus de 1 kHz), pour une apogée qui monte d'un cran.
@@ -73,6 +74,7 @@ Mesurée (autocorrélation et spectre). Sur la note C-2 :
 | Basse du galop (calculée) | do 2 ; nappe : do 3 ; arpèges carrés : do 4 |
 | Glockenspiel, DreamBells, HighVibes, DigiHarp, PanFlute | do 5 |
 | Celeste, WarmBells, Tubes, TineWave, Marimba, PingBells | do 4 |
+| Piano grave (`piano-grave`, en octaves), piano (`piano`), piano aigu (`piano-aigu`) | do 2 (avec do 1), do 4, do 5 |
 | Cloche d'église (bruitage, `assets/bruitages/cloche.wav`) | ré 3, avec ré 4 et la 4 : une quinte à vide, sans tierce ; un partiel discret vers ré dièse 5 (617 Hz) |
 
 Les notes de ProTracker vont de C-1 à B-3 : un son « do 4 sur C-2 » monte au plus à si 5.
@@ -93,6 +95,13 @@ Les notes de ProTracker vont de C-1 à B-3 : un son « do 4 sur C-2 » monte au 
 - Une apogée à la même octave manque de « décollage » (Gemini). Pistes à essayer : monter d'un ton (modulation), un lead plus doux dans l'aigu, ou doubler la mélodie à l'octave sur une voie libérée.
 - Une boîte à musique au glockenspiel : l'écrire une octave au-dessus de la flûte (do 6 à si bémol 6, écrit C-3 à A#3), le registre d'un vrai peigne ; son accompagnement une octave plus bas.
 - Le contre-chant dans le même registre que la mélodie la masque : mélodie à C3C–C40, contre-chant plus bas (C28 à C2A), qui s'efface sur ses tenues. Pour s'effacer doucement, EB1 (un cran) toutes les deux lignes : A01 baisse de cinq crans par ligne, beaucoup trop vite.
+
+### Piano
+
+- Un piano seul est maigre dans le grave : le do 2 d'un piano droit n'a que 12 % de son énergie sous 150 Hz. Ce qui a marché pour « Méditation » : la main gauche en octaves (do 2 et do 1 mêlés dans un seul échantillon, comme un accord échantillonné), les graves renforcés sous 120 Hz à la fabrication (`graves`, `npm run sons`), la basse à plein volume (C40), la mélodie plus douce (C24 à C2E).
+- Accordé sur C-3, le piano aigu gardait trop d'aigus et de souffle 8 bits (40 % au-dessus de 2 kHz, voie seule) ; accordé sur C-2, il est plus doux, et deux fois plus léger.
+- Des cordes sous le piano, à la place de sa basse, donnaient moins de corps que le piano seul, et beaucoup d'aigus : un piano seul, bien réparti, suffit.
+- L'accompagnement égrené sur deux voies, une note sur deux : chaque note sonne encore quand la suivante tombe. C'est la pédale du piano.
 
 ### Percussions
 
@@ -199,3 +208,4 @@ Pas de compliments généraux.
 | 29 novembre 2026 | Thème du studio, 2e version | Sept changements sur huit réussis ; le motif tient comme signature. Restent : chœur et cuivres se masquent dans l'apogée, apogée sans décollage, relance trop courte, charleston et cymbales sourds sous le filtre | Thème, 3e version : les trois corrections faites ([titre.md](titre.md), « Troisième version ») ; pas encore réécoutée |
 | 29 novembre 2026 | « Sapin de Saarburg », quatrième version : l'intro plan par plan (108 s), puis la boucle de l'écran titre (36 s), avec les cloches | Le grain Amiga et la narration tiennent (« suit un film sans l'image ») ; pas de fausse note ; le silence de la montée porte. Problèmes : musique engloutie sous les cloches de minuit ; boîte à musique étouffée par le filtre ; montée mécanique ; étoile en escalier ; silences trop courts ; phrasé raide, cordes coupées sec. Le « frottement critique » si bémol contre sol majeur venait du prompt : la cloche sonne ré | Retouchée le même jour (huit corrections, voir [ouverture.md](ouverture.md)) ; pas encore réécoutée |
 | 29 novembre 2026 | Jingle arrangé pour This Old Dream (`infinite-mega-stars-noel.mod`) : la fanfare, puis le début de « O Tannenbaum » à la flûte de Pan, harpe, cordes, cloche | Mesuré seulement (rappel à −18,6 dB, graves 18 %, corps 26 %) ; pas encore écouté | À faire écouter : le passage de la fanfare à la flûte (18,3 s), puis l'entrée de la musique de l'intro |
+| 29 novembre 2026 | « Méditation », l'écran de défaite : « O Tannenbaum » en ré mineur, au piano, avec le lecteur de disquette (`--guru`) | Mesuré seulement (−17 dB, graves 11 %, corps 35 %, aigus 13 %) ; pas encore écouté | À faire écouter : le prompt est dans [defaite.md](defaite.md) |
