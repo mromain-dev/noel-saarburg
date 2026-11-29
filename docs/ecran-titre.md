@@ -21,7 +21,7 @@ Mis en ordre le 29 novembre 2026, à la demande de Mathieu. L'écran titre s'ins
 
 **La boucle.** Sur l'écran titre, sans un geste pendant une minute, l'intro repasse depuis le logo du studio, comme sur les jeux de l'époque.
 
-**Aller droit à un écran.** Ajouter son nom à la fin de l'adresse : `#titre`, `#bouteille`, `#marche`, `#montee`, `#fenetre`, `#studio`, `#ville` (le premier niveau). Exemple : https://mromain-dev.github.io/noel-saarburg/#titre (`src/core/depart.ts`).
+**Aller droit à un écran.** Ajouter son nom à la fin de l'adresse : `#titre`, `#bouteille`, `#marche`, `#montee`, `#fenetre`, `#studio`, `#ville` (le premier niveau), `#guru` (l'écran de défaite, [defaite.md](defaite.md)). Exemple : https://mromain-dev.github.io/noel-saarburg/#titre (`src/core/depart.ts`).
 
 ## L'écran titre
 

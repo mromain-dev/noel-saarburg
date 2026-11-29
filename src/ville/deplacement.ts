@@ -7,7 +7,7 @@
 import type { Action } from '../input/actions';
 import { DIRECTIONS, type Direction, type Lieu, PAS_DE, caseEn, franchissable, lieuEn } from './carte';
 import { type Evenement as EvenementDAction, agir, dansLeDialogue } from './agir';
-import { type EvenementDuCombat, avancerLaDefaite, avancerLeCombat } from './combat';
+import { type EvenementDuCombat, avancerLeCombat } from './combat';
 import { type EvenementDeLaPiece, dansLaPiece, entrerDansLaPiece } from './piece';
 import { type EtatDeLaVille, ecrire } from './etat';
 
@@ -75,7 +75,8 @@ export const estDeplacement = (a: Action) => a === 'avancer' || a === 'reculer' 
 export function avancer(etat: EtatDeLaVille, action: Action | null): Evenement[] {
   etat.pas++;
   if (etat.mode === 'dialogue') return dansLeDialogue(etat, action);
-  if (etat.mode === 'defaite') return avancerLaDefaite(etat, action !== null);
+  // La défaite : l'écran « Guru Meditation » est devant (src/guru/) ; la ville attend la reprise (`reprendre`, combat.ts).
+  if (etat.mode === 'defaite') return [];
   if (etat.mode === 'piece') return dansLaPiece(etat, action);
   if (etat.mode === 'lettre') {
     if (!action) return [];

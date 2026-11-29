@@ -12,6 +12,7 @@ Pour composer : [docs/composer.md](../docs/composer.md) (méthode, sons déjà j
 | `infinite-mega-stars.mod` | Le thème du studio Infinite Mega Stars, en fa lydien : le jingle du logo, puis la version longue en boucle (environ 2 min 10) | Séquence titre du studio (`titre.html`) | 105 BPM |
 | `infinite-mega-stars-jingle.mod` | Le jingle seul (18 s), puis le silence | Logo du studio au début des futurs jeux | 105 BPM |
 | `infinite-mega-stars-noel.mod` | Le jingle arrangé pour This Old Dream (24 s) : la fanfare, puis le début de « O Tannenbaum » à la flûte de Pan, puis le silence | Logo du studio au début de This Old Dream | 105 BPM |
+| `meditation.mod` | Méditation : « O Tannenbaum » en ré mineur, au piano seul, lent (54 s, en boucle) | Écran de défaite, « Guru Meditation » ([docs/defaite.md](../docs/defaite.md)) | 60 BPM, 3/4 |
 
 **Infinite Mega Stars**, la marque du studio (choix de Mathieu, [docs/titre.md](../docs/titre.md)). Le motif : fa, do, si, do, puis l'envol vers sol ; le si naturel, quarte augmentée, donne la couleur lydienne. 1. (gauche) basse au galop calculée et grosse caisse · 2. (droite) batterie : charleston, caisse claire, toms, cymbale, timbales, taiko ; arpèges de synthé dans la respiration · 3. (droite) cuivres (HallBrass de ST-01) · 4. (gauche) guitare saturée en accords de puissance échantillonnés (fondamentale, quinte et octave mêlées en un seul son, tiré de ElecGuitar de ST-02), et le chœur en contre-chant dans l'apogée et la respiration.
 Le filtre « LED » de l'Amiga est allumé (effet E00, géré par le lecteur depuis le 29 novembre 2026) : un passe-bas à 3,3 kHz qui adoucit les aigus du 8 bits.
@@ -41,6 +42,13 @@ Pendant les cloches, le jeu baisse la musique : à 0,5 pour la fonderie ; à 0,8
 Retouchée après une écoute de Gemini, le 29 novembre 2026 : voir le journal de [docs/composer.md](../docs/composer.md).
 
 Composé par code dans `src/music/noel.ts` ; `npm run musique` réécrit le fichier.
+
+**Méditation**, la musique de la défaite (29 novembre 2026). L'air de l'intro passe en ré mineur, le relatif de fa majeur : chaque degré garde sa place (fa devient ré, la devient fa, do devient la, mi devient do dièse). On le reconnaît, mais il a perdu sa lumière.
+Un piano droit seul : 1. (gauche) la main gauche en octaves, une note par accord · 2. et 3. (droite) l'accompagnement égrené en croches, une note sur deux sur chaque voie : chaque note sonne encore quand la suivante tombe, comme avec la pédale · 4. (gauche) la mélodie.
+Deux mesures de main gauche seule, l'air deux fois (la seconde, le si bémol devient fa majeur, une éclaircie), le pont, le plus haut, puis l'air une dernière fois, plus doux, qui finit sur ré ; la main gauche repart seule : la boucle.
+Le filtre « LED » de l'Amiga est allumé (E00) : un piano feutré. Mesuré : −17 dB ; graves 11 %, corps 35 %, médium 41 %, aigus 13 %. Pas encore écouté par Gemini.
+Un premier essai avec des cordes au pont (celles de l'intro) avait moins de corps que le piano seul, et pesait 200 Ko : retiré. Le module pèse 78 Ko.
+Composé par code dans `src/music/meditation.ts`.
 
 ## Instruments
 
@@ -74,6 +82,8 @@ Ce qui avait changé à la deuxième version : une basse profonde et les violonc
 | `cordes-F`, `-Dm`, `-C`, `-Bb`, `-Gm` | Accords mélangés à partir des pupitres de violoncelles, altos et violons (une note enregistrée par voix, accordée au plus près), la fondamentale doublée par les violoncelles, et la basse profonde de Shadow of the Beast une octave en dessous | VSCO 2 Community Edition, `assets/sotb/basse-profonde` |
 | `cloche` | Cloche tubulaire, do 5 | [Versilian Community Sample Library](https://github.com/sgossner/VCSL) |
 | `choeur` | Un groupe d'une vingtaine de voix chante « ah » sur un fa | [Freesound n° 763910](https://freesound.org/people/ShangusBurger/sounds/763910/), Shane Vincent, GameSoundCon 2024 |
+| `piano-grave` | Piano droit, do 2 et do 1 joués ensemble (les octaves de la main gauche), les graves renforcés sous 120 Hz | VSCO 2 CE, « Upright Nr. 1 », mezzo forte |
+| `piano`, `piano-aigu` | Piano droit, do 4 (un peu de corps ajouté sous 300 Hz) et do 5 | VSCO 2 CE, « Upright Nr. 1 », mezzo forte |
 
-`npm run sons` (demande ffmpeg) retélécharge ces enregistrements dans `assets/sources/sons/` (hors du dépôt), à des adresses figées sur une version précise, puis écrit `assets/sons/` : un `.wav` 8 bits par échantillon (il s'ouvre dans OpenMPT ou MilkyTracker) et `sons.json` (boucles, sources).
+`npm run sons` (demande ffmpeg ; `npm run sons -- piano` pour les seuls échantillons dont le nom commence ainsi) retélécharge ces enregistrements dans `assets/sources/sons/` (hors du dépôt), à des adresses figées sur une version précise, puis écrit `assets/sons/` : un `.wav` 8 bits par échantillon (il s'ouvre dans OpenMPT ou MilkyTracker) et `sons.json` (boucles, sources).
 Chaque échantillon est accordé pour une note de la partition, par sa fréquence d'enregistrement : la harpe et les cordes sont enregistrées une octave plus haut que les autres, pour garder leurs aigus ; elles s'écrivent donc une octave au-dessus du son entendu.

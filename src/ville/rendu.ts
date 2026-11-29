@@ -27,7 +27,7 @@ import { NID, OBJETS, type ObjetDeLaVille, iconeDessinee } from './objets';
 import { type Habitant, HABITANTS, habitantEn } from './carte';
 import { TAILLE_EN_PIED, enPiedDessine } from './habitants';
 import { CASE_DU_CHIEN } from './carte';
-import { DEFAITE, ECLAIR } from './combat';
+import { ECLAIR } from './combat';
 import { positionDuCorbeau } from './ennemis';
 import { LARGEURS, type Pose, poseDeLaBoule, poseDuChien, poseDuCorbeau, poses } from './lutins';
 import { type Camera, FOCALE, HORIZON, Z_LOIN, Z_PRES, cameraDe, ligneDeHauteur, casesVues, colonneAEcran, ligneDuSol, solSous, surLaFace, versCamera } from './vue';
@@ -97,9 +97,6 @@ const DESSINS_DES_FLECHES: Readonly<Record<string, readonly string[]>> = {
   reculer: ['.............', '.....###.....', '.....###.....', '.....###.....', '.....###.....', '.....###.....', '.....###.....', '.....###.....', '..#########..', '...#######...', '....#####....', '.....###.....', '......#......'],
   'pas-droite': ['.............', '.............', '........#....', '........##...', '........###..', '############.', '#############', '############.', '........###..', '........##...', '........#....', '.............', '.............'],
 };
-
-/** Les lignes de l'écran de défaite. */
-export const GURU = ['Erreur de Peter.  Appuie pour continuer.', 'Guru Meditation 25121986.00001986', 'Peter a perdu connaissance dans la neige.', 'Appuie sur une touche'] as const;
 
 /** La lettre de chaque direction sur la boussole. */
 const LETTRES: Readonly<Record<Direction, string>> = { nord: 'N', est: 'E', sud: 'S', ouest: 'O' };
@@ -246,10 +243,6 @@ export class RenduDeLaVille {
     const t = (etat.pas + fraction) / PAS_PAR_SECONDE;
     if (etat.mode === 'lettre') {
       this.dessinerLaLettre(poser);
-      return;
-    }
-    if (etat.mode === 'defaite') {
-      this.dessinerLaDefaite(etat, poser);
       return;
     }
     const cam = cameraDe(etat.x, etat.y, etat.direction, etat.mouvement, avanceeDuPas(etat, fraction));
@@ -502,23 +495,6 @@ export class RenduDeLaVille {
   private chiffre(poser: (x: number, y: number, c: Rgb) => void, texte: string, x: number, y: number): void {
     for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) this.texte(poser, texte, x + dx, y + dy, this.c.sombre);
     this.texte(poser, texte, x, y, this.c.texte);
-  }
-
-  /**
-   * L'écran de défaite, façon « Guru Meditation » de l'Amiga : tout noir, un cadre rouge qui clignote, deux lignes en rouge.
-   * Puis la reprise sur la place.
-   */
-  private dessinerLaDefaite(etat: EtatDeLaVille, poser: (x: number, y: number, c: Rgb) => void): void {
-    this.rect(poser, { x: 0, y: 0, largeur: W, hauteur: H }, this.c.sombre);
-    const cadre = { x: 4, y: 6, largeur: W - 8, hauteur: 46 };
-    if (Math.floor(etat.defaite / 25) % 2 === 0) {
-      for (let k = 0; k < 4; k++) this.bord(poser, { x: cadre.x + k, y: cadre.y + k, largeur: cadre.largeur - 2 * k, hauteur: cadre.hauteur - 2 * k }, this.c.vie);
-    }
-    const centrer = (texte: string, y: number, c: Rgb) => this.texte(poser, texte, Math.floor((W - auFormat(texte).length * 6) / 2), y, c);
-    centrer(GURU[0], cadre.y + 10, this.c.vie);
-    centrer(GURU[1], cadre.y + 24, this.c.vie);
-    centrer(GURU[2], 120, this.c.pale);
-    if (etat.defaite >= DEFAITE.attente && Math.floor(etat.pas / 20) % 2 === 0) centrer(GURU[3], 220, this.c.pale);
   }
 
   /** La lettre relue, en plein écran. */

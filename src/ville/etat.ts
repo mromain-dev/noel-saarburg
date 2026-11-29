@@ -25,7 +25,7 @@ export type Mode =
   | 'dialogue'
   /** Peter est dans la pièce de l'enfant (étape 6). */
   | 'piece'
-  /** L'écran « Guru Meditation » (étape 5). */
+  /** Peter a perdu : l'écran « Guru Meditation » passe devant (src/guru/), la ville attend. */
   | 'defaite'
   /** Peter a touché le chat en peluche : le niveau est fini (étape 6). */
   | 'fini';
@@ -101,8 +101,8 @@ export interface EtatDeLaVille {
   boule: Boule | null;
   /** Les pas fixes qui restent à l'éclair rouge du coup reçu. */
   eclair: number;
-  /** Les pas fixes passés sur l'écran de défaite. */
-  defaite: number;
+  /** Le nombre de défaites : l'écran « Guru Meditation » l'écrit dans son numéro (src/guru/). */
+  defaites: number;
   /** La pièce de l'enfant (mode « pièce »), ou null. */
   piece: EtatDeLaPiece | null;
   /** Le glissement d'une case à l'autre, ou null quand Peter est arrêté. */
@@ -136,7 +136,7 @@ export function etatDeDepart(graine = GRAINE_DE_DEPART): EtatDeLaVille {
     ennemis: ennemisDeDepart(),
     boule: null,
     eclair: 0,
-    defaite: 0,
+    defaites: 0,
     piece: null,
     mouvement: null,
     enAttente: null,

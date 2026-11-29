@@ -1,6 +1,6 @@
 /**
  * Le combat dans la ville, sans Phaser : lancer une boule de neige, toucher un corbeau ou le chien, perdre de la vie,
- * donner la saucisse, la défaite (l'écran « Guru Meditation ») et la reprise sur la place. Voir docs/ville.md.
+ * donner la saucisse, la défaite et la reprise sur la place. Voir docs/ville.md ; l'écran de la défaite : docs/defaite.md.
  * Personne n'est blessé : deux boules de neige font partir un corbeau pour de bon, une boule fait reculer le chien un instant,
  * la saucisse le calme.
  */
@@ -35,9 +35,6 @@ export const BOULE = {
 
 /** L'éclair rouge du coup reçu : 0,2 seconde. */
 export const ECLAIR = 10;
-
-/** La défaite : l'écran reste au moins une seconde ; un appui ensuite, ou cinq secondes, et Peter reprend sur la place. */
-export const DEFAITE = { attente: 50, max: 250 } as const;
 
 /** Où Peter reprend après la défaite : sur la place, face au sud, près de la marchande. */
 export const REPRISE: Readonly<{ x: number; y: number; direction: Direction }> = { x: 8, y: 4, direction: 'sud' };
@@ -84,7 +81,7 @@ export function recevoir(etat: EtatDeLaVille, coups: number): EvenementDuCombat[
   etat.eclair = ECLAIR;
   if (etat.vie > 0) return ['coup'];
   etat.mode = 'defaite';
-  etat.defaite = 0;
+  etat.defaites++;
   etat.boule = null;
   etat.curseur = null;
   return ['coup', 'defaite'];
@@ -202,21 +199,16 @@ export function avancerLeCombat(etat: EtatDeLaVille): EvenementDuCombat[] {
   return ev;
 }
 
-/** Un pas fixe de l'écran de défaite : au bout d'une seconde, un appui fait reprendre ; au bout de cinq, la reprise vient seule. */
-export function avancerLaDefaite(etat: EtatDeLaVille, appui: boolean): EvenementDuCombat[] {
-  etat.defaite++;
-  if ((appui && etat.defaite >= DEFAITE.attente) || etat.defaite >= DEFAITE.max) return reprendre(etat);
-  return [];
-}
-
-/** La reprise sur la place : vie pleine, inventaire gardé ; le chien se rendort, les corbeaux restants regagnent leur perchoir. */
+/**
+ * La reprise sur la place, quand le joueur quitte l'écran « Guru Meditation » (src/guru/, docs/defaite.md) :
+ * vie pleine, inventaire gardé ; le chien se rendort, les corbeaux restants regagnent leur perchoir.
+ */
 export function reprendre(etat: EtatDeLaVille): EvenementDuCombat[] {
   etat.x = REPRISE.x;
   etat.y = REPRISE.y;
   etat.direction = REPRISE.direction;
   etat.vie = VIE_MAX;
   etat.mode = 'marche';
-  etat.defaite = 0;
   etat.eclair = 0;
   etat.boule = null;
   etat.mouvement = null;

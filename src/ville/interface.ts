@@ -148,12 +148,13 @@ export function actionDansLaPiece(x: number, y: number): Action | null {
 }
 
 /**
- * Le toucher selon le mode. La lettre relue se referme, l'écran de défaite se quitte, d'un toucher n'importe où.
+ * Le toucher selon le mode. La lettre relue se referme d'un toucher n'importe où (l'écran de défaite a son propre écran,
+ * src/scenes/GuruScene.ts).
  * En dialogue : une ligne de réponse la choisit ; ailleurs, le toucher fait « agir » (finir la réplique, répondre).
  * Sinon : la zone sous le doigt.
  */
 export function actionDuToucher(mode: Mode, x: number, y: number): Action | null {
-  if (mode === 'lettre' || mode === 'defaite') return 'agir';
+  if (mode === 'lettre') return 'agir';
   if (mode === 'piece') return actionDansLaPiece(x, y);
   if (mode === 'dialogue') {
     const k = REPONSES.findIndex((r) => dans(r, x, y));

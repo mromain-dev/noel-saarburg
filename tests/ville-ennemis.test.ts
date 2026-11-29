@@ -8,14 +8,14 @@ import { estCouleurAmiga } from '../src/gfx/palette';
 import type { Action } from '../src/input/actions';
 import { ajouter, possede, prendreEnMain } from '../src/jeu/inventaire';
 import { CASE_DU_CHIEN, DIRECTIONS, PAS_DE, franchissable, lieuEn } from '../src/ville/carte';
-import { DEFAITE, REPRISE, TEXTES_DU_COMBAT, recevoir } from '../src/ville/combat';
+import { REPRISE, TEXTES_DU_COMBAT, recevoir, reprendre } from '../src/ville/combat';
 import { DUREE_DU_PAS, type Evenement, avancer } from '../src/ville/deplacement';
 import { CHIEN, CORBEAU, PERCHOIRS, avancerLesEnnemis, ennemisDeDepart } from '../src/ville/ennemis';
 import { type EtatDeLaVille, VIE_MAX, etatDeDepart } from '../src/ville/etat';
 import { Facades, IMAGES_DE_LA_MARCHE, IMAGES_DE_LA_VILLE, type NomDImage } from '../src/ville/facades';
 import { POSES, type Pose } from '../src/ville/lutins';
 import { REGLES } from '../src/ville/objets';
-import { GURU, RenduDeLaVille, auFormat } from '../src/ville/rendu';
+import { RenduDeLaVille, auFormat } from '../src/ville/rendu';
 import { glyphPixels } from '../src/gfx/glyphs';
 import { maxCouleursParLigne, toutesLesCouleurs } from './couleurs';
 
@@ -235,11 +235,13 @@ describe('la vie et la défaite', () => {
     expect(pas).toBeLessThan(10 * 50);
     expect(etat.vie).toBe(0);
 
-    // Un appui trop tôt ne fait rien ; après une seconde, il fait reprendre sur la place.
-    avancer(etat, 'agir');
+    expect(etat.defaites).toBe(1);
+
+    // Pendant la défaite, la ville attend : l'écran « Guru Meditation » est devant (tests/guru.test.ts).
+    // Quand le joueur le quitte, Peter reprend sur la place.
+    expect(avancer(etat, 'agir')).toEqual([]);
     expect(etat.mode).toBe('defaite');
-    attendre(etat, DEFAITE.attente);
-    const ev = avancer(etat, 'agir');
+    const ev = reprendre(etat);
     expect(ev).toContain('reprise');
     expect(etat.mode).toBe('marche');
     expect([etat.x, etat.y, etat.direction]).toEqual([REPRISE.x, REPRISE.y, REPRISE.direction]);
@@ -249,12 +251,17 @@ describe('la vie et la défaite', () => {
     expect(etat.ennemis.chien.etat).toBe('dort');
   });
 
-  it('sans appui, la reprise vient seule au bout de cinq secondes', () => {
+  it('pendant la défaite, rien ne bouge, même sans appui ; chaque défaite se compte', () => {
     const etat = etatEn(9, 7, 'sud');
     recevoir(etat, VIE_MAX);
     expect(etat.mode).toBe('defaite');
-    attendre(etat, DEFAITE.max);
-    expect(etat.mode).toBe('marche');
+    const avant = structuredClone(etat.ennemis);
+    attendre(etat, 50 * 60);
+    expect(etat.mode).toBe('defaite');
+    expect(etat.ennemis).toEqual(avant);
+    reprendre(etat);
+    recevoir(etat, VIE_MAX);
+    expect(etat.defaites).toBe(2);
   });
 
   it('la vie ne passe jamais sous zéro ni au-dessus de douze', () => {
@@ -313,8 +320,8 @@ describe('l’image des ennemis', () => {
     return sortie;
   };
 
-  it('les textes du combat et de l’écran de défaite tiennent en 53 lettres, avec la police du jeu', () => {
-    for (const t of [...Object.values(TEXTES_DU_COMBAT), ...GURU]) {
+  it('les textes du combat tiennent en 53 lettres, avec la police du jeu', () => {
+    for (const t of Object.values(TEXTES_DU_COMBAT)) {
       expect(t.length, t).toBeLessThanOrEqual(53);
       for (const ch of auFormat(t)) expect(ch === ' ' || glyphPixels(ch).length > 0, `« ${ch} » dans « ${t} »`).toBe(true);
     }
