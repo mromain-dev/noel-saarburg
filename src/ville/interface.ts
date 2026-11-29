@@ -96,8 +96,36 @@ export function actionDeLaZone(zone: Zone | null): Action | null {
   }
 }
 
-/** Le toucher selon le mode : la lettre relue se referme d'un toucher n'importe où ; sinon, la zone sous le doigt. */
+// ---------- L'écran de dialogue ----------
+//  ┌────────────────────────────────────────┐
+//  │ le gros plan de l'habitant, 320 × 160  │
+//  ├────────────────────────────────────────┤
+//  │ sa réplique, trois lignes              │
+//  │ 1. les réponses, quatre au plus        │
+//  └────────────────────────────────────────┘
+
+/** Le gros plan de l'habitant. */
+export const GROS_PLAN: Readonly<Rect> = { x: 0, y: 0, largeur: 320, hauteur: 160 };
+
+/** La réplique : trois lignes de 53 lettres. */
+export const REPLIQUE: Readonly<Rect> = { x: 1, y: 164, largeur: 318, hauteur: 36 };
+export const LIGNES_DE_REPLIQUE = 3;
+export const LETTRES_PAR_LIGNE = 53;
+
+/** Les quatre lignes de réponses : « > 1. » puis le texte, 49 lettres au plus. */
+export const REPONSES: readonly Readonly<Rect>[] = Array.from({ length: 4 }, (_, i) => ({ x: 0, y: 204 + i * 12, largeur: 320, hauteur: 12 }));
+export const LETTRES_PAR_REPONSE = 49;
+
+/**
+ * Le toucher selon le mode. La lettre relue se referme d'un toucher n'importe où.
+ * En dialogue : une ligne de réponse la choisit ; ailleurs, le toucher fait « agir » (finir la réplique, répondre).
+ * Sinon : la zone sous le doigt.
+ */
 export function actionDuToucher(mode: Mode, x: number, y: number): Action | null {
   if (mode === 'lettre') return 'agir';
+  if (mode === 'dialogue') {
+    const k = REPONSES.findIndex((r) => dans(r, x, y));
+    return k >= 0 ? (`choix-${k + 1}` as Action) : 'agir';
+  }
   return actionDeLaZone(zoneEn(x, y));
 }

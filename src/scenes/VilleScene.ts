@@ -11,7 +11,12 @@ import { Facades, IMAGES_DE_LA_MARCHE, IMAGES_DE_LA_VILLE, type NomDImage } from
 import { actionDuToucher } from '../ville/interface';
 import { OBJETS, type ObjetDeLaVille, imageDeLIcone } from '../ville/objets';
 import { RenduDeLaVille } from '../ville/rendu';
+import { RenduDuDialogue } from '../ville/renduDuDialogue';
+import { HABITANTS, type Habitant } from '../ville/carte';
 import palette from '../../assets/marche/marche.palette.json';
+
+/** Les palettes des gros plans des habitants : chacun a la sienne. */
+const PALETTES_DES_GROS_PLANS = import.meta.glob<{ palette: string[] }>('../../assets/ville/gros-plan-*.palette.json', { eager: true, import: 'default' });
 
 /**
  * Le premier niveau : la ville, la nuit (docs/ville.md). Pour l'instant, on s'y promène, case par case.
@@ -24,6 +29,7 @@ export class VilleScene extends Phaser.Scene {
   private memoire = memoireNeuve();
   private readonly touches = new Set<string>();
   private rendu!: RenduDeLaVille;
+  private renduDuDialogue!: RenduDuDialogue;
   private surcouche!: Phaser.Textures.CanvasTexture;
   private ctx!: CanvasRenderingContext2D;
   private pixels!: ImageData;
@@ -53,7 +59,7 @@ export class VilleScene extends Phaser.Scene {
 
     // Les maisons de la marche et les images de la ville, lues une fois et indexées sur la palette de la marche.
     const images: Partial<Record<NomDImage, ImageIndexee>> = {};
-    const lire = (cle: string): ImageIndexee | undefined => {
+    const lire = (cle: string, sa: readonly string[] = palette.palette): ImageIndexee | undefined => {
       if (!this.textures.exists(cle)) return undefined;
       const source = this.textures.get(cle).getSourceImage() as HTMLImageElement;
       const tampon = document.createElement('canvas');
@@ -61,14 +67,23 @@ export class VilleScene extends Phaser.Scene {
       tampon.height = source.height;
       const tctx = tampon.getContext('2d', { willReadFrequently: true })!;
       tctx.drawImage(source, 0, 0);
-      return indexer(tctx.getImageData(0, 0, source.width, source.height).data, source.width, source.height, palette.palette, false);
+      return indexer(tctx.getImageData(0, 0, source.width, source.height).data, source.width, source.height, sa, false);
     };
     for (const nom of IMAGES_DE_LA_MARCHE) images[nom] = lire(`marche-${nom}`);
     for (const nom of IMAGES_DE_LA_VILLE) images[nom] = lire(`ville-${nom}`);
     // Les icônes des objets (celles qui manquent sont dessinées par code).
     const icones: Partial<Record<ObjetDeLaVille, ImageIndexee>> = {};
     for (const objet of OBJETS) icones[objet] = lire(`ville-${imageDeLIcone(objet)}`);
-    this.rendu = new RenduDeLaVille(new Facades(images, palette.palette), palette.palette, icones);
+    // Les habitants : debout dans la rue (palette de la marche), et en gros plan (chacun sa palette).
+    const enPied: Partial<Record<Habitant, ImageIndexee>> = {};
+    const grosPlans: Partial<Record<Habitant, ImageIndexee>> = {};
+    for (const h of HABITANTS) {
+      enPied[h] = lire(`ville-en-pied-${h}`);
+      const sa = PALETTES_DES_GROS_PLANS[`../../assets/ville/gros-plan-${h}.palette.json`];
+      if (sa) grosPlans[h] = lire(`ville-gros-plan-${h}`, sa.palette);
+    }
+    this.rendu = new RenduDeLaVille(new Facades(images, palette.palette), palette.palette, { icones, enPied });
+    this.renduDuDialogue = new RenduDuDialogue(grosPlans, palette.palette);
 
     // Le clavier se lit par place de touche (AZERTY et QWERTY jouent pareil).
     const bas = (e: KeyboardEvent) => {
@@ -119,11 +134,14 @@ export class VilleScene extends Phaser.Scene {
       else if (ev === 'papier') audio.papier();
       else if (ev === 'cle') audio.cleDansLaSerrure();
       else if (ev === 'porte') audio.porte();
+      else if (ev === 'parle' || ev === 'choisit') audio.tic();
+      else if (ev === 'vie') audio.prendre();
     }
   }
 
   private dessiner(): void {
-    this.rendu.dessiner(this.etat, this.horloge.fraction, this.pixels.data);
+    if (this.etat.mode === 'dialogue') this.renduDuDialogue.dessiner(this.etat, this.pixels.data);
+    else this.rendu.dessiner(this.etat, this.horloge.fraction, this.pixels.data);
     this.ctx.putImageData(this.pixels, 0, 0);
     this.surcouche.refresh();
   }

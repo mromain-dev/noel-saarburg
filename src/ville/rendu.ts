@@ -24,6 +24,8 @@ import { type Lutin, lutin, poserLutin } from '../gfx/lutin';
 import { objetEnMain } from '../jeu/inventaire';
 import { BOUSSOLE, CASES, EN_MAIN, FLECHES, JOURNAL, LIGNES_VISIBLES, type Rect, TITRE_EN_MAIN, VIE, VUE } from './interface';
 import { NID, OBJETS, type ObjetDeLaVille, iconeDessinee } from './objets';
+import { type Habitant, HABITANTS, habitantEn } from './carte';
+import { TAILLE_EN_PIED, enPiedDessine } from './habitants';
 import { type Camera, FOCALE, HORIZON, Z_LOIN, Z_PRES, cameraDe, ligneDeHauteur, casesVues, colonneAEcran, ligneDuSol, solSous, surLaFace, versCamera } from './vue';
 
 /** La nuit gagne les faces et le sol à partir de cette profondeur ; à `Z_LOIN`, tout est nuit. */
@@ -144,12 +146,31 @@ export class RenduDeLaVille {
   /** Les icônes dessinées par code, faute d'image. */
   readonly iconesRemplacees: ObjetDeLaVille[] = [];
 
-  /** `icones` : les icônes lues (assets/ville/icone-*.png) ; celles qui manquent sont dessinées par code. */
+  /** Les habitants debout dans la rue (palette de la marche). */
+  readonly enPied: Readonly<Record<Habitant, ImageIndexee>>;
+  /** Les habitants dessinés par code, faute d'image. */
+  readonly enPiedRemplaces: Habitant[] = [];
+
+  /**
+   * `images.icones` : les icônes lues (assets/ville/icone-*.png) ; `images.enPied` : les habitants debout (assets/ville/en-pied-*.png).
+   * Celles qui manquent sont dessinées par code.
+   */
   constructor(
     readonly facades: Facades,
     readonly palette: readonly string[],
-    icones: Partial<Record<ObjetDeLaVille, ImageIndexee>> = {},
+    images: { icones?: Partial<Record<ObjetDeLaVille, ImageIndexee>>; enPied?: Partial<Record<Habitant, ImageIndexee>> } = {},
   ) {
+    const icones = images.icones ?? {};
+    this.enPied = Object.fromEntries(
+      HABITANTS.map((h) => {
+        let image = images.enPied?.[h];
+        if (!image) {
+          image = enPiedDessine(h, palette);
+          this.enPiedRemplaces.push(h);
+        }
+        return [h, image];
+      }),
+    ) as Record<Habitant, ImageIndexee>;
     this.icones = Object.fromEntries(
       OBJETS.map((o) => {
         let image = icones[o];
@@ -292,10 +313,16 @@ export class RenduDeLaVille {
           }
         }
       }
-      if (cv.type === 'tas-de-neige') this.poserDebout(cam, cv.x + 0.5, cv.y + 0.5, 'tas-de-neige', 0.8, 0, poser);
+      if (cv.type === 'tas-de-neige') this.poserDebout(cam, cv.x + 0.5, cv.y + 0.5, this.facades.texture('tas-de-neige').image, 0.8, 0, poser);
+      // Un habitant, debout au milieu de sa case.
+      const habitant = habitantEn(cv.x, cv.y);
+      if (habitant) {
+        const image = this.enPied[habitant];
+        this.poserDebout(cam, cv.x + 0.5, cv.y + 0.5, image, (TAILLE_EN_PIED * image.largeur) / image.hauteur, 0, poser);
+      }
       // Le nid, contre sa face sud : on ne le voit que depuis la rue haute.
       if (cv.type === 'nid' && cv.x === NID.x && cv.y === NID.y && cam.ey > NID.y + 1) {
-        this.poserDebout(cam, NID.x + 0.5, NID.y + 1 - 0.01, nidFouille ? 'nid-vide' : 'nid', NID_DANS_LA_VUE.largeur, NID_DANS_LA_VUE.bas, poser);
+        this.poserDebout(cam, NID.x + 0.5, NID.y + 1 - 0.01, this.facades.texture(nidFouille ? 'nid-vide' : 'nid').image, NID_DANS_LA_VUE.largeur, NID_DANS_LA_VUE.bas, poser);
       }
     }
     if (!sapinPose) poserLeSapin();
@@ -317,8 +344,7 @@ export class RenduDeLaVille {
    * Pose une image debout, face à l'œil, au point (wx, wy) de la carte, réduite au plus proche pixel selon la distance :
    * `largeurEnCases` de large, son bas à `hauteurDuBas` cases du sol.
    */
-  private poserDebout(cam: Camera, wx: number, wy: number, nom: 'tas-de-neige' | 'nid' | 'nid-vide', largeurEnCases: number, hauteurDuBas: number, poser: (x: number, y: number, c: Rgb) => void): void {
-    const { image } = this.facades.texture(nom);
+  private poserDebout(cam: Camera, wx: number, wy: number, image: ImageIndexee, largeurEnCases: number, hauteurDuBas: number, poser: (x: number, y: number, c: Rgb) => void): void {
     const [x, z] = versCamera(cam, wx, wy);
     if (z < Z_PRES || z >= Z_LOIN) return;
     const milieu = colonneAEcran(x, z);

@@ -8,8 +8,10 @@
 
 import type { Action } from '../input/actions';
 import { CASES_D_INVENTAIRE, ajouter, objetEnMain, possede, prendreEnMain } from '../jeu/inventaire';
-import { PAS_DE, caseEn } from './carte';
-import { type EtatDeLaVille, ecrire } from './etat';
+import { type Effet, depart, repondre, reponsesVisibles } from '../jeu/dialogue';
+import { PAS_DE, caseEn, habitantEn } from './carte';
+import { type DialogueEnCours, type EtatDeLaVille, ecrire } from './etat';
+import { DIALOGUES, type Habitant, NOMS, mondeDeLaVille } from './habitants';
 import { BOULES_MAX, FICHES, type ObjetDeLaVille, REGLES } from './objets';
 
 export type Evenement =
@@ -24,7 +26,13 @@ export type Evenement =
   /** La lettre s'ouvre ou se referme. */
   | 'papier'
   /** Un objet passe en main, ou le curseur des objets bouge. */
-  | 'en-main';
+  | 'en-main'
+  /** Un dialogue s'ouvre. */
+  | 'parle'
+  /** Le curseur des réponses bouge, ou Peter répond. */
+  | 'choisit'
+  /** Un habitant rend la vie à Peter (le chocolat chaud). */
+  | 'vie';
 
 /** Ce que dit le journal. Chaque ligne tient en 53 lettres. */
 export const TEXTES = {
@@ -39,7 +47,22 @@ export const TEXTES = {
   porteOuvre: 'La clé tourne dans la serrure. La porte s’ouvre.',
   condamnee: 'Des planches clouées. Cette porte ne s’ouvre plus.',
   boulePourPlusTard: 'Une boule de neige. Garde-la pour les corbeaux.',
+  donne: (habitant: Habitant, objet: ObjetDeLaVille) => `${majuscule(NOMS[habitant])} te donne ${FICHES[objet].nom}.`,
+  prend: (objet: ObjetDeLaVille) => `Tu donnes ${FICHES[objet].nom.replace(/^une? /, 'la ')}.`,
+  vie: 'Ça réchauffe. Ta vie est pleine.',
 } as const;
+
+function majuscule(t: string): string {
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/** La réplique s'écrit lettre à lettre : une lettre par pas fixe (50 par seconde). */
+export const LETTRES_PAR_PAS = 1;
+
+/** Combien de lettres de la réplique sont écrites. */
+export function lettresEcrites(d: Pick<DialogueEnCours, 'ecoule'>, replique: string): number {
+  return Math.min(replique.length, d.ecoule * LETTRES_PAR_PAS);
+}
 
 /** La case juste devant Peter. */
 export function caseDevant(etat: Pick<EtatDeLaVille, 'x' | 'y' | 'direction'>): { x: number; y: number } {
@@ -110,9 +133,19 @@ function ouvrirLaPorte(etat: EtatDeLaVille): Evenement[] {
   return ['cle', 'porte'];
 }
 
+/** Ouvre le dialogue d'un habitant : Peter ne bouge plus, le temps du monde s'arrête. */
+export function parler(etat: EtatDeLaVille, habitant: Habitant): Evenement[] {
+  etat.mode = 'dialogue';
+  etat.curseur = null;
+  etat.dialogue = { habitant, noeud: depart(DIALOGUES[habitant], mondeDeLaVille(etat)), ecoule: 0, choix: 0 };
+  return ['parle'];
+}
+
 /** « Agir » : selon la case devant Peter. */
 function agirDevant(etat: EtatDeLaVille): Evenement[] {
   const { x, y } = caseDevant(etat);
+  const habitant = habitantEn(x, y);
+  if (habitant) return parler(etat, habitant);
   switch (caseEn(x, y)) {
     case 'tas-de-neige':
       return prendreDeLaNeige(etat);
@@ -187,4 +220,70 @@ export function agir(etat: EtatDeLaVille, action: Action): Evenement[] {
     default:
       return [];
   }
+}
+
+/**
+ * Un pas fixe en mode « dialogue ». La réplique s'écrit ; « agir » (ou un choix) la finit d'un coup.
+ * Une fois écrite : haut et bas (avancer, reculer, la croix) déplacent le curseur des réponses, « agir » répond,
+ * 1 à 4 répondent directement. Une réponse sans suite ferme le dialogue.
+ */
+export function dansLeDialogue(etat: EtatDeLaVille, action: Action | null): Evenement[] {
+  const d = etat.dialogue;
+  if (!d) {
+    etat.mode = 'marche';
+    return [];
+  }
+  d.ecoule++;
+  const dialogue = DIALOGUES[d.habitant];
+  const replique = dialogue.noeuds[d.noeud].replique;
+  if (!action) return [];
+  const n = numeroDuChoix(action);
+  if (lettresEcrites(d, replique) < replique.length) {
+    if (action === 'agir' || n !== null) d.ecoule = Math.ceil(replique.length / LETTRES_PAR_PAS);
+    return [];
+  }
+  const effets: Effet[] = [];
+  const monde = mondeDeLaVille(etat, effets);
+  const nombre = reponsesVisibles(dialogue, d.noeud, monde).length;
+  let index: number;
+  switch (action) {
+    case 'avancer':
+    case 'tourner-gauche':
+    case 'pas-gauche':
+      d.choix = (d.choix + nombre - 1) % nombre;
+      return ['choisit'];
+    case 'reculer':
+    case 'tourner-droite':
+    case 'pas-droite':
+      d.choix = (d.choix + 1) % nombre;
+      return ['choisit'];
+    case 'agir':
+      index = d.choix;
+      break;
+    default:
+      if (n === null || n >= nombre) return [];
+      index = n;
+  }
+  const vers = repondre(dialogue, d.noeud, index, monde);
+  if (vers === undefined) return [];
+  const ev: Evenement[] = ['choisit'];
+  for (const e of effets) {
+    if (e.type === 'donner') {
+      ecrire(etat, TEXTES.donne(d.habitant, e.objet as ObjetDeLaVille));
+      ev.push('prendre');
+    } else if (e.type === 'prendre') ecrire(etat, TEXTES.prend(e.objet as ObjetDeLaVille));
+    else if (e.type === 'vie') {
+      ecrire(etat, TEXTES.vie);
+      ev.push('vie');
+    }
+  }
+  if (vers === null) {
+    etat.mode = 'marche';
+    etat.dialogue = null;
+  } else {
+    d.noeud = vers;
+    d.ecoule = 0;
+    d.choix = 0;
+  }
+  return ev;
 }

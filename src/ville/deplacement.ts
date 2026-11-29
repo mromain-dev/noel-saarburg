@@ -6,7 +6,7 @@
 
 import type { Action } from '../input/actions';
 import { DIRECTIONS, type Direction, type Lieu, PAS_DE, franchissable, lieuEn } from './carte';
-import { type Evenement as EvenementDAction, agir } from './agir';
+import { type Evenement as EvenementDAction, agir, dansLeDialogue } from './agir';
 import { type EtatDeLaVille, ecrire } from './etat';
 
 export { LIGNES_DU_JOURNAL, ecrire } from './etat';
@@ -65,15 +65,18 @@ export const estDeplacement = (a: Action) => a === 'avancer' || a === 'reculer' 
 /**
  * Avance la partie d'un pas fixe. En mode « marche » : les déplacements (ici), et le reste (agir, se servir,
  * choisir un objet) par `agir` (agir.ts). En mode « lettre » : n'importe quelle action referme la lettre.
+ * En mode « dialogue » : `dansLeDialogue` (agir.ts) ; Peter ne bouge pas, le temps du monde s'arrête.
  */
 export function avancer(etat: EtatDeLaVille, action: Action | null): Evenement[] {
   etat.pas++;
+  if (etat.mode === 'dialogue') return dansLeDialogue(etat, action);
   if (etat.mode === 'lettre') {
     if (!action) return [];
     etat.mode = 'marche';
     return ['papier'];
   }
   if (etat.mode !== 'marche') return [];
+  etat.temps++;
 
   // Le glissement avance à chaque pas fixe, quoi qu'on fasse.
   let glisse = false;

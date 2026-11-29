@@ -6,7 +6,7 @@
 
 import type { Action } from '../input/actions';
 import { type Inventaire, ajouter, inventaireVide, prendreEnMain } from '../jeu/inventaire';
-import { DEPART, type Direction } from './carte';
+import { DEPART, type Direction, type Habitant } from './carte';
 import { REGLES } from './objets';
 
 /** La vie pleine de Peter. */
@@ -34,6 +34,21 @@ export interface Drapeaux {
   nidFouille?: boolean;
   /** Un corbeau garde le nid : il ne se fouille pas. Posé par les corbeaux (étape 5). */
   nidGarde?: boolean;
+  /** La marchande a lu la lettre : elle a montré la grande maison. */
+  maisonSituee?: boolean;
+  /** Le fondeur a donné la clé. */
+  cleDonnee?: boolean;
+}
+
+/** Un dialogue en cours (mode « dialogue »). */
+export interface DialogueEnCours {
+  habitant: Habitant;
+  /** Le nœud du dialogue (src/ville/habitants.ts). */
+  noeud: string;
+  /** Les pas fixes depuis le début de la réplique : elle s'écrit lettre à lettre. */
+  ecoule: number;
+  /** La réponse sous le curseur (0 : la première visible). */
+  choix: number;
 }
 
 /**
@@ -68,6 +83,13 @@ export interface EtatDeLaVille {
   graine: number;
   /** Le nombre de pas fixes joués depuis le début. */
   pas: number;
+  /**
+   * Le temps du monde, en pas fixes : il n'avance qu'en mode « marche ». Les ennemis (étape 5) le suivent :
+   * pendant un dialogue ou la lettre relue, il s'arrête.
+   */
+  temps: number;
+  /** Le dialogue en cours, ou null. */
+  dialogue: DialogueEnCours | null;
   /** Le glissement d'une case à l'autre, ou null quand Peter est arrêté. */
   mouvement: Mouvement | null;
   /** Un déplacement demandé pendant le glissement : il part dès que le glissement finit. */
@@ -94,6 +116,8 @@ export function etatDeDepart(graine = GRAINE_DE_DEPART): EtatDeLaVille {
     curseur: null,
     graine,
     pas: 0,
+    temps: 0,
+    dialogue: null,
     mouvement: null,
     enAttente: null,
   };

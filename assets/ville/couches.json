@@ -124,6 +124,42 @@
       ],
       "rogner": true,
       "largeur": 48
+    },
+    {
+      "nom": "en-pied-marchande",
+      "source": "assets/sources/ville-habitants-gemini.jpg",
+      "zone": [
+        0,
+        0,
+        860,
+        1274
+      ],
+      "rogner": true,
+      "echelle": 0.087
+    },
+    {
+      "nom": "en-pied-fondeur",
+      "source": "assets/sources/ville-habitants-gemini.jpg",
+      "zone": [
+        860,
+        0,
+        860,
+        1274
+      ],
+      "rogner": true,
+      "echelle": 0.087
+    },
+    {
+      "nom": "en-pied-veilleur",
+      "source": "assets/sources/ville-habitants-gemini.jpg",
+      "zone": [
+        1720,
+        0,
+        856,
+        1274
+      ],
+      "rogner": true,
+      "echelle": 0.087
     }
   ]
 }

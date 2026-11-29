@@ -8,7 +8,7 @@ import { estCouleurAmiga } from '../src/gfx/palette';
 import type { Action } from '../src/input/actions';
 import { ajouter, objetEnMain, possede, retirer } from '../src/jeu/inventaire';
 import { TEXTES, caseDevant } from '../src/ville/agir';
-import { caseEn, franchissable } from '../src/ville/carte';
+import { HABITANTS, caseEn, franchissable } from '../src/ville/carte';
 import { DUREE_DU_PAS, type Evenement, avancer } from '../src/ville/deplacement';
 import { type EtatDeLaVille, etatDeDepart } from '../src/ville/etat';
 import { Facades, IMAGES_DE_LA_MARCHE, IMAGES_DE_LA_VILLE, type NomDImage } from '../src/ville/facades';
@@ -29,7 +29,7 @@ for (const nom of IMAGES_DE_LA_VILLE) if (existe(nom)) images[nom] = lire(`../as
 /** Les icônes faites avec Canva (celles qui manquent sont dessinées par code). */
 const icones: Partial<Record<ObjetDeLaVille, ImageIndexee>> = {};
 for (const o of OBJETS) if (existe(`icone-${o}`)) icones[o] = lire(`../assets/ville/icone-${o}.png`);
-const rendu = new RenduDeLaVille(new Facades(images, palette), palette, icones);
+const rendu = new RenduDeLaVille(new Facades(images, palette), palette, { icones });
 
 /** Joue une action, puis attend que le pas soit fini. */
 function jouer(etat: EtatDeLaVille, action: Action): Evenement[] {
@@ -211,7 +211,15 @@ describe('les objets de la ville', () => {
   });
 
   it('chaque ligne du journal tient en 53 lettres et s’écrit avec la police du jeu', () => {
-    const lignes = [...Object.values(TEXTES).flatMap((t) => (typeof t === 'function' ? [t(1), t(BOULES_MAX)] : [t])), ...Object.values(FICHES).map((f) => f.description)];
+    const { boule, donne, prend, ...fixes } = TEXTES;
+    const lignes = [
+      ...Object.values(fixes),
+      boule(1),
+      boule(BOULES_MAX),
+      ...HABITANTS.flatMap((h) => OBJETS.map((o) => donne(h, o))),
+      ...OBJETS.map((o) => prend(o)),
+      ...Object.values(FICHES).map((f) => f.description),
+    ];
     for (const l of lignes) {
       expect(l.length, l).toBeLessThanOrEqual(53);
       for (const ch of auFormat(l)) expect(ch === ' ' || glyphPixels(ch).length > 0, `« ${ch} » dans « ${l} »`).toBe(true);
