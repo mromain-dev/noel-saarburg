@@ -69,9 +69,10 @@ npm run bruitages  # retélécharge et refait les bruitages enregistrés de asse
 - `src/ouverture/` : la logique de la fenêtre, sans Phaser (carreaux, bois de la fenêtre dessiné autour d'eux, givre, neige, porteur de sapin, minutage, cycles de couleurs, titre, vitre vue du dehors, rendu complet), testée.
 - `src/montee/` : la montée le long de la façade, sans Phaser, testée.
 - `titre.html`, `src/page-titre.ts`, `src/scenes/TitreScene.ts` : la séquence titre du studio, sur une page à part ; `src/titre/` : sa logique, sans Phaser, testée (étoiles 3D, vol et chocs des lettres, minutage commun avec la musique, rendu) ; `assets/titre/` : les lettres du logo et la nébuleuse.
-- `src/core/cadrage.ts` : l'agrandissement par un nombre entier, commun aux deux pages.
+- `src/core/cadrage.ts` : l'agrandissement par un nombre entier, commun aux deux pages. `src/core/hasard.ts` : le générateur à graine, commun à tout le jeu.
 - `src/vectoriel/` : le moteur vectoriel de la lettre (polygones, traits qui se tracent, clés d'animation, montage de plans), testé.
 - `src/bouteille/` : la séquence de la bouteille, sans Phaser, testée : les images qui bougent et leurs points (`images.ts`), les poses de Peter sur le quai (`peter.ts`), la lettre et les dessins de l'enfant en vectoriel (`lettre.ts`), le minutage (`sequence.ts`), le rendu.
+- `src/ville/` : le premier niveau, la ville la nuit, sans Phaser, testé (voir [docs/ville.md](docs/ville.md)) : la carte en texte, ses cases et ses lieux nommés (`carte.ts`), l'état de la partie (`etat.ts`). Pas encore d'écran.
 - `src/marche/` : la marche du porteur, sans Phaser, testée : la rue posée maison par maison et ses six plans de parallaxe (`rue.ts`), le trottoir, le quai et la rivière qui reflète les fenêtres (`quai.ts`), le trajet, le ciel copper, le soir qui tombe, les cycles, le rendu.
 - `src/studio/` : le logo chrome, son éclat, la neige qui tient sur les lettres, les barres copper.
 - `src/music/` : les musiques composées par code (`noel.ts` pour l'intro, `studio.ts` pour le thème du studio) ; `npm run musique` les écrit dans `music/`.
@@ -83,4 +84,4 @@ npm run bruitages  # retélécharge et refait les bruitages enregistrés de asse
 - `src/input/` : manettes et plein écran (repris de The End of All Stars).
 - `src/gfx/` : palette Amiga, tramage, police en pixels, copper (`copper.ts`), cycle de couleurs (`cycle.ts`) et lutins (`lutin.ts` : les images qui bougent, posées par leurs points).
 - `assets/sources/` : images de départ ; `assets/ouverture/`, `assets/marche/`, `assets/montee/` et `assets/bouteille/` : images converties (`couches.json` : réglages des couches ; `assets/marche/tailles.json` : la taille de chaque image, d'où la rue se pose ; `assets/bouteille/*.points.json` : les points de chaque image, relevés à la conversion).
-- `docs/` : conception, histoire, ouverture, storyboard de l'intro, séquence de la bouteille, séquence titre du studio, guide pour composer, prompts Gemini des images, publication.
+- `docs/` : conception, histoire, ouverture, storyboard de l'intro, séquence de la bouteille, séquence titre du studio, premier niveau (la ville), guide pour composer, prompts Gemini des images, publication.
