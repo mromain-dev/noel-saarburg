@@ -247,6 +247,11 @@ Toutes avec la palette de la marche (`assets/marche/marche.palette.json`). Quell
 - `tests/ville-partie.test.ts` : la partie entière, jouée par un joueur qui trouve son chemin case par case : du quai au chat, sans défaite, en mode « fini » ; rejouée, le même état ; sans la saucisse ou sans la clé, elle ne finit pas.
 - `tests/ville-rendu.test.ts` : aucune case cachée dans la vue (rayons de contrôle indépendants), aucune fente entre deux façades, l'image sur vingt places de la carte (320 × 256, sans pixel vide, 256 couleurs au plus par ligne), les images recyclées.
 
+## Essais sur appareil
+
+- **iPhone** (29 novembre 2026, par Mathieu) : la séquence entière fonctionne, de la lettre à l'écran « À suivre ».
+- **Android** : pas encore essayé.
+
 ## À faire
 
 - La porte de la cour, une fois ouverte, se dessine encore fermée : la franchir fait entrer tout de suite dans la pièce.
