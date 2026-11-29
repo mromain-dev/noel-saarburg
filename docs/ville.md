@@ -3,7 +3,7 @@
 Peter vient de lire la lettre. Il cherche dans Saarburg la grande maison où l'enfant était enfermé.
 Vue subjective, case par case. Le plan complet, ses étapes et les choix de Mathieu : [PLAN_LEVEL_1.md](../PLAN_LEVEL_1.md).
 
-Où on en est : **étapes 1, 2 et 3 faites**. On se promène dans la ville vide, au clavier, à la manette ou au doigt ; on fait des boules de neige, on fouille le nid, on ouvre la porte de la cour avec la clé, on relit la lettre. On y entre par l'adresse terminée par `#ville`, comme les autres écrans (voir [ecran-titre.md](ecran-titre.md)), ou par `?ville` (avec `?test&ville` pour les essais automatiques). L'intro ne change pas.
+Où on en est : **étapes 1 à 4 faites**. On parle aux trois habitants. On se promène dans la ville vide, au clavier, à la manette ou au doigt ; on fait des boules de neige, on fouille le nid, on ouvre la porte de la cour avec la clé, on relit la lettre. On y entre par l'adresse terminée par `#ville`, comme les autres écrans (voir [ecran-titre.md](ecran-titre.md)), ou par `?ville` (avec `?test&ville` pour les essais automatiques). L'intro ne change pas.
 
 ## La carte
 
@@ -70,7 +70,9 @@ Une seconde grille, de même taille, nomme les lieux :
 - la case de Peter (`x`, `y`) et sa direction (`nord`, `est`, `sud`, `ouest`) ;
 - sa vie, de 0 à 12 (`VIE_MAX`) ;
 - le mode : `marche`, `lettre` (la lettre relue en plein écran), `dialogue`, `piece`, `defaite`, `fini` ;
-- les drapeaux de ce qui a eu lieu : `porteDeLaCourOuverte`, `nidFouille`, `nidGarde` (un corbeau garde le nid : posé par les corbeaux à l'étape 5) ;
+- les drapeaux de ce qui a eu lieu : `porteDeLaCourOuverte`, `nidFouille`, `nidGarde` (un corbeau garde le nid : posé par les corbeaux à l'étape 5), `maisonSituee` (la marchande a lu la lettre), `cleDonnee` (le fondeur a donné la clé) ;
+- le dialogue en cours (`dialogue` : l'habitant, le nœud, les pas depuis le début de la réplique, la réponse sous le curseur) ;
+- le temps du monde (`temps`, en pas fixes) : il n'avance qu'en mode `marche` ; les ennemis le suivront (étape 5) ;
 - le journal, en lignes de 53 lettres au plus ;
 - l'inventaire (`src/jeu/inventaire.ts`) et le curseur des objets à la manette (`curseur`) ;
 - la graine du hasard (au départ, `25121986`) et le compteur de pas fixes.
@@ -83,7 +85,8 @@ Pendant un pas, l'état garde aussi le glissement en cours (`mouvement` : le pas
 
 - `caseEn(x, y)` : le type de la case ; hors de la carte, une façade.
 - `lieuEn(x, y)`, `casesDuLieu(lieu)` : les lieux nommés.
-- `franchissable(etat, x, y)` : rue et pièce, oui ; porte de la cour, si elle est ouverte ; le reste, non. Le chien et les habitants s'y ajouteront.
+- `franchissable(etat, x, y)` : rue et pièce, oui, sauf la case d'un habitant ; porte de la cour, si elle est ouverte ; le reste, non. Le chien s'y ajoutera.
+- `PLACES_DES_HABITANTS`, `habitantEn(x, y)` : la marchande en (7, 6), au coin sud-ouest de la place, loin du sapin ; le fondeur en (5, 1), devant sa fonderie ; le veilleur en (6, 3), sur le pont. Aucune de ces cases ne coupe un chemin.
 - `DEPART`, `CASE_DU_CHIEN`, `ENTREE_DE_LA_RUELLE`, `PAS_DE` (le pas d'une case dans chaque direction).
 
 ## Les commandes (`src/input/actions.ts`, commun à tout le jeu)
@@ -136,6 +139,30 @@ Les objets de la ville (`src/ville/objets.ts`) :
 
 Les huit cases montrent les icônes (24 × 24) ; un nombre en blanc s'il y en a plusieurs. La case en main est bordée d'or et son icône se répète dans la case « en main ». Le curseur de la manette clignote en blanc. Dans la vue : les tas de neige (0,8 case de large), et le nid posé au-dessus de la porte au bout de la rue haute (`NID_DANS_LA_VUE`), avec sa pièce qui brille, puis vide.
 
+## Les habitants et les dialogues
+
+Trois habitants, sans prénom, comme l'enfant : la marchande, le fondeur, le veilleur (`src/ville/habitants.ts`). Ils tutoient Peter. Peter ne dit ni « tu » ni « vous ».
+
+### Le moteur (`src/jeu/dialogue.ts`, commun à tout le jeu)
+
+Un dialogue est un graphe de nœuds : une réplique, puis quatre réponses au plus. Une réponse mène à un autre nœud, ou ferme le dialogue (`vers: null`). Les départs et les réponses ont des conditions : un objet possédé ou non, un drapeau posé ou non. Une réponse a des effets : donner un objet, en prendre un, poser un drapeau, rendre la vie. Le moteur passe par un `Monde` que le niveau fournit (`mondeDeLaVille`). `defauts(dialogue)` trouve un nœud absent, un nœud hors d'atteinte, un nœud sans réponse toujours visible, un nœud sans sortie.
+
+### Ce qu'ils disent
+
+- **Le veilleur** (le pont) : il met en garde contre les corbeaux de la rue haute et le chien de la ruelle, et dit qu'une saucisse l'amadoue. Il envoie chez la marchande. On ne lui montre pas la lettre : elle ne lui sert à rien.
+- **La marchande** (la place) : un chocolat chaud, qui rend toute la vie. Une saucisse contre la pièce : la pièce part quand la saucisse arrive ; sans pièce, elle dit que les corbeaux en cachent dans leur nid. On lui montre la lettre (une fois) : elle désigne la maison aux volets clos et envoie chez le fondeur, qui a toutes les clés.
+- **Le fondeur** (la fonderie) : on lui montre la lettre ; il se souvient de l'hiver 1986, des hommes qui portaient un enfant, et donne la clé de la cour. Une seule fois : ensuite, il met en garde contre le chien.
+
+### Jouer un dialogue (`dansLeDialogue`, `src/ville/agir.ts`)
+
+« Agir » devant un habitant ouvre son dialogue (mode `dialogue`). On ne traverse pas sa case. La réplique s'écrit lettre à lettre, une lettre par pas fixe ; « agir » ou un choix la finit d'un coup. Puis : haut et bas (flèches, Z et S, la croix) déplacent le curseur ; « agir » (Espace, Entrée, bouton du bas) répond ; 1 à 4 répondent directement ; au doigt, toucher une réponse la choisit, toucher ailleurs fait « agir » (`actionDuToucher`). Pendant un dialogue, Peter ne bouge pas et le temps du monde s'arrête. Le journal dit ce qui change de mains (« Le fondeur te donne une clé. »).
+
+### L'écran de dialogue (`src/ville/renduDuDialogue.ts`)
+
+En haut, le gros plan de l'habitant (320 × 160, sa palette à lui, 200 couleurs au plus) et son nom dans un cartouche. En bas, sa réplique sur trois lignes de 53 lettres, puis ses réponses (49 lettres au plus), la choisie en or. Il cligne des yeux : sept pas fixes, une fois toutes les 3,4 à 4,6 secondes selon l'habitant (`yeuxFermes`). Le clignement est une seconde image des yeux (`paupieres`) : dans la zone de chaque œil (`YEUX`, relevés sur les images, et `zoneDeLOeil`), les pixels du même gros plan yeux fermés (`assets/ville/yeux-fermes-*.png`), là où ils diffèrent de l'image ouverte.
+
+Dans la rue, chaque habitant se tient debout au milieu de sa case, 0,5 case de haut (`TAILLE_EN_PIED`), réduit au plus proche pixel comme le tas de neige.
+
 ## La vue (`src/ville/vue.ts`)
 
 L'œil se tient au fond de la case de Peter, à hauteur d'homme (0,42 case). La face de la case de devant fait 180 pixels de large. Peter voit trois cases devant lui (jusqu'à la profondeur 4) et deux de chaque côté.
@@ -156,7 +183,8 @@ Toutes avec la palette de la marche (`assets/marche/marche.palette.json`). Quell
 - **Sans fente** : les maisons de la marche ne sont pleines qu'au bord du toit, leurs murs sont plus étroits. Au chargement, `boucher` recadre chaque façade sur la largeur de son mur et remplit les derniers pixels vides : deux maisons voisines se touchent, on ne voit pas le décor entre elles. Le toit garde sa découpe sur le ciel ; le garde-corps reste ajouré.
 - **Les icônes des objets** (étape 3) : une planche faite avec Canva (`assets/sources/ville-icones-canva.png`), découpée en cinq lutins `assets/ville/icone-*.png` ; la lettre a été refaite seule avec Gemini (`ville-icone-lettre-gemini.jpg`, partie I4) ; prompt : partie I de [prompts-gemini.md](prompts-gemini.md). Chaque icône a un remplacement dessiné par code (`iconeDessinee`, `src/ville/objets.ts`).
 - **Faits avec Gemini** (29 novembre 2026, Canva étant en pause de quota) : le tas de neige (`assets/sources/ville-tas-de-neige-gemini.jpg`) et le nid des corbeaux, deux poses côte à côte, avec sa pièce puis vide (`ville-nid-gemini.jpg`, découpé en `nid` et `nid-vide`). Prompts : parties I2 et I3 de [prompts-gemini.md](prompts-gemini.md). À garder ou non par Mathieu, après les captures.
-- **Remplacements** : chaque image de la ville a un dessin par code (`remplacement`), qui sert si elle manque.
+- **Les habitants** (étape 4) : les gros plans du fondeur et du veilleur, faits avec Gemini (`ville-fondeur-gemini.jpg`, `ville-veilleur-gemini.jpg`), celui de la marchande avec Canva (`ville-marchande-canva.png`, tiré du PDF de sa page) ; les mêmes, yeux fermés, faits avec Gemini à partir des premiers (`ville-*-yeux-fermes-gemini.jpg`) ; les trois en pied sur une planche magenta, avec Gemini (`ville-habitants-gemini.jpg`). Prompts : partie J de [prompts-gemini.md](prompts-gemini.md). Gros plans : `npm run images -- <source> assets/ville/gros-plan-<habitant> --hauteur 160 --total 200 --fixes "#eeeeff"` ; yeux fermés : même commande vers `assets/ville/yeux-fermes-<habitant>`, avec `--palette assets/ville/gros-plan-<habitant>.palette.json` ; en pied : `npm run couches -- assets/ville/couches.json` (palette de la marche).
+- **Remplacements** : chaque image de la ville a un dessin par code (`remplacement`), qui sert si elle manque ; les habitants aussi (`enPiedDessine`, `grosPlanDessine`, et des paupières faites par code sans image des yeux fermés).
 
 ## Les tests
 
@@ -165,6 +193,8 @@ Toutes avec la palette de la marche (`assets/marche/marche.palette.json`). Quell
 - `tests/ville-deplacement.test.ts` : chocs, quarts de tour, aller-retour, glissement, une partie enregistrée du quai à la place rejouée deux fois.
 - `tests/inventaire.test.ts` : l'inventaire commun (piles, objet gardé, neuvième sorte, case libérée).
 - `tests/ville-objets.test.ts` : les objets de la ville (étape 3) : lettre gardée, six boules, neuvième sorte, porte et clé, nid gardé, lettre relue, choix au clavier, au doigt et à la manette, icônes dans 24 × 24, couleurs de l'écran inventaire plein et de la lettre relue.
+- `tests/dialogue.test.ts` : le moteur des dialogues (conditions, départs, effets dans l'ordre, défauts trouvés).
+- `tests/ville-habitants.test.ts` : les habitants (étape 4) : leur place sans couper de chemin, chaque dialogue sans défaut, répliques en trois lignes, quatre réponses au plus, la police, aucun prénom ni « vous », la lettre montrée seulement à qui elle sert, la clé une fois, la pièce contre la saucisse, le chocolat chaud, le temps arrêté, la réplique lettre à lettre et le curseur, une partie rejouée, les couleurs de l'écran de dialogue, le clignement.
 - `tests/ville-rendu.test.ts` : aucune case cachée dans la vue (rayons de contrôle indépendants), aucune fente entre deux façades, l'image sur vingt places de la carte (320 × 256, sans pixel vide, 256 couleurs au plus par ligne), les images recyclées.
 
 ## À faire
@@ -173,7 +203,7 @@ Toutes avec la palette de la marche (`assets/marche/marche.palette.json`). Quell
 - La porte de la cour, une fois ouverte, se dessine encore fermée : on la traverse. Son image ouverte vient avec la pièce (étape 6).
 - Lancer une boule de neige : étape 5 (pour l'instant, le journal dit de la garder pour les corbeaux).
 - Le nid gardé (`nidGarde`) : les corbeaux le poseront à l'étape 5. En attendant, le nid se fouille tout de suite.
-- La marchande (étape 4) : la placer loin du coin du sapin (9, 6), sur une case qui ne le touche pas, pour que les deux ne se chevauchent pas dans la vue.
-- Étape 4 : les habitants et les dialogues. Leur place prévue : le veilleur en (6, 3) sur le pont, le fondeur en (5, 1), la marchande sur la place. Aucune de ces cases ne coupe un chemin.
+- Les habitants ne bougent pas dans la rue (une seule pose) : une pose de plus, pour respirer ou lever la lanterne, viendrait d'une nouvelle planche.
+- Le veilleur parle de la saucisse et du chien avant qu'on les croise : c'est voulu, il guide.
 - Étape 5 : les corbeaux, le chien, la vie.
 - Étape 6 : la pièce, le chat en peluche, la sortie.

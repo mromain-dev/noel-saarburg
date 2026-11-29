@@ -409,6 +409,42 @@ Sur la planche Canva, la lettre ressemblait à un plan déplié. Refaite seule, 
 
 « Une seule icône d'inventaire, vue de face, centrée, avec un contour sombre d'un pixel : une lettre d'enfant pliée en deux, une feuille de cahier d'écolier blanc crème, à grands carreaux bleu pâle, avec une marge rouge à gauche. Sur la feuille, quelques lignes d'écriture d'enfant à l'encre bleue, en traits simples, illisibles. Un coin est corné. En bas à droite, une tache d'eau ronde où l'encre a coulé. La feuille est un peu froissée et humide. L'icône occupe presque toute l'image, sans cadre, sans case, sans ombre portée. Tout autour : un aplat magenta pur #ff00ff, uni, sans aucune variation, sans damier. Format carré 1:1. »
 
+## J. La ville, la nuit : les habitants (29 novembre 2026)
+
+Pour l'étape 4 du premier niveau ([ville.md](ville.md)). Canva était en pause de quota : seule la marchande vient de Canva ; Mathieu a fait les autres avec Gemini.
+
+| Fichier | Sujet | Format | État |
+| --- | --- | --- | --- |
+| `ville-marchande-canva.png` | la marchande, en gros plan | 2:1 (2880 × 1440, tiré du PDF de sa page Canva) | dans le jeu, à juger |
+| `ville-fondeur-gemini.jpg` | le fondeur, en gros plan | 2:1 | dans le jeu, à juger |
+| `ville-veilleur-gemini.jpg` | le veilleur, en gros plan | 2:1 | dans le jeu, à juger |
+| `ville-habitants-gemini.jpg` | les trois en pied, sur magenta | 2:1 | dans le jeu, à juger |
+| `ville-*-yeux-fermes-gemini.jpg` | les trois gros plans, yeux fermés (le clignement) | 2:1 | dans le jeu, à juger |
+
+Les paupières faites par code (une couleur de peau, une ligne de cils) étaient ratées : Mathieu a fait refaire chaque gros plan les yeux fermés, à partir de l'image d'origine jointe. Gemini a gardé le cadrage au pixel près pour le fondeur et le veilleur ; la marchande bouge un peu sur les contours, mais pas autour des yeux. Le jeu ne prend que la zone des yeux.
+
+Bloc de style des gros plans : « Pixel art 16 bits, comme le gros plan d'un personnage qui parle dans un jeu d'aventure Amiga 1200 de 1993, façon Monkey Island 2 et Day of the Tentacle. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Nuit d'hiver, Noël, vieille ville d'Allemagne. Aucun texte, aucune lettre, aucun logo, aucune signature, aucune bulle. Image très large, deux fois plus large que haute. »
+
+### J1. La marchande
+
+« Au milieu, en gros plan, de la poitrine au sommet de la tête, une marchande d'une cinquantaine d'années, de face, qui regarde droit vers nous, les yeux grands ouverts et bien visibles, un sourire chaleureux, les joues rouges de froid. Bonnet de laine rouge, grosse écharpe à carreaux, gilet de laine, mitaines. Derrière elle, l'intérieur de son chalet de bois du marché de Noël : guirlandes d'ampoules dorées, une marmite de chocolat chaud qui fume, des saucisses sur un gril, des pains d'épices accrochés. Neige qui tombe devant le chalet. »
+
+### J2. Le fondeur
+
+« Au milieu, en gros plan, de la poitrine au sommet de la tête, un vieux fondeur de cloches d'environ soixante-quinze ans, de face, qui regarde droit vers nous, les yeux grands ouverts et bien visibles, sans lunettes, l'air grave et doux. Barbe blanche courte, sourcils broussailleux, visage marqué, un peu de suie sur la joue, tablier de cuir sur une chemise de laine. Derrière lui, l'atelier de la fonderie la nuit : une grande cloche de bronze suspendue, des moules d'argile, la lueur orange d'un four, des outils accrochés au mur de pierre. »
+
+### J3. Le veilleur
+
+« Au milieu, en gros plan, de la poitrine au sommet de la tête, le veilleur de nuit de la ville, un homme d'une soixantaine d'années, de face, qui regarde droit vers nous, les yeux grands ouverts et bien visibles, sans lunettes, l'air méfiant mais bienveillant. Moustache grise, grand chapeau noir à large bord couvert de neige, longue cape noire, une lanterne allumée tenue près de son visage, qui l'éclaire d'une lumière dorée, et le haut d'une hallebarde. Derrière lui, un vieux pont de pierre la nuit, une cascade qui tombe entre des maisons à colombages, des fenêtres éclairées, la neige qui tombe. »
+
+### J4. Les trois en pied
+
+« Trois personnages debout, en pied, de la tête aux chaussures, côte à côte, bien séparés, de face, à la même échelle, les pieds sur la même ligne : 1. une marchande d'une cinquantaine d'années, bonnet de laine rouge, lunettes rondes, grosse écharpe à carreaux, long manteau vert, mitaines ; 2. un vieux fondeur de cloches, barbe blanche courte, tablier de cuir sur une chemise de laine, pantalon sombre, grosses bottes ; 3. un veilleur de nuit, moustache grise, grand chapeau noir à large bord, longue cape noire, une lanterne allumée à la main, une hallebarde dans l'autre. Autour d'eux et entre eux : un aplat magenta pur #ff00ff, uni, sans aucune variation, sans ombre portée, sans sol, sans damier. »
+
+### J5. Les yeux fermés
+
+Le gros plan d'origine joint. « Reprends exactement l'image jointe, pixel pour pixel : même cadrage, même taille, même personnage, même décor, mêmes couleurs, même style pixel art 16 bits Amiga, gros pixels nets, tramage ordonné. Ne change qu'une seule chose : [le personnage] a les yeux fermés, comme pendant un clignement. Ses paupières sont baissées et détendues, de la couleur de sa peau, avec une fine ligne de cils sombre et courbe. [Ses sourcils… et sa tête] ne bougent pas, à la même place. Rien d'autre ne change dans l'image. Format paysage 2:1, identique à l'image jointe. »
+
 ## Avant de m'envoyer les images
 
 Pour chaque image, vérifier :
