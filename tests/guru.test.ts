@@ -27,7 +27,7 @@ import {
   RECIT,
 } from '../src/guru/guru';
 import { ROUGE, RenduDuGuru } from '../src/guru/rendu';
-import { DISQUETTE, MORCEAU_DU_GURU } from '../src/guru/sons';
+import { MORCEAU_DU_GURU } from '../src/guru/sons';
 import { DUREE, LIGNES_PAR_MESURE, MESURES, TEMPO, meditation } from '../src/music/meditation';
 import { TAS_MAX } from '../src/titre/neige';
 import { lieuEn } from '../src/ville/carte';
@@ -273,15 +273,5 @@ describe('la musique du Guru Meditation (src/music/meditation.ts)', () => {
     };
     expect(sous(150)).toBeGreaterThan(0.1);
     expect(sous(500)).toBeGreaterThan(0.4);
-  });
-
-  it('fait tourner le lecteur de disquette en boucle, tout bas', () => {
-    const o = readFileSync(new URL('../assets/bruitages/disquette.wav', import.meta.url));
-    const data = o.subarray(44);
-    // Une boucle de quelques secondes, 8 bits, qui se raccorde sans saut.
-    expect(o.readUInt16LE(34)).toBe(8);
-    expect(data.length / o.readUInt32LE(24)).toBeGreaterThan(4);
-    expect(Math.abs(data[0] - data[data.length - 1])).toBeLessThan(8);
-    expect(DISQUETTE.volume).toBeLessThan(0.5);
   });
 });

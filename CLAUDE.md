@@ -61,10 +61,9 @@ node scripts/lettres.mjs assets/sources/studio-logo-canva.png assets/titre --tex
 npm run musique    # réécrit les .mod de music/ après une retouche dans src/music/
 npm run ecoute -- music/x.mod   # rend un module comme le jeu, mesure ses bandes de fréquences, écrit ecoute/x.mp3 (à faire écouter)
 npm run ecoute -- music/sapin-de-saarburg.mod --intro   # l'intro comme dans le jeu : la musique, les cloches, et la musique qui baisse sous elles
-npm run ecoute -- music/meditation.mod --guru   # l'écran « Guru Meditation » comme dans le jeu : le piano, et le lecteur de disquette tout bas
 npm run planche -- st-01/HallBrass:melodie st-02/Snare7:frappe:A#2   # une planche de sons à faire écouter, un son à la fois
 npm run sons       # retélécharge les enregistrements et refait les échantillons de assets/sons/ (demande ffmpeg) ; « -- piano » : seulement ceux-là
-npm run bruitages  # retélécharge et refait les bruitages enregistrés de assets/bruitages/ (demande ffmpeg) ; « -- disquette » : seulement lui
+npm run bruitages  # retélécharge et refait les bruitages enregistrés de assets/bruitages/ (demande ffmpeg)
 ```
 
 ## Où sont les choses
@@ -79,12 +78,12 @@ npm run bruitages  # retélécharge et refait les bruitages enregistrés de asse
 - `src/vectoriel/` : le moteur vectoriel de la lettre (polygones, traits qui se tracent, clés d'animation, montage de plans), testé.
 - `src/bouteille/` : la séquence de la bouteille, sans Phaser, testée : les images qui bougent et leurs points (`images.ts`), les poses de Peter sur le quai (`peter.ts`), la lettre et les dessins de l'enfant en vectoriel (`lettre.ts`), le minutage (`sequence.ts`), le rendu.
 - `src/ville/` : le premier niveau, la ville la nuit, sans Phaser, testé (voir [docs/ville.md](docs/ville.md)) : la carte en texte, ses cases et ses lieux nommés (`carte.ts`), l'état de la partie (`etat.ts`), le déplacement case par case (`deplacement.ts`), les objets et leurs icônes (`objets.ts`), agir, se servir, choisir un objet, parler (`agir.ts`), les trois habitants, leurs dialogues et leurs images (`habitants.ts`), l'écran de dialogue (`renduDuDialogue.ts`), les corbeaux et le chien (`ennemis.ts`), la boule de neige, la vie, la défaite et la reprise (`combat.ts`), les poses des ennemis et de la boule (`lutins.ts`), la caméra et les cases vues (`vue.ts`), les rectangles de l'écran et le toucher (`interface.ts`), l'image de chaque face et les façades sans fente (`facades.ts`), le rendu de l'écran, l'inventaire et la lettre relue (`rendu.ts`).
-- `src/guru/` : l'écran « Guru Meditation » (la défaite), sans Phaser, testé (voir [docs/defaite.md](docs/defaite.md)) : le cadre rouge qui clignote, le message et son numéro, la neige qui tient sur les lettres, les étoiles et l'étoile filante, la garde et le fondu (`guru.ts`), l'image (`rendu.ts`), la musique et le lecteur de disquette (`sons.ts`).
+- `src/guru/` : l'écran « Guru Meditation » (la défaite), sans Phaser, testé (voir [docs/defaite.md](docs/defaite.md)) : le cadre rouge qui clignote, le message et son numéro, la neige qui tient sur les lettres, les étoiles et l'étoile filante, la garde et le fondu (`guru.ts`), l'image (`rendu.ts`), la musique (`sons.ts`).
 - `src/jeu/` : ce qui sert à tout le jeu, sans Phaser, testé : l'inventaire de Peter, huit cases (`inventaire.ts`) ; le moteur des dialogues, nœuds, conditions et effets (`dialogue.ts`).
 - `src/marche/` : la marche du porteur, sans Phaser, testée : la rue posée maison par maison et ses six plans de parallaxe (`rue.ts`), le trottoir, le quai et la rivière qui reflète les fenêtres (`quai.ts`), le trajet, le ciel copper, le soir qui tombe, les cycles, le rendu.
 - `src/music/` : les musiques composées par code (`noel.ts` pour l'intro, qui suit l'image plan par plan puis tourne sous l'écran titre, `studio.ts` pour le thème du studio, son jingle et le jingle arrangé pour ce jeu, `meditation.ts` pour l'écran de défaite, au piano) ; `npm run musique` les écrit dans `music/`.
 - `src/audio/` : sortie audio, cloche, musique ; `src/audio/mod/` : format, lecteur et compositeur de modules (repris de The End of All Stars), instruments calculés (`instruments.ts`) et enregistrés (`echantillons.ts`).
-- `assets/bruitages/` : les bruitages enregistrés, en 8 bits (la cloche de minuit, le lecteur de disquette de l'écran de défaite, en boucle), et leurs sources (`bruitages.json`).
+- `assets/bruitages/` : les bruitages enregistrés, en 8 bits (la cloche de minuit), et leurs sources (`bruitages.json`).
 - `assets/sons/` : les échantillons 8 bits de la musique et leurs sources (`sons.json`) ; les enregistrements d'origine, trop lourds, ne sont pas dans le dépôt.
 - `assets/disquettes/` : les sons des disquettes ST-01 à ST-05, fichiers d'origine (lus par `src/audio/mod/disquettes.ts`).
 - `assets/sotb/` : les instruments des musiques de Shadow of the Beast I et II, sons seuls (lus par `src/audio/mod/sotb.ts`).

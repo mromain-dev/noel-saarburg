@@ -1,11 +1,10 @@
 import cloche from '../../assets/bruitages/cloche.wav';
-import disquette from '../../assets/bruitages/disquette.wav';
 
 /**
  * Les bruitages enregistrés (voir assets/bruitages/bruitages.json et `npm run bruitages`) :
  * de vrais sons libres de droits, passés en 8 bits comme à l'époque.
  */
-const BRUITAGES = { cloche, disquette } as const;
+const BRUITAGES = { cloche } as const;
 export type NomDeBruitage = keyof typeof BRUITAGES;
 
 /**
@@ -136,46 +135,6 @@ class Audio {
     g.gain.value = volume;
     source.connect(g).connect(s.out);
     source.start();
-  }
-
-  /**
-   * Joue un bruitage enregistré en boucle (le lecteur de disquette de l'écran « Guru Meditation »), jusqu'à ce qu'on
-   * l'arrête : le son monte en `fondu` secondes, et s'éteint de même. Rend la fonction qui l'arrête.
-   * S'il n'est pas encore chargé, il part dès qu'il l'est (sauf si on l'a arrêté entre-temps).
-   */
-  boucle(nom: NomDeBruitage, volume = 1, fondu = 1): (fonduDeSortie?: number) => void {
-    let arrete = false;
-    let arreter = (_fondu?: number) => {
-      arrete = true;
-    };
-    const demarrer = () => {
-      const s = this.sortie;
-      const tampon = this.tampons.get(nom);
-      if (!s || !tampon || arrete) return;
-      const source = s.ctx.createBufferSource();
-      source.buffer = tampon;
-      source.loop = true;
-      const g = s.ctx.createGain();
-      const t = s.ctx.currentTime;
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(volume, t + fondu);
-      source.connect(g).connect(s.out);
-      source.start(t);
-      arreter = (fonduDeSortie = fondu) => {
-        arrete = true;
-        const t2 = s.ctx.currentTime;
-        g.gain.cancelScheduledValues(t2);
-        g.gain.setValueAtTime(g.gain.value, t2);
-        g.gain.linearRampToValueAtTime(0, t2 + fonduDeSortie);
-        source.stop(t2 + fonduDeSortie + 0.05);
-      };
-    };
-    if (this.tampons.has(nom)) demarrer();
-    else {
-      this.precharger();
-      void this.chargements.get(nom)?.then(demarrer);
-    }
-    return (fonduDeSortie?: number) => arreter(fonduDeSortie);
   }
 
   /** Un doigt qui frotte la vitre givrée : un petit crissement aigu qui glisse, très court. */

@@ -9,16 +9,5 @@
     "fondu": 2.5,
     "source": "https://cdn.freesound.org/previews/857/857912_15636277-hq.mp3",
     "fichier": "cloche.wav"
-  },
-  "disquette": {
-    "page": "https://freesound.org/people/asiekierka/sounds/628247/",
-    "titre": "floppy_access5.ogg",
-    "auteur": "asiekierka",
-    "licence": "CC0 1.0 (domaine public)",
-    "description": "Le lecteur de disquette d'un Amiga 600 qui lit une disquette : trois passages de la tête, et le moteur. Remonté en une boucle de chargement : la tête passe de piste en piste, deux pauses, un saut rapide.",
-    "boucle": true,
-    "duree": 5.8,
-    "source": "https://cdn.freesound.org/previews/628/628247_890072-hq.mp3",
-    "fichier": "disquette.wav"
   }
 }

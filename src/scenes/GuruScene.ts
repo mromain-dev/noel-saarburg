@@ -5,7 +5,7 @@ import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
 import { type EtatDuGuru, avancerLeGuru, continuer, etatDuGuru, fini } from '../guru/guru';
 import { RenduDuGuru } from '../guru/rendu';
-import { DISQUETTE, FONDUS, MORCEAU_DU_GURU } from '../guru/sons';
+import { FONDUS, MORCEAU_DU_GURU } from '../guru/sons';
 import { pollPads } from '../input/gamepad';
 
 /** Ce qu'un écran demande à l'écran « Guru Meditation ». */
@@ -20,8 +20,7 @@ export interface DonneesDuGuru {
 
 /**
  * La défaite (docs/defaite.md) : l'écran « Guru Meditation », comme le plantage de l'Amiga.
- * La neige tombe sur le message et l'étoile filante passe derrière ; le piano joue « Méditation » et le lecteur
- * de disquette charge en boucle, tout bas. N'importe quelle touche, n'importe quel bouton de la manette, un doigt
+ * La neige tombe sur le message et l'étoile filante passe derrière ; le piano joue « Méditation ». N'importe quelle touche, n'importe quel bouton de la manette, un doigt
  * ou un clic font repartir (après une seconde de garde).
  * Toute l'image vient de src/guru/ (testé) ; cet écran lit les commandes et joue les sons.
  */
@@ -33,9 +32,8 @@ export class GuruScene extends Phaser.Scene {
   private surcouche!: Phaser.Textures.CanvasTexture;
   private ctx!: CanvasRenderingContext2D;
   private pixels!: ImageData;
-  /** Le son est parti (musique et disquette). Sans geste du joueur, le navigateur le bloque : le premier appui le lance. */
+  /** La musique est partie. Sans geste du joueur, le navigateur bloque le son : le premier appui la lance. */
   private sonParti = false;
-  private arreterLaDisquette: ((fondu?: number) => void) | null = null;
   private appui = false;
   private padAvant = true;
   private enleverLesEcouteurs: (() => void) | null = null;
@@ -52,7 +50,6 @@ export class GuruScene extends Phaser.Scene {
     this.horloge = new PasFixe(PAS);
     this.etat = etatDuGuru(this.donnees.defaites ?? 1);
     this.sonParti = false;
-    this.arreterLaDisquette = null;
     this.appui = false;
     // Un bouton encore enfoncé en arrivant ne compte pas : il faut le relâcher.
     this.padAvant = true;
@@ -82,13 +79,11 @@ export class GuruScene extends Phaser.Scene {
     this.dessiner();
   }
 
-  /** La musique au piano et le lecteur de disquette, tout bas. Sans effet tant que le son est bloqué. */
+  /** La musique au piano. Sans effet tant que le son est bloqué. */
   private lancerLeSon(): void {
     if (this.sonParti || !audio.sortie) return;
     this.sonParti = true;
-    audio.precharger();
     musique.jouer(MORCEAU_DU_GURU, FONDUS.musique, true);
-    this.arreterLaDisquette = audio.boucle('disquette', DISQUETTE.volume, DISQUETTE.fondu);
   }
 
   update(_time: number, delta: number): void {
@@ -112,12 +107,10 @@ export class GuruScene extends Phaser.Scene {
     if (fini(this.etat)) this.suite();
   }
 
-  /** On repart : la musique et la disquette s'éteignent pendant que l'image s'éteint. */
+  /** On repart : la musique s'éteint pendant que l'image s'éteint. */
   private repartir(): void {
     audio.doigt(0.08);
     musique.arreter(FONDUS.sortie);
-    this.arreterLaDisquette?.(FONDUS.sortie);
-    this.arreterLaDisquette = null;
   }
 
   private suite(): void {
