@@ -445,6 +445,30 @@ Bloc de style des gros plans : « Pixel art 16 bits, comme le gros plan d'un per
 
 Le gros plan d'origine joint. « Reprends exactement l'image jointe, pixel pour pixel : même cadrage, même taille, même personnage, même décor, mêmes couleurs, même style pixel art 16 bits Amiga, gros pixels nets, tramage ordonné. Ne change qu'une seule chose : [le personnage] a les yeux fermés, comme pendant un clignement. Ses paupières sont baissées et détendues, de la couleur de sa peau, avec une fine ligne de cils sombre et courbe. [Ses sourcils… et sa tête] ne bougent pas, à la même place. Rien d'autre ne change dans l'image. Format paysage 2:1, identique à l'image jointe. »
 
+## K. La ville, la nuit : les corbeaux, le chien, la boule de neige (29 novembre 2026)
+
+Pour l'étape 5 du premier niveau ([ville.md](ville.md)). Faites avec Gemini par Mathieu. Découpées pose par pose (`zone`), une échelle commune par planche, palette de la marche (`npm run couches -- assets/ville/couches.json`).
+
+| Fichier | Sujet | Poses | État |
+| --- | --- | --- | --- |
+| `ville-corbeau-gemini.jpg` | le corbeau | perché, plonge, remonte, s'envole | dans le jeu, à juger |
+| `ville-chien-gemini.jpg` | le chien | dort, grogne, mord, calmé avec la saucisse | dans le jeu, à juger |
+| `ville-boule-gemini.jpg` | la boule de neige | en vol, écrasée | dans le jeu, à juger |
+
+Bloc de style : « Pixel art 16 bits, comme un jeu d'aventure Amiga 1200 de 1993, façon Monkey Island 2 et Day of the Tentacle. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Aucun texte, aucune lettre, aucun logo, aucune signature. » Fond : « un aplat magenta pur #ff00ff, uni, sans aucune variation, sans ombre portée, sans sol, sans damier. Format paysage 2:1. »
+
+### K1. Le corbeau
+
+« Une planche de quatre poses du même gros corbeau noir aux reflets bleus et violets, l'œil brillant, alignées sur une seule rangée, bien séparées, à la même échelle : 1. perché, debout, de face, les ailes repliées, la tête penchée, l'air rusé ; 2. il plonge droit vers nous, de face, les ailes grandes ouvertes, le bec ouvert, les pattes en avant ; 3. il remonte, vu de dos, les ailes levées très haut ; 4. il s'envole au loin, petit, de profil, les ailes en plein battement. »
+
+### K2. Le chien
+
+« Une planche de quatre poses du même gros chien de garde, un bâtard massif au poil brun sombre et fauve, un vieux collier de cuir, vu de face, à la même échelle, les pattes sur la même ligne, alignées sur une seule rangée, bien séparées : 1. il dort, couché en boule, les yeux fermés ; 2. il grogne, debout, la tête basse, les babines retroussées sur ses crocs, le poil hérissé ; 3. il mord, il bondit vers nous, la gueule grande ouverte ; 4. il est calmé, couché sur le ventre, la queue qui remue, une saucisse entre les pattes, l'air content. » Avec « aucun sang » dans le bloc de style.
+
+### K3. La boule de neige
+
+« Deux images côte à côte, bien séparées, à la même échelle : 1. une boule de neige ronde qui vole, blanc bleuté, avec trois petits traits de vitesse derrière elle ; 2. la même boule de neige qui s'écrase, en étoile de neige éclatée, avec des éclats tout autour. »
+
 ## Avant de m'envoyer les images
 
 Pour chaque image, vérifier :
