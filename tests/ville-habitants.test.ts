@@ -13,7 +13,7 @@ import { DEPART, DIRECTIONS, HABITANTS, type Habitant, HAUTEUR, LARGEUR, PAS_DE,
 import { DUREE_DU_PAS, type Evenement, avancer } from '../src/ville/deplacement';
 import { type EtatDeLaVille, VIE_MAX, etatDeDepart } from '../src/ville/etat';
 import { Facades, IMAGES_DE_LA_MARCHE, IMAGES_DE_LA_VILLE, type NomDImage, SAPIN_DE_LA_PLACE } from '../src/ville/facades';
-import { DIALOGUES, YEUX, paupieres, yeuxFermes } from '../src/ville/habitants';
+import { DIALOGUES, YEUX, paupieres, yeuxFermes, zoneDeLOeil } from '../src/ville/habitants';
 import { LETTRES_PAR_LIGNE, LETTRES_PAR_REPONSE, LIGNES_DE_REPLIQUE, REPONSES, actionDuToucher } from '../src/ville/interface';
 import { REGLES } from '../src/ville/objets';
 import { RenduDeLaVille, auFormat } from '../src/ville/rendu';
@@ -39,7 +39,10 @@ for (const h of HABITANTS) if (existe(`en-pied-${h}.png`)) enPied[h] = lirePng(`
 const images: Partial<Record<NomDImage, ImageIndexee>> = {};
 for (const nom of IMAGES_DE_LA_MARCHE) images[nom] = lirePng(`../assets/marche/${nom}.png`, palette);
 for (const nom of IMAGES_DE_LA_VILLE) if (existe(`${nom}.png`)) images[nom] = lirePng(`../assets/ville/${nom}.png`, palette);
-const renduDuDialogue = new RenduDuDialogue(grosPlans, palette);
+/** Les mêmes gros plans, yeux fermés, sur la palette de chacun. */
+const yeuxFermesLus: Partial<Record<Habitant, ImageIndexee>> = {};
+for (const h of HABITANTS) if (existe(`yeux-fermes-${h}.png`) && grosPlans[h]) yeuxFermesLus[h] = lirePng(`../assets/ville/yeux-fermes-${h}.png`, grosPlans[h]!.palette);
+const renduDuDialogue = new RenduDuDialogue(grosPlans, palette, yeuxFermesLus);
 const rendu = new RenduDeLaVille(new Facades(images, palette), palette, { enPied });
 
 /** La case d'où l'on parle à chaque habitant, et la direction du regard. */
@@ -124,7 +127,10 @@ describe('les dialogues', () => {
       for (const [nom, n] of Object.entries(DIALOGUES[h].noeuds)) {
         const lignes = lignesDeLaReplique(n.replique);
         expect(lignes.length, `${h}.${nom}`).toBeLessThanOrEqual(LIGNES_DE_REPLIQUE);
-        for (const l of lignes) expect(l.length).toBeLessThanOrEqual(53);
+        for (const l of lignes) {
+          expect(l.length).toBeLessThanOrEqual(53);
+          expect(l, `${h}.${nom} : un signe seul en début de ligne`).not.toMatch(/^[?!:]/);
+        }
         expect(n.reponses.length, `${h}.${nom}`).toBeLessThanOrEqual(REPONSES.length);
         expect(n.reponses.length).toBeGreaterThan(0);
         for (const r of n.reponses) expect(r.texte.length, r.texte).toBeLessThanOrEqual(LETTRES_PAR_REPONSE);
@@ -307,16 +313,18 @@ describe('l’image des habitants', () => {
       expect(image!.palette.length).toBeLessThanOrEqual(200);
       expect(yeuxFermes(h, 10)).toBe(false);
       expect(yeuxFermes(h, CLIGNE[h])).toBe(true);
-      const fermes = paupieres(image!, YEUX[h]);
-      let changes = 0;
-      for (let y = 0; y < 160; y++) {
-        for (let x = 0; x < 320; x++) {
-          if (fermes.registres[y * 320 + x] === TRANSPARENT) continue;
-          changes++;
-          expect(YEUX[h].some((o) => x >= o.x && x < o.x + o.largeur && y >= o.y && y < o.y + o.hauteur)).toBe(true);
+      // Les paupières ne touchent que la zone des yeux, et la changent vraiment (images Gemini, puis remplacement par code).
+      for (const fermes of [paupieres(image!, YEUX[h], yeuxFermesLus[h]), paupieres(image!, YEUX[h])]) {
+        let changes = 0;
+        for (let y = 0; y < 160; y++) {
+          for (let x = 0; x < 320; x++) {
+            if (fermes.registres[y * 320 + x] === TRANSPARENT) continue;
+            changes++;
+            expect(YEUX[h].map(zoneDeLOeil).some((o) => x >= o.x && x < o.x + o.largeur && y >= o.y && y < o.y + o.hauteur)).toBe(true);
+          }
         }
+        expect(changes, h).toBeGreaterThan(YEUX[h].reduce((n, o) => n + o.largeur * o.hauteur, 0) / 3);
       }
-      expect(changes).toBe(YEUX[h].reduce((n, o) => n + o.largeur * o.hauteur, 0));
       // Les deux images diffèrent bien dans les yeux.
       const ouvert = new Uint8Array(W * H * 4);
       const ferme = new Uint8Array(W * H * 4);
@@ -326,6 +334,7 @@ describe('l’image des habitants', () => {
       expect(ouvert).not.toEqual(ferme);
     }
     expect(renduDuDialogue.remplaces).toEqual([]);
+    expect(renduDuDialogue.paupieresRemplacees).toEqual([]);
   });
 
   it('les habitants debout se voient dans la rue, avec les couleurs de la palette de la marche', () => {

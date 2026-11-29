@@ -77,13 +77,17 @@ export class VilleScene extends Phaser.Scene {
     // Les habitants : debout dans la rue (palette de la marche), et en gros plan (chacun sa palette).
     const enPied: Partial<Record<Habitant, ImageIndexee>> = {};
     const grosPlans: Partial<Record<Habitant, ImageIndexee>> = {};
+    const yeuxFermes: Partial<Record<Habitant, ImageIndexee>> = {};
     for (const h of HABITANTS) {
       enPied[h] = lire(`ville-en-pied-${h}`);
       const sa = PALETTES_DES_GROS_PLANS[`../../assets/ville/gros-plan-${h}.palette.json`];
-      if (sa) grosPlans[h] = lire(`ville-gros-plan-${h}`, sa.palette);
+      if (sa) {
+        grosPlans[h] = lire(`ville-gros-plan-${h}`, sa.palette);
+        yeuxFermes[h] = lire(`ville-yeux-fermes-${h}`, sa.palette);
+      }
     }
     this.rendu = new RenduDeLaVille(new Facades(images, palette.palette), palette.palette, { icones, enPied });
-    this.renduDuDialogue = new RenduDuDialogue(grosPlans, palette.palette);
+    this.renduDuDialogue = new RenduDuDialogue(grosPlans, palette.palette, yeuxFermes);
 
     // Le clavier se lit par place de touche (AZERTY et QWERTY jouent pareil).
     const bas = (e: KeyboardEvent) => {

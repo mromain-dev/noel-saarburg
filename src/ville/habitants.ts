@@ -252,19 +252,44 @@ export function yeuxFermes(habitant: Habitant, pas: number): boolean {
   return pas % periode >= periode - CLIGNEMENT.fermes;
 }
 
+/** Autour de chaque œil, ce que prend la seconde image : les paupières dépassent un peu de l'œil ouvert. */
+export const MARGE_DES_PAUPIERES = { cotes: 3, haut: 3, bas: 2 } as const;
+
+/** La zone d'un œil, paupières comprises, dans le gros plan. */
+export function zoneDeLOeil(o: Rectangle): Rectangle {
+  const m = MARGE_DES_PAUPIERES;
+  return { x: o.x - m.cotes, y: o.y - m.haut, largeur: o.largeur + 2 * m.cotes, hauteur: o.hauteur + m.haut + m.bas };
+}
+
 /**
- * La seconde image des yeux : les paupières baissées, faites à partir du gros plan.
- * Chaque œil prend une seule couleur, la plus fréquente sur la ligne de peau juste dessous (au-dessus, c'est souvent un sourcil) ;
- * une ligne de cils courbe, de la couleur la plus sombre de l'œil, la traverse aux deux tiers.
- * Rend une image de la taille du gros plan, transparente hors des yeux.
+ * La seconde image des yeux : les paupières baissées. Rend une image de la taille du gros plan, transparente hors des yeux.
+ *
+ * Avec `fermes` (le même gros plan, les yeux fermés, fait avec Gemini et converti sur la même palette) : dans la zone de chaque œil,
+ * on prend ses pixels là où ils diffèrent nettement du gros plan ouvert. Le reste de l'image ne sert pas : un léger décalage
+ * ailleurs dans le visage ne se voit donc pas.
+ * Sans elle, un remplacement fait par code : une seule couleur de peau, la plus fréquente juste sous l'œil, et une ligne de cils courbe.
  */
-export function paupieres(grosPlan: ImageIndexee, yeux: readonly Rectangle[]): ImageIndexee {
+export function paupieres(grosPlan: ImageIndexee, yeux: readonly Rectangle[], fermes?: ImageIndexee): ImageIndexee {
   const { largeur, hauteur, registres, palette } = grosPlan;
   const sortie = new Uint8Array(largeur * hauteur).fill(TRANSPARENT);
-  const clarte = (reg: number) => {
+  const teinte = (reg: number) => {
     const n = parseInt(palette[reg].slice(1), 16);
-    return ((n >> 16) & 255) + ((n >> 8) & 255) + (n & 255);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   };
+  const clarte = (reg: number) => teinte(reg).reduce((a, b) => a + b);
+  if (fermes) {
+    for (const o of yeux) {
+      const z = zoneDeLOeil(o);
+      for (let y = Math.max(0, z.y); y < Math.min(hauteur, z.y + z.hauteur); y++) {
+        for (let x = Math.max(0, z.x); x < Math.min(largeur, z.x + z.largeur); x++) {
+          const i = y * largeur + x;
+          const [a, b] = [teinte(registres[i]), teinte(fermes.registres[i])];
+          if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) > 60) sortie[i] = fermes.registres[i];
+        }
+      }
+    }
+    return { largeur, hauteur, registres: sortie, palette };
+  }
   for (const o of yeux) {
     let cils = registres[o.y * largeur + o.x];
     for (let y = o.y; y < o.y + o.hauteur; y++) for (let x = o.x; x < o.x + o.largeur; x++) if (clarte(registres[y * largeur + x]) < clarte(cils)) cils = registres[y * largeur + x];

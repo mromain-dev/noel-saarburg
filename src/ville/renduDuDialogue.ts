@@ -2,7 +2,8 @@
  * L'écran de dialogue, sans Phaser : en haut, le gros plan de l'habitant (320 × 160, avec sa palette à lui), qui cligne des yeux ;
  * en bas, sa réplique qui s'écrit lettre à lettre, puis les réponses de Peter et le curseur.
  *
- * Le clignement : une seconde image des yeux, paupières baissées (`paupieres`, habitants.ts), posée par-dessus quelques pas fixes.
+ * Le clignement : une seconde image des yeux, paupières baissées (`paupieres`, habitants.ts, tirée du gros plan yeux fermés),
+ * posée par-dessus quelques pas fixes.
  * Le bas de l'écran prend les couleurs de l'interface de la ville (palette de la marche).
  */
 
@@ -28,9 +29,12 @@ interface Portrait {
   fermes: ImageIndexee;
 }
 
-/** La réplique coupée en lignes de 53 lettres, comme elle s'écrit. */
+/**
+ * La réplique coupée en lignes de 53 lettres, comme elle s'écrit.
+ * Un « ? », un « ! » ou un « : » reste attaché au mot d'avant : jamais seul en début de ligne.
+ */
 export function lignesDeLaReplique(replique: string): string[] {
-  return couper(replique, LETTRES_PAR_LIGNE);
+  return couper(replique.replace(/ ([?!:])/g, '\u00a0$1'), LETTRES_PAR_LIGNE).map((l) => l.replace(/\u00a0/g, ' '));
 }
 
 export class RenduDuDialogue {
@@ -39,11 +43,15 @@ export class RenduDuDialogue {
   /** Les gros plans dessinés par code, faute d'image. */
   readonly remplaces: Habitant[] = [];
 
+  /** Les gros plans dont les paupières sont faites par code, faute d'image des yeux fermés. */
+  readonly paupieresRemplacees: Habitant[] = [];
+
   /**
    * `grosPlans` : les gros plans lus (assets/ville/gros-plan-*.png), chacun indexé sur sa palette ;
-   * ceux qui manquent sont dessinés par code. `palette` : celle de la marche, pour le bas de l'écran.
+   * `yeuxFermes` : les mêmes, yeux fermés (assets/ville/yeux-fermes-*.png), sur la même palette.
+   * Ce qui manque est dessiné par code. `palette` : celle de la marche, pour le bas de l'écran.
    */
-  constructor(grosPlans: Partial<Record<Habitant, ImageIndexee>>, palette: readonly string[]) {
+  constructor(grosPlans: Partial<Record<Habitant, ImageIndexee>>, palette: readonly string[], yeuxFermes: Partial<Record<Habitant, ImageIndexee>> = {}) {
     this.c = Object.fromEntries(Object.entries(TEINTES).map(([k, hex]) => [k, rgb(palette[registreProche(palette, hex)])])) as unknown as Record<keyof typeof TEINTES, Rgb>;
     this.portraits = Object.fromEntries(
       HABITANTS.map((h) => {
@@ -52,7 +60,9 @@ export class RenduDuDialogue {
           image = grosPlanDessine(h, palette);
           this.remplaces.push(h);
         }
-        return [h, { image, teintes: image.palette.map(rgb), fermes: paupieres(image, YEUX[h]) }];
+        const fermes = grosPlans[h] ? yeuxFermes[h] : undefined;
+        if (!fermes) this.paupieresRemplacees.push(h);
+        return [h, { image, teintes: image.palette.map(rgb), fermes: paupieres(image, YEUX[h], fermes) }];
       }),
     ) as unknown as Record<Habitant, Portrait>;
   }
