@@ -469,6 +469,24 @@ Bloc de style : « Pixel art 16 bits, comme un jeu d'aventure Amiga 1200 de 1993
 
 « Deux images côte à côte, bien séparées, à la même échelle : 1. une boule de neige ronde qui vole, blanc bleuté, avec trois petits traits de vitesse derrière elle ; 2. la même boule de neige qui s'écrase, en étoile de neige éclatée, avec des éclats tout autour. »
 
+## L. La ville, la nuit : la pièce de l'enfant et le chat en peluche (29 novembre 2026)
+
+Pour l'étape 6 du premier niveau ([ville.md](ville.md)). Faites avec Gemini par Mathieu. Canva avait réussi la pièce, mais en la posant sur une page, il l'a découpée en une trentaine de morceaux.
+
+| Fichier | Sujet | Format | État |
+| --- | --- | --- | --- |
+| `ville-piece-gemini.jpg` | la pièce où l'enfant était retenu | 4:3 (2400 × 1792) | dans le jeu, à juger |
+| `ville-chat-gemini.jpg` | Minou, les yeux ouverts, d'après `chat-peluche.jpg` | carré | dans le jeu (les yeux seulement : une ombre floue sous les pattes), à juger |
+| `ville-chat-yeux-fermes-gemini.jpg` | Minou, les yeux fermés (Gemini l'a fait de lui-même) | carré | dans le jeu, à juger |
+
+### L1. La pièce
+
+« Une petite chambre d'enfant sous les toits, la nuit, vue de face, restée comme en 1986, où un enfant a été enfermé : poussière, toiles d'araignée, papier peint à fleurs passé qui se décolle, plancher de bois. À gauche, une petite fenêtre avec de gros barreaux de fer noir ; derrière les barreaux, une cascade blanche et bleue tombe dans la nuit, entre des maisons à colombages, sous la neige. Au milieu de l'image, un vieux lit d'enfant en bois avec un édredon en patchwork et un oreiller ; le milieu du lit est vide et bien dégagé. Au mur, au-dessus du lit, des dessins d'enfant aux crayons de couleur punaisés : un chalet dans les sapins, une bouteille sur une rivière. Par terre, un petit camion de bois et une toupie. Lumière bleue de la lune par la fenêtre, une bougie presque éteinte sur une table de chevet, à droite du lit. Format paysage 4:3. » Avec « aucun personnage, aucun animal, aucune peluche » dans le bloc de style.
+
+### L2. Minou
+
+La photo `chat-peluche.jpg` jointe. « Le chat en peluche de la photo jointe, fidèle à la photo : pelage gris anthracite, plastron, museau et bout des pattes gris clair, grands yeux jaunes, queue dressée. Il est vieux et usé, aimé pendant des années : le poil un peu râpé, une couture recousue, une oreille un peu de travers. Il est assis, de face, et regarde droit vers nous. Il est seul, en entier, de la pointe des oreilles au bout de la queue. Tout autour : un aplat magenta pur #ff00ff, uni, sans aucune variation, sans ombre portée, sans sol, sans damier. Format carré 1:1. »
+
 ## Avant de m'envoyer les images
 
 Pour chaque image, vérifier :
