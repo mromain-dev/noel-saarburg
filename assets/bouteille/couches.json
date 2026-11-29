@@ -1,0 +1,23 @@
+{
+  "palette": "assets/bouteille/objets.palette.json",
+  "points": "assets/bouteille/objets.points.json",
+  "total": 48,
+  "chaudes": 22,
+  "fixes": ["#eeeeff"],
+  "couches": [
+    { "nom": "bouteille", "source": "assets/sources/bouteille-canva.png", "rogner": true, "echelle": 0.12, "points": { "centre": [300, 192], "goulot": [640, 190], "fond": [42, 192], "eclat": [330, 128] } },
+    { "nom": "bouteille-p2", "source": "assets/sources/bouteille-canva.png", "rotation": 2, "rogner": true, "echelle": 0.12, "points": { "centre": [300, 192], "goulot": [640, 190], "fond": [42, 192], "eclat": [330, 128] } },
+    { "nom": "bouteille-p4", "source": "assets/sources/bouteille-canva.png", "rotation": 4, "rogner": true, "echelle": 0.12, "points": { "centre": [300, 192], "goulot": [640, 190], "fond": [42, 192], "eclat": [330, 128] } },
+    { "nom": "bouteille-m2", "source": "assets/sources/bouteille-canva.png", "rotation": -2, "rogner": true, "echelle": 0.12, "points": { "centre": [300, 192], "goulot": [640, 190], "fond": [42, 192], "eclat": [330, 128] } },
+    { "nom": "bouteille-m4", "source": "assets/sources/bouteille-canva.png", "rotation": -4, "rogner": true, "echelle": 0.12, "points": { "centre": [300, 192], "goulot": [640, 190], "fond": [42, 192], "eclat": [330, 128] } },
+    { "nom": "bouteille-m26", "source": "assets/sources/bouteille-canva.png", "rotation": -26, "rogner": true, "echelle": 0.12, "points": { "centre": [300, 192], "goulot": [640, 190], "fond": [42, 192], "eclat": [330, 128] } },
+    { "nom": "bouteille-m52", "source": "assets/sources/bouteille-canva.png", "rotation": -52, "rogner": true, "echelle": 0.12, "points": { "centre": [300, 192], "goulot": [640, 190], "fond": [42, 192], "eclat": [330, 128] } },
+    { "nom": "bouteille-m78", "source": "assets/sources/bouteille-canva.png", "rotation": -78, "rogner": true, "echelle": 0.12, "points": { "centre": [300, 192], "goulot": [640, 190], "fond": [42, 192], "eclat": [330, 128] } },
+    { "nom": "petite-bouteille", "source": "assets/sources/bouteille-canva.png", "rogner": true, "largeur": 18, "points": { "centre": [300, 192] } },
+    { "nom": "main-1", "source": "assets/sources/main-gantee-canva.png", "zone": [30, 0, 245, 451], "rogner": true, "echelle": 0.26, "points": { "poignet": [150, 0], "prise": [150, 250] } },
+    { "nom": "main-2", "source": "assets/sources/main-gantee-canva.png", "zone": [305, 0, 180, 451], "rogner": true, "echelle": 0.26, "points": { "poignet": [400, 0], "prise": [395, 265] } },
+    { "nom": "main-3", "source": "assets/sources/main-gantee-canva.png", "zone": [560, 0, 170, 451], "rogner": true, "echelle": 0.26, "points": { "poignet": [650, 0], "prise": [650, 255] } },
+    { "nom": "main-lettre", "source": "assets/sources/main-lettre-canva.png", "effacer": [[377, 0, 12, 290], [377, 512, 12, 288]], "zone": [0, 285, 440, 515], "rogner": true, "echelle": 0.25, "points": { "bord": [383, 420] } },
+    { "nom": "main-lettre-droite", "source": "assets/sources/main-lettre-canva.png", "effacer": [[377, 0, 12, 290], [377, 512, 12, 288]], "zone": [0, 285, 440, 515], "rogner": true, "echelle": 0.25, "miroir": true, "points": { "bord": [383, 420] } }
+  ]
+}

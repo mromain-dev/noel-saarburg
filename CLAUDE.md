@@ -3,7 +3,7 @@
 Un jeu hommage aux jeux Amiga de l'enfance (Shadow of the Beast, Lotus Turbo Challenge 2, Spindizzy Worlds, Dune, Dynablaster, Turrican 2, Les Voyageurs du Temps), offert par Mathieu à son frère Pierre.
 Une aventure d'hiver, qui commence à Noël à Saarburg et passe par Lure. Le héros, Peter, trouve dans la Sarre une bouteille : la lettre d'un enfant, datée du 25 décembre 1986. Il part le retrouver, à travers les époques et les mondes, et se retrouve lui-même entre l'enfant et l'adulte.
 
-Lire avant toute tâche : [docs/conception.md](docs/conception.md). Pour l'histoire : [docs/histoire.md](docs/histoire.md). Pour la séquence de la bouteille et le moteur vectoriel : [docs/bouteille.md](docs/bouteille.md). Pour la séquence titre du studio (logo animé et thème musical) : [docs/titre.md](docs/titre.md). Pour l'écran d'ouverture : [docs/ouverture.md](docs/ouverture.md). Pour l'intro de deux minutes et ses choix : [docs/storyboard.md](docs/storyboard.md).
+Lire avant toute tâche : [docs/conception.md](docs/conception.md). Pour l'histoire : [docs/histoire.md](docs/histoire.md). Pour la séquence de la bouteille (en images, la lettre en vectoriel) : [docs/bouteille.md](docs/bouteille.md). Pour la séquence titre du studio (logo animé et thème musical) : [docs/titre.md](docs/titre.md). Pour l'écran d'ouverture : [docs/ouverture.md](docs/ouverture.md). Pour l'intro de deux minutes et ses choix : [docs/storyboard.md](docs/storyboard.md).
 
 ## Règles fixes
 
@@ -11,7 +11,7 @@ Lire avant toute tâche : [docs/conception.md](docs/conception.md). Pour l'histo
 - **Couleurs** : base Amiga AGA (A1200) depuis le 28 novembre 2026. 256 couleurs au plus sur chaque ligne de l'écran (`COULEURS_MAX`), prises parmi 16 millions de teintes (24 bits). Un décor converti en garde 200 au plus (`COULEURS_DECOR`) : le reste sert aux cycles, aux personnages et aux effets. Le copper peut changer une couleur d'une ligne à l'autre (ciel en dégradé, eau), comme sur l'Amiga. Les tests le vérifient pour chaque écran : sur l'écran entier tant qu'il n'a pas de copper, ligne par ligne sinon.
 - **Rythme** : la logique avance par pas fixes de 1/50 de seconde (`PasFixe`, `src/core/pasFixe.ts`). Aucune logique dans le temps réel de l'écran. Le hasard passe par un générateur à graine, jamais `Math.random` dans la logique.
 - **Moteur** : Phaser 4.2.1, TypeScript strict, Vite, Vitest. Pas de nouvelle dépendance sans raison écrite dans le commit.
-- **Animation** : décors en images (bitmaps), en parallaxe ; ce qui bouge dans les séquences est vectoriel (polygones en aplats, traits, pantins articulés), par le moteur de `src/vectoriel/`.
+- **Animation** : tout en images (bitmaps), depuis le 29 novembre 2026 : les décors, en parallaxe, et ce qui bouge, image par image (des poses tirées de planches, comme le porteur). Une seule exception : la lettre de l'enfant, en vectoriel (l'écriture, les dessins qui se tracent au crayon), par le moteur de `src/vectoriel/`.
 - **Musique** : modules ProTracker (`.mod`, 4 voies, échantillons 8 bits) dans `music/`, lus par `src/audio/mod/`. Composés par code (`SongBuilder`, `src/audio/mod/builder.ts`) ou dans un tracker. Les instruments viennent d'enregistrements libres (CC0), passés en 8 bits par `npm run sons`, ou des disquettes de sons ST de l'Amiga (`assets/disquettes/`, instruments seulement, jamais d'extrait de disque ou de jeu), ou des instruments de Shadow of the Beast I et II (`assets/sotb/`, avec autorisation). Voir [music/README.md](music/README.md). Viser le rendu des musiques Amiga de l'époque : des graves et du corps (un test le vérifie), pas seulement une mélodie. Les bruitages sont fabriqués par calcul (`src/audio/audio.ts`) ou viennent d'enregistrements libres (CC0) passés en 8 bits par `npm run bruitages` (`assets/bruitages/`).
 - **Commandes** : chaque écran se joue au clavier, à la manette et au tactile. Cibles : PC et Android d'abord ; iPhone en bonus (Safari : pas de plein écran, ajout à l'écran d'accueil).
 
@@ -53,6 +53,7 @@ npm run typecheck  # vérification des types
 npm run build      # version publiable dans dist/
 npm run images -- assets/sources/x.jpg assets/ouverture/x   # --entiere 1 : sans recadrer (page carrée de Canva)
 npm run couches -- assets/marche/couches.json   # décors en morceaux et en couches : fond magenta coupé et transparent, palette commune, tailles dans tailles.json
+npm run couches -- assets/bouteille/couches.json   # les poses d'une planche : rotation, échelle commune, points (goulot, pieds…) ; peter.json reprend la palette de la marche
 node scripts/detourer.mjs <image> <sortie> --palette p.json --cadre "x,y,largeur"
 node scripts/lettres.mjs assets/sources/studio-logo-canva.png assets/titre --texte "INFINITE MEGA STARS" --largeur 264   # un logo sur magenta, découpé lettre par lettre
 npm run musique    # réécrit les .mod de music/ après une retouche dans src/music/
@@ -67,8 +68,8 @@ npm run bruitages  # retélécharge et refait les bruitages enregistrés de asse
 - `src/montee/` : la montée le long de la façade, sans Phaser, testée.
 - `titre.html`, `src/page-titre.ts`, `src/scenes/TitreScene.ts` : la séquence titre du studio, sur une page à part ; `src/titre/` : sa logique, sans Phaser, testée (étoiles 3D, vol et chocs des lettres, minutage commun avec la musique, rendu) ; `assets/titre/` : les lettres du logo et la nébuleuse.
 - `src/core/cadrage.ts` : l'agrandissement par un nombre entier, commun aux deux pages.
-- `src/vectoriel/` : le moteur d'animation vectoriel (polygones, traits qui se tracent, pantins, clés d'animation, montage de plans), testé.
-- `src/bouteille/` : la séquence de la bouteille, sans Phaser, testée : Peter en pantin (`peter.ts`), la bouteille et la main gantée (`objets.ts`), la lettre et les dessins de l'enfant (`lettre.ts`), le minutage (`sequence.ts`), le rendu.
+- `src/vectoriel/` : le moteur vectoriel de la lettre (polygones, traits qui se tracent, clés d'animation, montage de plans), testé.
+- `src/bouteille/` : la séquence de la bouteille, sans Phaser, testée : les images qui bougent et leurs points (`images.ts`), les poses de Peter sur le quai (`peter.ts`), la lettre et les dessins de l'enfant en vectoriel (`lettre.ts`), le minutage (`sequence.ts`), le rendu.
 - `src/marche/` : la marche du porteur, sans Phaser, testée : la rue posée maison par maison et ses six plans de parallaxe (`rue.ts`), le trottoir, le quai et la rivière qui reflète les fenêtres (`quai.ts`), le trajet, le ciel copper, le soir qui tombe, les cycles, le rendu.
 - `src/studio/` : le logo chrome, son éclat, la neige qui tient sur les lettres, les barres copper.
 - `src/music/` : les musiques composées par code (`noel.ts` pour l'intro, `studio.ts` pour le thème du studio) ; `npm run musique` les écrit dans `music/`.
@@ -78,6 +79,6 @@ npm run bruitages  # retélécharge et refait les bruitages enregistrés de asse
 - `assets/disquettes/` : les sons des disquettes ST-01 à ST-05, fichiers d'origine (lus par `src/audio/mod/disquettes.ts`).
 - `assets/sotb/` : les instruments des musiques de Shadow of the Beast I et II, sons seuls (lus par `src/audio/mod/sotb.ts`).
 - `src/input/` : manettes et plein écran (repris de The End of All Stars).
-- `src/gfx/` : palette Amiga, tramage, police en pixels, copper (`copper.ts`) et cycle de couleurs (`cycle.ts`).
-- `assets/sources/` : images de départ ; `assets/ouverture/`, `assets/marche/`, `assets/montee/` et `assets/bouteille/` : images converties (`couches.json` : réglages des couches ; `assets/marche/tailles.json` : la taille de chaque image, d'où la rue se pose).
+- `src/gfx/` : palette Amiga, tramage, police en pixels, copper (`copper.ts`), cycle de couleurs (`cycle.ts`) et lutins (`lutin.ts` : les images qui bougent, posées par leurs points).
+- `assets/sources/` : images de départ ; `assets/ouverture/`, `assets/marche/`, `assets/montee/` et `assets/bouteille/` : images converties (`couches.json` : réglages des couches ; `assets/marche/tailles.json` : la taille de chaque image, d'où la rue se pose ; `assets/bouteille/*.points.json` : les points de chaque image, relevés à la conversion).
 - `docs/` : conception, histoire, ouverture, storyboard de l'intro, séquence de la bouteille, séquence titre du studio, prompts Gemini des images, publication.

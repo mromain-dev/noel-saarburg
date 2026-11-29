@@ -1,17 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
-  type Piece,
   aCle,
-  anglesAuTemps,
   appliquer,
   debutsDesPlans,
-  dessinerPantin,
   ellipse,
   longueurDesTraits,
   planAuTemps,
   remplir,
   repere,
-  reperesDuPantin,
   tourner,
   tracer,
 } from '../src/vectoriel/moteur';
@@ -60,7 +56,6 @@ describe('le moteur d’animation vectoriel', () => {
     expect(aCle(cles, 1)).toBeCloseTo(5);
     expect(aCle(cles, 0.2)).toBeLessThan(1);
     expect(aCle(cles, 3)).toBe(10);
-    expect(anglesAuTemps({ bras: cles }, 2)).toEqual({ bras: 10 });
   });
 
   it('trace un dessin peu à peu : rien au début, tout à la fin', () => {
@@ -75,32 +70,6 @@ describe('le moteur d’animation vectoriel', () => {
     expect(compter(1)).toBe(21);
     expect(compter(0.5)).toBeGreaterThan(8);
     expect(compter(0.5)).toBeLessThan(13);
-  });
-
-  it('accroche chaque pièce d’un pantin à sa mère : tourner l’épaule emporte la main', () => {
-    const bras: Piece = { nom: 'bras', attache: [0, 0], formes: [], enfants: [{ nom: 'main', attache: [0, 10], formes: [] }] };
-    const droit = reperesDuPantin(bras, {}, repere(0, 0)).get('main')!;
-    expect(appliquer(droit, [0, 0])).toEqual([0, 10]);
-    const leve = reperesDuPantin(bras, { bras: 90 }, repere(0, 0)).get('main')!;
-    const [x, y] = appliquer(leve, [0, 0]);
-    expect(x).toBeCloseTo(-10);
-    expect(y).toBeCloseTo(0);
-  });
-
-  it('dessine les pièces du fond avant leur mère', () => {
-    const ordre: number[] = [];
-    const carre = (c: string) => [{ couleur: c, points: [[0, 0], [1, 0], [1, 1], [0, 1]] as [number, number][] }];
-    const pantin: Piece = {
-      nom: 'corps',
-      attache: [0, 0],
-      formes: carre('#000002'),
-      enfants: [
-        { nom: 'devant', attache: [0, 0], formes: carre('#000003') },
-        { nom: 'fond', attache: [0, 0], formes: carre('#000001'), derriere: true },
-      ],
-    };
-    dessinerPantin(pantin, {}, repere(0, 0), (_x, _y, c) => ordre.push(c[2]));
-    expect(ordre).toEqual([1, 2, 3]);
   });
 
   it('enchaîne les plans d’un montage', () => {

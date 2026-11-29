@@ -295,7 +295,44 @@ Générée avec le connecteur Canva, posée seule sur une page et exportée en P
 
 Prompt : le bloc de style commun de la partie E (« nuit d'hiver » au lieu de « soir d'hiver »), puis : « Gros plan sur la surface d'une rivière, la nuit, vue d'un peu au-dessus, l'eau d'un bord à l'autre de l'image. L'eau est sombre, bleu nuit et violette, avec des rides qui brillent. Les lumières dorées des fenêtres et les guirlandes de Noël rouges, vertes et turquoise s'y reflètent en longues traînées verticales qui tremblent. Tout en haut de l'image, une bande étroite : le bord d'un quai de pierre couvert de neige épaisse. Au fond à gauche, un peu d'écume blanche, au pied d'une cascade. Quelques flocons. Rien ne flotte sur l'eau : ni bateau, ni bouteille, ni feuille. »
 
-Tout le reste de la séquence (Peter, la bouteille, la main, la lettre, les dessins) est dessiné par le jeu, en vectoriel.
+La lettre et ses dessins sont dessinés par le jeu, en vectoriel. Le reste est en images : partie G.
+
+## G. La séquence de la bouteille en images (29 novembre 2026)
+
+Mathieu préfère les images au vectoriel pour ce qui bouge : quatre planches, générées avec le connecteur Canva le 29 novembre 2026, sur fond magenta. Chaque image a été posée seule sur une page Canva ; l'image d'origine (800 pixels de large) a été tirée du PDF de cette page (`pdfimages -all`). Conversion et usage : [bouteille.md](bouteille.md).
+
+Tous les prompts commencent par le bloc de style de D1 : « Pixel art 16 bits, comme un jeu d'aventure Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs d'un pixel plus sombre, aucun lissage, aucun flou, aucun dégradé doux. Couleurs vives et saturées, façon Monkey Island 2 et Day of the Tentacle. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune signature, aucune grille, aucun cadre. » Et finissent par : « Le fond : un aplat magenta pur #ff00ff, uni, sans dégradé, sans ombre portée, sans sol, sans damier. »
+
+| Fichier | Sujet | Format |
+| --- | --- | --- |
+| `bouteille-canva.png` | la bouteille couchée, la lettre roulée dedans | 2:1 |
+| `peter-poses-canva.png` | quatre nouvelles poses de Peter et le sapin seul (planche du porteur jointe en modèle) | 16:9 |
+| `main-gantee-canva.png` | la main gantée en trois poses, en gros plan | 16:9 |
+| `main-lettre-canva.png` | la main gauche qui tient le bord de la feuille, vue par Peter | carré |
+
+### G1. La bouteille
+
+« Format paysage 2:1. Une seule bouteille de verre vert foncé, couchée à l'horizontale, vue parfaitement de profil, le goulot vers la droite, fermée par un bouchon de liège. Elle remplit presque toute la largeur de l'image. À travers le verre, on voit une feuille de papier jaunie, roulée, nouée par un brin de laine rouge vif. Un reflet blanc bleuté de lune le long du haut du verre. La bouteille est entière, sans eau autour. »
+
+### G2. Peter, nouvelles poses
+
+Avec la planche du porteur (`porteur-canva.png`) jointe. Canva a rendu les cinq poses détourées, chacune à part : elles ont été remises sur une planche magenta, pieds alignés.
+
+« Format paysage 16:9. Une planche de sprites : reprendre exactement le personnage de l'image jointe (même homme, mêmes habits, mêmes couleurs, même taille, même style), dans de nouvelles poses. Cinq cases sur une seule rangée, bien espacées, sans se toucher, les pieds sur la même ligne. Tous de profil, tournés vers la gauche. Le personnage : un homme adulte, mince, cheveux très bruns et raides sous un bonnet de laine bordeaux, écharpe vert sapin, long manteau d'hiver bleu nuit, pantalon gris foncé, bottes brunes, gants bruns. Les cinq cases, de gauche à droite : 1, debout, immobile, le petit sapin couché sur l'épaule, la tête baissée vers le sol devant lui ; 2, penché en avant, il pose le petit sapin debout sur le sol devant lui, la pointe en haut, en le tenant des deux mains par le tronc ; 3, debout, les mains vides, sans sapin, la tête baissée vers le sol devant lui ; 4, accroupi, un genou plié, une main tendue vers le bas devant lui, sans sapin ; 5, le petit sapin seul, debout, la pointe en haut, un peu de neige sur les branches, sans personnage. »
+
+### G3. La main gantée
+
+« Format paysage 16:9. Une planche de sprites en gros plan : la même main droite d'homme trois fois, sur une seule rangée, à la même taille, bien espacées, sans se toucher. La main porte un gant de cuir brun ; on voit le bas de la manche d'un long manteau bleu nuit. Vue de côté, le bras descend du haut de l'image : le poignet en haut, les doigts vers le bas. Les trois cases, de gauche à droite : 1, la main grande ouverte, les doigts écartés et tendus vers le bas ; 2, la main à moitié fermée, les doigts recourbés ; 3, la main fermée en poing serré, comme si elle tenait un manche. Rien dans les mains. »
+
+Canva a pris un fond violet plus sombre (`#aa13a5`) : le détourage le reconnaît. La manche est d'un bleu plus vif que le manteau de Peter.
+
+### G4. La main qui tient la lettre
+
+La feuille est demandée en magenta, comme le fond : elle devient transparente, et la vraie feuille du jeu passe derrière la main, sous le pouce.
+
+« Format carré. Gros plan, vue à la première personne, comme si l'on regardait ses propres mains. Une main gauche d'homme, gantée de cuir brun, monte du bas de l'image ; la manche d'un long manteau bleu nuit sort du bas à gauche. Elle tient le bord gauche d'une grande feuille : le pouce est posé sur le devant de la feuille, pointé vers le haut et vers la droite ; les autres doigts sont cachés derrière la feuille. La feuille est un aplat magenta pur #ff00ff, exactement comme le fond : elle occupe la moitié droite de l'image et son bord gauche est vertical. »
+
+Canva a tracé le bord de la feuille en noir, du haut en bas : la conversion l'efface au-dessus et au-dessous de la main.
 
 ## Avant de m'envoyer les images
 

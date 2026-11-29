@@ -9,9 +9,12 @@ import monteeFacade from '../../assets/montee/facade.png';
 import riviere from '../../assets/bouteille/riviere.png';
 import { registerPixelFont } from '../gfx/font';
 import { NOMS_D_IMAGES } from '../marche/rue';
+import { NOMS_DE_PETER, NOMS_DES_OBJETS } from '../bouteille/images';
 
 /** Les images de la marche (maisons, plans lointains, sapin, poses du porteur), toutes celles de assets/marche/. */
 const IMAGES_DE_LA_MARCHE = import.meta.glob<string>('../../assets/marche/*.png', { eager: true, import: 'default' });
+/** Les images de la séquence de la bouteille : la rivière, la bouteille, les mains, Peter et son sapin. */
+const IMAGES_DE_LA_BOUTEILLE = import.meta.glob<string>('../../assets/bouteille/*.png', { eager: true, import: 'default' });
 
 /** Charge les images, prépare la police en pixels, puis affiche « Insère la disquette 1 ». */
 export class BootScene extends Phaser.Scene {
@@ -27,8 +30,9 @@ export class BootScene extends Phaser.Scene {
     for (const nom of NOMS_D_IMAGES) this.load.image(`marche-${nom}`, IMAGES_DE_LA_MARCHE[`../../assets/marche/${nom}.png`]);
     // La façade de la montée.
     this.load.image('montee-facade', monteeFacade);
-    // La Sarre en gros plan, où flotte la bouteille.
+    // La Sarre en gros plan, où flotte la bouteille ; puis ce qui bouge dans la séquence.
     this.load.image('bouteille-riviere', riviere);
+    for (const nom of [...NOMS_DES_OBJETS, ...NOMS_DE_PETER]) this.load.image(`bouteille-${nom}`, IMAGES_DE_LA_BOUTEILLE[`../../assets/bouteille/${nom}.png`]);
   }
 
   create(): void {
