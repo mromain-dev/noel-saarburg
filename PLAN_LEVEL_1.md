@@ -28,7 +28,8 @@ Chaque écran suit le même modèle, et le niveau le reprend tel quel :
 | Image | un tampon RGBA de 320 × 256 | Rempli par le code, posé sur un canevas. Pas d'objets Phaser à l'écran. |
 | Rythme | `PasFixe` (`src/core/pasFixe.ts`) | 50 pas par seconde. |
 | Couleurs | `indexer`, `EcranAnime` (`src/gfx/cycle.ts`), `copper.ts` | Images en registres de palette, cycles, ciel copper. |
-| Vectoriel | `src/vectoriel/moteur.ts` | Polygones, traits, pantins, clés d'animation. |
+| Images qui bougent | `src/gfx/lutin.ts`, `npm run couches` | Les lutins : des poses tirées de planches, avec leurs points nommés. La règle depuis le 29 novembre 2026 : tout ce qui bouge est en images. |
+| Vectoriel | `src/vectoriel/moteur.ts` | Réservé à la lettre de l'enfant. Ses clés d'animation (`aCle`) servent partout. |
 | Texte | `src/gfx/font.ts`, `glyphs.ts` | Police 5 × 7 dans des cases de 6 × 12 : 53 lettres par ligne. |
 | Manette | `pollPads()` (`src/input/gamepad.ts`) | Croix, sticks, boutons, toutes manettes confondues. |
 | Son | `audio` (`src/audio/audio.ts`), `musique` (`src/audio/music.ts`) | Bruitages calculés, modules `.mod`, fondus, `attenuer`. |
@@ -140,7 +141,7 @@ En dialogue, le gros plan de l'habitant prend le haut (320 × 160). En bas : sa 
 - **La vue.** Une grille de cases. Peter voit trois cases devant lui, deux de chaque côté. Les façades sont des images, projetées par le code en trapèzes, au plus proche pixel : aucune couleur nouvelle. Pas de plafond : un ciel copper, des étoiles, la neige qui tombe.
 - **La palette.** La vue reprend la palette de la marche (`assets/marche/marche.palette.json`, 200 couleurs). Les maisons de `assets/marche/` servent donc tout de suite de façades. Les images nouvelles se convertissent avec `--palette`.
 - **Le lointain.** Les façades s'assombrissent par tramage (`bayer`, `src/gfx/palette.ts`) vers un bleu nuit de la palette.
-- **Ce qui bouge** est vectoriel, selon la règle du projet : corbeaux et chien en pantins, silhouettes des habitants dans la rue, boule de neige lancée.
+- **Ce qui bouge** est en images, selon la règle du projet : des lutins (`src/gfx/lutin.ts`), pose par pose, tirés de planches (`npm run couches`). Corbeaux, chien, habitants vus dans la rue, boule de neige lancée, icônes des objets. Tous avec la palette de la marche. Plus loin, le lutin est réduit au plus proche pixel.
 - **Les gros plans** des habitants et la pièce de l'enfant sont des images fixes, chacune avec sa palette (200 couleurs au plus).
 - **Le chat en peluche.** C'est Minou, le chat en peluche du frère de Mathieu quand il était petit. D'après la photo retouchée donnée par Mathieu (`assets/sources/chat-peluche.jpg`) : pelage gris anthracite ; plastron, museau et bout des pattes gris clair ; grands yeux jaunes ; queue dressée. Dans le jeu il est vieux et usé.
 
@@ -215,7 +216,7 @@ Critères de validation :
 | Fichier | Créer ou modifier | Contenu |
 | --- | --- | --- |
 | `src/jeu/inventaire.ts` | créer | Huit cases, objets empilables (boules de neige), `ajouter`, `retirer`, `possede`, objet en main. Commun à tout le jeu. |
-| `src/ville/objets.ts` | créer | La liste des objets du niveau, leur nom, leur icône vectorielle de 24 × 24, où ils se trouvent. |
+| `src/ville/objets.ts` | créer | La liste des objets du niveau, leur nom, leur icône de 24 × 24 (un lutin), où ils se trouvent. |
 | `src/ville/agir.ts` | créer | L'action « agir » selon la case devant Peter : prendre de la neige, fouiller le nid, ouvrir une porte avec la clé, relire la lettre. |
 | `src/ville/etat.ts`, `deplacement.ts` | modifier | L'inventaire dans l'état ; une porte ouverte devient franchissable. |
 | `src/ville/rendu.ts`, `interface.ts` | modifier | Les huit cases, l'objet en main, les objets visibles dans la vue, la lettre relue en plein écran (texte de `src/bouteille/lettre.ts`). |
@@ -237,8 +238,8 @@ Critères de validation :
 | Fichier | Créer ou modifier | Contenu |
 | --- | --- | --- |
 | `src/jeu/dialogue.ts` | créer | Le moteur : des nœuds (réplique, réponses), des conditions (objet possédé, drapeau), des effets (donner, prendre, poser un drapeau, rendre la vie). Commun à tout le jeu. |
-| `src/ville/habitants.ts` | créer | Les trois habitants : leur case, leur silhouette vectorielle dans la rue, leur dialogue. |
-| `src/ville/renduDuDialogue.ts` | créer | Le gros plan, la réplique qui s'écrit lettre à lettre, les réponses, le curseur ; un clignement d'yeux en vectoriel. |
+| `src/ville/habitants.ts` | créer | Les trois habitants : leur case, leur lutin dans la rue, leur dialogue. |
+| `src/ville/renduDuDialogue.ts` | créer | Le gros plan, la réplique qui s'écrit lettre à lettre, les réponses, le curseur ; un clignement d'yeux (une seconde image des yeux). |
 | `src/ville/etat.ts`, `agir.ts`, `rendu.ts` | modifier | Mode « dialogue » ; « agir » devant un habitant l'ouvre ; la silhouette dans la vue. |
 | `src/scenes/VilleScene.ts`, `BootScene.ts` | modifier | Chargement des gros plans ; choix au clavier, à la manette, au doigt. |
 | `assets/sources/`, `assets/ville/` | créer | Trois gros plans (Canva ou Gemini), convertis en 320 × 160, chacun avec sa palette. |
@@ -262,7 +263,8 @@ Critères de validation :
 | --- | --- | --- |
 | `src/ville/ennemis.ts` | créer | Les états d'un corbeau (perché, plonge, remonte, parti) et du chien (dort, grogne, mord, recule, calmé) ; leur minutage en pas fixes ; le hasard par la graine de l'état. |
 | `src/ville/combat.ts` | créer | Lancer une boule de neige (ligne droite, trois cases), toucher, perdre de la vie, donner la saucisse, mode « défaite » puis reprise sur la place. |
-| `src/ville/pantins.ts` | créer | Le corbeau et le chien en pantins vectoriels, avec leurs clés d'animation, à trois distances. |
+| `src/ville/lutins.ts` | créer | Les poses du corbeau (perché, plonge, remonte) et du chien (dort, grogne, mord, couché), leur minutage, leur taille à trois distances. |
+| `assets/sources/`, `assets/ville/` | créer | Les planches du corbeau et du chien, sur fond magenta, converties par `npm run couches` avec la palette de la marche. |
 | `src/ville/etat.ts`, `deplacement.ts`, `agir.ts`, `rendu.ts` | modifier | Ennemis dans l'état ; le chien bloque sa case ; la barre de vie ; l'éclair rouge du coup reçu ; l'écran « Guru Meditation ». |
 | `src/audio/audio.ts` | modifier | Bruitages : croassement, battement d'ailes, grognement, aboiement, boule de neige qui s'écrase. Calculés, ou enregistrements CC0 par `npm run bruitages`. |
 | `src/scenes/VilleScene.ts` | modifier | Sons des événements ; vibration de la manette (`rumble`) au coup reçu ; bascule de la musique si elle est là. |
@@ -334,6 +336,7 @@ Avec Canva ou Gemini, puis `npm run images`. Les originaux vont dans `assets/sou
 | Mur de ruelle, porte de cour, porte condamnée, garde-corps du quai | 2 | façades d'environ 110 × 180 | celle de la marche |
 | La marchande, le fondeur, le veilleur, en gros plan | 4 | 320 × 160 | une par image |
 | La pièce de l'enfant | 6 | 320 × 256 | la sienne |
+| Planches sur fond magenta : icônes des cinq objets (étape 3), habitants en pied (étape 4), corbeau et chien (étape 5) | 3, 4, 5 | icônes de 24 × 24, personnages d'environ 60 de haut | celle de la marche |
 | Le chat en peluche, d'après `assets/sources/chat-peluche.jpg`, sur fond magenta | 6 | environ 40 × 50 | celle de la pièce |
 
 La photo de Minou est dans le dépôt, avec l'accord de Mathieu : `assets/sources/chat-peluche.jpg`. Elle sert de modèle au chat du jeu.
