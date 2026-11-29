@@ -4,7 +4,7 @@ import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
 import { type ImageIndexee, indexer } from '../gfx/cycle';
 import { type Action, lireLesActions, memoireNeuve } from '../input/actions';
-import { pollPads } from '../input/gamepad';
+import { pollPads, rumble } from '../input/gamepad';
 import { avancer } from '../ville/deplacement';
 import { type EtatDeLaVille, etatDeDepart } from '../ville/etat';
 import { Facades, IMAGES_DE_LA_MARCHE, IMAGES_DE_LA_VILLE, type NomDImage } from '../ville/facades';
@@ -12,6 +12,7 @@ import { actionDuToucher } from '../ville/interface';
 import { OBJETS, type ObjetDeLaVille, imageDeLIcone } from '../ville/objets';
 import { RenduDeLaVille } from '../ville/rendu';
 import { RenduDuDialogue } from '../ville/renduDuDialogue';
+import { POSES, type Pose } from '../ville/lutins';
 import { HABITANTS, type Habitant } from '../ville/carte';
 import palette from '../../assets/marche/marche.palette.json';
 
@@ -86,7 +87,10 @@ export class VilleScene extends Phaser.Scene {
         yeuxFermes[h] = lire(`ville-yeux-fermes-${h}`, sa.palette);
       }
     }
-    this.rendu = new RenduDeLaVille(new Facades(images, palette.palette), palette.palette, { icones, enPied });
+    // Les poses du corbeau, du chien et de la boule de neige (celles qui manquent sont dessinées par code).
+    const lutins: Partial<Record<Pose, ImageIndexee>> = {};
+    for (const pose of POSES) lutins[pose] = lire(`ville-${pose}`);
+    this.rendu = new RenduDeLaVille(new Facades(images, palette.palette), palette.palette, { icones, enPied, lutins });
     this.renduDuDialogue = new RenduDuDialogue(grosPlans, palette.palette, yeuxFermes);
 
     // Le clavier se lit par place de touche (AZERTY et QWERTY jouent pareil).
@@ -139,7 +143,20 @@ export class VilleScene extends Phaser.Scene {
       else if (ev === 'cle') audio.cleDansLaSerrure();
       else if (ev === 'porte') audio.porte();
       else if (ev === 'parle' || ev === 'choisit') audio.tic();
-      else if (ev === 'vie') audio.prendre();
+      else if (ev === 'vie' || ev === 'chien-calme') audio.prendre();
+      else if (ev === 'lance') audio.lancer();
+      else if (ev === 'ecrase') audio.bouleQuiSEcrase();
+      else if (ev === 'croasse' || ev === 'touche') audio.croassement();
+      else if (ev === 'ailes') audio.battementDAiles();
+      else if (ev === 'grogne' || ev === 'recule') audio.grognement();
+      else if (ev === 'morsure') {
+        audio.aboiement();
+        rumble(1, 0.6, 300);
+      } else if (ev === 'bec') {
+        audio.choc(0.15);
+        rumble(0.3, 0.8, 120);
+      } else if (ev === 'defaite') audio.cloche(98, 0.4);
+      // « danger » et « calme » : la bascule entre les deux musiques de la ville, quand elles existeront (plan, partie 4).
     }
   }
 

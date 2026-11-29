@@ -7,6 +7,8 @@
 import type { Action } from '../input/actions';
 import { type Inventaire, ajouter, inventaireVide, prendreEnMain } from '../jeu/inventaire';
 import { DEPART, type Direction, type Habitant } from './carte';
+import type { Boule } from './combat';
+import { type Ennemis, ennemisDeDepart } from './ennemis';
 import { REGLES } from './objets';
 
 /** La vie pleine de Peter. */
@@ -32,12 +34,14 @@ export interface Drapeaux {
   porteDeLaCourOuverte?: boolean;
   /** Le nid est fouillé : la pièce est prise. */
   nidFouille?: boolean;
-  /** Un corbeau garde le nid : il ne se fouille pas. Posé par les corbeaux (étape 5). */
+  /** Un corbeau garde le nid : il ne se fouille pas. Tenu à jour à chaque pas, tant qu'un corbeau n'est pas parti. */
   nidGarde?: boolean;
   /** La marchande a lu la lettre : elle a montré la grande maison. */
   maisonSituee?: boolean;
   /** Le fondeur a donné la clé. */
   cleDonnee?: boolean;
+  /** La saucisse a calmé le chien : sa case se franchit. */
+  chienCalme?: boolean;
 }
 
 /** Un dialogue en cours (mode « dialogue »). */
@@ -90,6 +94,14 @@ export interface EtatDeLaVille {
   temps: number;
   /** Le dialogue en cours, ou null. */
   dialogue: DialogueEnCours | null;
+  /** Les corbeaux et le chien. */
+  ennemis: Ennemis;
+  /** La boule de neige lancée, ou null. */
+  boule: Boule | null;
+  /** Les pas fixes qui restent à l'éclair rouge du coup reçu. */
+  eclair: number;
+  /** Les pas fixes passés sur l'écran de défaite. */
+  defaite: number;
   /** Le glissement d'une case à l'autre, ou null quand Peter est arrêté. */
   mouvement: Mouvement | null;
   /** Un déplacement demandé pendant le glissement : il part dès que le glissement finit. */
@@ -118,6 +130,10 @@ export function etatDeDepart(graine = GRAINE_DE_DEPART): EtatDeLaVille {
     pas: 0,
     temps: 0,
     dialogue: null,
+    ennemis: ennemisDeDepart(),
+    boule: null,
+    eclair: 0,
+    defaite: 0,
     mouvement: null,
     enAttente: null,
   };

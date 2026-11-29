@@ -26,6 +26,10 @@ import { BOUSSOLE, CASES, EN_MAIN, FLECHES, JOURNAL, LIGNES_VISIBLES, type Rect,
 import { NID, OBJETS, type ObjetDeLaVille, iconeDessinee } from './objets';
 import { type Habitant, HABITANTS, habitantEn } from './carte';
 import { TAILLE_EN_PIED, enPiedDessine } from './habitants';
+import { CASE_DU_CHIEN } from './carte';
+import { DEFAITE, ECLAIR } from './combat';
+import { positionDuCorbeau } from './ennemis';
+import { LARGEURS, type Pose, poseDeLaBoule, poseDuChien, poseDuCorbeau, poses } from './lutins';
 import { type Camera, FOCALE, HORIZON, Z_LOIN, Z_PRES, cameraDe, ligneDeHauteur, casesVues, colonneAEcran, ligneDuSol, solSous, surLaFace, versCamera } from './vue';
 
 /** La nuit gagne les faces et le sol à partir de cette profondeur ; à `Z_LOIN`, tout est nuit. */
@@ -94,6 +98,9 @@ const DESSINS_DES_FLECHES: Readonly<Record<string, readonly string[]>> = {
   'pas-droite': ['.............', '.............', '........#....', '........##...', '........###..', '############.', '#############', '############.', '........###..', '........##...', '........#....', '.............', '.............'],
 };
 
+/** Les lignes de l'écran de défaite. */
+export const GURU = ['Erreur de Peter.  Appuie pour continuer.', 'Guru Meditation 25121986.00001986', 'Peter a perdu connaissance dans la neige.', 'Appuie sur une touche'] as const;
+
 /** La lettre de chaque direction sur la boussole. */
 const LETTRES: Readonly<Record<Direction, string>> = { nord: 'N', est: 'E', sud: 'S', ouest: 'O' };
 
@@ -146,6 +153,10 @@ export class RenduDeLaVille {
   /** Les icônes dessinées par code, faute d'image. */
   readonly iconesRemplacees: ObjetDeLaVille[] = [];
 
+  /** Les poses du corbeau, du chien et de la boule de neige (palette de la marche). */
+  readonly lutins: Readonly<Record<Pose, ImageIndexee>>;
+  /** Les poses dessinées par code, faute d'image. */
+  readonly lutinsDessines: Pose[];
   /** Les habitants debout dans la rue (palette de la marche). */
   readonly enPied: Readonly<Record<Habitant, ImageIndexee>>;
   /** Les habitants dessinés par code, faute d'image. */
@@ -158,8 +169,11 @@ export class RenduDeLaVille {
   constructor(
     readonly facades: Facades,
     readonly palette: readonly string[],
-    images: { icones?: Partial<Record<ObjetDeLaVille, ImageIndexee>>; enPied?: Partial<Record<Habitant, ImageIndexee>> } = {},
+    images: { icones?: Partial<Record<ObjetDeLaVille, ImageIndexee>>; enPied?: Partial<Record<Habitant, ImageIndexee>>; lutins?: Partial<Record<Pose, ImageIndexee>> } = {},
   ) {
+    const lus = poses(images.lutins ?? {}, palette);
+    this.lutins = lus.images;
+    this.lutinsDessines = lus.dessinees;
     const icones = images.icones ?? {};
     this.enPied = Object.fromEntries(
       HABITANTS.map((h) => {
@@ -234,15 +248,40 @@ export class RenduDeLaVille {
       this.dessinerLaLettre(poser);
       return;
     }
+    if (etat.mode === 'defaite') {
+      this.dessinerLaDefaite(etat, poser);
+      return;
+    }
     const cam = cameraDe(etat.x, etat.y, etat.direction, etat.mouvement, avanceeDuPas(etat, fraction));
-    this.dessinerLaVue(cam, etat.direction, t, (x, y, c) => poser(VUE.x + x, VUE.y + y, c), etat.drapeaux.nidFouille === true);
+    const dansLaVue = (x: number, y: number, c: Rgb) => poser(VUE.x + x, VUE.y + y, c);
+    this.dessinerLaVue(cam, etat, t, dansLaVue);
+    // L'éclair rouge du coup reçu : la vue se teinte de rouge, de moins en moins.
+    if (etat.eclair > 0) {
+      const part = (0.5 * etat.eclair) / ECLAIR;
+      for (let y = 0; y < VUE.hauteur; y++) for (let x = 0; x < VUE.largeur; x++) if (bayer(x, y) < part) dansLaVue(x, y, this.c.vie);
+    }
     this.dessinerLInterface(etat, t, poser);
+    if (etat.eclair > 0) {
+      this.bord(poser, { x: VUE.x - 2, y: VUE.y - 2, largeur: VUE.largeur + 4, hauteur: VUE.hauteur + 4 }, this.c.vie);
+      this.bord(poser, { x: VUE.x - 1, y: VUE.y - 1, largeur: VUE.largeur + 2, hauteur: VUE.hauteur + 2 }, this.c.vie);
+    }
   }
 
   // ---------- La vue ----------
 
-  private dessinerLaVue(cam: Camera, direction: Direction, t: number, poser: (x: number, y: number, c: Rgb) => void, nidFouille: boolean): void {
+  private dessinerLaVue(cam: Camera, etat: EtatDeLaVille, t: number, poser: (x: number, y: number, c: Rgb) => void): void {
     const { largeur, hauteur } = VUE;
+    const direction = etat.direction;
+    const nidFouille = etat.drapeaux.nidFouille === true;
+    // Ce qui vole (les corbeaux, la boule de neige) se peint avec la case où il se trouve ; ce qui n'a pas été peint, à la fin.
+    const volants = this.volants(etat);
+    const poserLesVolants = (cx: number, cy: number) => {
+      for (const v of volants) {
+        if (v.pose || Math.floor(v.x) !== cx || Math.floor(v.y) !== cy) continue;
+        v.pose = true;
+        this.poserDebout(cam, v.x, v.y, v.image, v.largeur, v.hauteur, poser);
+      }
+    };
     const sol = this.facades.texture('sol').image;
 
     // 1. Le ciel, une teinte par ligne ; les étoiles tournent avec le regard.
@@ -324,8 +363,16 @@ export class RenduDeLaVille {
       if (cv.type === 'nid' && cv.x === NID.x && cv.y === NID.y && cam.ey > NID.y + 1) {
         this.poserDebout(cam, NID.x + 0.5, NID.y + 1 - 0.01, this.facades.texture(nidFouille ? 'nid-vide' : 'nid').image, NID_DANS_LA_VUE.largeur, NID_DANS_LA_VUE.bas, poser);
       }
+      // Le chien, au milieu de sa case, au fond de la ruelle.
+      if (cv.x === CASE_DU_CHIEN.x && cv.y === CASE_DU_CHIEN.y) {
+        const pose = poseDuChien(etat.ennemis.chien);
+        this.poserDebout(cam, cv.x + 0.5, cv.y + 0.5, this.lutins[pose], this.largeurDe(pose), 0, poser);
+      }
+      poserLesVolants(cv.x, cv.y);
     }
     if (!sapinPose) poserLeSapin();
+    // Ce qui vole au-dessus d'une case non listée (celle de Peter) : devant tout le reste.
+    for (const v of volants) if (!v.pose) this.poserDebout(cam, v.x, v.y, v.image, v.largeur, v.hauteur, poser);
 
     // 4. La neige qui tombe, devant tout.
     for (const f of this.flocons) {
@@ -338,6 +385,29 @@ export class RenduDeLaVille {
         poser(x + 1, y + 1, this.c.neige);
       }
     }
+  }
+
+  /** La largeur d'une pose dans la vue, en cases : celle de sa famille, à l'échelle de sa pose de référence. */
+  private largeurDe(pose: Pose): number {
+    const famille = pose.split('-')[0] as keyof typeof LARGEURS;
+    const reference = { corbeau: 'corbeau-perche', chien: 'chien-grogne', boule: 'boule-vol' }[famille] as Pose;
+    return (LARGEURS[famille] * this.lutins[pose].largeur) / this.lutins[reference].largeur;
+  }
+
+  /** Ce qui vole dans la vue : les corbeaux qui ne sont pas partis, la boule de neige lancée. */
+  private volants(etat: EtatDeLaVille): { x: number; y: number; hauteur: number; image: ImageIndexee; largeur: number; pose: boolean }[] {
+    const v: { x: number; y: number; hauteur: number; image: ImageIndexee; largeur: number; pose: boolean }[] = [];
+    for (const c of etat.ennemis.corbeaux) {
+      if (c.etat === 'parti') continue;
+      const p = positionDuCorbeau(c);
+      const pose = poseDuCorbeau(c, etat.temps);
+      v.push({ x: p.x, y: p.y, hauteur: p.hauteur, image: this.lutins[pose], largeur: this.largeurDe(pose), pose: false });
+    }
+    if (etat.boule) {
+      const pose = poseDeLaBoule(etat.boule);
+      v.push({ x: etat.boule.x, y: etat.boule.y, hauteur: 0.35, image: this.lutins[pose], largeur: this.largeurDe(pose), pose: false });
+    }
+    return v;
   }
 
   /**
@@ -432,6 +502,23 @@ export class RenduDeLaVille {
   private chiffre(poser: (x: number, y: number, c: Rgb) => void, texte: string, x: number, y: number): void {
     for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) this.texte(poser, texte, x + dx, y + dy, this.c.sombre);
     this.texte(poser, texte, x, y, this.c.texte);
+  }
+
+  /**
+   * L'écran de défaite, façon « Guru Meditation » de l'Amiga : tout noir, un cadre rouge qui clignote, deux lignes en rouge.
+   * Puis la reprise sur la place.
+   */
+  private dessinerLaDefaite(etat: EtatDeLaVille, poser: (x: number, y: number, c: Rgb) => void): void {
+    this.rect(poser, { x: 0, y: 0, largeur: W, hauteur: H }, this.c.sombre);
+    const cadre = { x: 4, y: 6, largeur: W - 8, hauteur: 46 };
+    if (Math.floor(etat.defaite / 25) % 2 === 0) {
+      for (let k = 0; k < 4; k++) this.bord(poser, { x: cadre.x + k, y: cadre.y + k, largeur: cadre.largeur - 2 * k, hauteur: cadre.hauteur - 2 * k }, this.c.vie);
+    }
+    const centrer = (texte: string, y: number, c: Rgb) => this.texte(poser, texte, Math.floor((W - auFormat(texte).length * 6) / 2), y, c);
+    centrer(GURU[0], cadre.y + 10, this.c.vie);
+    centrer(GURU[1], cadre.y + 24, this.c.vie);
+    centrer(GURU[2], 120, this.c.pale);
+    if (etat.defaite >= DEFAITE.attente && Math.floor(etat.pas / 20) % 2 === 0) centrer(GURU[3], 220, this.c.pale);
   }
 
   /** La lettre relue, en plein écran. */

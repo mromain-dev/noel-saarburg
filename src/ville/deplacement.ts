@@ -7,6 +7,7 @@
 import type { Action } from '../input/actions';
 import { DIRECTIONS, type Direction, type Lieu, PAS_DE, franchissable, lieuEn } from './carte';
 import { type Evenement as EvenementDAction, agir, dansLeDialogue } from './agir';
+import { type EvenementDuCombat, avancerLaDefaite, avancerLeCombat } from './combat';
 import { type EtatDeLaVille, ecrire } from './etat';
 
 export { LIGNES_DU_JOURNAL, ecrire } from './etat';
@@ -17,6 +18,7 @@ export const DUREE_DU_PAS = 8;
 
 export type Evenement =
   | EvenementDAction
+  | EvenementDuCombat
   /** Peter a fait un pas : bruit de pas dans la neige. */
   | 'pas-dans-la-neige'
   /** Il s'est cogné : façade, eau, porte fermée. */
@@ -70,6 +72,7 @@ export const estDeplacement = (a: Action) => a === 'avancer' || a === 'reculer' 
 export function avancer(etat: EtatDeLaVille, action: Action | null): Evenement[] {
   etat.pas++;
   if (etat.mode === 'dialogue') return dansLeDialogue(etat, action);
+  if (etat.mode === 'defaite') return avancerLaDefaite(etat, action !== null);
   if (etat.mode === 'lettre') {
     if (!action) return [];
     etat.mode = 'marche';
@@ -77,7 +80,14 @@ export function avancer(etat: EtatDeLaVille, action: Action | null): Evenement[]
   }
   if (etat.mode !== 'marche') return [];
   etat.temps++;
+  const ev = marcher(etat, action);
+  // Le temps du monde : la boule lancée, les corbeaux, le chien (combat.ts). Seulement si Peter marche encore.
+  if (etat.mode === 'marche') ev.push(...avancerLeCombat(etat));
+  return ev;
+}
 
+/** L'action de Peter, en mode « marche » : un déplacement, ou ce qu'en fait `agir`. */
+function marcher(etat: EtatDeLaVille, action: Action | null): Evenement[] {
   // Le glissement avance à chaque pas fixe, quoi qu'on fasse.
   let glisse = false;
   if (etat.mouvement) {
