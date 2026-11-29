@@ -12,7 +12,8 @@ export class DisquetteScene extends Phaser.Scene {
   private ctx!: CanvasRenderingContext2D;
   private temps = 0;
   private padAvant = true;
-  private premier = 'studio';
+  private premier = 'titre';
+  private donnees: object = {};
 
   constructor() {
     super('disquette');
@@ -20,7 +21,8 @@ export class DisquetteScene extends Phaser.Scene {
 
   /** `premier` : l'écran qui suit (le studio, sauf adresse directe). */
   init(data: { premier?: string }): void {
-    this.premier = data?.premier ?? 'studio';
+    this.premier = data?.premier ?? 'titre';
+    this.donnees = data ?? {};
   }
 
   create(): void {
@@ -32,8 +34,8 @@ export class DisquetteScene extends Phaser.Scene {
     this.texte = this.textures.addCanvas('disquette', canvas)!;
     this.add.image(0, 0, 'disquette').setOrigin(0);
     this.temps = 0;
-    this.input.once('pointerup', () => this.scene.start(this.premier));
-    this.input.keyboard?.once('keyup', () => this.scene.start(this.premier));
+    this.input.once('pointerup', () => this.scene.start(this.premier, this.donnees));
+    this.input.keyboard?.once('keyup', () => this.scene.start(this.premier, this.donnees));
   }
 
   private ecrire(texte: string, y: number, couleur: string): void {
@@ -48,7 +50,7 @@ export class DisquetteScene extends Phaser.Scene {
     this.temps += delta / 1000;
     const pad = pollPads();
     const appui = pad.south || pad.east || pad.start;
-    if (appui && !this.padAvant) this.scene.start(this.premier);
+    if (appui && !this.padAvant) this.scene.start(this.premier, this.donnees);
     this.padAvant = appui;
 
     const ctx = this.ctx;

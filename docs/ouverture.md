@@ -6,13 +6,13 @@ Elle enchaîne cinq écrans, puis s'arrête sur l'écran titre ([ecran-titre.md]
 | Écran | Durée | Ce qu'on voit | Logique |
 | --- | --- | --- | --- |
 | « Insère la disquette 1 » (`DisquetteScene`) | jusqu'à l'appui | Le geste du joueur débloque le son. | |
-| Le studio (`StudioScene`) | 9 s | « Infinite Mega Stars présente » : le logo chrome en tramage, l'éclat, la neige qui tient sur les lettres, trois barres copper derrière. La musique démarre. | `src/studio/` |
+| Le logo du studio (`TitreScene`) | 18 s | Les lettres d'Infinite Mega Stars arrivent du fond des étoiles, sur le jingle du studio ([titre.md](titre.md)). | `src/titre/` |
 | La marche du porteur (`MarcheScene`) | 40 s | Saarburg au crépuscule, le long de la rivière, sous un ciel copper qui passe à la nuit. Six plans de parallaxe : les collines et le château, les toits, les maisons dans la brume, la rue (maison par maison), les grands sapins et les lanternes. Arrêt devant la fonderie de cloches, puis sur le pont de la cascade. | `src/marche/` |
 | La montée (`MonteeScene`) | 8 s | La caméra monte le long d'une façade jusqu'à une grande fenêtre givrée, qui emplit l'écran. | `src/montee/` |
 | La fenêtre (`OuvertureScene`) | 60 s | Plans 4 à 6 du storyboard, décrits plus bas. | `src/ouverture/` |
 
-Au studio, un appui passe à la marche. Ensuite, un appui passe l'intro : on arrive à l'écran titre. De là, JOUER lance la séquence de la bouteille ([bouteille.md](bouteille.md)). Sans un geste pendant une minute, l'intro repasse depuis le studio.
-Musique : « Sapin de Saarburg » (`src/music/noel.ts`, `music/sapin-de-saarburg.mod`, voir `music/README.md`), du studio à la fin, en boucle.
+Pendant le logo du studio, un appui passe à la marche. Ensuite, un appui passe l'intro : on arrive à l'écran titre. De là, JOUER lance la séquence de la bouteille ([bouteille.md](bouteille.md)). Sans un geste pendant une minute, l'intro repasse depuis le logo du studio.
+Musique : « Sapin de Saarburg » (`src/music/noel.ts`, `music/sapin-de-saarburg.mod`, voir `music/README.md`), de la marche à l'écran titre, en boucle. Avant elle, le jingle du studio.
 Les cloches (une à la fonderie, douze à minuit) sont un vrai enregistrement de cloche d'église, passé en 8 bits ([Church Bell — D3](https://freesound.org/people/bassimat/sounds/857912/), par bassimat, domaine public CC0 ; `npm run bruitages`). La musique baisse pendant qu'elles sonnent. Le doigt sur la vitre est un bruitage calculé (`src/audio/audio.ts`).
 
 ## La fenêtre
@@ -74,18 +74,14 @@ for i in 1 2 3 4; do node scripts/detourer.mjs assets/sources/reflet-v2-visages-
 
 Les fenêtres faites avec Gemini (`fenetre-v2-gemini.jpg`, `fenetre-v2-vide-gemini.jpg`, puis la première : `saarburg-fenetre-gemini.jpg`, `saarburg-fenetre-sans-enfant-gemini.jpg`, `garcon-de-dos-gemini.jpg`, `reflet-visages-gemini.jpg`, `reflet-visages-gemini-damier.jpg`) restent dans `assets/sources/` pour mémoire ; elles ne servent plus.
 
-## À fabriquer
-
-- **Le logo du studio** : celui-ci est calculé à partir de la police en pixels (`src/studio/logo.ts`). Un logo dessiné le remplacera s'il existe ; l'éclat et la neige se poseront dessus de la même façon.
-
 ## Techniques
 
 - **Givre** : niveau par carreau, qui tient plus longtemps dans les coins, frange cristalline, givre translucide tramé (`src/ouverture/givre.ts`).
 - **Cycle de couleurs** (`src/gfx/cycle.ts`) : la vieille astuce de l'Amiga. On fait tourner quelques couleurs de la palette ; l'eau coule et les lumières clignotent sans redessiner l'image. Le décor est indexé sur la palette de l'écran et redessiné à chaque image. Nos images venant de Gemini, la cascade partage ses couleurs avec la neige : chaque cycle ne touche que les pixels de sa zone, et ne prend que des couleurs de la palette.
 - **Ce qui tourne dans la fenêtre** (`src/ouverture/cycles.ts`) : l'écume claire de la cascade descend en filets (les filets bleus restent en place) ; chaque lumière du sapin change de couleur à son heure, et s'éteint parfois ; les étoiles montent du violet au blanc.
-- **Copper** (`src/gfx/copper.ts`) : une couleur de la palette change d'une ligne à l'autre. Dans la fenêtre, le bleu nuit fonce en haut des carreaux ; au studio, le fond prend la couleur des barres. Chaque ligne garde au plus 256 couleurs (Amiga AGA) ; les tests le vérifient ligne par ligne.
+- **Copper** (`src/gfx/copper.ts`) : une couleur de la palette change d'une ligne à l'autre. Dans la fenêtre, le bleu nuit fonce en haut des carreaux. Chaque ligne garde au plus 256 couleurs (Amiga AGA) ; les tests le vérifient ligne par ligne.
 - **Apparitions** : par tramage progressif, pixel par pixel, plutôt que par transparence douce.
-- **Neige** : flocons à deux vitesses, seulement dans les carreaux (`src/ouverture/neige.ts`). Sur l'écran du studio, la neige tient sur les lettres (`src/studio/neigeQuiTient.ts`).
+- **Neige** : flocons à deux vitesses, seulement dans les carreaux (`src/ouverture/neige.ts`).
 - **Carreaux** : leurs positions sont relevées sur l'image actuelle (`CARREAUX`). À reprendre si l'image change.
 
 ## Prompt Gemini de l'image de référence

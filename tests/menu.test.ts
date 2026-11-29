@@ -36,12 +36,13 @@ const etat = (e: Partial<EtatDuMenu> = {}): EtatDuMenu => ({
 
 describe('l’ordre des écrans', () => {
   it('commence au studio, sauf si l’adresse nomme un écran', () => {
-    expect(ECRANS).toEqual(['studio', 'marche', 'montee', 'ouverture', 'menu', 'bouteille']);
-    expect(premierEcran('')).toBe('studio');
+    expect(ECRANS).toEqual(['titre', 'marche', 'montee', 'ouverture', 'menu', 'bouteille']);
+    expect(premierEcran('')).toBe('titre');
+    expect(premierEcran('#studio')).toBe('titre');
     expect(premierEcran('#titre')).toBe('menu');
     expect(premierEcran('#menu')).toBe('menu');
     expect(premierEcran('#Bouteille')).toBe('bouteille');
-    expect(premierEcran('#nimporte-quoi')).toBe('studio');
+    expect(premierEcran('#nimporte-quoi')).toBe('titre');
   });
 
   it('arrête l’intro quand le titre est écrit, avant que le givre le recouvre', () => {

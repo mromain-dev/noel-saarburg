@@ -38,6 +38,8 @@ export class MarcheScene extends Phaser.Scene {
     this.clocheSonnee = false;
     this.padAvant = true;
     audio.precharger();
+    // La musique de l'intro commence ici, après le jingle du studio ; depuis le début, même quand l'intro repasse.
+    musique.jouer('sapin-de-saarburg.mod', 2, true);
 
     const canvas = document.createElement('canvas');
     canvas.width = W;

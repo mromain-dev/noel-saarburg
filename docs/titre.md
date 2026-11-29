@@ -1,7 +1,7 @@
 # La séquence titre du studio
 
 Le logo animé « Infinite Mega Stars », pour l'ouverture de tous les futurs jeux de Mathieu.
-Décidé par QCM le 29 novembre 2026. C'est une page à part (`titre.html`) : This Old Dream ne change pas, son intro garde la règle « pas d'étoiles en 3D ».
+Décidé par QCM le 29 novembre 2026. D'abord une page à part (`titre.html`). Le même jour, Mathieu la fait entrer dans This Old Dream : elle y remplace l'ancien écran du studio (voir [ecran-titre.md](ecran-titre.md)). L'intro du jeu, elle, garde la règle « pas d'étoiles en 3D ».
 Le code est fait pour être repris tel quel dans un autre jeu.
 
 ## Les choix
@@ -85,7 +85,7 @@ npm run images -- assets/sources/studio-nebuleuse-canva.jpg assets/titre/nebuleu
 ## Reprendre la séquence dans un autre jeu
 
 1. Copier `src/titre/`, `src/scenes/TitreScene.ts`, `src/core/cadrage.ts`, `assets/titre/` et les deux modules de `music/` (avec le lecteur `src/audio/`, s'il n'y est pas déjà).
-2. Ajouter `TitreScene` à la liste des écrans, et faire suivre l'écran du jeu à la fin du jingle (18,3 s), ou au prochain appui.
+2. Ajouter `TitreScene` à la liste des écrans et la lancer avec l'écran qui suit : `scene.start('titre', { suite: 'marche' })`. Elle part alors seule, joue le jingle, s'efface à sa fin (18,3 s) et passe la main ; un appui passe tout de suite. C'est ce que fait This Old Dream.
 3. Pour le seul logo, jouer `infinite-mega-stars-jingle.mod` (il se tait après le jingle) ; pour un écran de menu, `infinite-mega-stars.mod`.
 
 ## Deux écoutes par Gemini, le 29 novembre 2026

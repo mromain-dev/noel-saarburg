@@ -7,19 +7,19 @@ Mis en ordre le 29 novembre 2026, à la demande de Mathieu. L'écran titre s'ins
 | Écran | Durée | Ce qui s'y passe | Ensuite |
 | --- | --- | --- | --- |
 | 1. « Insère la disquette 1 » (`DisquetteScene`) | jusqu'à l'appui | Le geste du joueur débloque le son. | Le studio |
-| 2. Le studio (`StudioScene`) | 9 s | « Infinite Mega Stars présente ». La musique démarre. | L'intro du jeu |
-| 3. L'intro du jeu (`MarcheScene`, `MonteeScene`, `OuvertureScene`) | 108 s | La marche du porteur, la montée, la fenêtre, minuit. Le titre s'écrit dans le givre. Voir [ouverture.md](ouverture.md). | L'écran titre |
+| 2. Le logo du studio (`TitreScene`) | 18 s | Les lettres d'Infinite Mega Stars arrivent du fond des étoiles, sur le jingle du studio. À la fin, l'image s'efface en tramage. Voir [titre.md](titre.md). | L'intro du jeu |
+| 3. L'intro du jeu (`MarcheScene`, `MonteeScene`, `OuvertureScene`) | 108 s | La marche du porteur (la musique de l'intro démarre), la montée, la fenêtre, minuit. Le titre s'écrit dans le givre. Voir [ouverture.md](ouverture.md). | L'écran titre |
 | 4. L'écran titre (`MenuScene`) | jusqu'au choix | La même fenêtre, le titre écrit, et le menu. | Selon le choix |
 | 5. La séquence de la bouteille (`BouteilleScene`) | 2 min environ | L'introduction avant le premier niveau. Voir [bouteille.md](bouteille.md). | Le premier niveau |
 | 6. Le premier niveau (la ville, [ville.md](ville.md)) | | Pas encore d'écran. | En attendant : retour à l'écran titre |
 
 **Les appuis.**
 
-- Au studio, un appui passe à l'intro du jeu.
+- Pendant le logo du studio, un appui passe à l'intro du jeu.
 - Pendant l'intro du jeu, un appui la passe : on arrive à l'écran titre. Avant, il ne passait qu'au plan suivant.
 - Dans la séquence de la bouteille, rien ne change : un appui passe au plan suivant.
 
-**La boucle.** Sur l'écran titre, sans un geste pendant une minute, l'intro repasse depuis le studio, comme sur les jeux de l'époque.
+**La boucle.** Sur l'écran titre, sans un geste pendant une minute, l'intro repasse depuis le logo du studio, comme sur les jeux de l'époque.
 
 **Aller droit à un écran.** Ajouter son nom à la fin de l'adresse : `#titre`, `#bouteille`, `#marche`, `#montee`, `#fenetre`, `#studio`. Exemple : https://mromain-dev.github.io/noel-saarburg/#titre (`src/core/depart.ts`).
 
@@ -34,7 +34,7 @@ Le menu tient dans le grand carreau, entre le titre et l'empreinte de la main :
 | Choix | Effet |
 | --- | --- |
 | JOUER | Lance la séquence de la bouteille. |
-| REVOIR L'INTRO | Relance tout depuis le studio ; la musique reprend au début. |
+| REVOIR L'INTRO | Relance tout depuis le logo du studio ; la musique reprend au début. |
 | PLEIN ÉCRAN (ou FENÊTRE) | Seulement là où le navigateur le permet. Sur iPhone, une ligne explique à la place : Partager, puis écran d'accueil. |
 
 Le choix en cours est entre deux marques (`> JOUER <`) et bat entre deux rouges. Sous les lettres, le givre est plus épais : le texte reste net.
@@ -72,8 +72,15 @@ Repris : le titre en haut, le nom du studio, l'invite qui clignote et change sel
 Changé : les choix sont en colonne (le carreau est étroit), et le fond est l'image de l'intro, pas un décor à part.
 Pas repris, faute de matière pour l'instant : CONTINUER (pas encore de sauvegarde), NIVEAUX, SCORES.
 
+## Le logo du studio
+
+Tranché par Mathieu le 29 novembre 2026 : la séquence titre du studio ([titre.md](titre.md)) remplace l'ancien écran « Infinite Mega Stars présente » (logo calculé, neige qui tient sur les lettres, barres copper). L'ancien écran et `src/studio/` sont retirés ; ils restent dans l'historique du dépôt.
+La règle « pas d'étoiles en 3D » vaut toujours pour l'intro du jeu, pas pour le logo du studio.
+Dans le code, cet écran s'appelle `titre` ; dans une adresse, `#titre` ouvre l'écran titre du jeu, et `#studio` le logo.
+
 ## À trancher
 
-- **Le logo du studio.** Le jeu garde son écran « Infinite Mega Stars présente » (9 s). La séquence titre du studio ([titre.md](titre.md), étoiles en 3D, 18 s) reste sur sa page à part, comme décidé le 29 novembre. Faut-il qu'elle le remplace dans le jeu ?
+- **« Présente ».** L'ancien écran l'écrivait sous le logo. Le nouveau ne le dit plus. À remettre ?
+
 - **Le juke-box** (menu pour réécouter les musiques, façon Turrican 2, prévu dans [conception.md](conception.md)) : sa place est sur cet écran. Pas fait : il n'y a que deux musiques.
 - **À l'œil** : la lisibilité du menu sur téléphone, le rouge du choix en cours.

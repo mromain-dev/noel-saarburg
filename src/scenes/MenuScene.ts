@@ -125,7 +125,7 @@ export class MenuScene extends Phaser.Scene {
       toggleFullscreen();
       return;
     }
-    this.quitter(choix === 'jouer' ? 'bouteille' : 'studio');
+    this.quitter(choix === 'jouer' ? 'bouteille' : 'titre');
   }
 
   /** Quitte l'écran : le menu s'efface, le givre recouvre le titre, puis l'écran suivant commence. */
@@ -144,7 +144,7 @@ export class MenuScene extends Phaser.Scene {
     this.rendu.pas();
     if (this.sortie >= 0) {
       this.sortie += PAS;
-      if (this.sortie >= DUREES.sortie) this.scene.start(this.suite);
+      if (this.sortie >= DUREES.sortie) this.scene.start(this.suite, this.suite === 'titre' ? { suite: 'marche' } : undefined);
       return;
     }
     const pad = pollPads();
@@ -162,7 +162,7 @@ export class MenuScene extends Phaser.Scene {
     // Le plein écran peut disparaître de la liste (touche Échap) : le choix en cours reste dans la liste.
     this.selection = Math.min(this.selection, this.options().length - 1);
     // Personne ne touche à rien : l'intro repasse.
-    if (this.t - this.dernierGeste >= DUREES.veille) this.quitter('studio');
+    if (this.t - this.dernierGeste >= DUREES.veille) this.quitter('titre');
   }
 
   private dessiner(): void {
