@@ -3,7 +3,7 @@
 Peter vient de lire la lettre. Il cherche dans Saarburg la grande maison où l'enfant était enfermé.
 Vue subjective, case par case. Le plan complet, ses étapes et les choix de Mathieu : [PLAN_LEVEL_1.md](../PLAN_LEVEL_1.md).
 
-Où on en est : **les six étapes sont faites**. Le niveau se joue du quai jusqu'au chat en peluche ; il suit la lettre de la bouteille et mène à l'écran « À suivre ». On parle aux trois habitants ; les corbeaux et le chien gardent le chemin. On se promène dans la ville vide, au clavier, à la manette ou au doigt ; on fait des boules de neige, on fouille le nid, on ouvre la porte de la cour avec la clé, on relit la lettre. On y arrive après la lettre de la bouteille, ou directement par l'adresse terminée par `#ville`, comme les autres écrans (voir [ecran-titre.md](ecran-titre.md)), ou par `?ville` (avec `?test&ville` pour les essais automatiques).
+Où on en est : **les six étapes sont faites, et la musique** (plan, partie 4). Le niveau se joue du quai jusqu'au chat en peluche ; il suit la lettre de la bouteille et mène à l'écran « À suivre ». On parle aux trois habitants ; les corbeaux et le chien gardent le chemin. On se promène dans la ville vide, au clavier, à la manette ou au doigt ; on fait des boules de neige, on fouille le nid, on ouvre la porte de la cour avec la clé, on relit la lettre. On y arrive après la lettre de la bouteille, ou directement par l'adresse terminée par `#ville`, comme les autres écrans (voir [ecran-titre.md](ecran-titre.md)), ou par `?ville` (avec `?test&ville` pour les essais automatiques).
 
 ## La carte
 
@@ -182,7 +182,7 @@ Une boule de neige en main, « se servir » la lance droit devant : un quart de 
 
 La vie va de 0 à 12, jamais au-delà. Un coup reçu teinte la vue de rouge un instant et fait vibrer la manette. À zéro : un glas en ré, et l'écran « Guru Meditation » passe devant la ville, qui attend en pause (`GuruScene`, [defaite.md](defaite.md) : la neige tient sur le message, une étoile filante, le piano). L'état compte les défaites (`defaites`). Au bout d'une seconde, un appui fait repartir ; la reprise ne vient plus seule (comme le vrai Guru, l'écran attend le joueur). Peter reprend sur la place (`reprendre`, `combat.ts`), en (8, 4), face au sud, vie pleine, inventaire gardé. Le chien se rendort ; les corbeaux restants regagnent leur perchoir ; ceux qui sont partis le restent. Aller au chien les mains vides, sans reculer, mène à la défaite en moins de quatre secondes (trois morsures : 0,6 s, puis 1,2 s, puis 1,2 s).
 
-Événements rendus à l'écran : `lance`, `ecrase`, `touche`, `ailes`, `recule`, `croasse`, `bec`, `grogne`, `morsure`, `coup`, `defaite`, `reprise`, `chien-calme`, et `danger` / `calme`, pour basculer entre les deux musiques de la ville quand elles existeront. Bruitages calculés (`src/audio/audio.ts`) : `croassement`, `battementDAiles`, `grognement`, `aboiement`, `lancer`, `bouleQuiSEcrase`.
+Événements rendus à l'écran : `lance`, `ecrase`, `touche`, `ailes`, `recule`, `croasse`, `bec`, `grogne`, `morsure`, `coup`, `defaite`, `reprise`, `chien-calme`, et `danger` / `calme`, qui font passer d'une musique de la ville à l'autre (plus bas, « La musique »). Bruitages calculés (`src/audio/audio.ts`) : `croassement`, `battementDAiles`, `grognement`, `aboiement`, `lancer`, `bouleQuiSEcrase`.
 
 ### À l'écran (`src/ville/lutins.ts`, `src/ville/rendu.ts`)
 
@@ -207,6 +207,82 @@ En haut, l'image de la pièce (320 × 224, sa palette à elle) ; derrière les b
 Le noir venu, la ville passe la main au « hub » (`src/scenes/HubScene.ts`) : un écran noir, la neige, « À suivre » qui apparaît en or. Après trois secondes, un appui ramène à l'écran titre. La chambre d'enfant d'où partent les mondes le remplacera.
 
 Après la lettre de la bouteille, le jeu part maintenant dans la ville (`BouteilleScene`), au lieu de revenir à l'écran titre.
+
+## La musique
+
+Deux modules, composés par code (`src/music/ville.ts`), en ré mineur, à 60 noires par minute : « La ville, la nuit » (`music/ville-la-nuit.mod`) quand on marche, « La ville, danger » (`music/ville-danger.mod`) quand un ennemi attaque. Lents, sombres, des nappes graves, peu de mélodie. Le détail des morceaux, de leurs voies et de leurs sons : [music/README.md](../music/README.md).
+
+- **La nuit** : la basse profonde et une nappe de Shadow of the Beast ; une flûte au loin et son écho ; une nappe de cordes ; une cloche au loin, deux fois par tour (2 min 8 s).
+- **Le danger** : la même basse et la même nappe, case pour case ; à la place de la flûte et de la cloche, des percussions sourdes : un cœur qui bat, un grand tambour, des toms.
+
+### Quand la musique change (`src/ville/musique.ts`, `src/scenes/VilleScene.ts`)
+
+Les deux morceaux ont le même plan : seize motifs de deux mesures (8 s), un accord chacun. Pour passer de l'un à l'autre, le jeu lance le nouveau au début du motif où en est l'ancien (`ordreA`, d'après la position de la musique), en fondu enchaîné (`musique.enchainer`, `src/audio/music.ts` : deux lecteurs, l'un s'éteint pendant que l'autre monte). Le même accord continue ; les percussions arrivent, ou s'en vont.
+
+`avancerLaBascule(bascule, evenements)` est appelé à chaque pas fixe avec les événements de la partie ; il rend une consigne (enchaîner tel morceau, arrêter, ou rien) :
+
+| Moment | Événement | Musique |
+| --- | --- | --- |
+| On entre dans la ville | — | La nuit, en fondu de 3 s avec la musique de la bouteille |
+| Un corbeau plonge, le chien grogne | `danger` | Le danger, en 1 s |
+| Plus aucun danger | `calme` | La nuit revient en 3 s, mais seulement 5 s plus tard (`RETOUR`, 250 pas fixes), si aucun danger ne recommence : un corbeau se repose 2,4 s au plus, la musique ne change pas à chaque plongeon |
+| Peter perd | `defaite` | La ville s'efface en 1,5 s sous le piano de l'écran « Guru Meditation » |
+| On repart de l'écran de défaite | — | La nuit revient en 2 s, au motif où la ville s'était tue (`reprendreLaBascule`) |
+| Peter touche le chat | `chat` | La musique s'éteint avec l'image, en 3,5 s (l'éclat, puis le noir) ; l'écran « À suivre » est silencieux |
+
+Sans geste du joueur, le navigateur bloque le son : quand on arrive par l'adresse `#ville`, la musique part au premier appui.
+
+### Écouter
+
+```sh
+npm run ecoute -- music/ville-la-nuit.mod 128 8      # motif par motif ; écrit ecoute/ville-la-nuit.mp3
+npm run ecoute -- music/ville-danger.mod 128 8       # écrit ecoute/ville-danger.mp3
+npm run ecoute -- music/ville-la-nuit.mod --bascule  # comme dans le jeu : la nuit, le danger à 36 s, la nuit à 56 s ; ecoute/ville-la-nuit-bascule.mp3
+```
+
+Mesures du 29 novembre 2026 : la nuit, −19 dB, graves 29 %, corps 40 %, médium 29 %, aigus 3 % ; le danger, −17,8 dB, graves 35 %, corps 44 %, médium 20 %, aigus 0 %. Pas encore écoutées par Gemini. Le prompt, avec `ecoute/ville-la-nuit.mp3` :
+
+```
+Tu es ingénieur du son et compositeur, spécialiste des musiques de jeux Amiga (Chris Hülsbeck, David Whittaker, Tim Wright) et des musiques d'ambiance des jeux de rôle de 1993 à 1995. Je te fais écouter un MP3 rendu depuis un module ProTracker (.mod). J'ai besoin d'un retour technique précis et sans complaisance, avec des minutages. Si tu n'es pas sûr, dis-le.
+
+CE QUE LE COMPOSITEUR VEUT OBTENIR
+La musique d'exploration d'un premier niveau : une petite ville allemande, la nuit, sous la neige ; le héros cherche la maison où un enfant a été enfermé. Lente, sombre, des nappes graves et une basse profonde, peu de mélodie ; une flûte lointaine ; une cloche rare. Elle tourne en boucle pendant dix à quinze minutes : elle ne doit ni lasser ni attirer l'attention. Mélodie originale (aucune mélodie d'un jeu existant).
+
+CONTRAINTES : 4 voies, échantillons 8 bits, ProTracker ; voies 1 et 4 à gauche, 2 et 3 à droite ; 4/4, 60 à la noire, une mesure dure 4 s ; filtre de l'Amiga allumé (passe-bas à 3,3 kHz).
+CE QUE FAIT CHAQUE VOIE : 1. la basse profonde (de ré 1 à do 2), une note tenue par accord ; 2. une nappe (un accord enregistré d'un bloc), qui gonfle puis respire avant chaque accord ; 3. l'écho de la flûte (trois lignes plus tard, plus doux), une cloche tubulaire en ré ; 4. la flûte (de sol 4 à sol 5), une nappe de cordes.
+HARMONIE : ré mineur, un accord toutes les 8 s. Ré m, si bémol 7+, sol m, la m (deux fois) ; ré m, fa 7+, do 7+, la m ; ré m, si bémol 7+, sol m, la m.
+PLAN ET MINUTAGES : 0 à 32 s, la basse et la nappe seules, une cloche à 1 s ; 34 à 63 s, la flûte (la, ré, mi, fa, puis la descente vers la) et son écho ; 64 à 96 s, une cloche à 65 s, une nappe de cordes qui descend (la, sol, mi) de 72 à 96 s ; 98 à 126 s, la flûte encore, un peu plus haut ; puis la boucle reprend.
+MESURES DÉJÀ FAITES : −19 dB ; sous 150 Hz 29 %, 150 à 500 Hz 40 %, 500 Hz à 2 kHz 29 %, au-dessus 3 % ; crête 0,53. Référence Shadow of the Beast : 10 à 27 %, 32 à 47 %, 22 à 48 %, 5 à 12 %.
+LIMITE : pour toi, le fichier est mono à 16 kbps : ne juge pas la stéréo ; marque « incertain » tout avis sur les très hauts aigus ou les clics.
+
+CE QUE JE VEUX SAVOIR
+1. Impression générale : est-ce sombre, nocturne, mystérieux ? Est-ce que ça sonne Amiga des années 90 ? Qu'est-ce qui trahit le « fait par ordinateur » ?
+2. La flûte : lointaine ? juste ? sa phrase est-elle belle, trop présente, trop pauvre ?
+3. Les graves : la basse profonde est-elle trop lourde, boueuse ? la nappe a-t-elle du corps ?
+4. Fausses notes ou frottements, avec minutage (la flûte et la nappe surtout).
+5. Défauts de son : boucles audibles (nappe, cordes, basse), saturation, crépitement.
+6. Tient-elle en boucle quinze minutes sans lasser ?
+7. Écart avec la demande : pour chaque point, tenu, à moitié, manqué, avec minutage.
+
+FORME DE LA RÉPONSE
+A. Tableau des problèmes : minutage, voie, ce que tu entends, gravité.
+B. Les cinq corrections les plus utiles, en termes de tracker (note, octave, Cxx, effet, instrument).
+C. Ce qui fonctionne déjà, en trois lignes au plus.
+Pas de compliments généraux. « Incertain » si tu ne peux pas trancher.
+```
+
+Puis, avec `ecoute/ville-la-nuit-bascule.mp3` :
+
+```
+Même jeu, même morceau. Voici maintenant ce qu'on entend en jouant : la nuit ; à 36 s, un corbeau attaque, et la musique de danger prend le relais en fondu d'une seconde ; à 56 s, le danger est passé, la nuit revient en fondu de trois secondes.
+La musique de danger : même tonalité, même tempo, même basse et même nappe, case pour case ; à la place de la flûte et de la cloche, des percussions sourdes : un cœur qui bat (deux coups à chaque temps, à gauche), un grand tambour au début de chaque mesure et à contretemps (à droite), des toms en fin de motif (de plus en plus serrés toutes les 32 s). Elle part au début du motif où en est la nuit : le même accord continue.
+Mesures du danger seul : −17,8 dB ; sous 150 Hz 35 %, 150 à 500 Hz 44 %, 500 Hz à 2 kHz 20 %, au-dessus 0 %.
+Limite : mono à 16 kbps.
+A. Le passage à 36 s : jure-t-il ? s'entend-il comme une menace qui arrive, ou comme une coupure ? Le retour à 56 s : naturel ?
+B. Le danger : est-il assez tendu ? les percussions sont-elles « sourdes » ou boueuses ? le cœur se reconnaît-il ?
+C. Tableau des problèmes (minutage, voie, ce que tu entends, gravité), puis les trois corrections les plus utiles, en termes de tracker.
+Pas de compliments généraux.
+```
 
 ## La vue (`src/ville/vue.ts`)
 
@@ -245,6 +321,7 @@ Toutes avec la palette de la marche (`assets/marche/marche.palette.json`). Quell
 - `tests/ville-ennemis.test.ts` : les corbeaux, le chien, la vie (étape 5) : la portée du plongeon, le coup de bec, deux boules et le corbeau part pour de bon, le nid libre une fois les trois partis, le chien qui mord à une case et pas à deux, la boule qui le fait reculer, la saucisse qui libère le passage, la défaite en moins de dix secondes, la ville qui attend derrière l'écran de défaite, la reprise et le compte des défaites, la vie entre 0 et 12, le même combat pour la même graine, les ennemis qui attendent pendant un dialogue, les images.
 - `tests/ville-piece.test.ts` : la pièce (étape 6) : atteinte seulement avec le chien calmé et la porte ouverte, l'entrée, la fenêtre et le lit qui écrivent au journal, seul le chat qui termine, le chat choisi au doigt, à la souris, au clavier et à la manette, le curseur, les couleurs de l'écran, la cascade qui ne bouge que dans la fenêtre.
 - `tests/ville-partie.test.ts` : la partie entière, jouée par un joueur qui trouve son chemin case par case : du quai au chat, sans défaite, en mode « fini » ; rejouée, le même état ; sans la saucisse ou sans la clé, elle ne finit pas.
+- `tests/musique.test.ts`, « la musique de la ville » et « la bascule entre la nuit et le danger » : les deux modules se relisent sans perte et sont à jour, du son sans trou, graves et corps sans saturer, même tempo (motifs de 8 s, boucle juste), même tonalité (ré mineur), même basse et même nappe case pour case et un fondu qui reste en ré mineur, seules les notes de la partition ; la bascule sur de vraies parties (le corbeau, le chien jusqu'à la défaite), la fin, le motif retrouvé d'après la position.
 - `tests/ville-rendu.test.ts` : aucune case cachée dans la vue (rayons de contrôle indépendants), aucune fente entre deux façades, l'image sur vingt places de la carte (320 × 256, sans pixel vide, 256 couleurs au plus par ligne), les images recyclées.
 
 ## Essais sur appareil
@@ -256,7 +333,8 @@ Toutes avec la palette de la marche (`assets/marche/marche.palette.json`). Quell
 
 - La porte de la cour, une fois ouverte, se dessine encore fermée : la franchir fait entrer tout de suite dans la pièce.
 - Le « hub » n'est qu'un écran d'attente : la chambre d'enfant reste à concevoir.
-- La musique de la ville (plan, partie 4) : les événements `danger` et `calme` sont prêts ; l'écran ne fait encore rien quand ils arrivent.
+- Faire écouter les deux musiques de la ville (les prompts sont plus haut, « Écouter »), puis l'avis de Mathieu.
+- La pièce de l'enfant garde la musique de la nuit : une musique à elle, plus intime, serait à essayer.
 - Les corbeaux et le chien n'ont qu'une pose par état : une animation de plus (battements d'ailes, queue qui remue) viendrait d'autres planches.
 - Les habitants ne bougent pas dans la rue (une seule pose) : une pose de plus, pour respirer ou lever la lanterne, viendrait d'une nouvelle planche.
 - Le veilleur parle de la saucisse et du chien avant qu'on les croise : c'est voulu, il guide.

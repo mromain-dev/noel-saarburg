@@ -4,7 +4,7 @@ Modules ProTracker (`.mod`) composés pour le jeu : 4 voies, échantillons 8 bit
 Aucune musique des jeux d'origine : des compositions originales, dans leur esprit.
 
 Un fichier posé ici se joue avec `musique.jouer('nom.mod')` (`src/audio/music.ts`).
-Pour composer : [docs/composer.md](../docs/composer.md) (méthode, sons déjà jugés, ce qui marche et ce qui rate). Pour écouter et mesurer un module : `npm run ecoute -- music/nom.mod` ; pour l'intro telle que le jeu la joue, avec ses cloches : `npm run ecoute -- music/sapin-de-saarburg.mod --intro`.
+Pour composer : [docs/composer.md](../docs/composer.md) (méthode, sons déjà jugés, ce qui marche et ce qui rate). Pour écouter et mesurer un module : `npm run ecoute -- music/nom.mod` ; pour l'intro telle que le jeu la joue, avec ses cloches : `npm run ecoute -- music/sapin-de-saarburg.mod --intro` ; pour la ville, la nuit, puis le danger, puis la nuit : `npm run ecoute -- music/ville-la-nuit.mod --bascule`.
 
 | Fichier | Morceau | Où | Tempo |
 | --- | --- | --- | --- |
@@ -13,6 +13,8 @@ Pour composer : [docs/composer.md](../docs/composer.md) (méthode, sons déjà j
 | `infinite-mega-stars-jingle.mod` | Le jingle seul (18 s), puis le silence | Logo du studio au début des futurs jeux | 105 BPM |
 | `infinite-mega-stars-noel.mod` | Le jingle arrangé pour This Old Dream (24 s) : la fanfare, puis le début de « O Tannenbaum » à la flûte de Pan, puis le silence | Logo du studio au début de This Old Dream | 105 BPM |
 | `meditation.mod` | Méditation : « O Tannenbaum » en ré mineur, au piano seul, lent (54 s, en boucle) | Écran de défaite, « Guru Meditation » ([docs/defaite.md](../docs/defaite.md)) | 60 BPM, 3/4 |
+| `ville-la-nuit.mod` | La ville, la nuit : nappes, basse profonde, flûte lointaine, cloche rare, en ré mineur (2 min 8 s, en boucle) | Premier niveau, la ville, quand on marche ([docs/ville.md](../docs/ville.md)) | 60 BPM, 4/4 |
+| `ville-danger.mod` | La ville, danger : la même nuit, avec des percussions sourdes (2 min 8 s, en boucle) | Premier niveau, quand un corbeau plonge ou que le chien grogne | 60 BPM, 4/4 |
 
 **Infinite Mega Stars**, la marque du studio (choix de Mathieu, [docs/titre.md](../docs/titre.md)). Le motif : fa, do, si, do, puis l'envol vers sol ; le si naturel, quarte augmentée, donne la couleur lydienne. 1. (gauche) basse au galop calculée et grosse caisse · 2. (droite) batterie : charleston, caisse claire, toms, cymbale, timbales, taiko ; arpèges de synthé dans la respiration · 3. (droite) cuivres (HallBrass de ST-01) · 4. (gauche) guitare saturée en accords de puissance échantillonnés (fondamentale, quinte et octave mêlées en un seul son, tiré de ElecGuitar de ST-02), et le chœur en contre-chant dans l'apogée et la respiration.
 Le filtre « LED » de l'Amiga est allumé (effet E00, géré par le lecteur depuis le 29 novembre 2026) : un passe-bas à 3,3 kHz qui adoucit les aigus du 8 bits.
@@ -50,13 +52,29 @@ Le filtre « LED » de l'Amiga est allumé (E00) : un piano feutré. Mesuré : �
 Un premier essai avec des cordes au pont (celles de l'intro) avait moins de corps que le piano seul, et pesait 200 Ko : retiré. Le module pèse 78 Ko.
 Composé par code dans `src/music/meditation.ts`.
 
+**La ville, la nuit** et **La ville, danger**, les musiques du premier niveau (29 novembre 2026, plan du niveau, partie 4). Dans l'esprit des musiques d'ambiance des jeux de rôle de 1993 à 1995 : lentes, sombres, des nappes graves, peu de mélodie. Compositions originales : la flûte joue une phrase écrite pour le jeu ; les sons de Shadow of the Beast ne sont que des sons.
+En ré mineur, à 4/4, 60 noires par minute. Seize motifs de deux mesures (8 s), un accord chacun, puis la boucle (2 min 8 s) :
+
+| Motifs | Temps | Accords | La nuit |
+| --- | --- | --- | --- |
+| 1 à 4 | 0 à 32 s | ré m, si bémol 7+, sol m, la m | La basse et la nappe seules ; une cloche au loin (1 s) |
+| 5 à 8 | 32 à 64 s | les mêmes | Une flûte, loin, à gauche, et son écho à droite : la, ré, mi, fa… puis la descente vers la, qui reste en suspens |
+| 9 à 12 | 64 à 96 s | ré m, fa 7+, do 7+, la m | Une cloche au loin (65 s) ; une nappe de cordes descend : la, sol, mi |
+| 13 à 16 | 96 à 128 s | ré m, si bémol 7+, sol m, la m | La flûte encore, un peu plus haut ; elle finit sur la |
+
+Les accords majeurs sont la nappe mineure posée sur une autre basse : ré m sur si bémol, la m sur fa, mi m sur do.
+Les voies : 1. (gauche) la basse profonde, la fondamentale de chaque accord · 2. (droite) la nappe, qui gonfle puis respire avant l'accord suivant · 3. (droite) la nuit : l'écho de la flûte, la cloche ; le danger : un grand tambour au début de chaque mesure, des toms en fin de motif · 4. (gauche) la nuit : la flûte, la nappe de cordes ; le danger : un cœur qui bat, deux coups à chaque temps.
+**Les deux morceaux ont la même basse et la même nappe, case pour case** (un test le vérifie). Chaque motif redonne le tempo (F) et le filtre de l'Amiga (E00, allumé : un son feutré, des percussions sourdes), et s'arrête à sa 32e ligne (D00). Le jeu passe de l'un à l'autre au début du motif où en est le premier, en fondu enchaîné : le même accord continue, les percussions arrivent ou s'en vont (src/ville/musique.ts).
+Mesures du 29 novembre 2026 : la nuit, −19 dB ; graves 29 %, corps 40 %, médium 29 %, aigus 3 % ; crête 0,53. Le danger, −17,8 dB ; graves 35 %, corps 44 %, médium 20 %, aigus 0 % ; crête 0,80. Plus graves et plus sombres que Shadow of the Beast (graves 10 à 27 %, aigus 5 à 12 %) : voulu, c'est la nuit. Pas encore écoutées par Gemini.
+Composées par code dans `src/music/ville.ts`.
+
 ## Instruments
 
 Deux sources, en 8 bits comme sur l'Amiga.
 
 - **Les disquettes ST** (`assets/disquettes/`) : les sons que tous les musiciens de l'Amiga ont utilisés. Ici, la flûte de Pan de ST-01 (`PanFlute`) pour la mélodie et l'écho : elle sonne une octave au-dessus de la note écrite, de do 5 à ré 6. Le glockenspiel de ST-02 (`Glockenspiel`, do 5 sur C-2) pour la boîte à musique et l'étoile filante, et les timbales de ST-02 (`Perc-Timpani`) pour la montée. Droits : voir [assets/disquettes/README.md](../assets/disquettes/README.md).
 - **De vrais enregistrements dans le domaine public** (CC0 1.0), pour tout le reste : des timbres plus riches que des sons calculés, avec le grain et la taille d'un module de l'époque.
-- **Les instruments de Shadow of the Beast** (`assets/sotb/`, avec autorisation) : la basse profonde sous chaque accord de cordes, le battement sourd de la marche. Droits : voir [assets/sotb/README.md](../assets/sotb/README.md).
+- **Les instruments de Shadow of the Beast** (`assets/sotb/`, avec autorisation) : la basse profonde sous chaque accord de cordes, le battement sourd de la marche. Dans la ville : la basse profonde, la nappe (`chateau-7`, un accord de la mineur sur C-2), la flûte douce (`arbre-4`, la 3 sur C-2), la nappe de cordes de Shadow of the Beast II (`ii-jeu-bis-1`, ré 3 sur C-2, 20 cents trop haut : réaccordée à la construction, `accorder`), le battement sourd (le cœur), le grand tambour (`chateau-3`) et le tom (`ii-jeu-bis-3`, fa dièse 2 sur C-2). Les sons seuls, jamais les mélodies. Droits : voir [assets/sotb/README.md](../assets/sotb/README.md).
 - **Un son calculé** : le souffle qui monte, dans la montée (`souffle()`, `src/audio/mod/instruments.ts`).
 
 ### Le rendu

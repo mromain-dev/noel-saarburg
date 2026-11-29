@@ -76,8 +76,16 @@ Mesurée (autocorrélation et spectre). Sur la note C-2 :
 | Celeste, WarmBells, Tubes, TineWave, Marimba, PingBells | do 4 |
 | Piano grave (`piano-grave`, en octaves), piano (`piano`), piano aigu (`piano-aigu`) | do 2 (avec do 1), do 4, do 5 |
 | Cloche d'église (bruitage, `assets/bruitages/cloche.wav`) | ré 3, avec ré 4 et la 4 : une quinte à vide, sans tierce ; un partiel discret vers ré dièse 5 (617 Hz) |
+| Shadow of the Beast : `basse-profonde` (−7 cents), `chateau-3` (grand tambour), `battement` | la 0 |
+| Shadow of the Beast : `chateau-7` (nappe : la 3 et mi 3 forts, do 3 discret : un accord de la mineur presque à vide) | la 3 (juste) |
+| Shadow of the Beast : `arbre-4` (flûte douce, presque un son pur), `titre-1` | la 3 (+6 cents, +2 cents) |
+| Shadow of the Beast II : `ii-jeu-bis-1` (« string1 », une note de cordes) | ré 3, **20 cents trop haut** : réaccordée à la construction (`accorder`, `src/music/ville.ts`) |
+| Shadow of the Beast II : `ii-jeu-bis-3` (tom), `ii-jeu-bis-2` (« bass ») | fa dièse 2 (−27 cents), sol dièse 1 |
+| Shadow of the Beast II : `ii-jeu-bis-9` (« flute »), `ii-jeu-8` (« g1 midi ») | entre deux notes (ré dièse 4 +42 cents, sol 1 +43 cents) : écartés |
 
 Les notes de ProTracker vont de C-1 à B-3 : un son « do 4 sur C-2 » monte au plus à si 5.
+Le lecteur du jeu ne lit pas le réglage fin (finetune) des modules : un son faux se réaccorde à la construction.
+Mesurer la justesse par une transformée de Fourier fine (au demi-cent), pas par autocorrélation : à 220 Hz, un écart d'un échantillon sur la période vaut 45 cents (la flûte `arbre-4` semblait 15 cents trop basse ; elle est juste).
 
 ## Ce qui marche, ce qui rate
 
@@ -134,6 +142,16 @@ Les notes de ProTracker vont de C-1 à B-3 : un son « do 4 sur C-2 » monte au 
 - Pour une musique qui suit plusieurs écrans (l'intro) : un tableau commun des rendez-vous, sur des débuts de mesure (`src/ouverture/musique.ts`), et chaque écran se recale sur la musique (`tempsRecale`). Mesuré dans le navigateur : l'image suit à 3 centièmes près d'un écran à l'autre. Un bruitage dont l'instant est passé de loin (onglet caché, image qui saute) ne sonne plus.
 - Passer une intro : la musique saute en fondu à la boucle suivante (`musique.sauterA`). Le premier motif de cette boucle redonne le tempo (F) et le filtre (E00), car on peut y commencer.
 - Écrire une partition sur une seule ligne de temps (mesure, temps, ligne), puis la couper en motifs de 64 lignes : 48 mesures de 12 lignes font juste 9 motifs (`src/music/noel.ts`).
+
+### Une musique qui change avec le jeu
+
+Ce qu'on a fait pour la ville (la nuit, le danger ; `src/music/ville.ts`, `src/ville/musique.ts`), dans l'esprit des musiques de l'époque qui changeaient selon le jeu :
+
+- Deux morceaux sur le même plan : même tonalité, même tempo, même durée, et **la même basse et la même nappe, case pour case**. Le second remplace la mélodie par des percussions.
+- Un motif par accord : chaque motif s'arrête à sa 32e ligne (D00) et redonne le tempo (F) et le filtre (E00). On peut alors lancer l'autre morceau au début du motif où en est le premier : le même accord continue.
+- Un fondu enchaîné sur deux lecteurs (`musique.enchainer`) : le danger arrive en 1 s, la nuit revient en 3 s.
+- Ne pas changer de musique à chaque menace : la nuit ne revient qu'après 5 s sans danger (un corbeau se repose 2,4 s au plus).
+- Mesuré (le spectre par note) : 98 % de l'énergie de la nuit et 95 % de celle du danger tombent sur les notes de ré mineur, et le passage de l'une à l'autre plus de 90 % (un test le vérifie). Pas encore écouté.
 
 ## Les prompts pour Gemini
 
@@ -209,3 +227,4 @@ Pas de compliments généraux.
 | 29 novembre 2026 | « Sapin de Saarburg », quatrième version : l'intro plan par plan (108 s), puis la boucle de l'écran titre (36 s), avec les cloches | Le grain Amiga et la narration tiennent (« suit un film sans l'image ») ; pas de fausse note ; le silence de la montée porte. Problèmes : musique engloutie sous les cloches de minuit ; boîte à musique étouffée par le filtre ; montée mécanique ; étoile en escalier ; silences trop courts ; phrasé raide, cordes coupées sec. Le « frottement critique » si bémol contre sol majeur venait du prompt : la cloche sonne ré | Retouchée le même jour (huit corrections, voir [ouverture.md](ouverture.md)) ; pas encore réécoutée |
 | 29 novembre 2026 | Jingle arrangé pour This Old Dream (`infinite-mega-stars-noel.mod`) : la fanfare, puis le début de « O Tannenbaum » à la flûte de Pan, harpe, cordes, cloche | Mesuré seulement (rappel à −18,6 dB, graves 18 %, corps 26 %) ; pas encore écouté | À faire écouter : le passage de la fanfare à la flûte (18,3 s), puis l'entrée de la musique de l'intro |
 | 29 novembre 2026 | « Méditation », l'écran de défaite : « O Tannenbaum » en ré mineur, au piano | Mesuré seulement (−17 dB, graves 11 %, corps 35 %, aigus 13 %) ; pas encore écouté | À faire écouter : le prompt est dans [defaite.md](defaite.md) |
+| 29 novembre 2026 | « La ville, la nuit » et « La ville, danger » (`ville-la-nuit.mod`, `ville-danger.mod`), et la bascule de l'une à l'autre | Mesurés seulement : la nuit −19 dB, graves 29 %, corps 40 %, aigus 3 % ; le danger −17,8 dB, graves 35 %, corps 44 %, aigus 0 %. Plus graves et plus sombres que Shadow of the Beast, voulu ; pas encore écoutés | À faire écouter : les prompts sont dans [ville.md](ville.md), « Écouter » |
