@@ -17,6 +17,8 @@
 //   - echelle : à la place de la largeur et de la hauteur, la réduction (les poses d'une planche, toutes à la même échelle) ;
 //   - miroir : true, pour la retourner de gauche à droite (une maison qui sert deux fois) ;
 //   - brume : de 0 à 1, pour la noyer dans le bleu de la nuit (les plans lointains) ; les lumières résistent ;
+//   - plusProche : true, pour prendre le point du milieu de chaque bloc au lieu de la moyenne : un pixel art déjà dessiné
+//     sur une grille garde ses traits fins (l'anneau jaune des yeux du chat en peluche) ;
 //   - fondSombre : true, quand Canva a peint le fond d'un magenta plus sombre (#8c138f) que le magenta pur demandé ;
 //     ce violet sombre est alors coupé lui aussi (la planche des icônes de la ville) ;
 //   - points : { nom: [x, y] } en pixels de la source (le goulot d'une bouteille) ; le script les suit
@@ -42,6 +44,22 @@ const BRUME = depuisHex(reglages.brume ?? '#141a4a');
 const estMagentaSombre = (r, g, b) => estMagenta(r, g, b) || (r > 110 && b > 110 && g < 50 && Math.abs(r - b) < 30);
 /** Le test du fond pour une couche. */
 const fondDe = (couche) => (couche?.fondSombre ? estMagentaSombre : estMagenta);
+
+/** Réduit au plus proche : chaque pixel prend le point du milieu de son bloc (NaN : le fond). */
+function auPlusProche(img, tw, th, estFond) {
+  const out = new Float64Array(tw * th * 3);
+  for (let ty = 0; ty < th; ty++) {
+    for (let tx = 0; tx < tw; tx++) {
+      const x = img.x0 + Math.floor(((tx + 0.5) * img.w) / tw);
+      const y = img.y0 + Math.floor(((ty + 0.5) * img.h) / th);
+      const i = (y * img.width + x) * 4;
+      const o = (ty * tw + tx) * 3;
+      if (estFond(img.data[i], img.data[i + 1], img.data[i + 2])) out[o] = out[o + 1] = out[o + 2] = Number.NaN;
+      else [out[o], out[o + 1], out[o + 2]] = [img.data[i], img.data[i + 1], img.data[i + 2]];
+    }
+  }
+  return out;
+}
 
 const sources = new Map();
 const lire = (s) => {
@@ -140,7 +158,7 @@ const couches = reglages.couches.map((c) => {
   // Avec la largeur et la hauteur imposées, on recadre au centre du sujet pour garder ses proportions.
   const recadree = c.largeur && c.hauteur ? recadrer({ width: cadre.w, height: cadre.h }, largeur / hauteur) : { x0: 0, y0: 0, w: cadre.w, h: cadre.h };
   const vue = { ...img, x0: cadre.x0 + recadree.x0, y0: cadre.y0 + recadree.y0, w: recadree.w, h: recadree.h };
-  const px = reduire(vue, largeur, hauteur, fondDe(c));
+  const px = c.plusProche ? auPlusProche(vue, largeur, hauteur, fondDe(c)) : reduire(vue, largeur, hauteur, fondDe(c));
   // Les points nommés, en pixels de l'image de jeu (au dixième près).
   const points = {};
   for (const [nom, p] of Object.entries(c.points ?? {})) {
