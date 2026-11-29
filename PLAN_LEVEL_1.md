@@ -333,7 +333,8 @@ Avec Canva ou Gemini, puis `npm run images`. Les originaux vont dans `assets/sou
 
 | Image | Étape | Taille à l'écran | Palette |
 | --- | --- | --- | --- |
-| Mur de ruelle, porte de cour, porte condamnée, garde-corps du quai | 2 | façades d'environ 110 × 180 | celle de la marche |
+| Mur de ruelle, porte de cour, porte condamnée, garde-corps du quai, sol | 2 | façades d'environ 110 × 180 | celle de la marche — **faites avec Canva et gardées le 29 novembre 2026** |
+| Le tas de neige, vu dans la rue (dessiné par code en attendant) | 3 | environ 0,8 case de large | celle de la marche |
 | La marchande, le fondeur, le veilleur, en gros plan | 4 | 320 × 160 | une par image |
 | La pièce de l'enfant | 6 | 320 × 256 | la sienne |
 | Planches sur fond magenta : icônes des cinq objets (étape 3), habitants en pied (étape 4), corbeau et chien (étape 5) | 3, 4, 5 | icônes de 24 × 24, personnages d'environ 60 de haut | celle de la marche |
@@ -370,3 +371,6 @@ Le 29 novembre 2026. Plus aucune question ouverte : le développement peut comme
 - **Les corbeaux** s'envolent pour de bon après deux boules de neige. Personne n'est tué.
 - **Le déplacement** se fait case par case, avec un glissement court (0,16 s).
 - **La défaite** : écran « Guru Meditation », puis reprise sur la place, vie pleine, inventaire gardé.
+- **Les images de l'étape 2** (29 novembre 2026) : les cinq images faites avec Canva (mur de ruelle, porte de la cour, porte condamnée, garde-corps, sol) sont gardées.
+- **Recycler les images déjà faites** (29 novembre 2026) : dans la vue, le château et les collines au loin, les toits de la vieille ville au loin, la façade à la grande fenêtre de l'intro pour la grande maison, le grand sapin de la marche sur la place.
+- **Pas de fente entre les bâtiments** (29 novembre 2026) : on ne doit pas voir le décor entre deux maisons voisines.

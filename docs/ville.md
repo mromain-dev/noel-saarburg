@@ -3,7 +3,7 @@
 Peter vient de lire la lettre. Il cherche dans Saarburg la grande maison où l'enfant était enfermé.
 Vue subjective, case par case. Le plan complet, ses étapes et les choix de Mathieu : [PLAN_LEVEL_1.md](../PLAN_LEVEL_1.md).
 
-Où on en est : **étape 1 faite** (la carte et l'état de la partie). Pas encore d'écran ni d'image : tout se vérifie par les tests (`tests/ville-carte.test.ts`).
+Où on en est : **étapes 1 et 2 faites**. On se promène dans la ville vide, au clavier, à la manette ou au doigt. On y entre par l'adresse terminée par `?ville` (avec `?test&ville` pour les essais automatiques) ; l'intro ne change pas.
 
 ## La carte
 
@@ -76,6 +76,8 @@ Une seconde grille, de même taille, nomme les lieux :
 
 `etatDeDepart()` rend un état neuf à chaque appel. Le hasard passe par `generateur(graine)` (`src/core/hasard.ts`), commun à tout le jeu ; la neige de l'ouverture le réexporte.
 
+Pendant un pas, l'état garde aussi le glissement en cours (`mouvement` : le pas fait et les pas fixes écoulés) et un déplacement demandé pendant ce glissement (`enAttente`). Ces deux champs ont été ajoutés à l'étape 2 : sans eux, une partie rejouée ne donnerait pas le même résultat.
+
 ## Fonctions de la carte
 
 - `caseEn(x, y)` : le type de la case ; hors de la carte, une façade.
@@ -83,14 +85,59 @@ Une seconde grille, de même taille, nomme les lieux :
 - `franchissable(etat, x, y)` : rue et pièce, oui ; porte de la cour, si elle est ouverte ; le reste, non. Le chien et les habitants s'y ajouteront.
 - `DEPART`, `CASE_DU_CHIEN`, `ENTREE_DE_LA_RUELLE`, `PAS_DE` (le pas d'une case dans chaque direction).
 
+## Les commandes (`src/input/actions.ts`, commun à tout le jeu)
+
+Clavier, manette et doigt se ramènent à une liste d'actions : `avancer`, `reculer`, `tourner-gauche`, `tourner-droite`, `pas-gauche`, `pas-droite`, `agir`, `servir`, `choisir`, `choix-1` à `choix-8`.
+`lireLesActions(memoire, touches, manette, toucher)` est appelé à chaque pas fixe avec ce qui est tenu. Il rend une action par appui. Un déplacement tenu se répète tous les 10 pas fixes (0,2 s) ; « agir » et les choix ne se répètent pas.
+
+| Action | Clavier (par place de touche) | Manette | Doigt ou souris |
+| --- | --- | --- | --- |
+| Avancer, reculer | flèches haut et bas, ou Z et S (W et S en QWERTY) | croix ou stick | flèches ↑ ↓ |
+| Tourner | flèches gauche et droite, ou A et E (Q et E en QWERTY) | croix ou stick | flèches ↰ ↱ |
+| Pas de côté | Q et D (A et D en QWERTY) | L1 et R1 | flèches ← → |
+| Agir | Espace, Entrée | bouton du bas | toucher la vue |
+| Se servir de l'objet en main | F | bouton de gauche | toucher la case « en main » |
+| Choisir un objet | 1 à 8 | bouton du haut (`choisir`) | toucher une case |
+
+L'écran garde un toucher très bref (posé et relevé entre deux pas fixes) jusqu'au pas suivant : sinon, un petit coup de doigt sur téléphone se perdait.
+
+## Le déplacement (`src/ville/deplacement.ts`)
+
+`avancer(etat, action)` fait avancer la partie d'un pas fixe et rend les événements du pas : `pas-dans-la-neige`, `choc` (façade, eau, tas de neige, porte fermée), `tourne`. L'écran joue les sons (`audio.pasDansLaNeige()`, `audio.choc()`).
+Un pas dure 8 pas fixes (0,16 s) : Peter est tout de suite sur sa nouvelle case, la vue glisse depuis l'ancienne. Un quart de tour est immédiat. En arrivant dans un lieu, le journal le dit (« Le pont. La cascade gronde sous tes pieds. »).
+
+## La vue (`src/ville/vue.ts`)
+
+L'œil se tient au fond de la case de Peter, à hauteur d'homme (0,42 case). La face de la case de devant fait 180 pixels de large. Peter voit trois cases devant lui (jusqu'à la profondeur 4) et deux de chaque côté.
+Pour savoir ce qui se voit, un rayon part de l'œil dans chaque colonne de la vue et traverse les cases jusqu'à la première façade : une case cachée n'est jamais listée. `casesVues(camera)` rend les cases vues de la plus lointaine à la plus proche, avec leurs faces tournées vers l'œil ; `trapeze(face, hauteur)` donne le trapèze d'une face à l'écran.
+
+## L'écran (`src/ville/interface.ts`, `src/ville/rendu.ts`)
+
+La vue fait 224 × 152 en (8, 8). À droite : la boussole, les six flèches (24 × 24), la vie en douze traits, la case « en main ». En bas : les huit cases de l'inventaire, puis le journal (ses quatre dernières lignes). `zoneEn(x, y)` dit ce qu'il y a sous le doigt.
+
+Dans la vue, du fond vers l'avant : le ciel copper (une teinte par ligne) et ses étoiles ; le lointain (le château sur ses collines au nord, les toits de la vieille ville tout autour), qui tourne avec le regard ; le sol, pavé sous la neige, et l'eau de la Sarre qui ondule ; les faces des cases vues, projetées colonne par colonne au plus proche pixel ; le grand sapin de la place ; la neige qui tombe. Au-delà de la profondeur 1,5, faces et sol passent peu à peu au bleu nuit, par tramage (`lointain(z)`). Toutes les couleurs sont celles de la palette de la marche, sauf le ciel.
+
 ## Les images
 
-Aucune pour l'instant. La liste à commander est dans la partie 5 du plan.
+Toutes avec la palette de la marche (`assets/marche/marche.palette.json`). Quelle image pour quelle face : `imageDeLaFace(x, y, cote)` (`src/ville/facades.ts`). Le tableau des faces de toute la carte est fait une fois, au chargement.
+
+- **Faites avec Canva pour la ville** (29 novembre 2026, gardées par Mathieu) : le mur de ruelle, la porte de la cour, la porte condamnée, le garde-corps du quai, le sol. Sources : `assets/sources/ville-*-canva.png` ; prompts : partie H de [prompts-gemini.md](prompts-gemini.md) ; conversion : `npm run couches -- assets/ville/couches.json`.
+- **Reprises de la marche**, à la demande de Mathieu : les maisons (une par face, toujours la même), la fonderie au bout de sa rue, les collines et le château, les toits, le grand sapin. La grande maison prend la façade à la grande fenêtre de la montée (`facade-canva.jpg`), reconvertie avec la palette de la marche (`assets/ville/grande-maison.png`).
+- **Sans fente** : les maisons de la marche ne sont pleines qu'au bord du toit, leurs murs sont plus étroits. Au chargement, `boucher` recadre chaque façade sur la largeur de son mur et remplit les derniers pixels vides : deux maisons voisines se touchent, on ne voit pas le décor entre elles. Le toit garde sa découpe sur le ciel ; le garde-corps reste ajouré.
+- **Dessiné par code, à commander** : le tas de neige (il deviendra un lutin avec les objets, à l'étape 3). Chaque image de la ville a aussi un remplacement dessiné par code (`remplacement`), qui sert si elle manque.
+
+## Les tests
+
+- `tests/ville-carte.test.ts` : la carte et l'état (étape 1).
+- `tests/actions.test.ts` : les mêmes actions par les trois voies, la répétition, les zones de l'écran.
+- `tests/ville-deplacement.test.ts` : chocs, quarts de tour, aller-retour, glissement, une partie enregistrée du quai à la place rejouée deux fois.
+- `tests/ville-rendu.test.ts` : aucune case cachée dans la vue (rayons de contrôle indépendants), aucune fente entre deux façades, l'image sur vingt places de la carte (320 × 256, sans pixel vide, 256 couleurs au plus par ligne), les images recyclées.
 
 ## À faire
 
-- Étape 2 : se déplacer, voir, les commandes (`?ville`).
-- Étape 3 : les objets et l'inventaire.
+- En attendant le chien (étape 5), rien ne ferme la ruelle : on entre déjà dans la cour.
+- Étape 3 : les objets et l'inventaire. Le tas de neige, encore dessiné par code, devient un lutin.
+- La marchande (étape 4) : la placer loin du coin du sapin (9, 6), sur une case qui ne le touche pas, pour que les deux ne se chevauchent pas dans la vue.
 - Étape 4 : les habitants et les dialogues. Leur place prévue : le veilleur en (6, 3) sur le pont, le fondeur en (5, 1), la marchande sur la place. Aucune de ces cases ne coupe un chemin.
 - Étape 5 : les corbeaux, le chien, la vie.
 - Étape 6 : la pièce, le chat en peluche, la sortie.
