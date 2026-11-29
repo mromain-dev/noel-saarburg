@@ -29,10 +29,16 @@ class Musique {
   private lecteur: ModPlayer | null = null;
   courant: string | null = null;
 
-  /** Lance un module de music/ (par exemple « ouverture.mod »), en fondu. Sans effet s'il joue déjà. */
-  jouer(nom: string, fondu = 1.5): void {
+  /** Le moment (horloge du son) où le morceau en cours a vraiment commencé. */
+  private debut: number | null = null;
+
+  /**
+   * Lance un module de music/ (par exemple « ouverture.mod »), en fondu. Sans effet s'il joue déjà,
+   * sauf avec `depuisLeDebut` : il reprend alors à zéro (le logo du studio qu'on relance).
+   */
+  jouer(nom: string, fondu = 1.5, depuisLeDebut = false): void {
     const s = audio.sortie;
-    if (!s || this.courant === nom) return;
+    if (!s || (this.courant === nom && !depuisLeDebut)) return;
     const morceau = lire(nom);
     if (!morceau) {
       console.info(`Musique absente : music/${nom}`);
@@ -41,12 +47,14 @@ class Musique {
     if (!this.lecteur) this.lecteur = new ModPlayer(s.ctx, s.out);
     const lecteur = this.lecteur;
     this.courant = nom;
+    this.debut = null;
     void lecteur.init().then(() => {
       if (this.courant !== nom) return;
       lecteur.send({ type: 'load', song: morceau });
       lecteur.send({ type: 'play' });
       const g = lecteur.output.gain;
       const t = s.ctx.currentTime;
+      this.debut = t;
       g.cancelScheduledValues(t);
       g.setValueAtTime(0, t);
       g.linearRampToValueAtTime(VOLUME, t + fondu);
@@ -70,10 +78,21 @@ class Musique {
     g.linearRampToValueAtTime(VOLUME, t + 2 * transition + duree);
   }
 
+  /**
+   * Depuis combien de secondes le morceau en cours joue, d'après l'horloge du son ; null s'il n'a pas encore démarré.
+   * La séquence titre du studio s'y recale : ses lettres tombent sur les temps de la musique.
+   */
+  position(): number | null {
+    const s = audio.sortie;
+    if (!s || this.debut === null || !this.courant || s.ctx.state !== 'running') return null;
+    return s.ctx.currentTime - this.debut;
+  }
+
   arreter(fondu = 1.5): void {
     const s = audio.sortie;
     const lecteur = this.lecteur;
     this.courant = null;
+    this.debut = null;
     if (!s || !lecteur) return;
     const g = lecteur.output.gain;
     const t = s.ctx.currentTime;

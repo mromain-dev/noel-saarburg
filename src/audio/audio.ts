@@ -223,6 +223,45 @@ class Audio {
     this.souffle(0.55, 3800, 0.6, volume, 'highpass', 0.04, 2600);
   }
 
+  /**
+   * Une lettre du logo se cogne sur la barrière invisible : un coup sourd qui descend, un claquement bref,
+   * et le tintement de la barrière, comme une vitre de force. `force` : de 0 à 1 (le dernier S frappe le plus fort).
+   */
+  barriere(force = 0.5): void {
+    const s = this.sortie;
+    if (!s) return;
+    const { ctx, out } = s;
+    const t = ctx.currentTime;
+    const volume = 0.12 + 0.2 * force;
+    const coup = ctx.createOscillator();
+    const gc = ctx.createGain();
+    coup.type = 'sine';
+    coup.frequency.setValueAtTime(150, t);
+    coup.frequency.exponentialRampToValueAtTime(45, t + 0.22);
+    gc.gain.setValueAtTime(0.0001, t);
+    gc.gain.exponentialRampToValueAtTime(volume, t + 0.005);
+    gc.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+    coup.connect(gc).connect(out);
+    coup.start(t);
+    coup.stop(t + 0.3);
+    this.souffle(0.06, 3000, 0.7, volume * 0.6, 'highpass', 0.002, 2000);
+    for (const [f, d] of [
+      [1760, 0.25],
+      [2637, 0.18],
+    ]) {
+      const tinte = ctx.createOscillator();
+      const gt = ctx.createGain();
+      tinte.type = 'triangle';
+      tinte.frequency.value = f;
+      gt.gain.setValueAtTime(0.0001, t);
+      gt.gain.exponentialRampToValueAtTime(volume * 0.12, t + 0.004);
+      gt.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      tinte.connect(gt).connect(out);
+      tinte.start(t);
+      tinte.stop(t + d + 0.02);
+    }
+  }
+
   /** La pointe d'un crayon de couleur sur le papier : un grattement très court. */
   crayon(volume = 0.04): void {
     this.souffle(0.09, 4200, 2.5, volume, 'bandpass', 0.01, 3000);

@@ -3,7 +3,7 @@
 Un jeu hommage aux jeux Amiga de l'enfance (Shadow of the Beast, Lotus Turbo Challenge 2, Spindizzy Worlds, Dune, Dynablaster, Turrican 2, Les Voyageurs du Temps), offert par Mathieu à son frère Pierre.
 Une aventure d'hiver, qui commence à Noël à Saarburg et passe par Lure. Le héros, Peter, trouve dans la Sarre une bouteille : la lettre d'un enfant, datée du 25 décembre 1986. Il part le retrouver, à travers les époques et les mondes, et se retrouve lui-même entre l'enfant et l'adulte.
 
-Lire avant toute tâche : [docs/conception.md](docs/conception.md). Pour l'histoire : [docs/histoire.md](docs/histoire.md). Pour la séquence de la bouteille et le moteur vectoriel : [docs/bouteille.md](docs/bouteille.md). Pour l'écran d'ouverture : [docs/ouverture.md](docs/ouverture.md). Pour l'intro de deux minutes et ses choix : [docs/storyboard.md](docs/storyboard.md).
+Lire avant toute tâche : [docs/conception.md](docs/conception.md). Pour l'histoire : [docs/histoire.md](docs/histoire.md). Pour la séquence de la bouteille et le moteur vectoriel : [docs/bouteille.md](docs/bouteille.md). Pour la séquence titre du studio (logo animé et thème musical) : [docs/titre.md](docs/titre.md). Pour l'écran d'ouverture : [docs/ouverture.md](docs/ouverture.md). Pour l'intro de deux minutes et ses choix : [docs/storyboard.md](docs/storyboard.md).
 
 ## Règles fixes
 
@@ -54,6 +54,7 @@ npm run build      # version publiable dans dist/
 npm run images -- assets/sources/x.jpg assets/ouverture/x   # --entiere 1 : sans recadrer (page carrée de Canva)
 npm run couches -- assets/marche/couches.json   # décors en morceaux et en couches : fond magenta coupé et transparent, palette commune, tailles dans tailles.json
 node scripts/detourer.mjs <image> <sortie> --palette p.json --cadre "x,y,largeur"
+node scripts/lettres.mjs assets/sources/studio-logo-canva.png assets/titre --texte "INFINITE MEGA STARS" --largeur 264   # un logo sur magenta, découpé lettre par lettre
 npm run musique    # réécrit les .mod de music/ après une retouche dans src/music/
 npm run sons       # retélécharge les enregistrements et refait les échantillons de assets/sons/ (demande ffmpeg)
 npm run bruitages  # retélécharge et refait les bruitages enregistrés de assets/bruitages/ (demande ffmpeg)
@@ -64,11 +65,13 @@ npm run bruitages  # retélécharge et refait les bruitages enregistrés de asse
 - `src/scenes/` : les écrans (Phaser). `BootScene` charge, puis `DisquetteScene` (« Insère la disquette 1 »), `StudioScene` (logo du studio), `MarcheScene` (la marche du porteur dans Saarburg), `MonteeScene` (la montée le long de la façade), `OuvertureScene` (la fenêtre, minuit, le titre dans le givre ; un appui à la fin lance le jeu) et `BouteilleScene` (la bouteille dans la Sarre, la lettre de l'enfant).
 - `src/ouverture/` : la logique de la fenêtre, sans Phaser (carreaux, bois de la fenêtre dessiné autour d'eux, givre, neige, porteur de sapin, minutage, cycles de couleurs, titre, vitre vue du dehors, rendu complet), testée.
 - `src/montee/` : la montée le long de la façade, sans Phaser, testée.
+- `titre.html`, `src/page-titre.ts`, `src/scenes/TitreScene.ts` : la séquence titre du studio, sur une page à part ; `src/titre/` : sa logique, sans Phaser, testée (étoiles 3D, vol et chocs des lettres, minutage commun avec la musique, rendu) ; `assets/titre/` : les lettres du logo et la nébuleuse.
+- `src/core/cadrage.ts` : l'agrandissement par un nombre entier, commun aux deux pages.
 - `src/vectoriel/` : le moteur d'animation vectoriel (polygones, traits qui se tracent, pantins, clés d'animation, montage de plans), testé.
 - `src/bouteille/` : la séquence de la bouteille, sans Phaser, testée : Peter en pantin (`peter.ts`), la bouteille et la main gantée (`objets.ts`), la lettre et les dessins de l'enfant (`lettre.ts`), le minutage (`sequence.ts`), le rendu.
 - `src/marche/` : la marche du porteur, sans Phaser, testée : la rue posée maison par maison et ses six plans de parallaxe (`rue.ts`), le trottoir, le quai et la rivière qui reflète les fenêtres (`quai.ts`), le trajet, le ciel copper, le soir qui tombe, les cycles, le rendu.
 - `src/studio/` : le logo chrome, son éclat, la neige qui tient sur les lettres, les barres copper.
-- `src/music/` : les musiques composées par code ; `npm run musique` les écrit dans `music/`.
+- `src/music/` : les musiques composées par code (`noel.ts` pour l'intro, `studio.ts` pour le thème du studio) ; `npm run musique` les écrit dans `music/`.
 - `src/audio/` : sortie audio, cloche, musique ; `src/audio/mod/` : format, lecteur et compositeur de modules (repris de The End of All Stars), instruments calculés (`instruments.ts`) et enregistrés (`echantillons.ts`).
 - `assets/bruitages/` : les bruitages enregistrés, en 8 bits (la cloche de minuit), et leurs sources (`bruitages.json`).
 - `assets/sons/` : les échantillons 8 bits de la musique et leurs sources (`sons.json`) ; les enregistrements d'origine, trop lourds, ne sont pas dans le dépôt.
@@ -77,4 +80,4 @@ npm run bruitages  # retélécharge et refait les bruitages enregistrés de asse
 - `src/input/` : manettes et plein écran (repris de The End of All Stars).
 - `src/gfx/` : palette Amiga, tramage, police en pixels, copper (`copper.ts`) et cycle de couleurs (`cycle.ts`).
 - `assets/sources/` : images de départ ; `assets/ouverture/`, `assets/marche/`, `assets/montee/` et `assets/bouteille/` : images converties (`couches.json` : réglages des couches ; `assets/marche/tailles.json` : la taille de chaque image, d'où la rue se pose).
-- `docs/` : conception, histoire, ouverture, storyboard de l'intro, séquence de la bouteille, prompts Gemini des images, publication.
+- `docs/` : conception, histoire, ouverture, storyboard de l'intro, séquence de la bouteille, séquence titre du studio, prompts Gemini des images, publication.

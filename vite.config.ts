@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 
 // Phaser est sous licence MIT : sa notice doit accompagner toute copie du jeu compilé.
@@ -41,5 +42,12 @@ export default defineConfig({
   build: {
     target: 'es2020',
     chunkSizeWarningLimit: 4000,
+    // Deux pages : le jeu, et la séquence titre du studio, jouable à part (docs/titre.md).
+    rollupOptions: {
+      input: {
+        jeu: fileURLToPath(new URL('./index.html', import.meta.url)),
+        titre: fileURLToPath(new URL('./titre.html', import.meta.url)),
+      },
+    },
   },
 });

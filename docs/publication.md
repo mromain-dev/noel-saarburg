@@ -2,6 +2,7 @@
 
 Le jeu est publié sur GitHub Pages, en accès libre : un lien suffit pour jouer, sur PC, Android ou iPhone.
 Adresse : **https://mromain-dev.github.io/noel-saarburg/**
+La séquence titre du studio, à part : **https://mromain-dev.github.io/noel-saarburg/titre.html**
 
 ## Comment ça marche
 
