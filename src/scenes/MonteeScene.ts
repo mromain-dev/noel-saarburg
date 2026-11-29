@@ -3,12 +3,15 @@ import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
 import { EcranAnime, indexer } from '../gfx/cycle';
 import { pollPads } from '../input/gamepad';
+import { musique } from '../audio/music';
 import { DUREE_MONTEE, RenduDeLaMontee } from '../montee/montee';
+import { DEBUTS, MORCEAU_DE_L_INTRO, tempsRecale } from '../ouverture/musique';
 import palette from '../../assets/montee/montee.palette.json';
 
 /**
  * La caméra monte (storyboard, plan 3) : le long de la façade, jusqu'à la fenêtre givrée, qui emplit l'écran.
  * Toute l'image vient de src/montee/ (testé). Puis vient la fenêtre. Un appui passe l'intro : on arrive à l'écran titre.
+ * La musique mène : le temps se recale sur son horloge (src/ouverture/musique.ts).
  */
 export class MonteeScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
@@ -66,7 +69,7 @@ export class MonteeScene extends Phaser.Scene {
   }
 
   private pas(): void {
-    this.t += PAS;
+    this.t = tempsRecale(this.t + PAS, musique.positionDe(MORCEAU_DE_L_INTRO), DEBUTS.montee);
     const pad = pollPads();
     const appui = pad.south || pad.east || pad.start;
     if (appui && !this.padAvant) this.passer();

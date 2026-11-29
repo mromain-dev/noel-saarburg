@@ -1,6 +1,8 @@
 // Rend un module de music/ comme le jeu le joue, pour l'écouter et le mesurer (docs/composer.md).
 // Usage :
 //   npm run ecoute -- music/infinite-mega-stars.mod [secondes] [tranche]
+//   npm run ecoute -- music/sapin-de-saarburg.mod --intro : l'intro comme le jeu la joue, avec la cloche de la fonderie,
+//   les douze coups de minuit et la musique qui baisse sous eux (src/ouverture/musique.ts) ; écrit ecoute/<nom>-intro.mp3.
 // Écrit ecoute/<nom>.wav (stéréo, 22 050 Hz) et, si ffmpeg est là, ecoute/<nom>.mp3 : le fichier à faire écouter à Gemini.
 // Affiche, par tranche de temps (par défaut un motif de 64 lignes à 105 BPM), le niveau, la crête
 // et la part de l'énergie par bande de fréquences, à comparer aux musiques de Shadow of the Beast :
@@ -12,15 +14,17 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { packSong, readMod } from '../src/audio/mod/format.ts';
 import { defineReplayer } from '../src/audio/mod/replayer.ts';
+import { CLOCHES, MESURE, tempsDeLaMesure } from '../src/ouverture/musique.ts';
 
-const [chemin, secondesTexte, trancheTexte] = process.argv.slice(2);
+const intro = process.argv.includes('--intro');
+const [chemin, secondesTexte, trancheTexte] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 if (!chemin) {
   console.error('Usage : npm run ecoute -- music/x.mod [secondes] [tranche en secondes]');
   process.exit(1);
 }
 const sr = 22050;
-const secondes = Number(secondesTexte ?? 150);
-const tranche = Math.round(Number(trancheTexte ?? (64 * 15) / 105) * sr);
+const secondes = Number(secondesTexte ?? (intro ? 4 + 48 * MESURE : 150));
+const tranche = Math.round(Number(trancheTexte ?? (intro ? 4 * MESURE : (64 * 15) / 105)) * sr);
 const n = Math.floor(sr * secondes);
 
 const Replayer = defineReplayer();
@@ -36,6 +40,54 @@ for (let i = 0; i < n; i += 4096) {
   lecteur.render(g, d, k);
   gauche.set(g, i);
   droite.set(d, i);
+}
+
+if (intro) {
+  // Comme dans le jeu : la musique sort à 0,9 et monte en 2 s ; elle baisse sous les cloches (rampes de 0,4 s).
+  const gain = new Float32Array(n);
+  for (let i = 0; i < n; i++) gain[i] = Math.min(1, i / sr / 2);
+  const baisser = (debut: number, niveau: number, duree: number) => {
+    for (let i = Math.floor(debut * sr); i < n; i++) {
+      const t = i / sr - debut;
+      if (t > duree + 0.8) break;
+      const g = t < 0.4 ? 1 - (1 - niveau) * (t / 0.4) : t < 0.4 + duree ? niveau : niveau + (1 - niveau) * ((t - 0.4 - duree) / 0.4);
+      gain[i] *= g;
+    }
+  };
+  const { fonderie, minuit } = CLOCHES;
+  baisser(tempsDeLaMesure(fonderie.mesure), fonderie.attenuation, fonderie.duree);
+  baisser(tempsDeLaMesure(minuit.mesure), minuit.attenuation, minuit.duree);
+  for (let i = 0; i < n; i++) {
+    gauche[i] *= gain[i];
+    droite[i] *= gain[i];
+  }
+  // La cloche enregistrée (WAV 8 bits), à la vitesse de lecture du jeu ; son volume compté par rapport aux 0,9 de la musique.
+  const o = readFileSync(new URL('../assets/bruitages/cloche.wav', import.meta.url));
+  let data = o.subarray(0, 0);
+  let frequence = 22050;
+  for (let i = 12; i + 8 <= o.length; ) {
+    const id = o.toString('ascii', i, i + 4);
+    const taille = o.readUInt32LE(i + 4);
+    if (id === 'fmt ') frequence = o.readUInt32LE(i + 12);
+    if (id === 'data') data = o.subarray(i + 8, i + 8 + taille);
+    i += 8 + taille + (taille % 2);
+  }
+  const cloche = Float32Array.from(data, (v) => (v - 128) / 128);
+  const sonner = (debut: number, vitesse: number, volume: number) => {
+    const pas = (vitesse * frequence) / sr;
+    for (let k = 0; ; k++) {
+      const p = k * pas;
+      const j = Math.floor(p);
+      const i = Math.floor(debut * sr) + k;
+      if (j + 1 >= cloche.length || i >= n) break;
+      const v = (cloche[j] * (1 - (p - j)) + cloche[j + 1] * (p - j)) * (volume / 0.9);
+      gauche[i] += v;
+      droite[i] += v;
+    }
+  };
+  sonner(tempsDeLaMesure(fonderie.mesure), fonderie.vitesse, fonderie.volume);
+  for (let k = 0; k < minuit.coups; k++) sonner(tempsDeLaMesure(minuit.mesure + k), minuit.vitesse, k === minuit.coups - 1 ? minuit.dernier : minuit.volume);
+  console.log('Avec les cloches et la musique qui baisse sous elles, comme dans le jeu.');
 }
 
 // Les bandes : passe-bas du second ordre en cascade, comme le test des graves.
@@ -82,11 +134,12 @@ for (let debut = 0; debut < n; debut += tranche) {
   const h = Math.max(0, e - a - b - c);
   console.log(`${mmss(debut / sr).padStart(5)}  ${(10 * Math.log10(e / (fin - debut))).toFixed(1).padStart(6)} dB  ${crete.toFixed(2)}  ${pc(a, e)}   ${pc(b, e)}   ${pc(c, e)}   ${pc(h, e)}`);
 }
-if (creteMax > 1) console.log(`Attention : crête à ${creteMax.toFixed(2)} (le jeu sort à 0,9 : au-dessus de 1,1, ça sature).`);
+if (intro) console.log(`Crête du mélange, cloches comprises : ${creteMax.toFixed(2)} (le jeu sort l'ensemble à 0,45 : ${(creteMax * 0.45).toFixed(2)}).`);
+else if (creteMax > 1) console.log(`Attention : crête à ${creteMax.toFixed(2)} (le jeu sort à 0,9 : au-dessus de 1,1, ça sature).`);
 
 // Le fichier à écouter, ramené à 0,95 de crête.
 mkdirSync('ecoute', { recursive: true });
-const nom = basename(chemin).replace(/\.mod$/, '');
+const nom = basename(chemin).replace(/\.mod$/, '') + (intro ? '-intro' : '');
 const wav = Buffer.alloc(44 + n * 4);
 wav.write('RIFF', 0);
 wav.writeUInt32LE(36 + n * 4, 4);

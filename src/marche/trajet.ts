@@ -26,9 +26,9 @@ export const ETAPES = {
 /** Le déroulé, en secondes. */
 export const TEMPS_MARCHE = {
   arriveeFonderie: 6,
-  /** Il lève la tête vers la cloche ; une cloche grave sonne une fois. */
+  /** Il lève la tête vers la cloche ; une cloche grave sonne une fois, au début de la mesure 5 de la musique. */
   regardCloche: 7,
-  cloche: 8,
+  cloche: 9,
   repart: 12,
   arriveePont: 35,
   /** Il lève les yeux vers une fenêtre éclairée, en haut. */

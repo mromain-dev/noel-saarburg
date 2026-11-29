@@ -8,6 +8,7 @@ import { fullscreenSupported, isFullscreen, needsHomeScreen, toggleFullscreen } 
 import { padActive, padButton, pollPads } from '../input/gamepad';
 import { type Choix, type Commande, DUREES, deplacer, invite, optionSous, optionsDuMenu, pied } from '../menu/menu';
 import { RenduDuMenu } from '../menu/rendu';
+import { DEBUT_DU_MENU, MORCEAU_DE_L_INTRO, ORDRE_DU_MENU } from '../ouverture/musique';
 import { construireLaFenetre } from './fenetre';
 
 /**
@@ -52,8 +53,11 @@ export class MenuScene extends Phaser.Scene {
     this.padAvant = { haut: true, bas: true, valider: true };
     this.commande = window.matchMedia?.('(pointer: coarse)').matches ? 'tactile' : 'clavier';
     audio.precharger();
-    // La musique de l'intro continue ; si on arrive sans elle (adresse directe), elle démarre.
-    musique.jouer('sapin-de-saarburg.mod');
+    // La musique de l'intro continue. Si on a passé l'intro, elle saute (en fondu) à la boucle de l'écran titre ;
+    // si on arrive sans elle (adresse directe), elle démarre à cette boucle.
+    const position = musique.positionDe(MORCEAU_DE_L_INTRO);
+    if (position === null) musique.jouer(MORCEAU_DE_L_INTRO, 1.5, true, ORDRE_DU_MENU, DEBUT_DU_MENU);
+    else if (position < DEBUT_DU_MENU - 0.5) musique.sauterA(ORDRE_DU_MENU, DEBUT_DU_MENU);
 
     const canvas = document.createElement('canvas');
     canvas.width = W;

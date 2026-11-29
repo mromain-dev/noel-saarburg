@@ -2,7 +2,7 @@
 
 Décidé par QCM avec Mathieu le 28 novembre 2026. **Fabriqué en entier le même jour** : ce qui tourne dans le jeu est décrit dans [ouverture.md](ouverture.md).
 Depuis le 29 novembre 2026, l'intro ne reprend plus au studio : elle s'arrête sur l'écran titre ([ecran-titre.md](ecran-titre.md)).
-Écarts avec ce document, notés plus bas : le porteur garde sa taille (18 pixels), le titre est en haut du grand carreau, la musique reste un seul air (« Sapin de Saarburg »).
+Écarts avec ce document, notés plus bas : le porteur garde sa taille (18 pixels), le titre est en haut du grand carreau, la musique reste un seul air (« Sapin de Saarburg »), arrangé plan par plan depuis le 29 novembre 2026 ([ouverture.md](ouverture.md), « La musique »).
 
 Vignettes animées, palette et décisions sur une page : https://claude.ai/artifact/JnYzdkdggmbg2iqvp4Pdss
 Les vignettes sont des croquis : le décor de l'ouverture actuelle, recoloré, et le reste dessiné par code.
@@ -60,7 +60,7 @@ Défilement horizontal. Le porteur marche de droite à gauche, comme sur le pont
 **En place depuis le 28 novembre 2026** (`MarcheScene`, logique dans `src/marche/`), avec les images Gemini.
 Le porteur garde sa taille de la fenêtre (18 pixels) : sur les images reçues, une porte fait environ 24 pixels de haut, et un porteur de 36 pixels aurait été plus grand que les maisons.
 La rue mesure 954 pixels : trois images côte à côte, de gauche à droite le pont, le quai, la fonderie et les maisons. Deux images voisines se chevauchent de 24 pixels, en fondu tramé, et un réverbère est planté sur chaque raccord. Le porteur avance d'environ 25 pixels par seconde.
-Déroulé dans le jeu : départ devant les maisons, arrêt devant la fonderie de 6 à 12 s (il lève la tête à 7 s, une cloche grave sonne à 8 s), arrivée sur le pont à 35 s, regard vers le haut à 36 s. Les fenêtres s'allument en deux groupes, à 3 s et à 7 s. La forge pulse, l'eau de la Sarre et du ruisseau coule, la cascade et le sapin du pont s'animent.
+Déroulé dans le jeu : départ devant les maisons, arrêt devant la fonderie de 6 à 12 s (il lève la tête à 7 s, une cloche grave sonne à 9 s, au début d'une mesure de la musique), arrivée sur le pont à 35 s, regard vers le haut à 36 s. Les fenêtres s'allument en deux groupes, à 3 s et à 7 s. La forge pulse, l'eau de la Sarre et du ruisseau coule, la cascade et le sapin du pont s'animent.
 En attendant le plan 3, la marche passe directement à la fenêtre.
 
 Plans de parallaxe, du fond vers l'avant :

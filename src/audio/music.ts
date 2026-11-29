@@ -35,8 +35,10 @@ class Musique {
   /**
    * Lance un module de music/ (par exemple « ouverture.mod »), en fondu. Sans effet s'il joue déjà,
    * sauf avec `depuisLeDebut` : il reprend alors à zéro (le logo du studio qu'on relance).
+   * `ordre` : il commence à cette place de l'ordre des motifs, qui tombe à `temps` secondes du début du morceau
+   * (la boucle de l'écran titre, sans l'intro).
    */
-  jouer(nom: string, fondu = 1.5, depuisLeDebut = false): void {
+  jouer(nom: string, fondu = 1.5, depuisLeDebut = false, ordre = 0, temps = 0): void {
     const s = audio.sortie;
     if (!s || (this.courant === nom && !depuisLeDebut)) return;
     const morceau = lire(nom);
@@ -51,14 +53,39 @@ class Musique {
     void lecteur.init().then(() => {
       if (this.courant !== nom) return;
       lecteur.send({ type: 'load', song: morceau });
-      lecteur.send({ type: 'play' });
+      lecteur.send({ type: 'play', order: ordre });
       const g = lecteur.output.gain;
       const t = s.ctx.currentTime;
-      this.debut = t;
+      this.debut = t - temps;
       g.cancelScheduledValues(t);
       g.setValueAtTime(0, t);
       g.linearRampToValueAtTime(VOLUME, t + fondu);
     });
+  }
+
+  /**
+   * Saute, en fondu, à une autre place du morceau en cours : l'ordre `ordre`, qui tombe à `temps` secondes du début.
+   * Quand on passe l'intro, la musique quitte l'intro pour la boucle de l'écran titre.
+   */
+  sauterA(ordre: number, temps: number, fondu = 0.5): void {
+    const s = audio.sortie;
+    const lecteur = this.lecteur;
+    const nom = this.courant;
+    if (!s || !lecteur || !nom) return;
+    const g = lecteur.output.gain;
+    const t = s.ctx.currentTime;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(0, t + fondu);
+    window.setTimeout(() => {
+      if (this.courant !== nom) return;
+      lecteur.send({ type: 'play', order: ordre });
+      const t2 = s.ctx.currentTime;
+      this.debut = t2 - temps;
+      g.cancelScheduledValues(t2);
+      g.setValueAtTime(0, t2);
+      g.linearRampToValueAtTime(VOLUME, t2 + fondu);
+    }, fondu * 1000);
   }
 
   /**
@@ -86,6 +113,11 @@ class Musique {
     const s = audio.sortie;
     if (!s || this.debut === null || !this.courant || s.ctx.state !== 'running') return null;
     return s.ctx.currentTime - this.debut;
+  }
+
+  /** La position du morceau `nom` s'il est celui qui joue ; null sinon. Les écrans de l'intro s'y recalent. */
+  positionDe(nom: string): number | null {
+    return this.courant === nom ? this.position() : null;
   }
 
   arreter(fondu = 1.5): void {

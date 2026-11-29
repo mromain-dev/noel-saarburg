@@ -5,7 +5,8 @@ import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
 import { pollPads } from '../input/gamepad';
 import type { RenduDeLaFenetre } from '../ouverture/rendu';
-import { COUPS, FIN_INTRO, MESURE, coupsSonnes, ecritureDuTitre } from '../ouverture/sequence';
+import { CLOCHES, DEBUTS, MORCEAU_DE_L_INTRO, tempsRecale } from '../ouverture/musique';
+import { COUPS, FIN_INTRO, coupsSonnes, ecritureDuTitre, instantDuCoup } from '../ouverture/sequence';
 import { debutsDesLettres } from '../ouverture/titre';
 import { construireLaFenetre } from './fenetre';
 
@@ -18,6 +19,7 @@ const LETTRES = debutsDesLettres();
  *   les douze coups de minuit : il sourit et s'efface, la ville ondule, le givre repousse et s'illumine ;
  *   le titre s'écrit au doigt dans le givre. L'écran titre (MenuScene) prend alors la suite, sur la même image.
  * Toute l'image vient de src/ouverture/rendu.ts (testé). Un appui passe l'intro : on arrive à l'écran titre.
+ * La musique mène : le temps se recale sur son horloge (src/ouverture/musique.ts) ; les coups tombent sur ses temps forts.
  */
 export class OuvertureScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
@@ -70,24 +72,26 @@ export class OuvertureScene extends Phaser.Scene {
   }
 
   private pas(): void {
-    this.t += PAS;
+    this.t = tempsRecale(this.t + PAS, musique.positionDe(MORCEAU_DE_L_INTRO), DEBUTS.fenetre);
     this.rendu.pas();
     const pad = pollPads();
     const appui = pad.south || pad.east || pad.start;
     if (appui && !this.padAvant) this.geste();
     this.padAvant = appui;
     // Les douze coups de minuit, une vraie cloche d'église, une mesure de la musique entre deux ; le dernier plus fort.
-    // La musique s'efface sous les coups.
+    // La musique baisse sous les coups. Si l'image a sauté loin en avant, les coups passés ne sonnent plus.
+    const c = CLOCHES.minuit;
     while (this.coups < coupsSonnes(this.t)) {
       this.coups++;
-      if (this.coups === 1) musique.attenuer(0.3, COUPS * MESURE + 1.5);
-      audio.son('cloche', 1, this.coups === COUPS ? 1.2 : 0.95);
+      if (this.t - instantDuCoup(this.coups) > 0.5) continue;
+      if (this.coups === 1) musique.attenuer(c.attenuation, c.duree);
+      audio.son('cloche', c.vitesse, this.coups === COUPS ? c.dernier : c.volume);
     }
     // Un petit crissement de doigt sur la vitre à chaque lettre du titre.
     const ecrit = ecritureDuTitre(this.t);
     while (this.lettres < LETTRES.length && ecrit > LETTRES[this.lettres]) {
       this.lettres++;
-      audio.doigt();
+      if (ecrit - LETTRES[this.lettres - 1] < 0.1) audio.doigt();
     }
     // Le titre est écrit : l'écran titre garde cette image et y pose son menu.
     if (this.t >= FIN_INTRO) this.scene.start('menu', { depuis: 'ouverture' });
