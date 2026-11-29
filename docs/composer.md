@@ -1,0 +1,180 @@
+# Composer pour les jeux du studio
+
+Ce qu'on a appris en composant le thème du studio, « Infinite Mega Stars », les 28 et 29 novembre 2026.
+À lire avant d'écrire ou de retoucher une musique. Une session qui apprend quelque chose de nouveau l'ajoute ici.
+Le détail du thème du studio : [titre.md](titre.md). Les sons et leurs droits : [music/README.md](../music/README.md).
+
+## La règle d'or : mesurer, puis faire écouter
+
+Claude n'entend pas la musique. Il la mesure. Gemini l'écoute.
+
+1. Composer par code (`src/music/`, `SongBuilder`), puis `npm run musique`.
+2. `npm run ecoute -- music/x.mod` : rend le module comme le jeu le joue, affiche les mesures par tranche, écrit `ecoute/x.mp3`.
+3. Comparer aux cibles (plus bas). Corriger ce qui sort des cibles.
+4. Envoyer le MP3 à Mathieu ; il le fait écouter à Gemini avec un prompt (plus bas). Pour choisir des sons : `npm run planche`.
+5. Corriger d'après l'écoute, refaire les mesures, consigner ici ce qui a été appris.
+
+**Ce que Gemini entend mal.** Il réduit l'audio en mono, à 16 kbps. Il ne juge donc ni la stéréo, ni les très hauts aigus, ni les petits clics.
+Il ne transcrit pas les notes de façon fiable : une « fausse note » qu'il signale se vérifie contre la partition.
+Il est fiable pour : l'impression d'ensemble, le timbre, la carrure du motif, les masquages, le rythme, la structure, les minutages.
+Modèle conseillé : Gemini 4 Neon (raisonnement). Lui donner les minutages des sections et des événements, et ce que Mathieu veut obtenir.
+
+## Les cibles de mesure
+
+Part de l'énergie par bande, mesurée par `npm run ecoute` (mêmes filtres que les tests).
+
+| Bande | Shadow of the Beast (référence) | Thème du studio, 2e version |
+| --- | --- | --- |
+| Sous 150 Hz | 10 à 27 % | 14 à 29 % |
+| 150 à 500 Hz (le corps) | 32 à 47 % | 24 à 31 % : encore un peu maigre |
+| 500 Hz à 2 kHz | 22 à 48 % | 30 à 44 % |
+| Au-dessus de 2 kHz | 5 à 12 % | 9 à 18 % : encore un peu brillant |
+
+- Niveau moyen : vers −14 à −16 dB.
+- Crête : sous 1. Le jeu sort à 0,9 ; au-dessus de 1,1, ça sature.
+- Un test vérifie les graves de chaque morceau (et, pour le thème du studio, les aigus et la crête).
+
+## Les sons, écoutés un par un
+
+Planche de 31 sons écoutée par Gemini le 29 novembre 2026. Notes de 1 à 5.
+
+| Rôle | À garder | Possible | À écarter |
+| --- | --- | --- | --- |
+| Cuivre, mélodie | **HallBrass** ST-01 (5, ample, boucle propre), SynBrass ST-01 (4, rond, lyrique), SqBrass ST-02 (4, mordant, légère pulsation de boucle), fatbrass ST-02 (4, grave, en renfort) | PitchBrass ST-02 (attaque qui glisse), SmartBrass ST-02 (creux), Stabs ST-01 (coups, boucle audible) | RoomBrass ST-01 (criard, sifflant à l'octave haute), Horns ST-01 (étouffé, boucle qui bat) |
+| Guitare saturée | **ElecGuitar** ST-02 (4, vrai grain rock), HeavySynth ST-01 (4, synthé massif, « mur de son ») | | guitar1 ST-02 (kazoo), AccGit ST-02 (acoustique, stridente plus haut) |
+| Grosse caisse | **BassDrum5** ST-02 | linnkick ST-02 (sec, pop), BassDrum3 ST-01 (cartonneux) | |
+| Caisse claire | **Snare7** ST-02 (5, ample) | Snare6 ST-02 (sèche) | Snare8 ST-02 (sans corps) |
+| Tom | **ElecTom** ST-01 (Simmons, 3 hauteurs) | | DxTom ST-01 (jouet) |
+| Cymbale | **Cymbal1** ST-02 (crash) | ridecymbal ST-02 (ride, pas crash) | Cymbal2 ST-02 (ferraille) |
+| Timbale | **Perc-Timpani** ST-02 (juste ; fine dans l'aigu) | | |
+| Taiko | **Perc-Taiko** ST-02 (pas en croches rapides) | | |
+| Charleston | HiHat3 ST-02 (choisi par mesure, pas encore écouté seul) | | |
+| Calculés | basse du galop (5), nappe (4), souffle (4), arpèges carrés (4, à doser bas) | | |
+| Enregistré CC0 | chœur « ah » (4, légère pulsation de boucle, masquée dans le mélange) | | |
+
+**Ce qu'il manque encore** : un cuivre ou un lead doux dans l'aigu (au-dessus de 1 kHz), pour une apogée qui monte d'un cran.
+
+## La hauteur des sons
+
+Mesurée (autocorrélation et spectre). Sur la note C-2 :
+
+| Son | Sonne |
+| --- | --- |
+| HallBrass, SynBrass, SqBrass, PitchBrass, AccGit | do 4 |
+| Horns, SmartBrass, fatbrass, Stabs, Leader | do 3 |
+| RoomBrass | do 5 |
+| ElecGuitar, guitar1, HeavySynth, HitBass | do 2 |
+| Perc-Timpani | do dièse 2 : écrire un demi-ton sous la note voulue |
+| Chœur CC0 | fa 3 sur F-2 |
+| Basse du galop (calculée) | do 2 ; nappe : do 3 ; arpèges carrés : do 4 |
+
+Les notes de ProTracker vont de C-1 à B-3 : un son « do 4 sur C-2 » monte au plus à si 5.
+
+## Ce qui marche, ce qui rate
+
+### Accords
+
+- **L'arpège 0-7-12 (effet 07C) sur une guitare saturée bourdonne** (« tondeuse ») et mange la mélodie. Sur un son saturé, utiliser un accord échantillonné : la note, sa quinte et son octave mêlées en un seul son (`accordDePuissance`, `src/music/studio.ts`), comme les accords échantillonnés de l'époque.
+- L'arpège 0xy va bien sur un son pur et doux (arpèges carrés, à volume bas).
+- Accord sur une autre basse (G/F, la couleur lydienne) : la mélodie chante les notes de l'accord du haut (sol, si, ré), jamais la basse (fa). L'accord du haut se joue une octave au-dessus : deux notes graves à un ton d'écart frottent.
+
+### Registres
+
+- Les cuivres des disquettes deviennent criards au-dessus de 1 kHz (repliement des fréquences). Garder la mélodie sous si 5.
+- Une apogée à la même octave manque de « décollage » (Gemini). Pistes à essayer : monter d'un ton (modulation), un lead plus doux dans l'aigu, ou doubler la mélodie à l'octave sur une voie libérée.
+- Le contre-chant dans le même registre que la mélodie la masque : chœur plus bas (C28 à C30) sur les attaques de la mélodie, A01 sur ses tenues, mélodie à C3C–C40.
+
+### Percussions
+
+- Timbale : rester dans le grave, à moins de neuf demi-tons au-dessus du son d'origine ; au-delà, elle devient fine et « plastique ». Alterner deux hauteurs (fa et do), comme un vrai timbalier.
+- Roulements : alterner les hauteurs et les frappes (main droite, main gauche), sinon c'est une mitraillette.
+- Taiko : sur les temps ; en croches, il devient brouillon. Alterner taiko et tom.
+- Sous le filtre de l'Amiga, charleston et cymbales s'éteignent : les monter d'un à trois demi-tons, charleston à C24–C2A avec une alternance fort, faible ; crash à C3C aux changements de section.
+
+### Mélange et stéréo
+
+- L'Amiga sépare les voies : 1 et 4 à gauche, 2 et 3 à droite. Ne jamais mettre deux sons riches du même côté.
+  Le thème du studio : gauche = basse et grosse caisse, guitare ou chœur ; droite = batterie, mélodie.
+- **Le filtre « LED » de l'Amiga** (effet E00 au début du morceau, E01 pour l'éteindre) : un passe-bas à 3,3 kHz que le lecteur gère. Il adoucit beaucoup le 8 bits. Effet de bord : percussions plus sourdes (voir plus haut).
+- Laisser de l'air : couper les coups de guitare (C00) avant le coup suivant ; couper la guitare juste avant un impact pour qu'il ressorte.
+- Seule, une guitare coupée très court sonne mécanique : tenir un peu plus quand elle est à découvert.
+- La basse a besoin de ses harmoniques 2 à 5 pour avoir du corps entre 150 et 400 Hz.
+
+### Forme
+
+- Une transition qui sort d'un passage calme : au moins deux mesures de montée (souffle, roulement en crescendo C18 → C40), puis un silence franc (C00 sur la nappe et la basse) deux à quatre lignes avant le coup de cymbale du retour.
+- Portamento (effet 3) : rapide (vitesse 20), sinon « sirène ».
+- L'écho fait main (la mélodie rejouée trois lignes plus tard, plus douce) marche dans les mesures vides.
+- Pour un jingle calé sur l'image : un tableau commun des impacts (`src/titre/minutage.ts`), lu par la musique et par l'image ; l'image se recale sur l'horloge du son (`musique.position()`).
+
+## Les prompts pour Gemini
+
+Les donner avec le MP3. Toujours y mettre : ce que Mathieu veut obtenir, le plan avec les minutages, ce que fait chaque voie, les mesures déjà faites, la limite mono à 16 kbps, et la forme de réponse voulue.
+
+### Première écoute d'un morceau
+
+```
+Tu es ingénieur du son et compositeur, spécialiste des musiques de jeux Amiga (Chris Hülsbeck, David Whittaker, Tim Wright). Je te fais écouter un MP3 rendu depuis un module ProTracker (.mod). J'ai besoin d'un retour technique précis et sans complaisance, avec des minutages. Si tu n'es pas sûr, dis-le.
+
+CE QUE LE COMPOSITEUR VEUT OBTENIR (c'est l'étalon de ton jugement)
+[ses mots, ses choix, les règles de son guide]
+
+CONTRAINTES : 4 voies, échantillons 8 bits, ProTracker ; voies 1 et 4 à gauche, 2 et 3 à droite ; [tempo, mesure, vitesse].
+CE QUE FAIT CHAQUE VOIE : [...]
+HARMONIE : [mode, motif, accords]
+PLAN ET MINUTAGES : [...]
+MESURES DÉJÀ FAITES : [bandes, niveau, crête, et la référence Shadow of the Beast]
+LIMITE : pour toi, le fichier est mono à 16 kbps : ne juge pas la stéréo ; marque « incertain » tout avis sur les très hauts aigus ou les clics.
+
+CE QUE JE VEUX SAVOIR
+1. Impression générale : est-ce que ça sonne Amiga de 1990 ? Qu'est-ce qui trahit le « fait par ordinateur » ?
+2. Le motif : mémorable ? chantable ?
+3. Fausses notes ou frottements, avec minutage.
+4. Mélange : qui masque qui ? graves boueux ? aigus agressifs ?
+5. Rythme et dynamique.
+6. Défauts de son : boucles audibles, saturation, crépitement.
+7. Contrastes entre les parties.
+8. Écart avec la demande : pour chaque choix et chaque règle, tenu, à moitié, manqué, avec minutage.
+
+FORME DE LA RÉPONSE
+A. Tableau des problèmes : minutage, voie, ce que tu entends, gravité.
+B. Les cinq corrections les plus utiles, en termes de tracker (note, octave, Cxx, effet, instrument).
+C. Ce qui fonctionne déjà, en trois lignes au plus.
+Pas de compliments généraux. « Incertain » si tu ne peux pas trancher.
+```
+
+### Écoute suivante (après corrections)
+
+```
+Tu as écouté la version précédente. Voici la suivante, corrigée d'après ton retour. Même plan, mêmes minutages.
+Ce qui a changé : [liste numérotée].
+Limite : mono à 16 kbps.
+A. Pour chaque changement : réussi, à moitié, raté, avec minutage.
+B. Les nouveaux problèmes créés (tableau : minutage, voie, ce que tu entends, gravité).
+C. Les trois corrections suivantes, en termes de tracker.
+D. En une phrase : [la question qui compte, par exemple « le motif tient-il comme signature ? »].
+Pas de compliments généraux.
+```
+
+### Planche de sons
+
+`npm run planche -- <sons>` écrit `ecoute/planche-de-sons.mp3` et affiche la liste avec les minutages. Le prompt :
+
+```
+Tu es ingénieur du son, spécialiste des musiques de jeux Amiga. Tu vas écouter une planche de sons. Je choisis les sons par des mesures, sans les entendre : j'ai besoin de ton avis d'écoute.
+LE PROJET : [le morceau visé, son style, son mode].
+Le grain 8 bits et le souffle léger sont voulus. Pour toi, le fichier est mono à 16 kbps : « incertain » pour les très hauts aigus.
+CE QUE JOUE CHAQUE SON (4,6 s chacun) : mélodie = le motif puis une note tenue (la boucle s'entend-elle ?) ; accord = accord de puissance en croches puis tenu ; frappe = quatre coups sur les temps puis quatre en croches ; tenue = une note tenue.
+LA LISTE : [la liste affichée par npm run planche]
+POUR CHAQUE SON : ce que tu entends vraiment ; qualité (attaque, corps, tenue, défauts avec minutage) ; justesse ; est-il à sa place ?
+FORME : A. tableau (numéro, ce que tu entends, note de 1 à 5, défauts, verdict) ; B. classement par famille ; C. ton jeu de sons conseillé, un par rôle ; D. ce qui manque.
+Pas de compliments généraux.
+```
+
+## Journal des écoutes
+
+| Date | Quoi | Verdict | Suite |
+| --- | --- | --- | --- |
+| 29 novembre 2026 | Planche de 31 sons | HallBrass, ElecGuitar, BassDrum5, Snare7, ElecTom, Cymbal1, timbale, taiko gardés ; RoomBrass, Horns, guitar1, AccGit, Snare8, DxTom, Cymbal2 écartés ; il manque un charleston et un lead aigu | Thème, 2e version |
+| 29 novembre 2026 | Thème du studio, 1re version | Guitare 07C qui bourdonne, RoomBrass strident, frottements sur G/F, timbales trop fines, pas de contre-chant | Thème, 2e version (détail : [titre.md](titre.md)) |
+| 29 novembre 2026 | Thème du studio, 2e version | Sept changements sur huit réussis ; le motif tient comme signature. Restent : chœur et cuivres se masquent dans l'apogée, apogée sans décollage, relance trop courte, charleston et cymbales sourds sous le filtre | Les trois corrections de [titre.md](titre.md), « Prochaines retouches » |

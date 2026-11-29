@@ -113,8 +113,30 @@ Je n'entends pas la musique : je la mesure. Gemini 4 Neon l'a écoutée (en mono
 
 Mesures après correction : graves 14 à 29 %, bas médium 24 à 31 %, aigus 9 à 18 % (avant : 15 à 25 %), aucune crête au-dessus de 0,94.
 
+**Seconde écoute** (la 2e version) : sept changements sur huit réussis. La guitare ne bourdonne plus, les aigus sont adoucis, plus de stridence, plus de frottement sur G/F, le chœur donne de l'ampleur à l'apogée, le jingle respire. Le partage gauche-droite ne s'entend pas en mono.
+Verdict de Gemini : « le motif de 00:00 à 00:18 tient désormais comme signature de studio Amiga ».
+
+Nouveaux problèmes, tous moyens ou faibles :
+
+| Minutage | Voie | Ce qu'il entend | Gravité |
+| --- | --- | --- | --- |
+| 1:31 à 2:08 | Cuivres et chœur | Même zone médium : le contre-chant masque par moments la mélodie | Moyenne |
+| 1:31 à 2:08 | Cuivres | À la même octave, l'apogée manque d'un cran de hauteur ou d'éclat | Faible à moyenne |
+| 2:24 à 2:26 | Batterie | La relance après le passage calme est trop courte | Faible à moyenne |
+| 0:36 à 1:13, 1:31 à 2:08 | Cymbales, charleston | Un peu sourds sous le filtre | Faible |
+| 0:20 à 0:36 | Guitare | Seule dans l'intro, les coups très courts sonnent mécaniques | Faible |
+| 1:22 à 1:30 | Cuivres (pont) | HallBrass un peu pincé sur les notes les plus hautes | Faible |
+
+## Prochaines retouches
+
+Proposées par Gemini après la seconde écoute ; pas encore faites.
+
+1. **Séparer cuivres et chœur dans l'apogée** : chœur à C28–C30 sur les attaques de la mélodie, A01 sur ses tenues ; HallBrass à C3C–C40.
+2. **Allonger la relance** avant le retour au thème (2:22 à 2:26) : deux mesures de montée (souffle, ou roulement de timbales et toms de C18 à C40), puis un silence franc (C00) sur la nappe et la basse deux à quatre lignes avant le coup de cymbale.
+3. **Rendre de la présence au charleston et aux cymbales** sous le filtre : les monter d'un à trois demi-tons, charleston à C24–C2A en alternant fort et faible, crash à C3C aux changements de section.
+
+Et à chercher : de quoi faire décoller l'apogée (voir [composer.md](composer.md), « Registres »).
+
 ## À juger à l'écoute et à l'œil
 
-- La nouvelle version, à faire réécouter par Gemini avec le même prompt.
-- Le motif est-il assez fort pour être une signature ?
 - Le vol des lettres : assez lisible ? Le choc assez fort ?
