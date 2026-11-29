@@ -3,7 +3,7 @@
 Peter vient de lire la lettre. Il cherche dans Saarburg la grande maison où l'enfant était enfermé.
 Vue subjective, case par case. Le plan complet, ses étapes et les choix de Mathieu : [PLAN_LEVEL_1.md](../PLAN_LEVEL_1.md).
 
-Où on en est : **étapes 1 à 5 faites**. On parle aux trois habitants ; les corbeaux et le chien gardent le chemin. On se promène dans la ville vide, au clavier, à la manette ou au doigt ; on fait des boules de neige, on fouille le nid, on ouvre la porte de la cour avec la clé, on relit la lettre. On y entre par l'adresse terminée par `#ville`, comme les autres écrans (voir [ecran-titre.md](ecran-titre.md)), ou par `?ville` (avec `?test&ville` pour les essais automatiques). L'intro ne change pas.
+Où on en est : **les six étapes sont faites**. Le niveau se joue du quai jusqu'au chat en peluche ; il suit la lettre de la bouteille et mène à l'écran « À suivre ». On parle aux trois habitants ; les corbeaux et le chien gardent le chemin. On se promène dans la ville vide, au clavier, à la manette ou au doigt ; on fait des boules de neige, on fouille le nid, on ouvre la porte de la cour avec la clé, on relit la lettre. On y arrive après la lettre de la bouteille, ou directement par l'adresse terminée par `#ville`, comme les autres écrans (voir [ecran-titre.md](ecran-titre.md)), ou par `?ville` (avec `?test&ville` pour les essais automatiques).
 
 ## La carte
 
@@ -188,6 +188,26 @@ La vie va de 0 à 12, jamais au-delà. Un coup reçu teinte la vue de rouge un i
 
 Les poses viennent de trois planches : le corbeau (perché, qui plonge, qui remonte, qui s'envole), le chien (qui dort, qui grogne, qui mord, calmé avec sa saucisse), la boule de neige (en vol, écrasée). Perché, le corbeau bat parfois des ailes ; en grognant, le chien aboie la gueule ouverte toutes les secondes. Dans la vue, chacun est réduit au plus proche pixel selon la distance ; les corbeaux et la boule volent d'une case à l'autre et se peignent avec la case où ils se trouvent. Le corbeau perché se tient à 0,8 case de haut, devant les façades plutôt que sur le ciel, où il se perdait ; il finit son plongeon à hauteur de visage.
 
+## La pièce de l'enfant, le chat en peluche, la sortie
+
+### La pièce (`src/ville/piece.ts`)
+
+On ne l'atteint qu'avec la clé (elle ouvre la porte de la cour), le chien calmé (il garde la cour) et la porte ouverte. Franchir la porte, c'est entrer : le mode `piece`, une vue fixe, comme dans les jeux d'aventure. Le journal dit « La pièce. Le temps s'y est arrêté. »
+
+Trois choses à toucher, de gauche à droite : la fenêtre à barreaux, le lit, le vieux chat en peluche posé sur le lit (`ZONES_DE_LA_PIECE`, `src/ville/interface.ts`). Au doigt ou à la souris, on touche (le chat passe avant le lit) ; au clavier et à la manette, gauche et droite promènent un curseur, « agir » touche ; 1 à 3 touchent directement. La fenêtre et le lit écrivent une ligne dans le journal. Seul le chat termine le niveau : deux secondes d'éclat autour de lui, le blanc, puis une seconde et demie de fondu au noir (`FIN`), et le mode `fini`.
+
+Le chat, c'est Minou, le chat en peluche du frère de Mathieu. Son nom n'apparaît nulle part : il se reconnaît à l'œil. La pièce est restée comme en 1986.
+
+### L'écran de la pièce (`src/ville/renduDeLaPiece.ts`)
+
+En haut, l'image de la pièce (320 × 224, sa palette à elle) ; derrière les barreaux, la cascade tombe : ses couleurs d'eau tournent tous les quatre pas fixes, comme un cycle de couleurs de l'Amiga, et seulement dans la fenêtre. Le chat est un lutin posé sur le lit (`PLACE_DU_CHAT`), sur la palette de la pièce. Le curseur : quatre coins dorés qui clignotent. En bas, une bande de deux lignes pour le journal.
+
+### La sortie
+
+Le noir venu, la ville passe la main au « hub » (`src/scenes/HubScene.ts`) : un écran noir, la neige, « À suivre » qui apparaît en or. Après trois secondes, un appui ramène à l'écran titre. La chambre d'enfant d'où partent les mondes le remplacera.
+
+Après la lettre de la bouteille, le jeu part maintenant dans la ville (`BouteilleScene`), au lieu de revenir à l'écran titre.
+
 ## La vue (`src/ville/vue.ts`)
 
 L'œil se tient au fond de la case de Peter, à hauteur d'homme (0,42 case). La face de la case de devant fait 180 pixels de large. Peter voit trois cases devant lui (jusqu'à la profondeur 4) et deux de chaque côté.
@@ -222,13 +242,15 @@ Toutes avec la palette de la marche (`assets/marche/marche.palette.json`). Quell
 - `tests/dialogue.test.ts` : le moteur des dialogues (conditions, départs, effets dans l'ordre, défauts trouvés).
 - `tests/ville-habitants.test.ts` : les habitants (étape 4) : leur place sans couper de chemin, chaque dialogue sans défaut, répliques en trois lignes, quatre réponses au plus, la police, aucun prénom ni « vous », la lettre montrée seulement à qui elle sert, la clé une fois, la pièce contre la saucisse, le chocolat chaud, le temps arrêté, la réplique lettre à lettre et le curseur, une partie rejouée, les couleurs de l'écran de dialogue, le clignement.
 - `tests/ville-ennemis.test.ts` : les corbeaux, le chien, la vie (étape 5) : la portée du plongeon, le coup de bec, deux boules et le corbeau part pour de bon, le nid libre une fois les trois partis, le chien qui mord à une case et pas à deux, la boule qui le fait reculer, la saucisse qui libère le passage, la défaite en moins de dix secondes, la ville qui attend derrière l'écran de défaite, la reprise et le compte des défaites, la vie entre 0 et 12, le même combat pour la même graine, les ennemis qui attendent pendant un dialogue, les images.
+- `tests/ville-piece.test.ts` : la pièce (étape 6) : atteinte seulement avec le chien calmé et la porte ouverte, l'entrée, la fenêtre et le lit qui écrivent au journal, seul le chat qui termine, le chat choisi au doigt, à la souris, au clavier et à la manette, le curseur, les couleurs de l'écran, la cascade qui ne bouge que dans la fenêtre.
+- `tests/ville-partie.test.ts` : la partie entière, jouée par un joueur qui trouve son chemin case par case : du quai au chat, sans défaite, en mode « fini » ; rejouée, le même état ; sans la saucisse ou sans la clé, elle ne finit pas.
 - `tests/ville-rendu.test.ts` : aucune case cachée dans la vue (rayons de contrôle indépendants), aucune fente entre deux façades, l'image sur vingt places de la carte (320 × 256, sans pixel vide, 256 couleurs au plus par ligne), les images recyclées.
 
 ## À faire
 
-- La porte de la cour, une fois ouverte, se dessine encore fermée : on la traverse. Son image ouverte vient avec la pièce (étape 6).
+- La porte de la cour, une fois ouverte, se dessine encore fermée : la franchir fait entrer tout de suite dans la pièce.
+- Le « hub » n'est qu'un écran d'attente : la chambre d'enfant reste à concevoir.
 - La musique de la ville (plan, partie 4) : les événements `danger` et `calme` sont prêts ; l'écran ne fait encore rien quand ils arrivent.
 - Les corbeaux et le chien n'ont qu'une pose par état : une animation de plus (battements d'ailes, queue qui remue) viendrait d'autres planches.
 - Les habitants ne bougent pas dans la rue (une seule pose) : une pose de plus, pour respirer ou lever la lanterne, viendrait d'une nouvelle planche.
 - Le veilleur parle de la saucisse et du chien avant qu'on les croise : c'est voulu, il guide.
-- Étape 6 : la pièce, le chat en peluche, la sortie.

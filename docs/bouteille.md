@@ -84,6 +84,6 @@ La rue du plan large et de la fin vient de `assets/marche/`, reprise telle quell
 ## À faire
 
 - **Musique** : un air à elle, pour la lecture de la lettre. Pour l'instant, celle de l'intro continue, plus bas.
-- **La suite** : après le noir, on revient à l'écran titre, en attendant le premier niveau ([ville.md](ville.md)).
+- **La suite** : après le noir, Peter part dans la ville : le premier niveau ([ville.md](ville.md)).
 - **À l'œil** : avis de Mathieu sur la séquence en images : Peter sur le quai (assez lisible à 34 pixels ?), la main qui saisit la bouteille, les mains qui tiennent la lettre, et le rythme de lecture.
 - **La manche** : celle de la main du gros plan est d'un bleu plus vif que le manteau de Peter. À refaire si ça se voit trop.

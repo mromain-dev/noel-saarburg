@@ -10,7 +10,8 @@ Mis en ordre le 29 novembre 2026, à la demande de Mathieu. L'écran titre s'ins
 | 2. L'intro du jeu (`MarcheScene`, `MonteeScene`, `OuvertureScene`) | 108 s | La marche du porteur (la musique de l'intro démarre), la montée, la fenêtre, minuit. Le titre s'écrit dans le givre. Voir [ouverture.md](ouverture.md). | L'écran titre |
 | 3. L'écran titre (`MenuScene`) | jusqu'au choix | La même fenêtre, le titre écrit, et le menu. | Selon le choix |
 | 4. La séquence de la bouteille (`BouteilleScene`) | 2 min environ | L'introduction avant le premier niveau. Voir [bouteille.md](bouteille.md). | Le premier niveau |
-| 5. Le premier niveau (la ville, [ville.md](ville.md)) | | Pas encore d'écran. | En attendant : retour à l'écran titre |
+| 5. Le premier niveau (`VilleScene`, la ville, [ville.md](ville.md)) | dix à quinze minutes | Du quai au chat en peluche, dans la pièce de l'enfant. | Le « hub » |
+| 6. Le « hub » (`HubScene`) | jusqu'à un appui | Noir, la neige, « À suivre », en attendant la chambre d'enfant. | L'écran titre |
 
 **Les appuis.**
 
