@@ -1,4 +1,8 @@
+import { generateur } from '../core/hasard';
 import { CARREAUX, dansRect } from './carreaux';
+
+/** Réexporté : le générateur vit dans `src/core/hasard.ts`, commun à tout le jeu. */
+export { generateur };
 
 /**
  * Flocons derrière la vitre : ils ne tombent que dans les carreaux, jamais sur les montants. Le hasard vient d'un générateur à graine, pour que la séquence
@@ -12,16 +16,6 @@ export interface Flocon {
   phase: number;
   /** 0 : petit flocon lointain, 1 : flocon plus proche, plus rapide. */
   plan: 0 | 1;
-}
-
-export function generateur(graine: number): () => number {
-  let s = graine >>> 0 || 1;
-  return () => {
-    s ^= s << 13;
-    s ^= s >>> 17;
-    s ^= s << 5;
-    return (s >>> 0) / 4294967296;
-  };
 }
 
 export function pixelLibre(x: number, y: number): boolean {
