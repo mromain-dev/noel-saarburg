@@ -21,7 +21,7 @@ import paletteObjets from '../../assets/bouteille/objets.palette.json';
  * la bouteille flotte sur la Sarre, Peter pose son sapin et s'accroupit au bord des marches, sa main saisit la bouteille,
  * puis on lit la lettre de l'enfant, tenue entre ses mains. Toute l'image vient de src/bouteille/ (testé).
  * Un appui passe au plan suivant ; pendant la lettre, à l'arrêt suivant.
- * À la fin, on revient à l'écran titre, en attendant le premier niveau (la ville, docs/ville.md).
+ * À la fin, après le noir, Peter part dans la ville : le premier niveau (docs/ville.md).
  */
 export class BouteilleScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
@@ -93,7 +93,7 @@ export class BouteilleScene extends Phaser.Scene {
 
   private appui(): void {
     if (this.t >= DUREE_BOUTEILLE - 0.05) {
-      this.scene.start('menu');
+      this.scene.start('ville');
       return;
     }
     this.t = apresUnAppui(this.t);
@@ -117,7 +117,7 @@ export class BouteilleScene extends Phaser.Scene {
     if (appui && !this.padAvant) this.appui();
     this.padAvant = appui;
     if (this.t >= DUREE_BOUTEILLE) {
-      this.scene.start('menu');
+      this.scene.start('ville');
       return;
     }
     this.bruitages();

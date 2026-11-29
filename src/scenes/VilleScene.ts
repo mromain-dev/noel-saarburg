@@ -12,9 +12,13 @@ import { actionDuToucher } from '../ville/interface';
 import { OBJETS, type ObjetDeLaVille, imageDeLIcone } from '../ville/objets';
 import { RenduDeLaVille } from '../ville/rendu';
 import { RenduDuDialogue } from '../ville/renduDuDialogue';
+import { RenduDeLaPiece } from '../ville/renduDeLaPiece';
 import { POSES, type Pose } from '../ville/lutins';
 import { HABITANTS, type Habitant } from '../ville/carte';
 import palette from '../../assets/marche/marche.palette.json';
+
+/** La palette de la pièce de l'enfant, si son image existe. */
+const PALETTE_DE_LA_PIECE = import.meta.glob<{ palette: string[] }>('../../assets/ville/piece.palette.json', { eager: true, import: 'default' });
 
 /** Les palettes des gros plans des habitants : chacun a la sienne. */
 const PALETTES_DES_GROS_PLANS = import.meta.glob<{ palette: string[] }>('../../assets/ville/gros-plan-*.palette.json', { eager: true, import: 'default' });
@@ -31,6 +35,7 @@ export class VilleScene extends Phaser.Scene {
   private readonly touches = new Set<string>();
   private rendu!: RenduDeLaVille;
   private renduDuDialogue!: RenduDuDialogue;
+  private renduDeLaPiece!: RenduDeLaPiece;
   private surcouche!: Phaser.Textures.CanvasTexture;
   private ctx!: CanvasRenderingContext2D;
   private pixels!: ImageData;
@@ -92,6 +97,9 @@ export class VilleScene extends Phaser.Scene {
     for (const pose of POSES) lutins[pose] = lire(`ville-${pose}`);
     this.rendu = new RenduDeLaVille(new Facades(images, palette.palette), palette.palette, { icones, enPied, lutins });
     this.renduDuDialogue = new RenduDuDialogue(grosPlans, palette.palette, yeuxFermes);
+    // La pièce de l'enfant (sa palette à elle) et le chat en peluche (sur la palette de la pièce).
+    const paletteDeLaPiece = PALETTE_DE_LA_PIECE['../../assets/ville/piece.palette.json']?.palette;
+    this.renduDeLaPiece = new RenduDeLaPiece(paletteDeLaPiece ? { piece: lire('ville-piece', paletteDeLaPiece), chat: lire('ville-chat', paletteDeLaPiece) } : {}, palette.palette);
 
     // Le clavier se lit par place de touche (AZERTY et QWERTY jouent pareil).
     const bas = (e: KeyboardEvent) => {
@@ -132,6 +140,11 @@ export class VilleScene extends Phaser.Scene {
   }
 
   private pas(): void {
+    // Le chat touché, le noir venu : la suite, le « hub » (en attendant la chambre d'enfant).
+    if (this.etat.mode === 'fini') {
+      this.scene.start('hub');
+      return;
+    }
     const actions = lireLesActions(this.memoire, this.touches, pollPads(), this.toucher());
     for (const ev of avancer(this.etat, actions[0] ?? null)) {
       if (ev === 'pas-dans-la-neige') audio.pasDansLaNeige();
@@ -156,12 +169,16 @@ export class VilleScene extends Phaser.Scene {
         audio.choc(0.15);
         rumble(0.3, 0.8, 120);
       } else if (ev === 'defaite') audio.cloche(98, 0.4);
+      else if (ev === 'entre') audio.porte();
+      else if (ev === 'curseur' || ev === 'regarde') audio.tic();
+      else if (ev === 'chat') audio.cloche(392, 0.3);
       // « danger » et « calme » : la bascule entre les deux musiques de la ville, quand elles existeront (plan, partie 4).
     }
   }
 
   private dessiner(): void {
     if (this.etat.mode === 'dialogue') this.renduDuDialogue.dessiner(this.etat, this.pixels.data);
+    else if (this.etat.mode === 'piece' || this.etat.mode === 'fini') this.renduDeLaPiece.dessiner(this.etat, this.pixels.data);
     else this.rendu.dessiner(this.etat, this.horloge.fraction, this.pixels.data);
     this.ctx.putImageData(this.pixels, 0, 0);
     this.surcouche.refresh();

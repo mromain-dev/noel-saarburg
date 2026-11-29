@@ -113,13 +113,13 @@ describe('les objets de la ville', () => {
     expect(jouer(etat, 'agir')).toEqual(['cle', 'porte']);
     expect(etat.drapeaux.porteDeLaCourOuverte).toBe(true);
     expect(derniere(etat)).toBe(TEXTES.porteOuvre);
-    // Elle le reste : on y entre, on en ressort, on la retrouve ouverte.
-    expect(jouer(etat, 'avancer')).toEqual(['pas-dans-la-neige']);
-    expect([etat.x, etat.y]).toEqual([5, 8]);
-    jouer(etat, 'reculer');
+    // Elle le reste : agir de nouveau le dit ; puis on la franchit, et l'on entre dans la pièce (étape 6).
     expect(jouer(etat, 'agir')).toEqual([]);
     expect(derniere(etat)).toBe(TEXTES.porteOuverte);
     expect(etat.drapeaux.porteDeLaCourOuverte).toBe(true);
+    expect(jouer(etat, 'avancer')).toEqual(['pas-dans-la-neige', 'entre']);
+    expect([etat.x, etat.y]).toEqual([5, 8]);
+    expect(etat.mode).toBe('piece');
   });
 
   it('la clé en main ouvre aussi la porte (« se servir »)', () => {

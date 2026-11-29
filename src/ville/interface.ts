@@ -116,6 +116,37 @@ export const LETTRES_PAR_LIGNE = 53;
 export const REPONSES: readonly Readonly<Rect>[] = Array.from({ length: 4 }, (_, i) => ({ x: 0, y: 204 + i * 12, largeur: 320, hauteur: 12 }));
 export const LETTRES_PAR_REPONSE = 49;
 
+// ---------- La pièce de l'enfant (piece.ts) ----------
+
+export type ZoneDeLaPiece = 'fenetre' | 'lit' | 'chat';
+
+/** Les trois choses à toucher, de gauche à droite, avec leur place à l'écran (relevée sur l'image de la pièce). */
+export const ZONES_DE_LA_PIECE: readonly { nom: ZoneDeLaPiece; rect: Readonly<Rect> }[] = [
+  { nom: 'fenetre', rect: { x: 12, y: 30, largeur: 70, hauteur: 90 } },
+  { nom: 'lit', rect: { x: 96, y: 122, largeur: 140, hauteur: 70 } },
+  { nom: 'chat', rect: { x: 150, y: 108, largeur: 36, hauteur: 40 } },
+];
+
+/** L'image de la pièce occupe le haut de l'écran ; dessous, une bande de deux lignes pour le journal. */
+export const IMAGE_DE_LA_PIECE: Readonly<Rect> = { x: 0, y: 0, largeur: 320, hauteur: 224 };
+export const BANDE_DU_JOURNAL: Readonly<Rect> = { x: 0, y: 226, largeur: 320, hauteur: 30 };
+
+/** La chose sous un point de l'écran (le chat d'abord : il est sur le lit), ou null. */
+export function zoneDeLaPieceEn(x: number, y: number): ZoneDeLaPiece | null {
+  for (const nom of ['chat', 'fenetre', 'lit'] as const) {
+    const r = ZONES_DE_LA_PIECE.find((z) => z.nom === nom)!.rect;
+    if (dans(r, x, y)) return nom;
+  }
+  return null;
+}
+
+/** L'action d'un toucher dans la pièce : « choix-n » pour la chose n° n, de gauche à droite. */
+export function actionDansLaPiece(x: number, y: number): Action | null {
+  const zone = zoneDeLaPieceEn(x, y);
+  if (!zone) return null;
+  return `choix-${ZONES_DE_LA_PIECE.findIndex((z) => z.nom === zone) + 1}` as Action;
+}
+
 /**
  * Le toucher selon le mode. La lettre relue se referme, l'écran de défaite se quitte, d'un toucher n'importe où.
  * En dialogue : une ligne de réponse la choisit ; ailleurs, le toucher fait « agir » (finir la réplique, répondre).
@@ -123,6 +154,7 @@ export const LETTRES_PAR_REPONSE = 49;
  */
 export function actionDuToucher(mode: Mode, x: number, y: number): Action | null {
   if (mode === 'lettre' || mode === 'defaite') return 'agir';
+  if (mode === 'piece') return actionDansLaPiece(x, y);
   if (mode === 'dialogue') {
     const k = REPONSES.findIndex((r) => dans(r, x, y));
     return k >= 0 ? (`choix-${k + 1}` as Action) : 'agir';

@@ -9,6 +9,7 @@ import { type Inventaire, ajouter, inventaireVide, prendreEnMain } from '../jeu/
 import { DEPART, type Direction, type Habitant } from './carte';
 import type { Boule } from './combat';
 import { type Ennemis, ennemisDeDepart } from './ennemis';
+import type { EtatDeLaPiece } from './piece';
 import { REGLES } from './objets';
 
 /** La vie pleine de Peter. */
@@ -102,6 +103,8 @@ export interface EtatDeLaVille {
   eclair: number;
   /** Les pas fixes passés sur l'écran de défaite. */
   defaite: number;
+  /** La pièce de l'enfant (mode « pièce »), ou null. */
+  piece: EtatDeLaPiece | null;
   /** Le glissement d'une case à l'autre, ou null quand Peter est arrêté. */
   mouvement: Mouvement | null;
   /** Un déplacement demandé pendant le glissement : il part dès que le glissement finit. */
@@ -134,6 +137,7 @@ export function etatDeDepart(graine = GRAINE_DE_DEPART): EtatDeLaVille {
     boule: null,
     eclair: 0,
     defaite: 0,
+    piece: null,
     mouvement: null,
     enAttente: null,
   };

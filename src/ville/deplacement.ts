@@ -5,9 +5,10 @@
  */
 
 import type { Action } from '../input/actions';
-import { DIRECTIONS, type Direction, type Lieu, PAS_DE, franchissable, lieuEn } from './carte';
+import { DIRECTIONS, type Direction, type Lieu, PAS_DE, caseEn, franchissable, lieuEn } from './carte';
 import { type Evenement as EvenementDAction, agir, dansLeDialogue } from './agir';
 import { type EvenementDuCombat, avancerLaDefaite, avancerLeCombat } from './combat';
+import { type EvenementDeLaPiece, dansLaPiece, entrerDansLaPiece } from './piece';
 import { type EtatDeLaVille, ecrire } from './etat';
 
 export { LIGNES_DU_JOURNAL, ecrire } from './etat';
@@ -19,6 +20,7 @@ export const DUREE_DU_PAS = 8;
 export type Evenement =
   | EvenementDAction
   | EvenementDuCombat
+  | EvenementDeLaPiece
   /** Peter a fait un pas : bruit de pas dans la neige. */
   | 'pas-dans-la-neige'
   /** Il s'est cogné : façade, eau, porte fermée. */
@@ -68,11 +70,13 @@ export const estDeplacement = (a: Action) => a === 'avancer' || a === 'reculer' 
  * Avance la partie d'un pas fixe. En mode « marche » : les déplacements (ici), et le reste (agir, se servir,
  * choisir un objet) par `agir` (agir.ts). En mode « lettre » : n'importe quelle action referme la lettre.
  * En mode « dialogue » : `dansLeDialogue` (agir.ts) ; Peter ne bouge pas, le temps du monde s'arrête.
+ * En mode « pièce » : `dansLaPiece` (piece.ts) ; en mode « défaite » : `avancerLaDefaite` (combat.ts).
  */
 export function avancer(etat: EtatDeLaVille, action: Action | null): Evenement[] {
   etat.pas++;
   if (etat.mode === 'dialogue') return dansLeDialogue(etat, action);
   if (etat.mode === 'defaite') return avancerLaDefaite(etat, action !== null);
+  if (etat.mode === 'piece') return dansLaPiece(etat, action);
   if (etat.mode === 'lettre') {
     if (!action) return [];
     etat.mode = 'marche';
@@ -124,6 +128,8 @@ function marcher(etat: EtatDeLaVille, action: Action | null): Evenement[] {
   etat.x = x;
   etat.y = y;
   etat.mouvement = { dx: pas.dx, dy: pas.dy, ecoule: 0 };
+  // Franchir la porte de la cour, c'est entrer dans la pièce : la vue fixe (piece.ts).
+  if (caseEn(x, y) === 'porte') return ['pas-dans-la-neige', ...entrerDansLaPiece(etat)];
   const apres = lieuEn(x, y);
   if (apres && apres !== avant) ecrire(etat, ARRIVEES[apres]);
   return ['pas-dans-la-neige'];
