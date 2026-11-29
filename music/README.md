@@ -8,6 +8,12 @@ Un fichier posé ici se joue avec `musique.jouer('nom.mod')` (`src/audio/music.t
 | Fichier | Morceau | Où | Tempo |
 | --- | --- | --- | --- |
 | `sapin-de-saarburg.mod` | Sapin de Saarburg : « O Tannenbaum » (air traditionnel, domaine public), en fa majeur, 3/4 | Écran du studio et ouverture | 80 BPM |
+| `infinite-mega-stars.mod` | Le thème du studio Infinite Mega Stars, en fa lydien : le jingle du logo, puis la version longue en boucle (environ 2 min 10) | Séquence titre du studio (`titre.html`) | 105 BPM |
+| `infinite-mega-stars-jingle.mod` | Le jingle seul (18 s), puis le silence | Logo du studio au début des futurs jeux | 105 BPM |
+
+**Infinite Mega Stars**, la marque du studio (choix de Mathieu, [docs/titre.md](../docs/titre.md)). Le motif : fa, do, si, do, puis l'envol vers sol ; le si naturel, quarte augmentée, donne la couleur lydienne. 1. basse au galop calculée et grosse caisse · 2. guitare saturée en accords de puissance (arpège 0-7-12), arpèges de synthé dans la respiration · 3. cuivres (SqBrass de ST-02 ; RoomBrass de ST-01 une octave plus haut pour l'apogée) · 4. timbales, taiko, caisse claire, toms, cymbale, et le chœur dans la respiration.
+Le jingle est calé sur l'image : la timbale monte la gamme lydienne à chaque lettre de INFINITE, le taiko frappe MEGA et STAR, les toms dévalent, et le thème éclate sur le dernier S. La version longue : introduction (pédale de fa, appels du motif), thème (16 mesures), pont (ré mineur, si bémol, puis ré bémol, mi bémol, fa : la cadence de cinéma), thème à l'octave, respiration (arpèges et chœur), puis retour au thème.
+Composé par code dans `src/music/studio.ts` ; le minutage commun avec l'image est dans `src/titre/minutage.ts`.
 
 **Sapin de Saarburg**, dans l'esprit de David Whittaker et Tim Wright : 1. flûte de Pan, vibrato sur les notes longues · 2. nappes de cordes, accords tirés vers le mineur · 3. harpe en arpèges · 4. cloches tubulaires lointaines, chœur, ou écho de la mélodie (rejouée plus bas, trois lignes plus tard).
 Introduction en ré mineur, deux couplets, le pont « Du grünst nicht nur zur Sommerzeit » avec le chœur, la dernière reprise avec un si bémol sous le la tenu, et les cloches de la fonderie pour finir. Environ 54 secondes, en boucle.

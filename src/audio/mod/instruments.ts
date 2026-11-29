@@ -489,3 +489,74 @@ export function horn(): Instrument {
 export function variant(inst: Instrument, name: string, volume: number): Instrument {
   return { ...inst, name, volume };
 }
+
+/* ------------------------------------------------------------------ */
+/* Synthèse du thème du studio (src/music/studio.ts)                   */
+/* Basses, nappes et souffles calculés : peu de mémoire, accord parfait */
+/* ------------------------------------------------------------------ */
+
+/** Basse du galop : un sinus grave et une dent de scie dont le filtre se referme vite. Do 2 sur C-2. */
+export function basseGalop(): Instrument {
+  const sr = LO;
+  const f0 = 65.41;
+  const n = even(Math.floor(0.45 * sr));
+  const f = new Float32Array(n);
+  const harmoniques = Math.floor(sr / 2 / f0) - 1;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    let s = Math.sin(TAU * f0 * t) * 0.9;
+    for (let h = 2; h <= harmoniques; h++) s += (Math.sin(TAU * f0 * h * t) / h) * Math.exp(-t * (5 + h * 1.6));
+    const env = Math.min(1, t / 0.004) * Math.exp(-t * 2.4);
+    f[i] = Math.tanh(s * 1.7) * env;
+  }
+  return make('basse galop', f, 64);
+}
+
+/** Nappe : trois dents de scie un peu désaccordées, attaque lente, tenue en boucle. Do 3 sur C-2. */
+export function nappe(): Instrument {
+  const sr = LO;
+  const f0 = 130.81;
+  const n = even(Math.floor(1.6 * sr));
+  const f = new Float32Array(n);
+  const table = sawTable(f0 * 1.01, sr, 1.5);
+  const ecarts = [-9, 0, 8].map((c) => (f0 * Math.pow(2, c / 1200)) / sr);
+  const phases = [0, 0.33, 0.66];
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    let s = 0;
+    for (let k = 0; k < 3; k++) {
+      phases[k] += ecarts[k];
+      s += readTable(table, phases[k]);
+    }
+    f[i] = (s / 3) * Math.min(1, t / 0.25);
+  }
+  const boucle = even(Math.floor(0.5 * sr));
+  crossfadeLoop(f, boucle, Math.floor(0.3 * sr));
+  return make('nappe', f, 48, boucle);
+}
+
+/** Souffle qui monte : un bruit filtré dont la bande grimpe de 250 à 3 000 Hz en une mesure, et qui enfle. Jouer sur C-2. */
+export function souffle(): Instrument {
+  const sr = LO;
+  const n = even(Math.floor(2.3 * sr));
+  const f = new Float32Array(n);
+  const r = rng(7);
+  let x1 = 0;
+  let x2 = 0;
+  let y1 = 0;
+  let y2 = 0;
+  for (let i = 0; i < n; i++) {
+    const u = i / n;
+    const w = (TAU * 250 * Math.pow(12, u)) / sr;
+    const alpha = Math.sin(w) / (2 * 2.5);
+    const a0 = 1 + alpha;
+    const x = r() * 2 - 1;
+    const y = (alpha * x - alpha * x2 + 2 * Math.cos(w) * y1 - (1 - alpha) * y2) / a0;
+    x2 = x1;
+    x1 = x;
+    y2 = y1;
+    y1 = y;
+    f[i] = y * (0.12 + 0.88 * u * u);
+  }
+  return make('souffle', f, 48);
+}
