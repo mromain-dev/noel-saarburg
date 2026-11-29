@@ -82,7 +82,7 @@ Les notes de ProTracker vont de C-1 à B-3 : un son « do 4 sur C-2 » monte au 
 
 - Les cuivres des disquettes deviennent criards au-dessus de 1 kHz (repliement des fréquences). Garder la mélodie sous si 5.
 - Une apogée à la même octave manque de « décollage » (Gemini). Pistes à essayer : monter d'un ton (modulation), un lead plus doux dans l'aigu, ou doubler la mélodie à l'octave sur une voie libérée.
-- Le contre-chant dans le même registre que la mélodie la masque : chœur plus bas (C28 à C30) sur les attaques de la mélodie, A01 sur ses tenues, mélodie à C3C–C40.
+- Le contre-chant dans le même registre que la mélodie la masque : mélodie à C3C–C40, contre-chant plus bas (C28 à C2A), qui s'efface sur ses tenues. Pour s'effacer doucement, EB1 (un cran) toutes les deux lignes : A01 baisse de cinq crans par ligne, beaucoup trop vite.
 
 ### Percussions
 
@@ -177,4 +177,4 @@ Pas de compliments généraux.
 | --- | --- | --- | --- |
 | 29 novembre 2026 | Planche de 31 sons | HallBrass, ElecGuitar, BassDrum5, Snare7, ElecTom, Cymbal1, timbale, taiko gardés ; RoomBrass, Horns, guitar1, AccGit, Snare8, DxTom, Cymbal2 écartés ; il manque un charleston et un lead aigu | Thème, 2e version |
 | 29 novembre 2026 | Thème du studio, 1re version | Guitare 07C qui bourdonne, RoomBrass strident, frottements sur G/F, timbales trop fines, pas de contre-chant | Thème, 2e version (détail : [titre.md](titre.md)) |
-| 29 novembre 2026 | Thème du studio, 2e version | Sept changements sur huit réussis ; le motif tient comme signature. Restent : chœur et cuivres se masquent dans l'apogée, apogée sans décollage, relance trop courte, charleston et cymbales sourds sous le filtre | Les trois corrections de [titre.md](titre.md), « Prochaines retouches » |
+| 29 novembre 2026 | Thème du studio, 2e version | Sept changements sur huit réussis ; le motif tient comme signature. Restent : chœur et cuivres se masquent dans l'apogée, apogée sans décollage, relance trop courte, charleston et cymbales sourds sous le filtre | Thème, 3e version : les trois corrections faites ([titre.md](titre.md), « Troisième version ») ; pas encore réécoutée |
