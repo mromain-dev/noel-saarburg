@@ -124,6 +124,26 @@ export const DEPART: Readonly<Point & { direction: Direction }> = { x: 1, y: 4, 
 /** Le chien garde la dernière case de la ruelle, devant la cour. */
 export const CASE_DU_CHIEN: Readonly<Point> = { x: 7, y: 9 };
 
+/** Les trois habitants, sans prénom. */
+export type Habitant = 'marchande' | 'fondeur' | 'veilleur';
+export const HABITANTS: readonly Habitant[] = ['marchande', 'fondeur', 'veilleur'];
+
+/**
+ * La case de chaque habitant. Ils ne bougent pas et on ne traverse pas leur case : aucune ne coupe un chemin.
+ * La marchande, au coin sud-ouest de la place, loin du sapin ; le fondeur, au fond de sa rue, devant la fonderie ;
+ * le veilleur, sur le pont, côté nord.
+ */
+export const PLACES_DES_HABITANTS: Readonly<Record<Habitant, Readonly<Point>>> = {
+  marchande: { x: 7, y: 6 },
+  fondeur: { x: 5, y: 1 },
+  veilleur: { x: 6, y: 3 },
+};
+
+/** L'habitant de la case (x, y), ou null. */
+export function habitantEn(x: number, y: number): Habitant | null {
+  return HABITANTS.find((h) => PLACES_DES_HABITANTS[h].x === x && PLACES_DES_HABITANTS[h].y === y) ?? null;
+}
+
 /** La première case de la ruelle, en sortant de la place. */
 export const ENTREE_DE_LA_RUELLE: Readonly<Point> = { x: 9, y: 7 };
 
@@ -154,10 +174,11 @@ export function casesDuLieu(lieu: Lieu): Point[] {
 
 /**
  * Peter peut-il entrer dans la case (x, y) ?
- * La rue et la pièce, oui ; la porte de la cour, seulement ouverte ; tout le reste, non.
- * (Le chien et les habitants s'ajoutent aux étapes suivantes.)
+ * La rue et la pièce, oui, sauf la case d'un habitant ; la porte de la cour, seulement ouverte ; tout le reste, non.
+ * (Le chien s'ajoute à l'étape 5.)
  */
 export function franchissable(etat: Pick<EtatDeLaVille, 'drapeaux'>, x: number, y: number): boolean {
+  if (habitantEn(x, y)) return false;
   switch (caseEn(x, y)) {
     case 'rue':
     case 'piece':
