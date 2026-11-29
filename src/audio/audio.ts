@@ -292,6 +292,58 @@ class Audio {
     this.souffle(0.3, 2600, 0.6, volume * 0.12, 'highpass', 0.05, 1800);
   }
 
+  /** Une note courte, sans clic : une onde qui monte en `attaque` et s'éteint en `duree`, `delai` secondes plus tard. */
+  private note(type: OscillatorType, frequence: number, duree: number, volume: number, delai = 0, frequenceFin = frequence): void {
+    const s = this.sortie;
+    if (!s) return;
+    const { ctx, out } = s;
+    const t = ctx.currentTime + delai;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(frequence, t);
+    if (frequenceFin !== frequence) osc.frequency.exponentialRampToValueAtTime(frequenceFin, t + duree);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(volume, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + duree);
+    osc.connect(g).connect(out);
+    osc.start(t);
+    osc.stop(t + duree + 0.02);
+  }
+
+  /** Un objet rejoint l'inventaire : deux notes claires qui montent, et un froissement de poche. */
+  prendre(volume = 0.1): void {
+    this.note('square', 784, 0.07, volume * 0.6);
+    this.note('square', 1175, 0.12, volume * 0.6, 0.06);
+    this.souffle(0.12, 1800, 0.8, volume * 0.5, 'bandpass', 0.01, 1200);
+  }
+
+  /** Rien à faire : un petit bruit sourd, deux notes qui descendent. */
+  refus(volume = 0.08): void {
+    this.note('triangle', 220, 0.08, volume);
+    this.note('triangle', 165, 0.14, volume, 0.07);
+  }
+
+  /** Un objet passe en main, ou le curseur des objets bouge : un tic sec. */
+  tic(volume = 0.05): void {
+    this.note('square', 1320, 0.03, volume);
+  }
+
+  /** La clé dans la serrure : le fer qui frotte, puis deux déclics métalliques. */
+  cleDansLaSerrure(volume = 0.18): void {
+    this.souffle(0.18, 3200, 3, volume * 0.5, 'bandpass', 0.02, 2400);
+    this.note('square', 2100, 0.03, volume * 0.5, 0.2, 1500);
+    this.souffle(0.04, 4200, 2, volume, 'highpass', 0.002, 3500);
+    this.note('square', 1700, 0.04, volume * 0.6, 0.34, 1100);
+  }
+
+  /** La vieille porte de bois qui s'ouvre : un long grincement qui monte, puis le battant qui cogne le mur. */
+  porte(volume = 0.12): void {
+    this.note('sawtooth', 180, 0.7, volume * 0.5, 0.45, 340);
+    this.note('sawtooth', 183, 0.7, volume * 0.3, 0.45, 352);
+    this.note('sine', 90, 0.25, volume * 2, 1.15, 40);
+  }
+
   /** La pointe d'un crayon de couleur sur le papier : un grattement très court. */
   crayon(volume = 0.04): void {
     this.souffle(0.09, 4200, 2.5, volume, 'bandpass', 0.01, 3000);

@@ -8,7 +8,8 @@ import { pollPads } from '../input/gamepad';
 import { avancer } from '../ville/deplacement';
 import { type EtatDeLaVille, etatDeDepart } from '../ville/etat';
 import { Facades, IMAGES_DE_LA_MARCHE, IMAGES_DE_LA_VILLE, type NomDImage } from '../ville/facades';
-import { actionDeLaZone, zoneEn } from '../ville/interface';
+import { actionDuToucher } from '../ville/interface';
+import { OBJETS, type ObjetDeLaVille, imageDeLIcone } from '../ville/objets';
 import { RenduDeLaVille } from '../ville/rendu';
 import palette from '../../assets/marche/marche.palette.json';
 
@@ -64,7 +65,10 @@ export class VilleScene extends Phaser.Scene {
     };
     for (const nom of IMAGES_DE_LA_MARCHE) images[nom] = lire(`marche-${nom}`);
     for (const nom of IMAGES_DE_LA_VILLE) images[nom] = lire(`ville-${nom}`);
-    this.rendu = new RenduDeLaVille(new Facades(images, palette.palette), palette.palette);
+    // Les icônes des objets (celles qui manquent sont dessinées par code).
+    const icones: Partial<Record<ObjetDeLaVille, ImageIndexee>> = {};
+    for (const objet of OBJETS) icones[objet] = lire(`ville-${imageDeLIcone(objet)}`);
+    this.rendu = new RenduDeLaVille(new Facades(images, palette.palette), palette.palette, icones);
 
     // Le clavier se lit par place de touche (AZERTY et QWERTY jouent pareil).
     const bas = (e: KeyboardEvent) => {
@@ -84,7 +88,7 @@ export class VilleScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.enleverLesEcouteurs?.());
     this.toucherBref = null;
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      this.toucherBref = actionDeLaZone(zoneEn(Math.floor(p.x), Math.floor(p.y)));
+      this.toucherBref = actionDuToucher(this.etat.mode, Math.floor(p.x), Math.floor(p.y));
     });
     this.dessiner();
   }
@@ -94,7 +98,7 @@ export class VilleScene extends Phaser.Scene {
     const bref = this.toucherBref;
     this.toucherBref = null;
     for (const p of this.input.manager.pointers) {
-      if (p?.isDown) return actionDeLaZone(zoneEn(Math.floor(p.x), Math.floor(p.y)));
+      if (p?.isDown) return actionDuToucher(this.etat.mode, Math.floor(p.x), Math.floor(p.y));
     }
     return bref;
   }
@@ -109,6 +113,12 @@ export class VilleScene extends Phaser.Scene {
     for (const ev of avancer(this.etat, actions[0] ?? null)) {
       if (ev === 'pas-dans-la-neige') audio.pasDansLaNeige();
       else if (ev === 'choc') audio.choc();
+      else if (ev === 'prendre') audio.prendre();
+      else if (ev === 'refus') audio.refus();
+      else if (ev === 'en-main') audio.tic();
+      else if (ev === 'papier') audio.papier();
+      else if (ev === 'cle') audio.cleDansLaSerrure();
+      else if (ev === 'porte') audio.porte();
     }
   }
 

@@ -3,7 +3,7 @@
 Peter vient de lire la lettre. Il cherche dans Saarburg la grande maison où l'enfant était enfermé.
 Vue subjective, case par case. Le plan complet, ses étapes et les choix de Mathieu : [PLAN_LEVEL_1.md](../PLAN_LEVEL_1.md).
 
-Où on en est : **étapes 1 et 2 faites**. On se promène dans la ville vide, au clavier, à la manette ou au doigt. On y entre par l'adresse terminée par `#ville`, comme les autres écrans (voir [ecran-titre.md](ecran-titre.md)), ou par `?ville` (avec `?test&ville` pour les essais automatiques). L'intro ne change pas.
+Où on en est : **étapes 1, 2 et 3 faites**. On se promène dans la ville vide, au clavier, à la manette ou au doigt ; on fait des boules de neige, on fouille le nid, on ouvre la porte de la cour avec la clé, on relit la lettre. On y entre par l'adresse terminée par `#ville`, comme les autres écrans (voir [ecran-titre.md](ecran-titre.md)), ou par `?ville` (avec `?test&ville` pour les essais automatiques). L'intro ne change pas.
 
 ## La carte
 
@@ -30,7 +30,7 @@ Où on en est : **étapes 1 et 2 faites**. On se promène dans la ville vide, au
 | `.` | rue | oui |
 | `#` | façade | non |
 | `~` | eau (la Sarre, la cascade) | non |
-| `P` | porte de la cour | seulement ouverte (avec la clé, étape 3) |
+| `P` | porte de la cour | seulement ouverte (avec la clé) |
 | `X` | porte condamnée de la grande maison | jamais |
 | `*` | tas de neige | non : on se met devant pour prendre de la neige |
 | `N` | nid des corbeaux | non : on se met devant pour le fouiller |
@@ -69,9 +69,10 @@ Une seconde grille, de même taille, nomme les lieux :
 
 - la case de Peter (`x`, `y`) et sa direction (`nord`, `est`, `sud`, `ouest`) ;
 - sa vie, de 0 à 12 (`VIE_MAX`) ;
-- le mode : `marche`, `dialogue`, `piece`, `defaite`, `fini` ;
-- les drapeaux de ce qui a eu lieu (pour l'instant : `porteDeLaCourOuverte`) ;
+- le mode : `marche`, `lettre` (la lettre relue en plein écran), `dialogue`, `piece`, `defaite`, `fini` ;
+- les drapeaux de ce qui a eu lieu : `porteDeLaCourOuverte`, `nidFouille`, `nidGarde` (un corbeau garde le nid : posé par les corbeaux à l'étape 5) ;
 - le journal, en lignes de 53 lettres au plus ;
+- l'inventaire (`src/jeu/inventaire.ts`) et le curseur des objets à la manette (`curseur`) ;
 - la graine du hasard (au départ, `25121986`) et le compteur de pas fixes.
 
 `etatDeDepart()` rend un état neuf à chaque appel. Le hasard passe par `generateur(graine)` (`src/core/hasard.ts`), commun à tout le jeu ; la neige de l'ouverture le réexporte.
@@ -106,6 +107,35 @@ L'écran garde un toucher très bref (posé et relevé entre deux pas fixes) jus
 `avancer(etat, action)` fait avancer la partie d'un pas fixe et rend les événements du pas : `pas-dans-la-neige`, `choc` (façade, eau, tas de neige, porte fermée), `tourne`. L'écran joue les sons (`audio.pasDansLaNeige()`, `audio.choc()`).
 Un pas dure 8 pas fixes (0,16 s) : Peter est tout de suite sur sa nouvelle case, la vue glisse depuis l'ancienne. Un quart de tour est immédiat. En arrivant dans un lieu, le journal le dit (« Le pont. La cascade gronde sous tes pieds. »).
 
+## Les objets et l'inventaire
+
+L'inventaire est commun à tout le jeu (`src/jeu/inventaire.ts`) : huit cases, l'objet en main. Chaque sorte d'objet a sa règle : combien une case en tient, et s'il peut sortir. `ajouter` range un objet sur sa pile ou dans la première case libre ; il refuse en entier, sans rien changer, une pile qui déborderait (`pile-pleine`) ou une neuvième sorte (`inventaire-plein`). `retirer` refuse un objet gardé. Une case garde sa place tant qu'il en reste.
+
+Les objets de la ville (`src/ville/objets.ts`) :
+
+| Objet | Règle | Où |
+| --- | --- | --- |
+| La lettre | gardée : ne sort jamais | dans l'inventaire au départ, en main |
+| Boules de neige | six au plus, sur une case | les trois tas de neige, à volonté |
+| Une pièce | une | le nid des corbeaux |
+| Une saucisse | une | chez la marchande, contre la pièce (étape 4) |
+| Une clé | une | le fondeur, quand il a vu la lettre (étape 4) |
+
+### Agir, se servir, choisir (`src/ville/agir.ts`)
+
+`avancer` (le déplacement) passe à `agir(etat, action)` tout ce qui n'est pas un déplacement. Le glissement d'une case continue pendant ce temps.
+
+- **Agir** dépend de la case devant Peter : un tas de neige donne une boule (le journal compte, « (3/6) ») ; poches pleines, « Tes poches sont pleines : six boules, pas plus. » Le nid se fouille et rend la pièce une fois, sauf s'il est gardé. La porte de la cour reste fermée sans la clé ; avec, elle s'ouvre et le reste (la clé reste dans la poche). La porte condamnée ne s'ouvre jamais. Devant rien, avec la lettre en main, Peter la relit.
+- **Se servir** de l'objet en main : la lettre se relit ; la clé ouvre la porte si elle est devant ; les autres objets se décrivent (lancer une boule de neige : étape 5).
+- **Choisir un objet** : au clavier, 1 à 8 ; au doigt, toucher la case. À la manette, le bouton du haut ouvre un curseur sur les cases (il part de l'objet en main) ; la croix le déplace, Peter ne bouge pas ; le bouton du bas prend l'objet ; reculer referme le curseur.
+- **La lettre relue** (mode `lettre`) : le texte de la bouteille (`src/bouteille/lettre.ts`), sur une feuille de cahier, en plein écran, la signature noyée en bas. N'importe quelle action la referme ; au doigt, toucher n'importe où (`actionDuToucher`).
+
+Événements rendus à l'écran : `prendre`, `refus`, `cle`, `porte`, `papier`, `en-main`. Sons calculés : `audio.prendre()`, `refus()`, `tic()`, `cleDansLaSerrure()`, `porte()`, et `papier()` (repris de la bouteille).
+
+### À l'écran
+
+Les huit cases montrent les icônes (24 × 24) ; un nombre en blanc s'il y en a plusieurs. La case en main est bordée d'or et son icône se répète dans la case « en main ». Le curseur de la manette clignote en blanc. Dans la vue : les tas de neige, et le nid au-dessus de la porte au bout de la rue haute, avec sa pièce qui brille, puis vide.
+
 ## La vue (`src/ville/vue.ts`)
 
 L'œil se tient au fond de la case de Peter, à hauteur d'homme (0,42 case). La face de la case de devant fait 180 pixels de large. Peter voit trois cases devant lui (jusqu'à la profondeur 4) et deux de chaque côté.
@@ -124,19 +154,24 @@ Toutes avec la palette de la marche (`assets/marche/marche.palette.json`). Quell
 - **Faites avec Canva pour la ville** (29 novembre 2026, gardées par Mathieu) : le mur de ruelle, la porte de la cour, la porte condamnée, le garde-corps du quai, le sol. Sources : `assets/sources/ville-*-canva.png` ; prompts : partie H de [prompts-gemini.md](prompts-gemini.md) ; conversion : `npm run couches -- assets/ville/couches.json`.
 - **Reprises de la marche**, à la demande de Mathieu : les maisons (une par face, toujours la même), la fonderie au bout de sa rue, les collines et le château, les toits, le grand sapin. La grande maison prend la façade à la grande fenêtre de la montée (`facade-canva.jpg`), reconvertie avec la palette de la marche (`assets/ville/grande-maison.png`).
 - **Sans fente** : les maisons de la marche ne sont pleines qu'au bord du toit, leurs murs sont plus étroits. Au chargement, `boucher` recadre chaque façade sur la largeur de son mur et remplit les derniers pixels vides : deux maisons voisines se touchent, on ne voit pas le décor entre elles. Le toit garde sa découpe sur le ciel ; le garde-corps reste ajouré.
-- **Dessiné par code, à commander** : le tas de neige (il deviendra un lutin avec les objets, à l'étape 3). Chaque image de la ville a aussi un remplacement dessiné par code (`remplacement`), qui sert si elle manque.
+- **Les icônes des objets** (étape 3) : une planche faite avec Canva (`assets/sources/ville-icones-canva.png`), découpée en cinq lutins `assets/ville/icone-*.png` ; prompt : partie I de [prompts-gemini.md](prompts-gemini.md). Chaque icône a un remplacement dessiné par code (`iconeDessinee`, `src/ville/objets.ts`).
+- **Dessiné par code, à commander** : le tas de neige (prompt prêt, partie I2 de [prompts-gemini.md](prompts-gemini.md) : Canva était en pause de quota le 29 novembre 2026) ; le nid des corbeaux, avec sa pièce puis vide (`nid`, `nid-vide`). Chaque image de la ville a aussi un remplacement dessiné par code (`remplacement`), qui sert si elle manque.
 
 ## Les tests
 
 - `tests/ville-carte.test.ts` : la carte et l'état (étape 1).
 - `tests/actions.test.ts` : les mêmes actions par les trois voies, la répétition, les zones de l'écran.
 - `tests/ville-deplacement.test.ts` : chocs, quarts de tour, aller-retour, glissement, une partie enregistrée du quai à la place rejouée deux fois.
+- `tests/inventaire.test.ts` : l'inventaire commun (piles, objet gardé, neuvième sorte, case libérée).
+- `tests/ville-objets.test.ts` : les objets de la ville (étape 3) : lettre gardée, six boules, neuvième sorte, porte et clé, nid gardé, lettre relue, choix au clavier, au doigt et à la manette, icônes dans 24 × 24, couleurs de l'écran inventaire plein et de la lettre relue.
 - `tests/ville-rendu.test.ts` : aucune case cachée dans la vue (rayons de contrôle indépendants), aucune fente entre deux façades, l'image sur vingt places de la carte (320 × 256, sans pixel vide, 256 couleurs au plus par ligne), les images recyclées.
 
 ## À faire
 
 - En attendant le chien (étape 5), rien ne ferme la ruelle : on entre déjà dans la cour.
-- Étape 3 : les objets et l'inventaire. Le tas de neige, encore dessiné par code, devient un lutin.
+- La porte de la cour, une fois ouverte, se dessine encore fermée : on la traverse. Son image ouverte vient avec la pièce (étape 6).
+- Lancer une boule de neige : étape 5 (pour l'instant, le journal dit de la garder pour les corbeaux).
+- Le nid gardé (`nidGarde`) : les corbeaux le poseront à l'étape 5. En attendant, le nid se fouille tout de suite.
 - La marchande (étape 4) : la placer loin du coin du sapin (9, 6), sur une case qui ne le touche pas, pour que les deux ne se chevauchent pas dans la vue.
 - Étape 4 : les habitants et les dialogues. Leur place prévue : le veilleur en (6, 3) sur le pont, le fondeur en (5, 1), la marchande sur la place. Aucune de ces cases ne coupe un chemin.
 - Étape 5 : les corbeaux, le chien, la vie.

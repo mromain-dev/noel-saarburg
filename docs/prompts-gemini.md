@@ -374,6 +374,34 @@ Avec la façade de la grande maison (`facade-canva.jpg`) jointe, en plus de la m
 
 « Des pavés anciens couverts de neige, vus exactement de dessus, d'un bord à l'autre de l'image, sans horizon, sans ciel, sans mur : neige tassée blanc bleuté, pavés gris et violets qui percent par endroits, quelques traces de pas. Lumière froide de la nuit, un peu de reflet doré. Un motif régulier qui peut se répéter. »
 
+## I. La ville, la nuit : les objets (29 novembre 2026)
+
+Pour l'étape 3 du premier niveau ([ville.md](ville.md)) : les icônes de l'inventaire (24 × 24) et le tas de neige vu dans la rue. Converties avec la palette de la marche (`npm run couches -- assets/ville/couches.json`).
+
+Bloc de style de la partie H. Pas d'image jointe.
+
+| Fichier | Sujet | Format | État |
+| --- | --- | --- | --- |
+| `ville-icones-canva.png` | la planche des cinq icônes | 2:1 | dans le jeu, à juger par Mathieu |
+| `ville-tas-de-neige-canva.png` ou `-gemini.png` | le tas de neige | 2:1 | à faire : Canva en pause de quota le 29 novembre 2026 ; prompt donné à Mathieu pour Gemini ; dessiné par code en attendant |
+| `ville-nid-gemini.png` | le nid des corbeaux, avec sa pièce puis vide | 2:1 | à faire : prompt donné à Mathieu pour Gemini ; dessiné par code en attendant |
+
+La planche a été posée seule sur une page Canva et exportée en PNG (1587 × 2245, la planche au milieu). Canva a peint le fond d'un magenta sombre (#8c138f) et a mis chaque icône dans un cadre bleu nuit : la conversion prend l'intérieur de chaque cadre (`zone`) et coupe ce magenta sombre (`fondSombre`). La lettre ressemble à une feuille dépliée, tachée d'eau.
+
+### I1. Les icônes des objets
+
+« Une planche de cinq icônes d'inventaire, alignées sur une seule rangée, bien séparées, chacune vue de face, centrée dans un carré de même taille, avec un contour sombre : 1. une lettre d'enfant pliée, papier de cahier à petits carreaux, un peu froissée et tachée d'eau ; 2. une boule de neige bien ronde, blanc bleuté ; 3. une vieille pièce de monnaie dorée qui brille ; 4. une grosse saucisse de Strasbourg, rose et brillante ; 5. une grande clé de fer ancienne, noire, à l'anneau rond. Le fond, autour et entre les icônes : un aplat magenta pur #ff00ff, uni, sans aucune variation, sans ombre portée. »
+
+### I2. Le tas de neige
+
+« Un tas de neige fraîche, poussé au bord d'une rue, vu de face, à hauteur d'homme, sans perspective : une butte arrondie, plus large que haute, blanc bleuté avec des ombres violettes, quelques reflets dorés d'un réverbère, une pelle de bois plantée dedans. Le tas est posé à plat, son bas est coupé net à l'horizontale, sans sol. Tout autour : un aplat magenta pur #ff00ff, uni, sans aucune variation, sans ombre portée. »
+
+### I3. Le nid des corbeaux
+
+Deux poses côte à côte, pour garder la même forme : avec la pièce, puis vide. Converti en lutins de 40 de large environ.
+
+« Deux fois le même nid de corbeaux, côte à côte, bien séparés, vus de face, à hauteur d'homme, sans perspective : un gros nid de brindilles noires et brunes, emmêlées, posé sur un rebord de pierre, avec de la neige sur le dessus. À gauche, au milieu du nid, une vieille pièce de monnaie dorée qui brille d'un petit éclat. À droite, exactement le même nid, vide, sans la pièce. Tout autour et entre les deux : un aplat magenta pur #ff00ff, uni, sans aucune variation, sans ombre portée, sans damier. »
+
 ## Avant de m'envoyer les images
 
 Pour chaque image, vérifier :

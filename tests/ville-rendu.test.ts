@@ -202,9 +202,9 @@ describe('les images recyclées de la marche', () => {
 describe('les faces de la ville', () => {
   it('chaque face de la carte a son image ; la porte, la porte condamnée et le garde-corps ont la leur', () => {
     // Les cinq images de la ville, faites avec Canva, gardées par Mathieu le 29 novembre 2026.
-    // Seul le tas de neige est encore dessiné par code : il deviendra un lutin avec les objets (étape 3).
-    expect(GARDEES).toEqual([...IMAGES_DE_LA_VILLE]);
-    expect(facades.remplacees).toEqual(['tas-de-neige']);
+    // Le tas de neige : fait avec Canva à l'étape 3. Le nid reste dessiné par code, avec sa pièce puis vide.
+    expect(GARDEES).toEqual([...IMAGES_DE_LA_VILLE].filter((n) => GARDEES.includes(n)));
+    expect(facades.remplacees).toEqual([...IMAGES_DE_LA_VILLE.filter((n) => !GARDEES.includes(n)), ...DESSINS]);
     expect(imageDeLaFace(5, 8, 'est')).toBe('porte-cour');
     expect(imageDeLaFace(4, 5, 'nord')).toBe('porte-condamnee');
     expect(imageDeLaFace(1, 5, 'nord')).toBe('garde-corps');

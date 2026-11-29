@@ -18,6 +18,7 @@ Lire avant toute tâche : [docs/conception.md](docs/conception.md). Pour l'histo
 ## Images
 
 - Les images de départ (faites avec Gemini, ou avec Canva depuis le 28 novembre 2026) vont dans `assets/sources/` et n'y sont jamais retouchées. Avec Canva : générer l'image, puis la poser seule sur une page Canva et exporter cette page en PNG pour l'avoir en grand (le connecteur ne rend qu'une vignette) ; une page à la fois, sinon Canva invente d'autres images.
+- Si Canva bloque (pause de quota, image ratée) : donner à Mathieu, dans la réponse, le prompt prêt à copier pour Gemini, avec le nom du fichier où ranger l'image.
 - Conversion en image d'écran : `npm run images -- <source> <sortie sans extension>`. Elle écrit le PNG en 320 × 256 et sa palette (`.palette.json`). Garder au moins 8 couleurs chaudes (lumières) et le blanc `#eeeeff` (neige, givre).
 - Les personnages et les éléments animés se dessinent à part, avec la palette de l'écran où ils apparaissent. Une image à détourer se demande sur fond magenta uni : Gemini peint sinon un faux damier, qui ne s'enlève que si le personnage est opaque (`scripts/detourer.mjs`).
 - Toutes les images d'un même écran partagent sa palette (`--palette` du script de conversion).
@@ -53,6 +54,7 @@ npm run typecheck  # vérification des types
 npm run build      # version publiable dans dist/
 npm run images -- assets/sources/x.jpg assets/ouverture/x   # --entiere 1 : sans recadrer (page carrée de Canva)
 npm run couches -- assets/marche/couches.json   # décors en morceaux et en couches : fond magenta coupé et transparent, palette commune, tailles dans tailles.json
+npm run couches -- assets/ville/couches.json   # les faces de la ville et les icônes des objets (fondSombre : le magenta sombre de Canva)
 npm run couches -- assets/bouteille/couches.json   # les poses d'une planche : rotation, échelle commune, points (goulot, pieds…) ; peter.json reprend la palette de la marche
 node scripts/detourer.mjs <image> <sortie> --palette p.json --cadre "x,y,largeur"
 node scripts/lettres.mjs assets/sources/studio-logo-canva.png assets/titre --texte "INFINITE MEGA STARS" --largeur 264   # un logo sur magenta, découpé lettre par lettre
@@ -75,7 +77,8 @@ npm run bruitages  # retélécharge et refait les bruitages enregistrés de asse
 - `src/core/cadrage.ts` : l'agrandissement par un nombre entier, commun aux deux pages. `src/core/hasard.ts` : le générateur à graine, commun à tout le jeu. `src/core/depart.ts` : le premier écran, d'après la fin de l'adresse (`#titre`, `#bouteille`…).
 - `src/vectoriel/` : le moteur vectoriel de la lettre (polygones, traits qui se tracent, clés d'animation, montage de plans), testé.
 - `src/bouteille/` : la séquence de la bouteille, sans Phaser, testée : les images qui bougent et leurs points (`images.ts`), les poses de Peter sur le quai (`peter.ts`), la lettre et les dessins de l'enfant en vectoriel (`lettre.ts`), le minutage (`sequence.ts`), le rendu.
-- `src/ville/` : le premier niveau, la ville la nuit, sans Phaser, testé (voir [docs/ville.md](docs/ville.md)) : la carte en texte, ses cases et ses lieux nommés (`carte.ts`), l'état de la partie (`etat.ts`), le déplacement case par case (`deplacement.ts`), la caméra et les cases vues (`vue.ts`), les rectangles de l'écran et le toucher (`interface.ts`), l'image de chaque face et les façades sans fente (`facades.ts`), le rendu de l'écran (`rendu.ts`).
+- `src/ville/` : le premier niveau, la ville la nuit, sans Phaser, testé (voir [docs/ville.md](docs/ville.md)) : la carte en texte, ses cases et ses lieux nommés (`carte.ts`), l'état de la partie (`etat.ts`), le déplacement case par case (`deplacement.ts`), les objets et leurs icônes (`objets.ts`), agir, se servir, choisir un objet (`agir.ts`), la caméra et les cases vues (`vue.ts`), les rectangles de l'écran et le toucher (`interface.ts`), l'image de chaque face et les façades sans fente (`facades.ts`), le rendu de l'écran, l'inventaire et la lettre relue (`rendu.ts`).
+- `src/jeu/` : ce que Peter garde d'un monde à l'autre, sans Phaser, testé : l'inventaire, huit cases (`inventaire.ts`).
 - `src/marche/` : la marche du porteur, sans Phaser, testée : la rue posée maison par maison et ses six plans de parallaxe (`rue.ts`), le trottoir, le quai et la rivière qui reflète les fenêtres (`quai.ts`), le trajet, le ciel copper, le soir qui tombe, les cycles, le rendu.
 - `src/music/` : les musiques composées par code (`noel.ts` pour l'intro, qui suit l'image plan par plan puis tourne sous l'écran titre, `studio.ts` pour le thème du studio, son jingle et le jingle arrangé pour ce jeu) ; `npm run musique` les écrit dans `music/`.
 - `src/audio/` : sortie audio, cloche, musique ; `src/audio/mod/` : format, lecteur et compositeur de modules (repris de The End of All Stars), instruments calculés (`instruments.ts`) et enregistrés (`echantillons.ts`).
@@ -85,5 +88,5 @@ npm run bruitages  # retélécharge et refait les bruitages enregistrés de asse
 - `assets/sotb/` : les instruments des musiques de Shadow of the Beast I et II, sons seuls (lus par `src/audio/mod/sotb.ts`).
 - `src/input/` : manettes et plein écran (repris de The End of All Stars) ; les commandes de jeu, clavier, manette et doigt ramenés à une liste d'actions (`actions.ts`, commun à tout le jeu).
 - `src/gfx/` : palette Amiga, tramage, police en pixels, copper (`copper.ts`), cycle de couleurs (`cycle.ts`) et lutins (`lutin.ts` : les images qui bougent, posées par leurs points).
-- `assets/sources/` : images de départ ; `assets/ouverture/`, `assets/marche/`, `assets/montee/`, `assets/bouteille/` et `assets/ville/` (les faces de la ville, avec la palette de la marche) : images converties (`couches.json` : réglages des couches ; `assets/marche/tailles.json` : la taille de chaque image, d'où la rue se pose ; `assets/bouteille/*.points.json` : les points de chaque image, relevés à la conversion).
+- `assets/sources/` : images de départ ; `assets/ouverture/`, `assets/marche/`, `assets/montee/`, `assets/bouteille/` et `assets/ville/` (les faces de la ville et les icônes des objets, avec la palette de la marche) : images converties (`couches.json` : réglages des couches ; `assets/marche/tailles.json` : la taille de chaque image, d'où la rue se pose ; `assets/bouteille/*.points.json` : les points de chaque image, relevés à la conversion).
 - `docs/` : conception, histoire, ordre des écrans et écran titre, ouverture, storyboard de l'intro, séquence de la bouteille, séquence titre du studio, premier niveau (la ville), guide pour composer, prompts Gemini des images, publication.
