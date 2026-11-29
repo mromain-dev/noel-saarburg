@@ -7,12 +7,12 @@ Lire avant toute tâche : [docs/conception.md](docs/conception.md). Pour l'histo
 
 ## Règles fixes
 
-- **Résolution** : 320 × 256 (basse résolution PAL de l'Amiga), constantes `W` et `H` dans `src/config.ts`. Tout est dessiné à cette taille ; le navigateur agrandit par un nombre entier (voir `cadrer()` dans `src/main.ts`).
+- **Résolution** : 320 × 256 (basse résolution PAL de l'Amiga), constantes `W` et `H` dans `src/config.ts`. Tout est dessiné à cette taille ; le navigateur agrandit par un nombre entier (voir `cadrerLeJeu()` dans `src/core/cadrage.ts`).
 - **Couleurs** : base Amiga AGA (A1200) depuis le 28 novembre 2026. 256 couleurs au plus sur chaque ligne de l'écran (`COULEURS_MAX`), prises parmi 16 millions de teintes (24 bits). Un décor converti en garde 200 au plus (`COULEURS_DECOR`) : le reste sert aux cycles, aux personnages et aux effets. Le copper peut changer une couleur d'une ligne à l'autre (ciel en dégradé, eau), comme sur l'Amiga. Les tests le vérifient pour chaque écran : sur l'écran entier tant qu'il n'a pas de copper, ligne par ligne sinon.
 - **Rythme** : la logique avance par pas fixes de 1/50 de seconde (`PasFixe`, `src/core/pasFixe.ts`). Aucune logique dans le temps réel de l'écran. Le hasard passe par un générateur à graine, jamais `Math.random` dans la logique.
 - **Moteur** : Phaser 4.2.1, TypeScript strict, Vite, Vitest. Pas de nouvelle dépendance sans raison écrite dans le commit.
 - **Animation** : décors en images (bitmaps), en parallaxe ; ce qui bouge dans les séquences est vectoriel (polygones en aplats, traits, pantins articulés), par le moteur de `src/vectoriel/`.
-- **Musique** : modules ProTracker (`.mod`, 4 voies, échantillons 8 bits) dans `music/`, lus par `src/audio/mod/`. Composés par code (`SongBuilder`, `src/audio/mod/builder.ts`) ou dans un tracker. Les instruments viennent d'enregistrements libres (CC0), passés en 8 bits par `npm run sons`, ou des disquettes de sons ST de l'Amiga (`assets/disquettes/`, instruments seulement, jamais d'extrait de disque ou de jeu), ou des instruments de Shadow of the Beast I et II (`assets/sotb/`, avec autorisation). Voir [music/README.md](music/README.md). Viser le rendu des musiques Amiga de l'époque : des graves et du corps (un test le vérifie), pas seulement une mélodie. Les bruitages sont fabriqués par calcul (`src/audio/audio.ts`) ou viennent d'enregistrements libres (CC0) passés en 8 bits par `npm run bruitages` (`assets/bruitages/`).
+- **Musique** : modules ProTracker (`.mod`, 4 voies, échantillons 8 bits) dans `music/`, lus par `src/audio/mod/`. Composés par code (`SongBuilder`, `src/audio/mod/builder.ts`) ou dans un tracker. Les instruments viennent d'enregistrements libres (CC0), passés en 8 bits par `npm run sons`, ou des disquettes de sons ST de l'Amiga (`assets/disquettes/`, instruments seulement, jamais d'extrait de disque ou de jeu), ou des instruments de Shadow of the Beast I et II (`assets/sotb/`, avec autorisation). Voir [music/README.md](music/README.md). **Avant de composer, lire [docs/composer.md](docs/composer.md)** : la méthode (mesurer avec `npm run ecoute`, faire écouter par Gemini), les sons déjà jugés, ce qui marche et ce qui rate. Viser le rendu des musiques Amiga de l'époque : des graves et du corps (un test le vérifie), pas seulement une mélodie. Les bruitages sont fabriqués par calcul (`src/audio/audio.ts`) ou viennent d'enregistrements libres (CC0) passés en 8 bits par `npm run bruitages` (`assets/bruitages/`).
 - **Commandes** : chaque écran se joue au clavier, à la manette et au tactile. Cibles : PC et Android d'abord ; iPhone en bonus (Safari : pas de plein écran, ajout à l'écran d'accueil).
 
 ## Images
@@ -56,6 +56,8 @@ npm run couches -- assets/marche/couches.json   # décors en morceaux et en couc
 node scripts/detourer.mjs <image> <sortie> --palette p.json --cadre "x,y,largeur"
 node scripts/lettres.mjs assets/sources/studio-logo-canva.png assets/titre --texte "INFINITE MEGA STARS" --largeur 264   # un logo sur magenta, découpé lettre par lettre
 npm run musique    # réécrit les .mod de music/ après une retouche dans src/music/
+npm run ecoute -- music/x.mod   # rend un module comme le jeu, mesure ses bandes de fréquences, écrit ecoute/x.mp3 (à faire écouter)
+npm run planche -- st-01/HallBrass:melodie st-02/Snare7:frappe:A#2   # une planche de sons à faire écouter, un son à la fois
 npm run sons       # retélécharge les enregistrements et refait les échantillons de assets/sons/ (demande ffmpeg)
 npm run bruitages  # retélécharge et refait les bruitages enregistrés de assets/bruitages/ (demande ffmpeg)
 ```
@@ -80,4 +82,4 @@ npm run bruitages  # retélécharge et refait les bruitages enregistrés de asse
 - `src/input/` : manettes et plein écran (repris de The End of All Stars).
 - `src/gfx/` : palette Amiga, tramage, police en pixels, copper (`copper.ts`) et cycle de couleurs (`cycle.ts`).
 - `assets/sources/` : images de départ ; `assets/ouverture/`, `assets/marche/`, `assets/montee/` et `assets/bouteille/` : images converties (`couches.json` : réglages des couches ; `assets/marche/tailles.json` : la taille de chaque image, d'où la rue se pose).
-- `docs/` : conception, histoire, ouverture, storyboard de l'intro, séquence de la bouteille, séquence titre du studio, prompts Gemini des images, publication.
+- `docs/` : conception, histoire, ouverture, storyboard de l'intro, séquence de la bouteille, séquence titre du studio, guide pour composer, prompts Gemini des images, publication.

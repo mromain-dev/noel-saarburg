@@ -4,6 +4,7 @@ Modules ProTracker (`.mod`) composés pour le jeu : 4 voies, échantillons 8 bit
 Aucune musique des jeux d'origine : des compositions originales, dans leur esprit.
 
 Un fichier posé ici se joue avec `musique.jouer('nom.mod')` (`src/audio/music.ts`).
+Pour composer : [docs/composer.md](../docs/composer.md) (méthode, sons déjà jugés, ce qui marche et ce qui rate). Pour écouter et mesurer un module : `npm run ecoute -- music/nom.mod`.
 
 | Fichier | Morceau | Où | Tempo |
 | --- | --- | --- | --- |

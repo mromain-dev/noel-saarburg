@@ -11,3 +11,6 @@ essais/
 
 # Enregistrements d’origine des sons (trop lourds) : npm run sons les retélécharge
 assets/sources/sons/
+
+# Rendus à écouter (npm run ecoute, npm run planche) : on les refait à la demande
+ecoute/

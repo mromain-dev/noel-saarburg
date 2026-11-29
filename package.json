@@ -14,6 +14,8 @@
     "images": "node scripts/convertir-image.mjs",
     "couches": "node scripts/couches.mjs",
     "musique": "node --no-warnings scripts/exporter-musique.ts",
+    "ecoute": "node --no-warnings scripts/ecouter.ts",
+    "planche": "node --no-warnings scripts/planche-de-sons.ts",
     "sons": "node scripts/preparer-sons.mjs",
     "bruitages": "node scripts/preparer-bruitages.mjs"
   },
