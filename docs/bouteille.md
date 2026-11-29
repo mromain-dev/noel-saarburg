@@ -1,32 +1,30 @@
 # La séquence de la bouteille
 
-La première séquence du jeu, une fois lancé. Voulue par Mathieu le 28 novembre 2026, fabriquée le même jour.
+La première séquence du jeu, une fois lancé. Voulue par Mathieu le 28 novembre 2026, fabriquée le même jour, refaite en images le 29 novembre.
 L'histoire qu'elle raconte : [histoire.md](histoire.md).
 
 On y arrive par un appui sur l'écran du titre, à la fin de l'intro. Sans appui, l'intro reprend au studio, comme avant.
 Écran : `BouteilleScene` ; logique et image : `src/bouteille/`, sans Phaser, testées (`tests/bouteille.test.ts`).
 
-## Le moteur d'animation vectoriel
+## En images, sauf la lettre
 
-Comme dans les jeux d'aventure Amiga du début des années 90 : les décors sont des images (bitmaps), en parallaxe ; tout ce qui bouge est vectoriel, recalculé à chaque image.
-Le moteur est dans `src/vectoriel/moteur.ts`, testé (`tests/vectoriel.test.ts`) :
+Le 28 novembre 2026, tout ce qui bougeait était vectoriel : aplats, traits, Peter en pantin articulé.
+Le 29 novembre, Mathieu revient aux images : ce qui bouge est dessiné image par image, en poses tirées de planches faites avec Canva, comme le porteur de la marche. Seule la lettre reste vectorielle : son écriture, et les dessins qui se tracent au crayon.
 
-- **Polygones en aplats**, remplis ligne par ligne, avec au besoin deux couleurs en tramage.
-- **Traits** d'un ou deux pixels, qui peuvent se tracer peu à peu, avec un grain de crayon.
-- **Pantins** : des pièces articulées, chacune tournée autour de son attache. La pièce du fond passe sous sa mère.
-- **Clés d'animation** : une valeur par temps, avec départ et arrivée en douceur.
-- **Montage** : une suite de plans, chacun avec sa durée.
+- **Les images qui bougent** (les lutins, `src/gfx/lutin.ts`) : la bouteille, Peter et son sapin, la main gantée, les mains qui tiennent la lettre. Chaque image garde ses points (le goulot, le fond, les pieds, la prise de la main, le bord de la feuille), relevés à la conversion. On pose une image par l'un de ses points ; la main s'accroche ainsi au goulot.
+- **La bouteille qui tangue et se redresse** : huit poses, tournées à la conversion avant d'être réduites (des pixels nets) : penchée de -4 à +4 degrés sur l'eau, puis de plus en plus droite quand la main la lève. Sous la surface, elle s'assombrit et bleuit, comme le mode Half-Brite de l'Amiga.
+- **Le moteur vectoriel** (`src/vectoriel/moteur.ts`, testé) ne sert plus qu'à la lettre et aux ronds dans l'eau : traits qui se tracent avec un grain de crayon, polygones, clés d'animation, montage des plans.
 
 ## Les quatre plans
 
 Environ une minute et demie. Un appui passe au plan suivant ; pendant la lettre, à l'arrêt suivant. Minutage : `src/bouteille/sequence.ts`.
 
-| Plan | Durée | Ce qu'on voit | Décor | Vectoriel |
+| Plan | Durée | Ce qu'on voit | Décor | Ce qui bouge |
 | --- | --- | --- | --- | --- |
-| 1. La rivière | 7 s | Gros plan sur la Sarre, la nuit. Une bouteille arrive de la droite, portée par le courant, et ralentit. Un éclat sur le verre. | `assets/bouteille/riviere.png` (Canva) : l'eau ondule ligne par ligne, l'écume de la cascade coule (cycle de couleurs) | La bouteille, la lettre roulée dedans et son brin de laine rouge |
-| 2. Le quai | 14,6 s | Plan large. Peter quitte le pont de la cascade et longe le quai, son sapin sur l'épaule. Il voit quelque chose dans l'eau, plante son sapin dans la neige, descend les marches et se penche au bord de l'eau. | La rue de la marche, ses plans en parallaxe ; la caméra suit Peter | Peter (un pantin de 35 pixels, aux couleurs du porteur), son sapin, les marches, la petite bouteille |
-| 3. La main | 6 s | Gros plan. La main gantée descend, s'ouvre, saisit le goulot. Plouf, des ronds dans l'eau. La bouteille sort de l'eau, des gouttes tombent. | La rivière du plan 1 | La main (manche, gant, quatre doigts, pouce), la bouteille, les rides, les gouttes |
-| 4. La lettre | 60 s | Entre les deux mains de Peter, la feuille se déroule. On la lit en cinq arrêts ; à chacun, un dessin d'enfant se trace. La signature est noyée dans une tache d'encre. Puis Peter baisse la lettre : derrière, la cascade, nette. Noir. | Les lumières de la ville, floues ; puis la rue de la marche au pied de la cascade | La feuille de cahier, l'écriture, les dessins aux crayons de couleur, les mains |
+| 1. La rivière | 7 s | Gros plan sur la Sarre, la nuit. Une bouteille arrive de la droite, portée par le courant, ralentit et tangue. Un éclat sur le verre. | `assets/bouteille/riviere.png` (Canva) : l'eau ondule ligne par ligne, l'écume de la cascade coule (cycle de couleurs) | La bouteille (88 × 19), la lettre roulée dedans et son ruban rouge |
+| 2. Le quai | 9,4 s | Plan large. Peter quitte le pont de la cascade et longe le quai, son sapin sur l'épaule. Il s'arrête en haut des marches, baisse les yeux vers l'eau, pose son sapin dans la neige, et s'accroupit. On coupe. | La rue de la marche, ses plans en parallaxe ; la caméra suit Peter | Peter (34 pixels, comme le porteur) : son pas, son arrêt, quatre poses nouvelles ; le sapin planté ; la petite bouteille |
+| 3. La main | 6 s | Gros plan. La main gantée descend du haut de l'écran, ouverte, se referme sur le goulot. Plouf, des ronds dans l'eau. La bouteille se redresse en sortant de l'eau, des gouttes tombent. | La rivière du plan 1 | La main (ouverte, à moitié fermée, poing), la bouteille, les rides, les gouttes |
+| 4. La lettre | 60 s | Entre les deux mains gantées de Peter, la feuille se déroule. On la lit en cinq arrêts ; à chacun, un dessin d'enfant se trace. La signature est noyée dans une tache d'encre. Puis Peter baisse la lettre : derrière, la cascade, nette. Noir. | Les lumières de la ville, floues ; puis la rue de la marche au pied de la cascade | Les mains, en images (le pouce devant la feuille, les doigts derrière) ; la feuille, l'écriture et les dessins, en vectoriel |
 
 Bruitages, tous calculés (`src/audio/audio.ts`) : l'eau qui clapote, le plouf de la main, la feuille qu'on déroule et qui glisse, le crayon qui gratte pendant les dessins. La musique de l'intro continue, plus bas pendant la lecture.
 
@@ -58,21 +56,34 @@ Bruitages, tous calculés (`src/audio/audio.ts`) : l'eau qui clapote, le plouf d
 
 ## Images
 
-| Fichier | D'où il vient | Comment |
-| --- | --- | --- |
-| `assets/bouteille/riviere.png` et `riviere.palette.json` | `assets/sources/riviere-canva.jpg` | Gros plan sur la rivière la nuit : le quai enneigé en haut, l'écume de la cascade à gauche, les reflets des lumières. 180 couleurs, pour laisser de la place à la bouteille et à la main. |
-| la rue du plan large et de la fin | `assets/marche/` | Les images de la marche, reprises telles quelles (`RenduDeLaMarche`, avec ses réglages : caméra, sans porteur, sans les grands sapins, une trouée dans le garde-corps). |
+Faites avec Canva le 28 et le 29 novembre 2026. Les prompts sont dans [prompts-gemini.md](prompts-gemini.md), partie F (la rivière) et partie G (le reste).
 
-Canva a rendu la rivière sur une page carrée, l'image étirée dedans. L'option `--entiere 1` du script de conversion la remet à 320 × 256 sans recadrer, ce qui lui rend ses proportions :
+| Fichier source | Ce qu'il devient | Palette |
+| --- | --- | --- |
+| `riviere-canva.jpg` | `riviere.png`, le gros plan sur la Sarre (180 couleurs) | la sienne, `riviere.palette.json` |
+| `bouteille-canva.png` | `bouteille.png` et ses sept poses penchées, `petite-bouteille.png` (le plan large) | `objets.palette.json` (48 couleurs) |
+| `main-gantee-canva.png` | `main-1.png` à `main-3.png` : ouverte, à moitié fermée, poing | `objets.palette.json` |
+| `main-lettre-canva.png` | `main-lettre.png` et `main-lettre-droite.png` (la même, retournée) | `objets.palette.json` |
+| `peter-poses-canva.png` | `peter-regarde`, `peter-pose`, `peter-baisse`, `peter-accroupi`, `sapin-plante` | celle de la marche, reprise |
+| `porteur-canva.png` | `peter-marche-1` à `4`, `peter-arret` : le pas du porteur, retourné (Peter marche vers la droite) | celle de la marche, reprise |
+
+Les images vont dans `assets/bouteille/`, avec leurs points (`objets.points.json`, `peter.points.json`). Pour les refaire :
 
 ```sh
 npm run images -- assets/sources/riviere-canva.jpg assets/bouteille/riviere --entiere 1 --total 180
+npm run couches -- assets/bouteille/couches.json   # la bouteille, les mains, leur palette et leurs points
+npm run couches -- assets/bouteille/peter.json     # Peter et son sapin, dans la palette de la marche
 ```
 
-Le prompt est dans [prompts-gemini.md](prompts-gemini.md), partie F.
+Canva a rendu la rivière sur une page carrée, l'image étirée dedans. L'option `--entiere 1` la remet à 320 × 256 sans recadrer, ce qui lui rend ses proportions.
+
+Pour les autres, l'image d'origine (800 pixels de large) a été tirée du PDF de la page Canva (`pdfimages`). Canva a rendu les cinq poses de Peter déjà détourées, chacune à part : elles ont été remises côte à côte, pieds alignés, sur une planche magenta. Sur la main qui tient la lettre, Canva a tracé le bord de la feuille en noir : la conversion l'efface au-dessus et au-dessous de la main (`effacer`).
+
+La rue du plan large et de la fin vient de `assets/marche/`, reprise telle quelle (`RenduDeLaMarche`, avec ses réglages : caméra, sans porteur, sans les grands sapins, une trouée dans le garde-corps pour les marches).
 
 ## À faire
 
 - **Musique** : un air à elle, pour la lecture de la lettre. Pour l'instant, celle de l'intro continue, plus bas.
 - **La suite** : après le noir, l'intro reprend au studio, en attendant le premier monde.
-- **À l'œil** : avis de Mathieu sur Peter en vectoriel (assez lisible à 35 pixels ?), sur les mains qui tiennent la lettre, et sur le rythme de lecture.
+- **À l'œil** : avis de Mathieu sur la séquence en images : Peter sur le quai (assez lisible à 34 pixels ?), la main qui saisit la bouteille, les mains qui tiennent la lettre, et le rythme de lecture.
+- **La manche** : celle de la main du gros plan est d'un bleu plus vif que le manteau de Peter. À refaire si ça se voit trop.

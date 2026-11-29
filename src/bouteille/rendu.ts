@@ -2,27 +2,15 @@ import { H, W } from '../config';
 import { type Rgb, melanger } from '../gfx/copper';
 import type { EcranAnime } from '../gfx/cycle';
 import { glyphPixels } from '../gfx/glyphs';
+import { type Poser, type PointDuLutin, pointAEcran, poserLutin } from '../gfx/lutin';
 import { bayer, rgb } from '../gfx/palette';
 import type { RenduDeLaMarche } from '../marche/rendu';
+import { SOL } from '../marche/rue';
 import { bruit } from '../ouverture/givre';
-import {
-  type Poser,
-  type Point,
-  aCle,
-  appliquer,
-  dessinerFormes,
-  dessinerPantin,
-  ellipse,
-  poseur,
-  remplir,
-  repere,
-  reperesDuPantin,
-  teinte,
-  tracer,
-} from '../vectoriel/moteur';
-import { BOUTEILLE, CONTOUR_BOUTEILLE, GOULOT, MAIN_GANTEE, PETITE_BOUTEILLE, PRISE, doigtsDeLaMain } from './objets';
+import { aCle, ellipse, poseur, repere, teinte, tracer } from '../vectoriel/moteur';
+import type { LutinsDeLaBouteille, NomDObjet } from './images';
 import { DESSINS, FEUILLE, SIGNATURE, TACHE, hautDeLigne } from './lettre';
-import { MAIN, MARCHES, PETER, SAPIN, SAPIN_PLANTE, TEMPS_QUAI, TROUEE, peterAuQuai } from './peter';
+import { ARRET, MARCHES, TEMPS_QUAI, TROUEE, peterAuQuai } from './peter';
 import {
   DEBUTS,
   HAUTEUR_DE_LA_FEUILLE,
@@ -40,21 +28,44 @@ import {
 
 /**
  * L'image de la séquence de la bouteille au temps t, sans Phaser (les tests la dessinent aussi).
- * Les décors sont des images : le gros plan sur la Sarre (fait avec Canva) et la rue de la marche, en parallaxe.
- * Tout ce qui bouge est vectoriel (src/vectoriel/moteur.ts) : la bouteille, Peter et son sapin, sa main, la lettre et ses dessins.
+ * Tout est en images, comme le reste du jeu : le gros plan sur la Sarre et la rue de la marche pour les décors ;
+ * la bouteille, Peter et son sapin, sa main, les mains qui tiennent la lettre pour ce qui bouge (src/bouteille/images.ts).
+ * Seule la lettre est vectorielle (src/vectoriel/moteur.ts) : l'écriture, et les dessins qui se tracent au crayon.
  */
 
 /** La première ligne d'eau du gros plan (au-dessus : le bord du quai enneigé). */
 export const EAU_HAUT = 25;
-/** La bouteille et la main, agrandies pour les gros plans. */
-const TAILLE_BOUTEILLE = 1.4;
-const TAILLE_MAIN = 2.1;
-/** Où flotte la bouteille, dans le gros plan. */
+/** Où flotte la bouteille (le milieu de son ventre), dans le gros plan. */
 const FLOTTE = { x: 150, y: 142 } as const;
 /** La caméra du plan large : elle suit Peter du pont jusqu'aux marches (bord gauche de l'écran, en pixels de la rue). */
-export const cameraDuQuai = (tau: number) => Math.round(aCle([[0.6, 0], [TEMPS_QUAI.finDeLaMarche + 0.6, 215]], tau));
+export const cameraDuQuai = (tau: number) => Math.round(aCle([[0.6, 0], [TEMPS_QUAI.finDeLaMarche + 0.6, CAMERA_AUX_MARCHES]], tau));
+/** Où s'arrête la caméra : Peter au tiers gauche, les marches et la bouteille au milieu, les lanternes de part et d'autre. */
+export const CAMERA_AUX_MARCHES = 260;
+
+/**
+ * Les poses de la bouteille, chacune tournée à la conversion (en degrés, sens des aiguilles d'une montre) :
+ * penchées de quelques degrés quand elle tangue sur l'eau, puis de plus en plus droites quand la main la lève par le goulot.
+ */
+const POSES_DE_LA_BOUTEILLE: readonly (readonly [number, NomDObjet])[] = [
+  [4, 'bouteille-p4'],
+  [2, 'bouteille-p2'],
+  [0, 'bouteille'],
+  [-2, 'bouteille-m2'],
+  [-4, 'bouteille-m4'],
+  [-26, 'bouteille-m26'],
+  [-52, 'bouteille-m52'],
+  [-78, 'bouteille-m78'],
+];
+/** La pose la plus proche d'un angle. */
+export function poseDeLaBouteille(angle: number): NomDObjet {
+  let meilleure = POSES_DE_LA_BOUTEILLE[0];
+  for (const p of POSES_DE_LA_BOUTEILLE) if (Math.abs(p[0] - angle) < Math.abs(meilleure[0] - angle)) meilleure = p;
+  return meilleure[1];
+}
 
 const EAU_SOMBRE = rgb('#0b1540');
+/** Sous l'eau, une couleur garde 45 % de sa teinte et prend le reste à l'eau sombre (comme le mode Half-Brite de l'Amiga, en bleuté). */
+const SOUS_L_EAU = 0.55;
 const RIDE = rgb('#6f9fe8');
 const GOUTTE = rgb('#bfe0ff');
 const NEIGE = rgb('#eeeeff');
@@ -73,13 +84,6 @@ const COULEURS_FEUILLE = {
   tache: ['#5a63ad', '#7d86c4', '#a8aedb'].map(rgb),
 };
 
-const MANCHE = '#24306c';
-const MANCHE_CLAIRE = '#3a4a96';
-const POIGNET = '#1b2556';
-const CUIR = '#5a3a26';
-const POUCE = '#6e482e';
-const POUCE_OMBRE = '#4a301e';
-
 /** Le flou des lumières derrière la lettre : de grands disques tramés, comme une ville hors de la mise au point. */
 const LUMIERES_FLOUES = [
   { x: 20, y: 40, r: 22, c: '#a87a2a' },
@@ -94,32 +98,35 @@ const LUMIERES_FLOUES = [
 /** Les flocons des gros plans : deux tailles, qui tombent en dérivant. */
 const FLOCONS = Array.from({ length: 36 }, (_, i) => ({ x: bruit(i, 71) * W, y: bruit(i, 72) * H, v: 18 + bruit(i, 73) * 26, gros: i % 3 === 0 }));
 
-/**
- * La main qui tient la lettre, vue de face : la manche qui monte du bas de l'écran, la paume derrière la feuille,
- * le pouce posé dessus. Origine : le bord de la feuille, sous le pouce. La main droite est la même, en miroir.
- */
-const PAUME = [{ couleur: CUIR, points: ellipse(-8, 0, 10, 13, 14) }];
-const MANCHE_ET_POUCE = [
-  { couleur: MANCHE, points: [[-74, 110], [-14, 110], [-6, 30], [-12, 13], [-34, 9], [-54, 36]] as Point[] },
-  { couleur: MANCHE_CLAIRE, points: [[-14, 110], [-8, 110], [-2, 32], [-6, 26]] as Point[] },
-  { couleur: POIGNET, points: [[-35, 9], [-12, 13], [-7, 24], [-32, 20]] as Point[] },
-  { couleur: CUIR, points: [[-17, 13], [-4, 14], [-2, 6], [-8, 2], [-16, 5]] as Point[] },
-  { couleur: POUCE, points: [[-5, -7], [2, -11], [9, -14], [13.5, -13.5], [15, -10.5], [12, -7.5], [5, -3.5], [-2, 0.5]] as Point[] },
-  { couleur: POUCE_OMBRE, points: [[-2, 0.5], [5, -3.5], [12, -7.5], [15, -10.5], [14.5, -8], [11, -5.5], [4.5, -1.6], [-1, 2]] as Point[] },
-  { couleur: '#8a5e3e', points: [[9.5, -13], [12.5, -12.8], [13, -11], [10.5, -11]] as Point[] },
-];
-/** La hauteur des mains à l'écran (le bord de la feuille passe sous les pouces). */
-const MAINS_Y = 186;
+/** La hauteur des mains qui tiennent la lettre (le bord de la feuille, à hauteur des pouces). */
+const MAINS_Y = 196;
+
+/** Le gros plan de la main, au temps τ : où sont la bouteille et la main, et quelles images montrer. */
+interface EtatDeLaMain {
+  /** La bouteille qui flotte, avant d'être saisie : le milieu de son ventre et sa pose. */
+  flotte: { x: number; y: number; bouteille: NomDObjet };
+  /** Le point de la main qui serre (la prise), à l'écran : le goulot de la bouteille une fois saisie. */
+  prise: PointDuLutin;
+  main: NomDObjet;
+  saisie: boolean;
+  /** La pose de la bouteille saisie, accrochée à la main par le goulot. */
+  bouteille: NomDObjet;
+}
 
 export class RenduDeLaBouteille {
   /** La palette de la rivière, avec les couleurs de ses cycles. */
   private readonly teintesRiviere: readonly Rgb[];
+  /** Où Peter plante son sapin, en pixels de la rue : là où il le pose, devant lui, dans l'image où il le tient. */
+  private readonly sapinPlante: number;
 
   constructor(
     readonly riviere: EcranAnime,
     readonly rue: RenduDeLaMarche,
+    readonly lutins: LutinsDeLaBouteille,
   ) {
     this.teintesRiviere = riviere.teintesDeBase;
+    const pose = lutins['peter-pose'];
+    this.sapinPlante = ARRET + Math.round(pose.points.sapin[0] - pose.points.pieds[0]);
   }
 
   dessiner(t: number, sortie: Uint8ClampedArray | Uint8Array): void {
@@ -162,13 +169,24 @@ export class RenduDeLaBouteille {
     }
   }
 
-  /** La bouteille en gros plan ; sous la ligne de flottaison, l'eau sombre la voile en tramage. */
-  private bouteille(poser: Poser, x: number, y: number, angle: number, immergee: boolean): void {
-    const r = repere(x, y, angle, TAILLE_BOUTEILLE);
-    dessinerFormes(BOUTEILLE, r, poser);
-    if (!immergee) return;
-    const dessous = CONTOUR_BOUTEILLE.map(([px, py]): Point => [px, Math.max(1, py)]);
-    remplir(dessous.map((q) => appliquer(r, q)), (px, py, c) => (bayer(px, py) < 0.5 ? poser(px, py, c) : undefined), EAU_SOMBRE);
+  /** Les teintes vues sous l'eau, gardées en mémoire. */
+  private readonly sousLEau = new Map<number, Rgb>();
+  private teinteSousLEau(c: Rgb): Rgb {
+    const cle = (c[0] << 16) | (c[1] << 8) | c[2];
+    let t = this.sousLEau.get(cle);
+    if (!t) {
+      t = melanger(c, EAU_SOMBRE, SOUS_L_EAU);
+      this.sousLEau.set(cle, t);
+    }
+    return t;
+  }
+
+  /**
+   * La bouteille en gros plan, posée par l'un de ses points. Sous la surface de l'eau (la ligne `surface`),
+   * elle s'assombrit et bleuit, vue à travers l'eau.
+   */
+  private bouteille(poser: Poser, nom: NomDObjet, point: string, x: number, y: number, surface: number): void {
+    poserLutin(this.lutins[nom], (px, py, c) => poser(px, py, py > surface ? this.teinteSousLEau(c) : c), point, x, y);
   }
 
   /** Un rond dans l'eau, qui s'élargit et s'efface. */
@@ -179,16 +197,16 @@ export class RenduDeLaBouteille {
 
   private planRiviere(tau: number, t: number, sortie: Uint8ClampedArray | Uint8Array, poser: Poser): void {
     this.dessinerRiviere(t, sortie);
-    // La bouteille arrive de la droite, portée par le courant, et ralentit devant nous.
-    const x = aCle([[0, 380], [6.2, FLOTTE.x + 14]], tau);
-    const y = FLOTTE.y + Math.sin(tau * 1.7) * 2;
-    const angle = Math.sin(tau * 1.3) * 4;
+    // La bouteille arrive de la droite, portée par le courant, ralentit devant nous et tangue.
+    const x = Math.round(aCle([[0, 380], [6.2, FLOTTE.x + 14]], tau));
+    const y = Math.round(FLOTTE.y + Math.sin(tau * 1.7) * 2);
+    const nom = poseDeLaBouteille(Math.sin(tau * 1.3) * 4);
     this.ride(poser, x - 2, y + 2, 60 + Math.sin(tau * 2) * 2, 0.6);
-    this.bouteille(poser, Math.round(x), Math.round(y), angle, true);
+    this.bouteille(poser, nom, 'centre', x, y, FLOTTE.y + 1);
     // Un éclat sur le verre.
     const eclat = Math.max(0, 1 - Math.abs(tau - 4.2) * 3);
     if (eclat > 0) {
-      const [ex, ey] = appliquer(repere(Math.round(x), Math.round(y), angle, TAILLE_BOUTEILLE), [-4, -6.6]);
+      const [ex, ey] = pointAEcran(this.lutins[nom], 'centre', x, y, 'eclat');
       const n = eclat > 0.5 ? 3 : 1;
       for (let k = -n; k <= n; k++) {
         poser(Math.round(ex) + k, Math.round(ey), NEIGE);
@@ -231,74 +249,77 @@ export class RenduDeLaBouteille {
       surLeQuai: (p, c) => this.marches(p, c),
       personnages: (p, c) => {
         // La bouteille, au loin dans la rivière : un éclat vert que le courant amène près des marches.
-        const bx = aCle([[0, 470], [8, 342]], tau) + Math.sin(tau * 1.3) * 1.5;
+        const bx = Math.round(aCle([[0, 524], [7, 396]], tau) + Math.sin(tau * 1.3) * 1.5 - c);
         const by = 240 + Math.round(Math.sin(tau * 1.7));
-        dessinerFormes(PETITE_BOUTEILLE, repere(Math.round(bx - c), by), p);
-        if (Math.floor(tau * 2.5) % 3 === 0) p(Math.round(bx - c) - 1, by - 1, NEIGE);
-        // Le sapin : à la main, puis planté dans la neige derrière lui.
-        const rp = repere(peter.x - c, peter.y);
-        const main = appliquer(reperesDuPantin(PETER, peter.angles, rp).get('avantBras')!, MAIN);
-        const u = peter.sapin.versLeSol;
-        const sx = main[0] + (SAPIN_PLANTE.x - c - main[0]) * u;
-        const sy = main[1] + (SAPIN_PLANTE.y - main[1]) * u;
-        dessinerFormes(SAPIN, repere(sx, sy, peter.sapin.angle, 1.25), p);
-        // Peter.
-        dessinerPantin(PETER, peter.angles, rp, p);
+        poserLutin(this.lutins['petite-bouteille'], p, 'centre', bx, by);
+        if (Math.floor(tau * 2.5) % 3 === 0) for (const [i, j] of [[0, 0], [-1, 0], [1, 0], [0, -1]]) p(bx - 4 + i, by - 2 + j, NEIGE);
+        // Le sapin planté dans la neige, puis Peter, devant lui.
+        if (peter.sapinPlante) poserLutin(this.lutins['sapin-plante'], p, 'pied', this.sapinPlante - c, SOL);
+        poserLutin(this.lutins[peter.image], p, 'pieds', peter.x - c, SOL);
       },
     });
+  }
+
+  /** Le gros plan de la main au temps τ. */
+  private etatDeLaMain(tau: number): EtatDeLaMain {
+    const T = TEMPS_MAIN;
+    // Avant d'être saisie, la bouteille flotte et tangue.
+    const flotte = {
+      x: Math.round(FLOTTE.x + Math.sin(tau * 0.9) * 2),
+      y: Math.round(FLOTTE.y + Math.sin(tau * 1.7) * 2),
+      bouteille: poseDeLaBouteille(Math.sin(tau * 1.3) * 4),
+    };
+    const goulot = pointAEcran(this.lutins[flotte.bouteille], 'centre', flotte.x, flotte.y, 'goulot');
+    // La main descend du haut de l'écran jusqu'au goulot, s'ouvre, se ferme, puis remonte avec la bouteille.
+    const descente = aCle([[T.descend, -220], [T.touche, 0]], tau);
+    const montee = aCle([[T.monte, 0], [T.sortie, -340]], tau);
+    const prise: PointDuLutin = [goulot[0], Math.round(goulot[1] + descente + montee)];
+    const main: NomDObjet = tau < T.touche ? 'main-1' : tau < T.ferme ? 'main-2' : 'main-3';
+    // Saisie par le goulot, elle se redresse en sortant de l'eau, le fond vers le bas.
+    const angle = aCle([[T.monte, Math.sin(T.ferme * 1.3) * 4], [T.monte + 0.7, -78]], tau);
+    return { flotte, prise, main, saisie: tau >= T.ferme, bouteille: poseDeLaBouteille(angle) };
   }
 
   private planMain(tau: number, t: number, sortie: Uint8ClampedArray | Uint8Array, poser: Poser): void {
     const T = TEMPS_MAIN;
     this.dessinerRiviere(t, sortie);
-    // Avant d'être saisie, la bouteille flotte et tangue. Puis elle pend au bout de la main, goulot en haut.
-    const flotte = { x: FLOTTE.x + Math.sin(tau * 0.9) * 2, y: FLOTTE.y + Math.sin(tau * 1.7) * 2, angle: Math.sin(tau * 1.3) * 4 };
-    const angleMain = -14;
-    const rFlotte = repere(flotte.x, flotte.y, flotte.angle, TAILLE_BOUTEILLE);
-    const prise = appliquer(rFlotte, GOULOT);
-    const montee = aCle([[T.monte, 0], [T.sortie, -340]], tau);
-    const descente = aCle([[T.descend, -220], [T.touche, 0]], tau);
-    const grip: Point = [prise[0], prise[1] + descente + montee];
-    const rMain = repere(0, 0, angleMain, TAILLE_MAIN);
-    const dPrise = appliquer(rMain, PRISE);
-    const poignet: Point = [grip[0] - dPrise[0], grip[1] - dPrise[1]];
-    const ferme = aCle([[T.touche, 0], [T.ferme, 1]], tau);
-    const saisie = tau >= T.ferme;
+    const e = this.etatDeLaMain(tau);
+    const surface = FLOTTE.y + 1;
 
     // Les rides : la bouteille qui flotte, puis le choc de la main, puis le vide qui se referme.
-    if (!saisie) this.ride(poser, flotte.x - 2, flotte.y + 2, 60, 0.6);
+    if (!e.saisie) this.ride(poser, e.flotte.x - 2, e.flotte.y + 2, 60, 0.6);
     const depuis = tau - T.touche;
     if (depuis > 0) {
       for (const retard of [0, 0.35, 0.7]) {
         const d = depuis - retard;
-        if (d > 0) this.ride(poser, prise[0] - 14, flotte.y + 4, 16 + d * 40, 1 - d / 2.6);
+        if (d > 0) this.ride(poser, e.prise[0] - 14, surface + 3, 16 + d * 40, 1 - d / 2.6);
       }
     }
 
-    if (saisie) {
-      const angle = aCle([[T.monte, flotte.angle], [T.monte + 0.7, -78]], tau);
-      const r = repere(0, 0, angle, TAILLE_BOUTEILLE);
-      const g = appliquer(r, GOULOT);
-      const bx = grip[0] - g[0];
-      const by = grip[1] - g[1];
-      this.bouteille(poser, bx, by, angle, tau < T.monte + 0.15);
-      // Les gouttes qui tombent du cul de la bouteille.
+    if (e.saisie) {
+      this.bouteille(poser, e.bouteille, 'goulot', e.prise[0], e.prise[1], surface);
+      // Les gouttes qui tombent du fond de la bouteille, chacune partie du fond là où il était.
       for (let k = 0; k < 5; k++) {
         const t0 = T.monte + 0.2 + k * 0.28;
         const d = tau - t0;
         if (d < 0) continue;
-        const [fx, fy] = appliquer(repere(bx, by, angle, TAILLE_BOUTEILLE), [-31, 0]);
-        const gy = Math.round(fy + 60 * d * d * 9 - montee * (1 - Math.min(1, d * 3)));
+        const depart = this.etatDeLaMain(t0);
+        const [fx, fy] = pointAEcran(this.lutins[depart.bouteille], 'goulot', depart.prise[0], depart.prise[1], 'fond');
         const gx = Math.round(fx + (k % 2 ? 1 : -1));
-        if (gy < flotte.y + 2) {
+        const gy = Math.round(fy + 300 * d * d);
+        if (gy < surface) {
           poser(gx, gy, GOUTTE);
           poser(gx, gy + 1, GOUTTE);
-        } else if (d < 1.6) this.ride(poser, gx, flotte.y + 3, 3 + d * 8, 0.8);
+        } else if (d < 1.6) this.ride(poser, gx, surface + 2, 3 + d * 8, 0.8);
       }
-    } else {
-      this.bouteille(poser, flotte.x, flotte.y, flotte.angle, true);
+    } else this.bouteille(poser, e.flotte.bouteille, 'centre', e.flotte.x, e.flotte.y, surface);
+
+    // La main gantée, par-dessus : son poing cache le goulot qu'il serre. Le bras descend du haut de l'écran.
+    // Ses doigts, sous la surface, se voient à travers l'eau.
+    if (tau >= T.descend - 0.2 && tau < T.sortie) {
+      const sousLaSurface: Poser = (px, py, c) => poser(px, py, py > surface ? this.teinteSousLEau(c) : c);
+      poserLutin(this.lutins[e.main], sousLaSurface, 'prise', e.prise[0], e.prise[1], { prolongerEnHaut: true });
     }
-    if (tau >= T.descend - 0.2 && tau < T.sortie) dessinerPantin(MAIN_GANTEE, doigtsDeLaMain(ferme), repere(poignet[0], poignet[1], angleMain, TAILLE_MAIN), poser);
     this.flocons(t, poser);
   }
 
@@ -332,15 +353,11 @@ export class RenduDeLaBouteille {
 
     const baisse = baisseDeLaLettre(tau);
     if (baisse < H) {
-      const respire = Math.round(Math.sin(tau * 1.1) * 0.8);
-      const mainsY = MAINS_Y + baisse + respire;
-      const gauche = repere(FEUILLE.x, mainsY, 0, 1.25);
-      const droite = repere(FEUILLE.x + FEUILLE.largeur, mainsY, 0, 1.25, true);
-      dessinerFormes(PAUME, gauche, poser);
-      dessinerFormes(PAUME, droite, poser);
+      // La feuille, puis les mains qui la tiennent par les bords : le pouce devant, les doigts cachés derrière.
+      const mainsY = MAINS_Y + baisse + Math.round(Math.sin(tau * 1.1) * 0.8);
       this.feuille(tau, hautDeLaFeuille(tau) + baisse, poser);
-      dessinerFormes(MANCHE_ET_POUCE, gauche, poser);
-      dessinerFormes(MANCHE_ET_POUCE, droite, poser);
+      poserLutin(this.lutins['main-lettre'], poser, 'bord', FEUILLE.x, mainsY);
+      poserLutin(this.lutins['main-lettre-droite'], poser, 'bord', FEUILLE.x + FEUILLE.largeur - 1, mainsY);
     }
     const noir = noirFinal(tau);
     if (noir > 0) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (bayer(x, y) < noir) poser(x, y, NOIR);

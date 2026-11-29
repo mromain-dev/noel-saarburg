@@ -4,7 +4,7 @@ import { TEMPS_QUAI } from './peter';
 
 /**
  * La séquence de la bouteille, la première du jeu une fois lancé (docs/bouteille.md).
- * Quatre plans : la bouteille qui flotte sur la Sarre (gros plan), Peter qui pose son sapin et descend au bord de l'eau
+ * Quatre plans : la bouteille qui flotte sur la Sarre (gros plan), Peter qui pose son sapin et s'accroupit au bord des marches
  * (plan large), sa main qui saisit la bouteille (gros plan), puis la lettre, tenue entre ses mains, qu'on lit.
  * Temps en secondes depuis le début de la séquence.
  */

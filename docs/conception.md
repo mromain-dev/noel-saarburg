@@ -67,7 +67,7 @@ Réponses de Mathieu, le 28 novembre 2026, après le premier essai en ligne. Dé
 - **Copper.** Oui : ciel en dégradé, barres de couleur, reflets dans l'eau. La règle devient 32 couleurs au plus par ligne. Le 28 novembre 2026, passage à l'Amiga AGA (A1200) : 256 couleurs par ligne, 16 millions de teintes.
 - **Parallaxe.** Oui, pour la marche du porteur dans la ville.
 - **Effets de démo** (plasma, étoiles en 3D, texte qui ondule) : non.
-- **Animation vectorielle.** Demandée le 28 novembre 2026 pour les séquences du jeu : décors en images et en parallaxe, parties animées en aplats et en traits, comme les jeux d'aventure Amiga du début des années 90. Moteur : `src/vectoriel/` ; première séquence : [bouteille.md](bouteille.md).
+- **Animation.** Le 28 novembre 2026, Mathieu avait demandé du vectoriel pour ce qui bouge dans les séquences (aplats, traits, pantins). Le 29 novembre, après la première séquence, il revient aux images : ce qui bouge est dessiné image par image, en poses tirées de planches, comme le porteur de la marche. Seule la lettre de l'enfant reste en vectoriel : l'écriture et les dessins qui se tracent au crayon (moteur : `src/vectoriel/`). Voir [bouteille.md](bouteille.md).
 
 ## Questions ouvertes
 

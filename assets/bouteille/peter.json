@@ -1,0 +1,16 @@
+{
+  "reprendre": "assets/marche/marche.palette.json",
+  "points": "assets/bouteille/peter.points.json",
+  "couches": [
+    { "nom": "peter-marche-1", "source": "assets/sources/porteur-canva.png", "zone": [116, 480, 362, 610], "rogner": true, "hauteur": 34, "miroir": true },
+    { "nom": "peter-marche-2", "source": "assets/sources/porteur-canva.png", "zone": [575, 480, 358, 610], "rogner": true, "hauteur": 34, "miroir": true },
+    { "nom": "peter-marche-3", "source": "assets/sources/porteur-canva.png", "zone": [1015, 480, 358, 610], "rogner": true, "hauteur": 34, "miroir": true },
+    { "nom": "peter-marche-4", "source": "assets/sources/porteur-canva.png", "zone": [1472, 480, 348, 610], "rogner": true, "hauteur": 34, "miroir": true },
+    { "nom": "peter-arret", "source": "assets/sources/porteur-canva.png", "zone": [1916, 480, 349, 610], "rogner": true, "hauteur": 34, "miroir": true, "points": { "pieds": [2015, 1089] } },
+    { "nom": "peter-regarde", "source": "assets/sources/peter-poses-canva.png", "zone": [50, 191, 238, 415], "rogner": true, "echelle": 0.092, "miroir": true, "points": { "pieds": [131, 590] } },
+    { "nom": "peter-pose", "source": "assets/sources/peter-poses-canva.png", "zone": [328, 250, 258, 356], "rogner": true, "echelle": 0.092, "miroir": true, "points": { "pieds": [492, 590], "sapin": [398, 590] } },
+    { "nom": "peter-baisse", "source": "assets/sources/peter-poses-canva.png", "zone": [626, 210, 159, 396], "rogner": true, "echelle": 0.092, "miroir": true, "points": { "pieds": [704, 590] } },
+    { "nom": "peter-accroupi", "source": "assets/sources/peter-poses-canva.png", "zone": [825, 309, 218, 297], "rogner": true, "echelle": 0.092, "miroir": true, "points": { "pieds": [961, 590] } },
+    { "nom": "sapin-plante", "source": "assets/sources/peter-poses-canva.png", "zone": [1083, 289, 159, 317], "rogner": true, "echelle": 0.092, "miroir": true, "points": { "pied": [1165, 590] } }
+  ]
+}
