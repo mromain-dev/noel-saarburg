@@ -382,10 +382,10 @@ Bloc de style de la partie H. Pas d'image jointe.
 
 | Fichier | Sujet | Format | État |
 | --- | --- | --- | --- |
-| `ville-icones-canva.png` | la planche des cinq icônes | 2:1 | dans le jeu, à juger par Mathieu |
-| `ville-tas-de-neige-gemini.jpg` | le tas de neige | 2:1 | fait avec Gemini par Mathieu (Canva en pause de quota) ; dans le jeu, à juger |
-| `ville-icone-lettre-gemini.jpg` | l'icône de la lettre, refaite | 1:1 | faite avec Gemini par Mathieu ; remplace la lettre de la planche Canva ; dans le jeu, à juger |
-| `ville-nid-gemini.jpg` | le nid des corbeaux, avec sa pièce puis vide | 2:1 | fait avec Gemini par Mathieu ; dans le jeu, à juger |
+| `ville-icones-canva.png` | la planche des cinq icônes | 2:1 | gardée, dans le jeu par Mathieu |
+| `ville-tas-de-neige-gemini.jpg` | le tas de neige | 2:1 | fait avec Gemini par Mathieu (Canva en pause de quota) ; gardée, dans le jeu |
+| `ville-icone-lettre-gemini.jpg` | l'icône de la lettre, refaite | 1:1 | faite avec Gemini par Mathieu ; remplace la lettre de la planche Canva ; gardée, dans le jeu |
+| `ville-nid-gemini.jpg` | le nid des corbeaux, avec sa pièce puis vide | 2:1 | fait avec Gemini par Mathieu ; gardée, dans le jeu |
 
 La planche a été posée seule sur une page Canva et exportée en PNG (1587 × 2245, la planche au milieu). Canva a peint le fond d'un magenta sombre (#8c138f) et a mis chaque icône dans un cadre bleu nuit : la conversion prend l'intérieur de chaque cadre (`zone`) et coupe ce magenta sombre (`fondSombre`). La lettre ressemble à une feuille dépliée, tachée d'eau.
 
@@ -415,11 +415,11 @@ Pour l'étape 4 du premier niveau ([ville.md](ville.md)). Canva était en pause 
 
 | Fichier | Sujet | Format | État |
 | --- | --- | --- | --- |
-| `ville-marchande-canva.png` | la marchande, en gros plan | 2:1 (2880 × 1440, tiré du PDF de sa page Canva) | dans le jeu, à juger |
-| `ville-fondeur-gemini.jpg` | le fondeur, en gros plan | 2:1 | dans le jeu, à juger |
-| `ville-veilleur-gemini.jpg` | le veilleur, en gros plan | 2:1 | dans le jeu, à juger |
-| `ville-habitants-gemini.jpg` | les trois en pied, sur magenta | 2:1 | dans le jeu, à juger |
-| `ville-*-yeux-fermes-gemini.jpg` | les trois gros plans, yeux fermés (le clignement) | 2:1 | dans le jeu, à juger |
+| `ville-marchande-canva.png` | la marchande, en gros plan | 2:1 (2880 × 1440, tiré du PDF de sa page Canva) | gardée, dans le jeu |
+| `ville-fondeur-gemini.jpg` | le fondeur, en gros plan | 2:1 | gardée, dans le jeu |
+| `ville-veilleur-gemini.jpg` | le veilleur, en gros plan | 2:1 | gardée, dans le jeu |
+| `ville-habitants-gemini.jpg` | les trois en pied, sur magenta | 2:1 | gardée, dans le jeu |
+| `ville-*-yeux-fermes-gemini.jpg` | les trois gros plans, yeux fermés (le clignement) | 2:1 | gardée, dans le jeu |
 
 Les paupières faites par code (une couleur de peau, une ligne de cils) étaient ratées : Mathieu a fait refaire chaque gros plan les yeux fermés, à partir de l'image d'origine jointe. Gemini a gardé le cadrage au pixel près pour le fondeur et le veilleur ; la marchande bouge un peu sur les contours, mais pas autour des yeux. Le jeu ne prend que la zone des yeux.
 

@@ -375,3 +375,4 @@ Le 29 novembre 2026. Plus aucune question ouverte : le développement peut comme
 - **Recycler les images déjà faites** (29 novembre 2026) : dans la vue, le château et les collines au loin, les toits de la vieille ville au loin, la façade à la grande fenêtre de l'intro pour la grande maison, le grand sapin de la marche sur la place.
 - **Pas de fente entre les bâtiments** (29 novembre 2026) : on ne doit pas voir le décor entre deux maisons voisines.
 - **Les images de l'étape 3** (29 novembre 2026) : gardées. Les icônes de la boule de neige, de la pièce, de la saucisse et de la clé (Canva), l'icône de la lettre, le tas de neige et le nid avec sa pièce puis vide (Gemini).
+- **Les images de l'étape 4** (29 novembre 2026) : gardées. Les gros plans de la marchande (Canva), du fondeur et du veilleur (Gemini), les mêmes yeux fermés pour le clignement (Gemini), les trois habitants en pied (Gemini).
