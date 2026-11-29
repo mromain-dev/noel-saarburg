@@ -6,10 +6,13 @@ import { packSong, readMod, writeMod } from '../src/audio/mod/format';
 import { defineReplayer } from '../src/audio/mod/replayer';
 import { indexer } from '../src/gfx/cycle';
 import { estCouleurAmiga } from '../src/gfx/palette';
-import { jingleDuStudio, themeDuStudio } from '../src/music/studio';
+import { jingleDeNoel, jingleDuStudio, themeDuStudio } from '../src/music/studio';
+import { sapinDeSaarburg } from '../src/music/noel';
+import { STUDIO } from '../src/core/depart';
 import { distance, vitesse } from '../src/titre/etoiles';
 import { TEMPS_DE_L_ECLAT, etatDeLettre, tempsDImpact } from '../src/titre/lettres';
-import { DUREE_DU_JINGLE, ECLAT, IMPACTS, LIGNE } from '../src/titre/minutage';
+import { DUREE_DU_JINGLE, ECLAT, IMPACTS, LIGNE, LIGNES_DU_JINGLE, LIGNES_DU_RAPPEL, tempsDeLaLigne } from '../src/titre/minutage';
+import { DEBUT_DE_LA_NEIGE, NeigeQuiTient, PRESENTE, TAS_MAX, pixelsDePresente, tempsDeLaLettre } from '../src/titre/neige';
 import { RenduDuTitre } from '../src/titre/rendu';
 import { LONG, maxCouleursParLigne, toutesLesCouleurs } from './couleurs';
 
@@ -107,11 +110,84 @@ describe('l’image de la séquence titre', () => {
   });
 });
 
+describe('la fin de la séquence : la neige et « PRÉSENTE »', () => {
+  const nebuleuse = png('../assets/titre/nebuleuse.png');
+  const rendu = new RenduDuTitre(
+    indexer(nebuleuse.data, nebuleuse.width, nebuleuse.height, paletteNebuleuse),
+    lettres.lettres.map((place) => {
+      const image = png(`../assets/titre/${place.fichier}`);
+      return { place, image: indexer(image.data, image.width, image.height, paletteLogo) };
+    }),
+  );
+  const neigeApres = (secondes: number) => {
+    const n = new NeigeQuiTient(W, H, (x, y) => rendu.estLettre(x, y));
+    for (let i = 0; i < secondes * 50; i++) n.pas();
+    return n;
+  };
+
+  it('fait tomber la neige une fois le logo complet, et la pose sur le dessus des lettres', () => {
+    expect(DEBUT_DE_LA_NEIGE).toBeGreaterThan(TEMPS_DE_L_ECLAT);
+    // Au départ, aucun flocon à l'écran : la neige arrive.
+    const debut = new NeigeQuiTient(W, H, (x, y) => rendu.estLettre(x, y));
+    for (const f of debut.flocons) expect(debut.position(f).y).toBeLessThan(0);
+    expect(debut.total).toBe(0);
+    const n = neigeApres(DUREE_DU_JINGLE - DEBUT_DE_LA_NEIGE);
+    expect(n.total).toBeGreaterThan(150);
+    // Chaque pixel de neige posée a une lettre juste en dessous, à TAS_MAX pixels au plus, et n'est pas dans une lettre.
+    for (let i = 0; i < W * H; i++) {
+      if (!n.posee[i]) continue;
+      const x = i % W;
+      const y = Math.floor(i / W);
+      expect(rendu.estLettre(x, y)).toBe(false);
+      expect([1, 2, 3].slice(0, TAS_MAX).some((k) => rendu.estLettre(x, y + k))).toBe(true);
+    }
+    // La même graine donne la même neige.
+    expect(neigeApres(2).total).toBe(neigeApres(2).total);
+  });
+
+  it('écrit « PRÉSENTE » lettre par lettre, sur les croches, sous le logo, avant la fin du jingle', () => {
+    const n = PRESENTE.texte.length;
+    expect(tempsDeLaLettre(0)).toBeGreaterThan(DEBUT_DE_LA_NEIGE);
+    expect(tempsDeLaLettre(n - 1) + PRESENTE.apparition).toBeLessThan(DUREE_DU_JINGLE - 1.5);
+    expect(tempsDeLaLettre(1) - tempsDeLaLettre(0)).toBeCloseTo(2 * LIGNE);
+    expect(pixelsDePresente(tempsDeLaLettre(0))).toHaveLength(0);
+    // Le nombre de lettres visibles grandit d'une à chaque croche.
+    const colonnes = (t: number) => new Set(pixelsDePresente(t).map((p) => Math.floor(p.x / PRESENTE.pas))).size;
+    for (let i = 0; i < n; i++) expect(colonnes(tempsDeLaLettre(i) + 0.01)).toBe(i + 1);
+    const tout = pixelsDePresente(DUREE_DU_JINGLE);
+    const bas = Math.max(...lettres.lettres.map((l) => l.y + l.hauteur)) + Math.round((H - Math.max(...lettres.lettres.map((l) => l.y + l.hauteur))) / 2);
+    for (const p of tout) {
+      expect(p.presence).toBe(1);
+      expect(p.y).toBeGreaterThan(bas + 4);
+      expect(p.y).toBeLessThan(H - 8);
+      expect(rendu.estLettre(p.x, p.y)).toBe(false);
+    }
+    // Centré.
+    const xs = tout.map((p) => p.x);
+    expect(Math.abs(Math.min(...xs) + Math.max(...xs) - (W - 1))).toBeLessThanOrEqual(2);
+  });
+
+  it('garde au plus 256 couleurs par ligne avec la neige et le mot', () => {
+    const neige = neigeApres(4);
+    for (const t of [tempsDeLaLettre(3) + 0.05, 17]) {
+      const avec = new Uint8Array(W * H * 4);
+      const sans = new Uint8Array(W * H * 4);
+      rendu.dessiner(t, avec, false, neige, PRESENTE.ligne);
+      rendu.dessiner(t, sans);
+      expect(maxCouleursParLigne(avec, W, H)).toBeLessThanOrEqual(COULEURS_MAX);
+      let differents = 0;
+      for (let i = 0; i < W * H * 4; i += 4) if (avec[i] !== sans[i] || avec[i + 1] !== sans[i + 1] || avec[i + 2] !== sans[i + 2]) differents++;
+      expect(differents).toBeGreaterThan(200);
+    }
+  });
+});
+
 describe('le thème du studio', () => {
   it('se construit, et les fichiers de music/ sont à jour', () => {
     for (const [fichier, construire] of [
       ['infinite-mega-stars.mod', themeDuStudio],
       ['infinite-mega-stars-jingle.mod', jingleDuStudio],
+      ['infinite-mega-stars-noel.mod', jingleDeNoel],
     ] as const) {
       const octets = writeMod(construire());
       const sur = new Uint8Array(readFileSync(new URL(`../music/${fichier}`, import.meta.url)));
@@ -130,6 +206,34 @@ describe('le thème du studio', () => {
     const jingle = jingleDuStudio();
     expect(jingle.order).toHaveLength(3);
     expect(jingle.restart).toBe(2);
+  });
+
+  it('a une version arrangée pour le jeu : la même fanfare, puis le début de « O Tannenbaum » à la flûte', () => {
+    const studio = jingleDuStudio();
+    const noel = jingleDeNoel();
+    // La fanfare ne change pas : les deux premiers motifs sont les mêmes, note pour note.
+    for (const m of [0, 1]) {
+      const a = studio.patterns[studio.order[m]];
+      const b = noel.patterns[noel.order[m]];
+      for (let l = 0; l < 64; l++) for (let v = 0; v < 4; v++) expect([b[l][v].period, b[l][v].effect, b[l][v].param], `motif ${m}, ligne ${l}`).toEqual([a[l][v].period, a[l][v].effect, a[l][v].param]);
+    }
+    // Puis le rappel, et le silence en boucle.
+    expect(noel.order).toHaveLength(4);
+    expect(noel.restart).toBe(3);
+    const rappel = noel.patterns[noel.order[2]];
+    // Il s'arrête à sa dernière ligne (saut de motif, effet D).
+    expect(rappel[LIGNES_DU_RAPPEL - 1].some((c) => c.effect === 0xd)).toBe(true);
+    // La flûte (voie 3) joue les notes de la flûte de « Sapin de Saarburg » : do, fa, fa, fa, sol, la, la, la.
+    const notes = (motif: typeof rappel, voie: number, lignes: number) => motif.slice(0, lignes).map((l) => l[voie].period).filter((p) => p > 0);
+    const sapin = sapinDeSaarburg();
+    const levee = notes(sapin.patterns[sapin.order[0]], 0, 48);
+    const debut = notes(sapin.patterns[sapin.order[1]], 0, 24).slice(0, 7);
+    expect(notes(rappel, 2, LIGNES_DU_RAPPEL)).toEqual([...levee, ...debut]);
+    // Le jeu laisse le logo à l'écran pendant le rappel, et écrit « PRÉSENTE » quand la flûte chante.
+    expect(STUDIO.jingle).toBe('infinite-mega-stars-noel.mod');
+    expect(STUDIO.lignes).toBe(LIGNES_DU_JINGLE + LIGNES_DU_RAPPEL);
+    expect(STUDIO.presente).toBeGreaterThanOrEqual(LIGNES_DU_JINGLE);
+    expect(tempsDeLaLettre(PRESENTE.texte.length - 1, STUDIO.presente) + PRESENTE.apparition).toBeLessThan(tempsDeLaLigne(STUDIO.lignes) - 1.5);
   });
 
   it('a des graves et du corps, sans saturer', () => {

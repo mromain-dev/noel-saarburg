@@ -8,7 +8,7 @@ import palette from '../../assets/montee/montee.palette.json';
 
 /**
  * La caméra monte (storyboard, plan 3) : le long de la façade, jusqu'à la fenêtre givrée, qui emplit l'écran.
- * Toute l'image vient de src/montee/ (testé). Un appui passe à la fenêtre.
+ * Toute l'image vient de src/montee/ (testé). Puis vient la fenêtre. Un appui passe l'intro : on arrive à l'écran titre.
  */
 export class MonteeScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
@@ -46,9 +46,14 @@ export class MonteeScene extends Phaser.Scene {
     const rgba = tctx.getImageData(0, 0, source.width, source.height).data;
     this.rendu = new RenduDeLaMontee(new EcranAnime(indexer(rgba, source.width, source.height, palette.palette, false), []));
 
-    this.input.on('pointerdown', () => this.suite());
-    this.input.keyboard?.on('keydown', () => this.suite());
+    this.input.on('pointerdown', () => this.passer());
+    this.input.keyboard?.on('keydown', () => this.passer());
     this.dessiner();
+  }
+
+  /** Un appui passe l'intro. */
+  private passer(): void {
+    this.scene.start('menu');
   }
 
   private suite(): void {
@@ -64,7 +69,7 @@ export class MonteeScene extends Phaser.Scene {
     this.t += PAS;
     const pad = pollPads();
     const appui = pad.south || pad.east || pad.start;
-    if (appui && !this.padAvant) this.suite();
+    if (appui && !this.padAvant) this.passer();
     this.padAvant = appui;
     if (this.t >= DUREE_MONTEE) this.suite();
   }

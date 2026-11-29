@@ -5,11 +5,11 @@ import { musique } from './audio/music';
 import { H, W } from './config';
 import { BootScene } from './scenes/BootScene';
 import { BouteilleScene } from './scenes/BouteilleScene';
-import { DisquetteScene } from './scenes/DisquetteScene';
 import { MarcheScene } from './scenes/MarcheScene';
+import { MenuScene } from './scenes/MenuScene';
 import { MonteeScene } from './scenes/MonteeScene';
 import { OuvertureScene } from './scenes/OuvertureScene';
-import { StudioScene } from './scenes/StudioScene';
+import { TitreScene } from './scenes/TitreScene';
 import { VilleScene } from './scenes/VilleScene';
 
 /**
@@ -38,7 +38,7 @@ const game = new Phaser.Game({
   input: {
     activePointers: 3,
   },
-  scene: [BootScene, DisquetteScene, StudioScene, MarcheScene, MonteeScene, OuvertureScene, BouteilleScene, VilleScene],
+  scene: [BootScene, TitreScene, MarcheScene, MonteeScene, OuvertureScene, MenuScene, BouteilleScene, VilleScene],
 });
 
 // Pour les essais automatiques (adresse terminée par ?test).

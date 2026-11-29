@@ -5,6 +5,7 @@ import { glyphPixels } from '../gfx/glyphs';
 import { bayer, rgb } from '../gfx/palette';
 import { poseur } from '../vectoriel/moteur';
 import { NOMBRE_D_ETOILES, etoile, teinteDEtoile, vitesse } from './etoiles';
+import { type NeigeQuiTient, pixelsDePresente } from './neige';
 import { type PlaceDeLettre, eclair, etatDeLettre, onde, origineDuLogo, reflet, tempsDImpact, tremblement } from './lettres';
 
 /**
@@ -12,6 +13,7 @@ import { type PlaceDeLettre, eclair, etatDeLettre, onde, origineDuLogo, reflet, 
  * Du fond vers l'avant : le noir, la nébuleuse peinte (2D, elle dérive et apparaît quand on ralentit),
  * les étoiles en 3D (traînées pendant le vol rapide), les lettres en vol puis en place, les ondes des chocs
  * sur la barrière invisible, l'éclair du dernier S, le reflet qui balaie le logo.
+ * À la fin : la neige qui tombe et tient sur les lettres, et « PRÉSENTE » qui s'écrit sous le logo (neige.ts).
  */
 
 export interface LettreDuLogo {
@@ -25,6 +27,8 @@ const MAILLE = rgb('#66bbff');
 const BLANC = rgb('#ffffff');
 const REFLET = rgb('#ccddff');
 const TEXTE = rgb('#aabbee');
+const NEIGE = rgb('#eeeeff');
+const NEIGE_LOIN = rgb('#8899cc');
 
 export class RenduDuTitre {
   private readonly teintesNebuleuse: Rgb[];
@@ -43,6 +47,19 @@ export class RenduDuTitre {
     this.logo = { ...origineDuLogo(largeur, hauteur), largeur, hauteur };
   }
 
+  /** Vrai si le pixel de l'écran est sur une lettre du logo en place : la neige s'y pose. */
+  estLettre(x: number, y: number): boolean {
+    const lx = x - this.logo.x;
+    const ly = y - this.logo.y;
+    for (const { place, image } of this.lettres) {
+      const ix = lx - place.x;
+      const iy = ly - place.y;
+      if (ix < 0 || iy < 0 || ix >= image.largeur || iy >= image.hauteur) continue;
+      if (image.registres[iy * image.largeur + ix] !== TRANSPARENT) return true;
+    }
+    return false;
+  }
+
   /** Le centre d'une lettre une fois en place, à l'écran. */
   centre(i: number): { x: number; y: number } {
     const p = this.lettres[i].place;
@@ -51,9 +68,10 @@ export class RenduDuTitre {
 
   /**
    * Dessine l'instant t. `attente` : avant le lancement, les étoiles dérivent lentement, la nébuleuse est voilée
-   * et une invite clignote.
+   * et une invite clignote. `neige` : la neige de la fin, si elle a commencé. `presente` : la ligne de partition où « PRÉSENTE »
+   * commence à s'écrire sous le logo (dans un jeu ; null sur la page à part, où la séquence tourne sans fin).
    */
-  dessiner(t: number, sortie: Uint8ClampedArray | Uint8Array, attente = false): void {
+  dessiner(t: number, sortie: Uint8ClampedArray | Uint8Array, attente = false, neige: NeigeQuiTient | null = null, presente: number | null = null): void {
     const poser = poseur(sortie, W, H);
     const choc = attente ? { x: 0, y: 0 } : tremblement(t);
 
@@ -121,6 +139,17 @@ export class RenduDuTitre {
       const c = this.centre(i);
       this.anneau(c.x + choc.x, c.y + choc.y, rayon, force, poser);
     });
+
+    // La neige : les flocons qui tombent, puis celle qui tient sur le dessus des lettres.
+    if (neige) {
+      for (const f of neige.flocons) {
+        const p = neige.position(f);
+        if (p.y >= 0) poser(p.x + choc.x, p.y + choc.y, neige.proche(f) ? NEIGE : NEIGE_LOIN);
+      }
+      for (let i = 0; i < W * H; i++) if (neige.posee[i]) poser((i % W) + choc.x, Math.floor(i / W) + choc.y, NEIGE);
+    }
+    // « PRÉSENTE », lettre par lettre.
+    if (presente !== null) for (const p of pixelsDePresente(t, presente)) if (bayer(p.x, p.y) < p.presence) poser(p.x, p.y, NEIGE);
 
     // L'éclair blanc du dernier S.
     const e = eclair(t);

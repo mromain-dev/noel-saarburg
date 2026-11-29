@@ -6,7 +6,9 @@ import reflet3 from '../../assets/ouverture/reflet-3.png';
 import reflet4 from '../../assets/ouverture/reflet-4.png';
 import saarburgVide from '../../assets/ouverture/saarburg-vide.png';
 import monteeFacade from '../../assets/montee/facade.png';
+import nebuleuse from '../../assets/titre/nebuleuse.png';
 import riviere from '../../assets/bouteille/riviere.png';
+import { STUDIO, premierEcran } from '../core/depart';
 import { registerPixelFont } from '../gfx/font';
 import { NOMS_D_IMAGES } from '../marche/rue';
 import { NOMS_DE_PETER, NOMS_DES_OBJETS } from '../bouteille/images';
@@ -18,13 +20,19 @@ const IMAGES_DE_LA_MARCHE = import.meta.glob<string>('../../assets/marche/*.png'
 const IMAGES_DE_LA_VILLE = import.meta.glob<string>('../../assets/ville/*.png', { eager: true, import: 'default' });
 const IMAGES_DE_LA_BOUTEILLE = import.meta.glob<string>('../../assets/bouteille/*.png', { eager: true, import: 'default' });
 
-/** Charge les images, prépare la police en pixels, puis affiche « Insère la disquette 1 ». */
+/** Le logo du studio : ses dix-sept lettres. */
+const LETTRES_DU_STUDIO = import.meta.glob<string>('../../assets/titre/lettre-*.png', { eager: true, import: 'default' });
+
+/** Charge les images, prépare la police en pixels, puis lance le logo du studio. */
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('boot');
   }
 
   preload(): void {
+    // La séquence titre du studio : la nébuleuse et les lettres du logo.
+    this.load.image('titre-nebuleuse', nebuleuse);
+    for (const [chemin, url] of Object.entries(LETTRES_DU_STUDIO)) this.load.image(`titre-${chemin.split('/').pop()}`, url);
     this.load.image('saarburg-vide', saarburgVide);
     this.load.image('garcon', garcon);
     [reflet1, reflet2, reflet3, reflet4].forEach((url, i) => this.load.image(`reflet-${i}`, url));
@@ -41,10 +49,9 @@ export class BootScene extends Phaser.Scene {
 
   create(): void {
     registerPixelFont(this);
-    // Pour les essais automatiques (?test), on passe l'écran de la disquette.
-    // Avec ?ville, on entre directement dans le premier niveau (en attendant qu'il suive la lettre).
-    const adresse = new URLSearchParams(window.location.search);
-    if (adresse.has('ville')) this.scene.start('ville');
-    else this.scene.start(adresse.has('test') ? 'studio' : 'disquette');
+    // D'ordinaire, on commence au studio ; une adresse terminée par « #titre » ouvre directement cet écran.
+    // Le premier niveau s'ouvre par « #ville », ou par « ?ville » (en attendant qu'il suive la lettre, étape 6).
+    const premier = new URLSearchParams(window.location.search).has('ville') ? 'ville' : premierEcran(window.location.hash);
+    this.scene.start(premier, premier === 'titre' ? STUDIO : undefined);
   }
 }

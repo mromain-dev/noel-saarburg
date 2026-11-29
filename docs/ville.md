@@ -3,7 +3,7 @@
 Peter vient de lire la lettre. Il cherche dans Saarburg la grande maison où l'enfant était enfermé.
 Vue subjective, case par case. Le plan complet, ses étapes et les choix de Mathieu : [PLAN_LEVEL_1.md](../PLAN_LEVEL_1.md).
 
-Où on en est : **étapes 1 et 2 faites**. On se promène dans la ville vide, au clavier, à la manette ou au doigt. On y entre par l'adresse terminée par `?ville` (avec `?test&ville` pour les essais automatiques) ; l'intro ne change pas.
+Où on en est : **étapes 1 et 2 faites**. On se promène dans la ville vide, au clavier, à la manette ou au doigt. On y entre par l'adresse terminée par `#ville`, comme les autres écrans (voir [ecran-titre.md](ecran-titre.md)), ou par `?ville` (avec `?test&ville` pour les essais automatiques). L'intro ne change pas.
 
 ## La carte
 

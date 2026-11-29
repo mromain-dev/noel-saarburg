@@ -1,7 +1,7 @@
 # La séquence titre du studio
 
 Le logo animé « Infinite Mega Stars », pour l'ouverture de tous les futurs jeux de Mathieu.
-Décidé par QCM le 29 novembre 2026. C'est une page à part (`titre.html`) : This Old Dream ne change pas, son intro garde la règle « pas d'étoiles en 3D ».
+Décidé par QCM le 29 novembre 2026. D'abord une page à part (`titre.html`). Le même jour, Mathieu la fait entrer dans This Old Dream : elle y remplace l'ancien écran du studio (voir [ecran-titre.md](ecran-titre.md)). L'intro du jeu, elle, garde la règle « pas d'étoiles en 3D ».
 Le code est fait pour être repris tel quel dans un autre jeu.
 
 ## Les choix
@@ -50,6 +50,8 @@ Fabriqué le 29 novembre 2026. En ligne : https://mromain-dev.github.io/noel-saa
 | 8,0 à 11,3 s | La caisse claire roule ; puis STAR, une lettre par croche (9,1 à 10,0 s) | Taiko et tom sur l'accord de do ; les toms dévalent |
 | 11,4 s | Le dernier S : éclair blanc, grand tremblement, grande onde | Le thème éclate |
 | 11,8 s et après | Un reflet balaie le logo toutes les sept secondes | Fin du jingle à 18,3 s, puis la version longue, en boucle |
+| 12,1 s et après | La neige arrive du haut de l'écran et tient sur le dessus des lettres (trois pixels au plus) | |
+| Dans un jeu | « PRÉSENTE » s'écrit sous le logo, une lettre par croche ; à la fin, tout s'efface en tramage et le jeu commence. Sans rappel : 14,3 à 16,3 s, fin à 18,3 s. Avec le rappel de This Old Dream : voir plus bas | |
 
 **Le choc** : la lettre s'écrase (plus large, moins haute), rebondit et se fige. Une onde lumineuse part d'elle ; dans son sillage, la maille de la barrière (un réseau de triangles) brille un instant. L'écran tremble, les étoiles proches reculent. Un bruit d'impact calculé (`audio.barriere`) : un coup sourd, un claquement, le tintement de la barrière.
 
@@ -60,6 +62,7 @@ Fabriqué le 29 novembre 2026. En ligne : https://mromain-dev.github.io/noel-saa
 | Minutage commun (les lignes de partition des impacts) | `src/titre/minutage.ts` |
 | Étoiles en 3D | `src/titre/etoiles.ts` |
 | Vol, choc, tremblement, onde, reflet | `src/titre/lettres.ts` |
+| La neige qui tient, « PRÉSENTE » | `src/titre/neige.ts` |
 | Image complète | `src/titre/rendu.ts` |
 | Écran et page | `src/scenes/TitreScene.ts`, `src/page-titre.ts`, `titre.html` |
 | Musique | `src/music/studio.ts` → `music/infinite-mega-stars.mod` et `music/infinite-mega-stars-jingle.mod` |
@@ -85,8 +88,27 @@ npm run images -- assets/sources/studio-nebuleuse-canva.jpg assets/titre/nebuleu
 ## Reprendre la séquence dans un autre jeu
 
 1. Copier `src/titre/`, `src/scenes/TitreScene.ts`, `src/core/cadrage.ts`, `assets/titre/` et les deux modules de `music/` (avec le lecteur `src/audio/`, s'il n'y est pas déjà).
-2. Ajouter `TitreScene` à la liste des écrans, et faire suivre l'écran du jeu à la fin du jingle (18,3 s), ou au prochain appui.
+2. Ajouter `TitreScene` à la liste des écrans et la lancer avec l'écran qui suit : `scene.start('titre', { suite: 'marche' })`. Elle joue le jingle, s'efface à sa fin (18,3 s) et passe la main ; un appui passe tout de suite. Si le son n'est pas encore débloqué, elle attend d'abord un appui. C'est ce que fait This Old Dream, avec en plus son rappel (plus haut).
 3. Pour le seul logo, jouer `infinite-mega-stars-jingle.mod` (il se tait après le jingle) ; pour un écran de menu, `infinite-mega-stars.mod`.
+
+## Le rappel : le logo arrangé pour un jeu
+
+Demandé par Mathieu le 29 novembre 2026 : comme au cinéma, où le logo du studio est arrangé pour le film, le jingle peut finir par un rappel du thème du jeu.
+Le logo reste alors à l'écran pendant le rappel, sous la neige.
+
+Pour This Old Dream : `music/infinite-mega-stars-noel.mod` (`jingleDeNoel`, `src/music/studio.ts`). La fanfare ne change pas, note pour note. Après elle, quarante lignes (5,7 s) :
+
+| Temps | Voie | Ce qu'on entend |
+| --- | --- | --- |
+| 18,3 à 23,1 s | 3, à droite | La flûte de Pan : la levée et le début de « O Tannenbaum » (do ; fa, fa, fa, sol ; la, la, la tenu), comme dans « Sapin de Saarburg » |
+| 18,3 à 22,3 s | 2, à droite | La harpe, en accord brisé ; à 22,3 s, la cloche, un fa qui sonne seul |
+| 18,3 à 24 s | 4, à gauche | Les cordes : fa majeur, puis ré mineur sous le la tenu. La musique de l'intro commence en ré mineur |
+| 18,3 à 24 s | 1, à gauche | La basse : fa, puis ré |
+
+À l'image : « PRÉSENTE » s'écrit de 18,9 à 20,9 s, quand la flûte chante ; tout s'efface de 23,1 à 24 s ; puis la marche commence.
+Mesures du rappel : −18,6 dB (plus doux que la fanfare, voulu), graves 18 %, corps 26 %, aigus 12 %. **Pas encore écouté** : à faire écouter à Gemini (`npm run ecoute -- music/infinite-mega-stars-noel.mod`).
+
+Pour un autre jeu : écrire son rappel dans un nouveau morceau, et donner à `TitreScene` le jingle, sa durée en lignes et la ligne de « PRÉSENTE » (voir `STUDIO`, `src/core/depart.ts`).
 
 ## Deux écoutes par Gemini, le 29 novembre 2026
 
