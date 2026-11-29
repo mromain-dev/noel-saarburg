@@ -5,7 +5,9 @@
  */
 
 import type { Action } from '../input/actions';
+import { type Inventaire, ajouter, inventaireVide, prendreEnMain } from '../jeu/inventaire';
 import { DEPART, type Direction } from './carte';
+import { REGLES } from './objets';
 
 /** La vie pleine de Peter. */
 export const VIE_MAX = 12;
@@ -14,6 +16,8 @@ export const VIE_MAX = 12;
 export type Mode =
   /** Peter se promène dans la rue. */
   | 'marche'
+  /** Peter relit la lettre, en plein écran. */
+  | 'lettre'
   /** Peter parle à un habitant (étape 4). */
   | 'dialogue'
   /** Peter est dans la pièce de l'enfant (étape 6). */
@@ -26,6 +30,10 @@ export type Mode =
 /** Ce qui a eu lieu dans la partie. Les étapes suivantes en ajoutent. */
 export interface Drapeaux {
   porteDeLaCourOuverte?: boolean;
+  /** Le nid est fouillé : la pièce est prise. */
+  nidFouille?: boolean;
+  /** Un corbeau garde le nid : il ne se fouille pas. Posé par les corbeaux (étape 5). */
+  nidGarde?: boolean;
 }
 
 /**
@@ -49,6 +57,13 @@ export interface EtatDeLaVille {
   drapeaux: Drapeaux;
   /** Les lignes du journal, la plus récente à la fin. */
   journal: string[];
+  /** L'inventaire (huit cases, l'objet en main). */
+  inventaire: Inventaire;
+  /**
+   * Le choix d'un objet à la manette : le bouton du haut ouvre le curseur sur les cases, la croix le déplace,
+   * le bouton du bas prend l'objet. Le numéro de la case sous le curseur, ou null.
+   */
+  curseur: number | null;
   /** L'état du générateur à graine : il avance à chaque tirage. */
   graine: number;
   /** Le nombre de pas fixes joués depuis le début. */
@@ -64,6 +79,9 @@ export const GRAINE_DE_DEPART = 25121986;
 
 /** Le début de la partie : sur le quai, la lettre en main. Chaque appel rend un état neuf. */
 export function etatDeDepart(graine = GRAINE_DE_DEPART): EtatDeLaVille {
+  const inventaire = inventaireVide();
+  ajouter(inventaire, 'lettre', REGLES);
+  prendreEnMain(inventaire, 0);
   return {
     x: DEPART.x,
     y: DEPART.y,
@@ -72,9 +90,20 @@ export function etatDeDepart(graine = GRAINE_DE_DEPART): EtatDeLaVille {
     mode: 'marche',
     drapeaux: {},
     journal: ['Tu as la lettre en main.', 'Devant la cascade, de grandes maisons. Laquelle ?'],
+    inventaire,
+    curseur: null,
     graine,
     pas: 0,
     mouvement: null,
     enAttente: null,
   };
+}
+
+/** Le journal garde ses dernières lignes ; l'écran en montre quatre. */
+export const LIGNES_DU_JOURNAL = 40;
+
+/** Ajoute une ligne au journal, en gardant les dernières. */
+export function ecrire(etat: EtatDeLaVille, ligne: string): void {
+  etat.journal.push(ligne);
+  if (etat.journal.length > LIGNES_DU_JOURNAL) etat.journal.splice(0, etat.journal.length - LIGNES_DU_JOURNAL);
 }

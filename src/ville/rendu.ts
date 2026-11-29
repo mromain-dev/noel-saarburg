@@ -18,8 +18,13 @@ import { DIRECTIONS, type Direction, caseEn } from './carte';
 import { avanceeDuPas } from './deplacement';
 import { type EtatDeLaVille, VIE_MAX } from './etat';
 import { type Facades, SAPIN_DE_LA_PLACE, registreProche } from './facades';
+import { DATE_DE_LA_LETTRE, PARAGRAPHES, couper } from '../bouteille/lettre';
+import type { ImageIndexee } from '../gfx/cycle';
+import { type Lutin, lutin, poserLutin } from '../gfx/lutin';
+import { objetEnMain } from '../jeu/inventaire';
 import { BOUSSOLE, CASES, EN_MAIN, FLECHES, JOURNAL, LIGNES_VISIBLES, type Rect, TITRE_EN_MAIN, VIE, VUE } from './interface';
-import { type Camera, FOCALE, HORIZON, Z_LOIN, Z_PRES, cameraDe, casesVues, colonneAEcran, ligneDeHauteur, ligneDuSol, solSous, surLaFace, versCamera } from './vue';
+import { NID, OBJETS, type ObjetDeLaVille, iconeDessinee } from './objets';
+import { type Camera, FOCALE, HORIZON, Z_LOIN, Z_PRES, cameraDe, ligneDeHauteur, casesVues, colonneAEcran, ligneDuSol, solSous, surLaFace, versCamera } from './vue';
 
 /** La nuit gagne les faces et le sol à partir de cette profondeur ; à `Z_LOIN`, tout est nuit. */
 export const DEBUT_DU_LOINTAIN = 1.5;
@@ -45,7 +50,37 @@ const TEINTES_INTERFACE = {
   eau: '#1c2a6a',
   eauClaire: '#5a7acc',
   neige: '#eeeeff',
+  papier: '#eee6cc',
+  papierOmbre: '#c8bca0',
+  ligneDuCahier: '#99aadd',
+  marge: '#dd5577',
+  encre: '#2244aa',
+  tache: '#5a7acc',
 } as const;
+
+/**
+ * La lettre relue, en plein écran : la feuille, ses lignes de cahier, le texte de la bouteille (src/bouteille/lettre.ts),
+ * coupé en lignes de `colonnes` lettres, un petit blanc entre les paragraphes ; en bas, la signature noyée.
+ */
+export const LETTRE_RELUE = { x: 22, y: 6, largeur: 276, hauteur: 244, texte: 40, colonnes: 40, interligne: 12, entreParagraphes: 3 } as const;
+
+/** Les lignes de la lettre relue : la date, puis chaque paragraphe. */
+export function lignesDeLaLettre(): { texte: string; y: number }[] {
+  const L = LETTRE_RELUE;
+  const lignes: { texte: string; y: number }[] = [{ texte: DATE_DE_LA_LETTRE, y: L.y + 8 }];
+  let y = L.y + 8 + L.interligne + 6;
+  for (const p of PARAGRAPHES) {
+    for (const t of couper(p.texte, L.colonnes)) {
+      lignes.push({ texte: t, y });
+      y += L.interligne;
+    }
+    y += L.entreParagraphes;
+  }
+  return lignes;
+}
+
+/** Le nid, contre sa face sud, sur l'appui au-dessus de la porte : son bas à cette hauteur (en cases), sa largeur (en cases). */
+export const NID_DANS_LA_VUE = { bas: 0.5, largeur: 0.42 } as const;
 
 /** Les flèches, en pixels de 13 × 13 : ↰ ↑ ↱ ← ↓ →. */
 const DESSINS_DES_FLECHES: Readonly<Record<string, readonly string[]>> = {
@@ -104,11 +139,27 @@ export class RenduDeLaVille {
   /** Le grand sapin de la place, avec ses boules qui scintillent (le cycle de la marche). */
   private readonly sapin: EcranAnime;
   private readonly teintesDuSapin: Rgb[];
+  /** Les icônes des objets (24 × 24), en lutins. */
+  readonly icones: Readonly<Record<ObjetDeLaVille, Lutin>>;
+  /** Les icônes dessinées par code, faute d'image. */
+  readonly iconesRemplacees: ObjetDeLaVille[] = [];
 
+  /** `icones` : les icônes lues (assets/ville/icone-*.png) ; celles qui manquent sont dessinées par code. */
   constructor(
     readonly facades: Facades,
     readonly palette: readonly string[],
+    icones: Partial<Record<ObjetDeLaVille, ImageIndexee>> = {},
   ) {
+    this.icones = Object.fromEntries(
+      OBJETS.map((o) => {
+        let image = icones[o];
+        if (!image) {
+          image = iconeDessinee(o, palette);
+          this.iconesRemplacees.push(o);
+        }
+        return [o, lutin(image, { coin: [0, 0] })];
+      }),
+    ) as Record<ObjetDeLaVille, Lutin>;
     this.teintes = palette.map(rgb);
     this.c = Object.fromEntries(Object.entries(TEINTES_INTERFACE).map(([k, hex]) => [k, this.teintes[registreProche(palette, hex)]])) as Record<keyof typeof TEINTES_INTERFACE, Rgb>;
     this.ciel = Array.from({ length: HORIZON }, (_, y) => couleurDuCiel((y / HORIZON) * 175, 1));
@@ -158,14 +209,18 @@ export class RenduDeLaVille {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) poser(x, y, this.c.fond);
 
     const t = (etat.pas + fraction) / PAS_PAR_SECONDE;
+    if (etat.mode === 'lettre') {
+      this.dessinerLaLettre(poser);
+      return;
+    }
     const cam = cameraDe(etat.x, etat.y, etat.direction, etat.mouvement, avanceeDuPas(etat, fraction));
-    this.dessinerLaVue(cam, etat.direction, t, (x, y, c) => poser(VUE.x + x, VUE.y + y, c));
-    this.dessinerLInterface(etat, poser);
+    this.dessinerLaVue(cam, etat.direction, t, (x, y, c) => poser(VUE.x + x, VUE.y + y, c), etat.drapeaux.nidFouille === true);
+    this.dessinerLInterface(etat, t, poser);
   }
 
   // ---------- La vue ----------
 
-  private dessinerLaVue(cam: Camera, direction: Direction, t: number, poser: (x: number, y: number, c: Rgb) => void): void {
+  private dessinerLaVue(cam: Camera, direction: Direction, t: number, poser: (x: number, y: number, c: Rgb) => void, nidFouille: boolean): void {
     const { largeur, hauteur } = VUE;
     const sol = this.facades.texture('sol').image;
 
@@ -237,7 +292,11 @@ export class RenduDeLaVille {
           }
         }
       }
-      if (cv.type === 'tas-de-neige') this.poserALaCase(cam, cv.x, cv.y, 'tas-de-neige', 0.8, poser);
+      if (cv.type === 'tas-de-neige') this.poserDebout(cam, cv.x + 0.5, cv.y + 0.5, 'tas-de-neige', 0.8, 0, poser);
+      // Le nid, contre sa face sud : on ne le voit que depuis la rue haute.
+      if (cv.type === 'nid' && cv.x === NID.x && cv.y === NID.y && cam.ey > NID.y + 1) {
+        this.poserDebout(cam, NID.x + 0.5, NID.y + 1 - 0.01, nidFouille ? 'nid-vide' : 'nid', NID_DANS_LA_VUE.largeur, NID_DANS_LA_VUE.bas, poser);
+      }
     }
     if (!sapinPose) poserLeSapin();
 
@@ -254,15 +313,18 @@ export class RenduDeLaVille {
     }
   }
 
-  /** Pose une image debout au milieu d'une case, réduite au plus proche pixel selon la distance (`largeurEnCases` de large). */
-  private poserALaCase(cam: Camera, cx: number, cy: number, nom: 'tas-de-neige', largeurEnCases: number, poser: (x: number, y: number, c: Rgb) => void): void {
+  /**
+   * Pose une image debout, face à l'œil, au point (wx, wy) de la carte, réduite au plus proche pixel selon la distance :
+   * `largeurEnCases` de large, son bas à `hauteurDuBas` cases du sol.
+   */
+  private poserDebout(cam: Camera, wx: number, wy: number, nom: 'tas-de-neige' | 'nid' | 'nid-vide', largeurEnCases: number, hauteurDuBas: number, poser: (x: number, y: number, c: Rgb) => void): void {
     const { image } = this.facades.texture(nom);
-    const [x, z] = versCamera(cam, cx + 0.5, cy + 0.5);
+    const [x, z] = versCamera(cam, wx, wy);
     if (z < Z_PRES || z >= Z_LOIN) return;
     const milieu = colonneAEcran(x, z);
     const l = (FOCALE * largeurEnCases) / z;
     const h = (l * image.hauteur) / image.largeur;
-    const bas = ligneDuSol(z);
+    const bas = hauteurDuBas ? ligneDeHauteur(hauteurDuBas, z) : ligneDuSol(z);
     const nuit = lointain(z);
     const x0 = Math.max(0, Math.ceil(milieu - l / 2 - 0.5));
     const x1 = Math.min(VUE.largeur, Math.ceil(milieu + l / 2 - 0.5));
@@ -322,6 +384,54 @@ export class RenduDeLaVille {
     }
   }
 
+  /** Un cadre d'un pixel. */
+  private bord(poser: (x: number, y: number, c: Rgb) => void, r: Rect, c: Rgb): void {
+    for (let x = r.x; x < r.x + r.largeur; x++) {
+      poser(x, r.y, c);
+      poser(x, r.y + r.hauteur - 1, c);
+    }
+    for (let y = r.y; y < r.y + r.hauteur; y++) {
+      poser(r.x, y, c);
+      poser(r.x + r.largeur - 1, y, c);
+    }
+  }
+
+  /** L'icône d'un objet, au milieu d'une case. */
+  private poserIcone(poser: (x: number, y: number, c: Rgb) => void, objet: ObjetDeLaVille, r: Rect): void {
+    const l = this.icones[objet];
+    poserLutin(l, poser, 'coin', r.x + Math.floor((r.largeur - l.image.largeur) / 2), r.y + Math.floor((r.hauteur - l.image.hauteur) / 2));
+  }
+
+  /** Un nombre en blanc, cerné de noir pour se lire sur l'icône. */
+  private chiffre(poser: (x: number, y: number, c: Rgb) => void, texte: string, x: number, y: number): void {
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) this.texte(poser, texte, x + dx, y + dy, this.c.sombre);
+    this.texte(poser, texte, x, y, this.c.texte);
+  }
+
+  /** La lettre relue, en plein écran. */
+  private dessinerLaLettre(poser: (x: number, y: number, c: Rgb) => void): void {
+    const L = LETTRE_RELUE;
+    const feuille = { x: L.x, y: L.y, largeur: L.largeur, hauteur: L.hauteur };
+    // L'ombre, la feuille, un peu froissée par tramage.
+    this.rect(poser, { ...feuille, x: feuille.x + 3, y: feuille.y + 3 }, this.c.sombre);
+    for (let y = feuille.y; y < feuille.y + feuille.hauteur; y++) {
+      for (let x = feuille.x; x < feuille.x + feuille.largeur; x++) poser(x, y, bayer(x, y) < 0.08 + 0.1 * Math.max(0, Math.sin(x * 0.05 + y * 0.03)) ? this.c.papierOmbre : this.c.papier);
+    }
+    // La marge rouge, les lignes du cahier sous chaque ligne de texte.
+    for (let y = feuille.y; y < feuille.y + feuille.hauteur; y++) poser(L.x + 14, y, this.c.marge);
+    const lignes = lignesDeLaLettre();
+    for (const { y } of lignes) for (let x = feuille.x; x < feuille.x + feuille.largeur; x++) if (x !== L.x + 14) poser(x, y + 11, this.c.ligneDuCahier);
+    for (const { texte, y } of lignes) this.texte(poser, texte, L.x + 20, y, this.c.encre);
+    // La signature, noyée par l'eau : une tache d'encre délavée.
+    const bas = lignes[lignes.length - 1].y + 20;
+    for (let y = bas; y < bas + 14; y++) {
+      for (let x = L.x + 170; x < L.x + 250; x++) {
+        const d = ((x - L.x - 210) / 40) ** 2 + ((y - bas - 7) / 7) ** 2;
+        if (d < 1 && bayer(x, y) < 1 - d) poser(x, y, d < 0.4 ? this.c.encre : this.c.tache);
+      }
+    }
+  }
+
   private texte(poser: (x: number, y: number, c: Rgb) => void, texte: string, x: number, y: number, c: Rgb): void {
     [...auFormat(texte)].forEach((ch, i) => {
       for (const [gx, gy] of glyphPixels(ch)) {
@@ -331,7 +441,7 @@ export class RenduDeLaVille {
     });
   }
 
-  private dessinerLInterface(etat: EtatDeLaVille, poser: (x: number, y: number, c: Rgb) => void): void {
+  private dessinerLInterface(etat: EtatDeLaVille, t: number, poser: (x: number, y: number, c: Rgb) => void): void {
     // Le cadre de la vue.
     this.relief(poser, { x: VUE.x - 2, y: VUE.y - 2, largeur: VUE.largeur + 4, hauteur: VUE.hauteur + 4 }, false);
     this.relief(poser, { x: VUE.x - 1, y: VUE.y - 1, largeur: VUE.largeur + 2, hauteur: VUE.hauteur + 2 }, true);
@@ -365,16 +475,27 @@ export class RenduDeLaVille {
       this.rect(poser, { x: VIE.x + 22 + k * 4, y: VIE.y + 3, largeur: 3, hauteur: 8 }, plein ? this.c.vie : this.c.vieVide);
     }
 
-    // L'objet en main (vide jusqu'aux objets).
+    // L'objet en main.
+    const inv = etat.inventaire;
     this.texte(poser, 'EN MAIN', TITRE_EN_MAIN.x + 15, TITRE_EN_MAIN.y, this.c.pale);
     this.rect(poser, EN_MAIN, this.c.panneau);
     this.relief(poser, EN_MAIN, true);
+    const enMain = objetEnMain(inv) as ObjetDeLaVille | null;
+    if (enMain) this.poserIcone(poser, enMain, EN_MAIN);
 
-    // Les huit cases de l'inventaire (vides jusqu'aux objets).
-    for (const r of CASES) {
+    // Les huit cases de l'inventaire : l'icône, le nombre s'il y en a plusieurs ; la case en main bordée d'or,
+    // le curseur des objets (manette) bordé de blanc, qui clignote.
+    CASES.forEach((r, i) => {
       this.rect(poser, r, this.c.panneau);
       this.relief(poser, r, true);
-    }
+      const pile = inv.cases[i];
+      if (pile) {
+        this.poserIcone(poser, pile.objet as ObjetDeLaVille, r);
+        if (pile.nombre > 1) this.chiffre(poser, String(pile.nombre), r.x + r.largeur - 7, r.y + r.hauteur - 13);
+      }
+      if (inv.enMain === i) this.bord(poser, r, this.c.or);
+      if (etat.curseur === i && Math.floor(t * 4) % 2 === 0) this.bord(poser, { x: r.x - 1, y: r.y - 1, largeur: r.largeur + 2, hauteur: r.hauteur + 2 }, this.c.texte);
+    });
 
     // Le journal : les quatre dernières lignes, la plus récente en blanc.
     this.rect(poser, JOURNAL, this.c.panneau);

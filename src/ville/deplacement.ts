@@ -6,15 +6,17 @@
 
 import type { Action } from '../input/actions';
 import { DIRECTIONS, type Direction, type Lieu, PAS_DE, franchissable, lieuEn } from './carte';
-import type { EtatDeLaVille } from './etat';
+import { type Evenement as EvenementDAction, agir } from './agir';
+import { type EtatDeLaVille, ecrire } from './etat';
+
+export { LIGNES_DU_JOURNAL, ecrire } from './etat';
 
 /** Un pas d'une case dure 8 pas fixes : 0,16 seconde de glissement. */
 export const DUREE_DU_PAS = 8;
 
-/** Le journal garde ses dernières lignes ; l'écran en montre quatre. */
-export const LIGNES_DU_JOURNAL = 40;
 
 export type Evenement =
+  | EvenementDAction
   /** Peter a fait un pas : bruit de pas dans la neige. */
   | 'pas-dans-la-neige'
   /** Il s'est cogné : façade, eau, porte fermée. */
@@ -57,30 +59,40 @@ export function pasDeLAction(action: Action, direction: Direction): { dx: number
   }
 }
 
-const estDeplacement = (a: Action) => a === 'avancer' || a === 'reculer' || a === 'pas-gauche' || a === 'pas-droite' || a === 'tourner-gauche' || a === 'tourner-droite';
+export const estDeplacement = (a: Action) => a === 'avancer' || a === 'reculer' || a === 'pas-gauche' || a === 'pas-droite' || a === 'tourner-gauche' || a === 'tourner-droite';
 
-/** Ajoute une ligne au journal, en gardant les dernières. */
-export function ecrire(etat: EtatDeLaVille, ligne: string): void {
-  etat.journal.push(ligne);
-  if (etat.journal.length > LIGNES_DU_JOURNAL) etat.journal.splice(0, etat.journal.length - LIGNES_DU_JOURNAL);
-}
 
-/** Avance la partie d'un pas fixe, en mode « marche ». */
+/**
+ * Avance la partie d'un pas fixe. En mode « marche » : les déplacements (ici), et le reste (agir, se servir,
+ * choisir un objet) par `agir` (agir.ts). En mode « lettre » : n'importe quelle action referme la lettre.
+ */
 export function avancer(etat: EtatDeLaVille, action: Action | null): Evenement[] {
   etat.pas++;
+  if (etat.mode === 'lettre') {
+    if (!action) return [];
+    etat.mode = 'marche';
+    return ['papier'];
+  }
   if (etat.mode !== 'marche') return [];
 
-  // Pendant le glissement, Peter ne repart pas : un déplacement demandé attend la fin du pas.
+  // Le glissement avance à chaque pas fixe, quoi qu'on fasse.
+  let glisse = false;
   if (etat.mouvement) {
     etat.mouvement.ecoule++;
-    if (etat.mouvement.ecoule < DUREE_DU_PAS) {
-      if (action && estDeplacement(action)) etat.enAttente = action;
-      return [];
-    }
-    etat.mouvement = null;
+    if (etat.mouvement.ecoule < DUREE_DU_PAS) glisse = true;
+    else etat.mouvement = null;
   }
 
-  const a = action && estDeplacement(action) ? action : etat.enAttente;
+  // Le curseur des objets (à la manette) prend la croix pour lui ; agir, se servir et choisir ne déplacent pas.
+  if (action && (etat.curseur !== null || !estDeplacement(action))) return agir(etat, action);
+
+  // Pendant le glissement, Peter ne repart pas : un déplacement demandé attend la fin du pas.
+  if (glisse) {
+    if (action) etat.enAttente = action;
+    return [];
+  }
+
+  const a = action ?? etat.enAttente;
   etat.enAttente = null;
   if (!a) return [];
 

@@ -1,0 +1,190 @@
+/**
+ * Ce que fait Peter quand il ne marche pas : agir sur la case devant lui, se servir de l'objet en main,
+ * choisir un objet. Sans Phaser. Appelé par `avancer` (deplacement.ts), qui rend les événements à l'écran.
+ *
+ * « Agir » dépend de la case devant Peter : un tas de neige donne une boule, le nid se fouille,
+ * la porte de la cour s'ouvre avec la clé. Devant rien, avec la lettre en main, Peter la relit.
+ */
+
+import type { Action } from '../input/actions';
+import { CASES_D_INVENTAIRE, ajouter, objetEnMain, possede, prendreEnMain } from '../jeu/inventaire';
+import { PAS_DE, caseEn } from './carte';
+import { type EtatDeLaVille, ecrire } from './etat';
+import { BOULES_MAX, FICHES, type ObjetDeLaVille, REGLES } from './objets';
+
+export type Evenement =
+  /** Un objet rejoint l'inventaire. */
+  | 'prendre'
+  /** Rien ne se fait : poches pleines, porte fermée, nid gardé. */
+  | 'refus'
+  /** La clé tourne dans la serrure. */
+  | 'cle'
+  /** La porte de la cour s'ouvre. */
+  | 'porte'
+  /** La lettre s'ouvre ou se referme. */
+  | 'papier'
+  /** Un objet passe en main, ou le curseur des objets bouge. */
+  | 'en-main';
+
+/** Ce que dit le journal. Chaque ligne tient en 53 lettres. */
+export const TEXTES = {
+  boule: (n: number) => `Tu fais une boule de neige. (${n}/${BOULES_MAX})`,
+  poches: 'Tes poches sont pleines : six boules, pas plus.',
+  pleines: 'Plus de place dans tes poches.',
+  nidGarde: 'Un corbeau garde le nid. Il te fixe, bec ouvert.',
+  nidVide: 'Le nid est vide. Des brindilles, des plumes.',
+  piece: 'Dans le nid, entre les brindilles : une pièce !',
+  porteOuverte: 'La porte de la cour est ouverte.',
+  porteFermee: 'La porte est fermée à clé.',
+  porteOuvre: 'La clé tourne dans la serrure. La porte s’ouvre.',
+  condamnee: 'Des planches clouées. Cette porte ne s’ouvre plus.',
+  boulePourPlusTard: 'Une boule de neige. Garde-la pour les corbeaux.',
+} as const;
+
+/** La case juste devant Peter. */
+export function caseDevant(etat: Pick<EtatDeLaVille, 'x' | 'y' | 'direction'>): { x: number; y: number } {
+  const p = PAS_DE[etat.direction];
+  return { x: etat.x + p.dx, y: etat.y + p.dy };
+}
+
+/** Le numéro de case (0 à 7) d'une action « choix-n », ou null. */
+function numeroDuChoix(action: Action): number | null {
+  const m = /^choix-(\d)$/.exec(action);
+  return m ? Number(m[1]) - 1 : null;
+}
+
+/** Prend en main l'objet de la case `numero`, et le dit. Une case vide ne fait rien. */
+function enMain(etat: EtatDeLaVille, numero: number): Evenement[] {
+  if (!prendreEnMain(etat.inventaire, numero)) return [];
+  ecrire(etat, FICHES[objetEnMain(etat.inventaire) as ObjetDeLaVille].description);
+  return ['en-main'];
+}
+
+/** La lettre, en plein écran. */
+export function relire(etat: EtatDeLaVille): Evenement[] {
+  etat.mode = 'lettre';
+  etat.curseur = null;
+  return ['papier'];
+}
+
+function prendreDeLaNeige(etat: EtatDeLaVille): Evenement[] {
+  const r = ajouter(etat.inventaire, 'boule-de-neige', REGLES);
+  if (r === 'ajoute') {
+    ecrire(etat, TEXTES.boule(possede(etat.inventaire, 'boule-de-neige')));
+    return ['prendre'];
+  }
+  ecrire(etat, r === 'pile-pleine' ? TEXTES.poches : TEXTES.pleines);
+  return ['refus'];
+}
+
+function fouillerLeNid(etat: EtatDeLaVille): Evenement[] {
+  if (etat.drapeaux.nidGarde) {
+    ecrire(etat, TEXTES.nidGarde);
+    return ['refus'];
+  }
+  if (etat.drapeaux.nidFouille) {
+    ecrire(etat, TEXTES.nidVide);
+    return [];
+  }
+  if (ajouter(etat.inventaire, 'piece', REGLES) !== 'ajoute') {
+    ecrire(etat, TEXTES.pleines);
+    return ['refus'];
+  }
+  etat.drapeaux.nidFouille = true;
+  ecrire(etat, TEXTES.piece);
+  return ['prendre'];
+}
+
+/** La porte de la cour : fermée sans la clé ; avec, elle s'ouvre et le reste (la clé reste dans la poche). */
+function ouvrirLaPorte(etat: EtatDeLaVille): Evenement[] {
+  if (etat.drapeaux.porteDeLaCourOuverte) {
+    ecrire(etat, TEXTES.porteOuverte);
+    return [];
+  }
+  if (!possede(etat.inventaire, 'cle')) {
+    ecrire(etat, TEXTES.porteFermee);
+    return ['refus'];
+  }
+  etat.drapeaux.porteDeLaCourOuverte = true;
+  ecrire(etat, TEXTES.porteOuvre);
+  return ['cle', 'porte'];
+}
+
+/** « Agir » : selon la case devant Peter. */
+function agirDevant(etat: EtatDeLaVille): Evenement[] {
+  const { x, y } = caseDevant(etat);
+  switch (caseEn(x, y)) {
+    case 'tas-de-neige':
+      return prendreDeLaNeige(etat);
+    case 'nid':
+      return fouillerLeNid(etat);
+    case 'porte':
+      return ouvrirLaPorte(etat);
+    case 'porte-condamnee':
+      ecrire(etat, TEXTES.condamnee);
+      return ['refus'];
+    default:
+      return objetEnMain(etat.inventaire) === 'lettre' ? relire(etat) : [];
+  }
+}
+
+/** « Se servir » de l'objet en main : relire la lettre, ouvrir la porte avec la clé ; sinon, le journal le décrit. */
+function servir(etat: EtatDeLaVille): Evenement[] {
+  const objet = objetEnMain(etat.inventaire) as ObjetDeLaVille | null;
+  if (!objet) return [];
+  if (objet === 'lettre') return relire(etat);
+  const devant = caseDevant(etat);
+  if (objet === 'cle' && caseEn(devant.x, devant.y) === 'porte') return ouvrirLaPorte(etat);
+  // Lancer une boule de neige : avec les corbeaux et le chien (étape 5).
+  ecrire(etat, objet === 'boule-de-neige' ? TEXTES.boulePourPlusTard : FICHES[objet].description);
+  return [];
+}
+
+/** Le curseur des objets, à la manette : la croix le déplace, le bouton du bas prend l'objet, reculer le referme. */
+function auCurseur(etat: EtatDeLaVille, action: Action, curseur: number): Evenement[] {
+  const n = numeroDuChoix(action);
+  if (n !== null) {
+    etat.curseur = null;
+    return enMain(etat, n);
+  }
+  switch (action) {
+    case 'tourner-gauche':
+    case 'pas-gauche':
+      etat.curseur = (curseur + CASES_D_INVENTAIRE - 1) % CASES_D_INVENTAIRE;
+      return ['en-main'];
+    case 'tourner-droite':
+    case 'pas-droite':
+      etat.curseur = (curseur + 1) % CASES_D_INVENTAIRE;
+      return ['en-main'];
+    case 'agir':
+    case 'choisir':
+      etat.curseur = null;
+      return enMain(etat, curseur);
+    case 'reculer':
+      etat.curseur = null;
+      return [];
+    case 'servir':
+      etat.curseur = null;
+      return servir(etat);
+    default:
+      return [];
+  }
+}
+
+/** Une action qui n'est pas un déplacement (ou n'importe quelle action quand le curseur des objets est ouvert). */
+export function agir(etat: EtatDeLaVille, action: Action): Evenement[] {
+  if (etat.curseur !== null) return auCurseur(etat, action, etat.curseur);
+  const n = numeroDuChoix(action);
+  if (n !== null) return enMain(etat, n);
+  switch (action) {
+    case 'agir':
+      return agirDevant(etat);
+    case 'servir':
+      return servir(etat);
+    case 'choisir':
+      etat.curseur = etat.inventaire.enMain ?? 0;
+      return ['en-main'];
+    default:
+      return [];
+  }
+}

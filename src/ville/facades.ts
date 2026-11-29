@@ -25,9 +25,9 @@ export const IMAGES_DE_LA_MARCHE = [...MAISONS, 'fonderie', ...LOINTAINS, 'sapin
  * Les images propres à la ville, dans assets/ville/ : faites avec Canva pour la ville, sauf la grande maison,
  * reconvertie avec la palette de la marche depuis la façade de la montée (la maison à la grande fenêtre de l'intro).
  */
-export const IMAGES_DE_LA_VILLE = ['mur-ruelle', 'porte-cour', 'porte-condamnee', 'garde-corps', 'sol', 'grande-maison'] as const;
-/** Dessinées par code, en attendant leur image : le tas de neige (il deviendra un lutin, avec les objets). */
-export const DESSINS = ['tas-de-neige'] as const;
+export const IMAGES_DE_LA_VILLE = ['mur-ruelle', 'porte-cour', 'porte-condamnee', 'garde-corps', 'sol', 'grande-maison', 'tas-de-neige'] as const;
+/** Dessinées par code, en attendant leur image : le nid des corbeaux, avec sa pièce puis vide (étape 3). */
+export const DESSINS = ['nid', 'nid-vide'] as const;
 
 export type NomDeMaison = (typeof MAISONS)[number];
 export type NomDImage = (typeof IMAGES_DE_LA_MARCHE)[number] | (typeof IMAGES_DE_LA_VILLE)[number] | (typeof DESSINS)[number];
@@ -176,6 +176,19 @@ export function remplacement(nom: (typeof IMAGES_DE_LA_VILLE)[number] | (typeof 
         const bord = x % 16 === 0 || y % 12 === 0;
         if (v < 0.35 && !bord) return bayer(x, y) < 0.4 ? '#4a4060' : '#5a5070';
         return bayer(x, y) < 0.15 ? NEIGE_OMBRE : NEIGE;
+      });
+    case 'nid':
+    case 'nid-vide':
+      // Un nid de brindilles posé au-dessus d'une porte ; tant qu'il garde la pièce, un éclat doré au milieu.
+      return dessiner(40, 20, palette, (x, y) => {
+        const dx = (x - 19.5) / 20;
+        const dy = (y - 6) / 14;
+        if (y < 6 || dx * dx + dy * dy > 1) return null;
+        if (nom === 'nid' && y >= 6 && y < 10 && Math.abs(x - 20) < 3) return y === 6 || x === 18 ? '#ffee99' : '#ffcc44';
+        if (y < 8) return '#1a1008';
+        const brin = (x * 3 + y * 5) % 7 < 2 || (x * 5 - y * 3 + 70) % 9 < 2;
+        if (y < 9 && bayer(x, y) < 0.5) return NEIGE;
+        return brin ? '#a07040' : bayer(x, y) < 0.5 ? '#5a3418' : '#3a2010';
       });
     case 'tas-de-neige':
       return dessiner(32, 14, palette, (x, y) => {

@@ -36,6 +36,71 @@
       "source": "assets/sources/facade-canva.jpg",
       "rogner": true,
       "largeur": 96
+    },
+    {
+      "nom": "icone-lettre",
+      "source": "assets/sources/ville-icones-canva.png",
+      "fondSombre": true,
+      "zone": [
+        60,
+        957,
+        240,
+        292
+      ],
+      "rogner": true,
+      "echelle": 0.08
+    },
+    {
+      "nom": "icone-boule-de-neige",
+      "source": "assets/sources/ville-icones-canva.png",
+      "fondSombre": true,
+      "zone": [
+        366,
+        957,
+        237,
+        292
+      ],
+      "rogner": true,
+      "echelle": 0.08
+    },
+    {
+      "nom": "icone-piece",
+      "source": "assets/sources/ville-icones-canva.png",
+      "fondSombre": true,
+      "zone": [
+        671,
+        957,
+        241,
+        292
+      ],
+      "rogner": true,
+      "echelle": 0.08
+    },
+    {
+      "nom": "icone-saucisse",
+      "source": "assets/sources/ville-icones-canva.png",
+      "fondSombre": true,
+      "zone": [
+        980,
+        957,
+        237,
+        292
+      ],
+      "rogner": true,
+      "echelle": 0.08
+    },
+    {
+      "nom": "icone-cle",
+      "source": "assets/sources/ville-icones-canva.png",
+      "fondSombre": true,
+      "zone": [
+        1284,
+        957,
+        240,
+        292
+      ],
+      "rogner": true,
+      "echelle": 0.08
     }
   ]
 }

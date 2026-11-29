@@ -16,6 +16,7 @@
  */
 
 import type { Action } from '../input/actions';
+import type { Mode } from './etat';
 
 export interface Rect {
   x: number;
@@ -93,4 +94,10 @@ export function actionDeLaZone(zone: Zone | null): Action | null {
     default:
       return null;
   }
+}
+
+/** Le toucher selon le mode : la lettre relue se referme d'un toucher n'importe où ; sinon, la zone sous le doigt. */
+export function actionDuToucher(mode: Mode, x: number, y: number): Action | null {
+  if (mode === 'lettre') return 'agir';
+  return actionDeLaZone(zoneEn(x, y));
 }
