@@ -341,6 +341,22 @@ Avec Canva ou Gemini, puis `npm run images`. Les originaux vont dans `assets/sou
 
 La photo de Minou est dans le dépôt, avec l'accord de Mathieu : `assets/sources/chat-peluche.jpg`. Elle sert de modèle au chat du jeu.
 
+### Avec le connecteur Canva
+
+La session de développement peut fabriquer elle-même les images, si le connecteur Canva est branché. La méthode est dans `CLAUDE.md` (« Images ») :
+
+1. Écrire le prompt dans `docs/prompts-gemini.md`, avant de générer.
+2. Générer l'image, la poser seule sur une page Canva, exporter cette page en PNG. Une page à la fois.
+3. Ranger l'original dans `assets/sources/`, sans le retoucher, puis convertir (`npm run images` ou `npm run couches`).
+4. Montrer l'image convertie à Mathieu, dans l'écran du jeu. Il juge à l'œil : l'image n'est gardée qu'avec son accord.
+
+Règles pour ce niveau :
+
+- Les personnages et les objets se demandent sur fond magenta uni.
+- Chaque prompt reprend le style des images de la marche, pour que la ville reste la même.
+- Peter et l'enfant gardent leurs traits (`docs/conception.md`) ; le chat suit la photo de Minou.
+- Si le connecteur n'est pas branché, ou si une image ne convient pas : un remplacement dessiné par code, et l'image s'ajoute à la liste à commander. Une étape n'attend jamais une image pour être testée.
+
 ## 6. Décidé par Mathieu
 
 Le 29 novembre 2026. Plus aucune question ouverte : le développement peut commencer à l'étape 1.
