@@ -39,16 +39,9 @@
     },
     {
       "nom": "icone-lettre",
-      "source": "assets/sources/ville-icones-canva.png",
-      "fondSombre": true,
-      "zone": [
-        60,
-        957,
-        240,
-        292
-      ],
+      "source": "assets/sources/ville-icone-lettre-gemini.jpg",
       "rogner": true,
-      "echelle": 0.08
+      "hauteur": 23
     },
     {
       "nom": "icone-boule-de-neige",
@@ -101,6 +94,36 @@
       ],
       "rogner": true,
       "echelle": 0.08
+    },
+    {
+      "nom": "tas-de-neige",
+      "source": "assets/sources/ville-tas-de-neige-gemini.jpg",
+      "rogner": true,
+      "largeur": 96
+    },
+    {
+      "nom": "nid",
+      "source": "assets/sources/ville-nid-gemini.jpg",
+      "zone": [
+        0,
+        0,
+        1250,
+        1274
+      ],
+      "rogner": true,
+      "largeur": 48
+    },
+    {
+      "nom": "nid-vide",
+      "source": "assets/sources/ville-nid-gemini.jpg",
+      "zone": [
+        1288,
+        0,
+        1288,
+        1274
+      ],
+      "rogner": true,
+      "largeur": 48
     }
   ]
 }

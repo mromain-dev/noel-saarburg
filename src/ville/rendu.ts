@@ -80,7 +80,7 @@ export function lignesDeLaLettre(): { texte: string; y: number }[] {
 }
 
 /** Le nid, contre sa face sud, sur l'appui au-dessus de la porte : son bas à cette hauteur (en cases), sa largeur (en cases). */
-export const NID_DANS_LA_VUE = { bas: 0.5, largeur: 0.42 } as const;
+export const NID_DANS_LA_VUE = { bas: 0.42, largeur: 0.36 } as const;
 
 /** Les flèches, en pixels de 13 × 13 : ↰ ↑ ↱ ← ↓ →. */
 const DESSINS_DES_FLECHES: Readonly<Record<string, readonly string[]>> = {
