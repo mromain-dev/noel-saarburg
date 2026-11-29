@@ -60,7 +60,7 @@ Elle s'appuie sur [docs/histoire.md](docs/histoire.md). Ce qui est marqué « pr
 
 1. Peter est sur le quai, la lettre en main. Devant la cascade, plusieurs grandes maisons. Laquelle ?
 2. Sur la place, les habitants répondent à ses questions. Montrer la lettre ouvre de nouvelles réponses.
-3. Proposé : la maison est celle aux volets clos. Sa porte sur la rue est condamnée. On entre par la cour, au fond d'une ruelle.
+3. La maison est celle de la fenêtre de l'intro (décidé par Mathieu le 29 novembre 2026). Proposé : ses volets sont clos. Sa porte sur la rue est condamnée. On entre par la cour, au fond d'une ruelle.
 4. Au fond de la ruelle, le chien. Il mord fort. On ne le bat pas : on l'apaise.
 5. Les corbeaux harcèlent Peter dans la rue haute. Ils aiment ce qui brille : leur nid garde un objet utile.
 6. La cour, la porte, l'escalier, la pièce. Une fenêtre à barreaux, la cascade derrière. Sur le lit, le vieux chat en peluche.
@@ -142,7 +142,7 @@ En dialogue, le gros plan de l'habitant prend le haut (320 × 160). En bas : sa 
 - **Le lointain.** Les façades s'assombrissent par tramage (`bayer`, `src/gfx/palette.ts`) vers un bleu nuit de la palette.
 - **Ce qui bouge** est vectoriel, selon la règle du projet : corbeaux et chien en pantins, silhouettes des habitants dans la rue, boule de neige lancée.
 - **Les gros plans** des habitants et la pièce de l'enfant sont des images fixes, chacune avec sa palette (200 couleurs au plus).
-- **Le chat en peluche.** D'après la photo donnée par Mathieu : pelage gris anthracite ; plastron, museau et bout des pattes gris clair ; grands yeux jaunes ; queue dressée. Dans le jeu il est vieux et usé.
+- **Le chat en peluche.** C'est Minou, le chat en peluche du frère de Mathieu quand il était petit. D'après la photo retouchée donnée par Mathieu (`assets/sources/chat-peluche.jpg`) : pelage gris anthracite ; plastron, museau et bout des pattes gris clair ; grands yeux jaunes ; queue dressée. Dans le jeu il est vieux et usé.
 
 ### La musique
 
@@ -334,19 +334,23 @@ Avec Canva ou Gemini, puis `npm run images`. Les originaux vont dans `assets/sou
 | Mur de ruelle, porte de cour, porte condamnée, garde-corps du quai | 2 | façades d'environ 110 × 180 | celle de la marche |
 | La marchande, le fondeur, le veilleur, en gros plan | 4 | 320 × 160 | une par image |
 | La pièce de l'enfant | 6 | 320 × 256 | la sienne |
-| Le chat en peluche, sur fond magenta | 6 | environ 40 × 50 | celle de la pièce |
+| Le chat en peluche, d'après `assets/sources/chat-peluche.jpg`, sur fond magenta | 6 | environ 40 × 50 | celle de la pièce |
 
-La photo du chat n'est pas dans le dépôt. Le dépôt est public : Mathieu décide s'il veut l'y mettre (`assets/sources/chat-peluche.jpg`).
+La photo de Minou est dans le dépôt, avec l'accord de Mathieu : `assets/sources/chat-peluche.jpg`. Elle sert de modèle au chat du jeu.
 
-## 6. Questions pour Mathieu
+## 6. Décidé, et questions pour Mathieu
 
-Une réponse par défaut est donnée : le développement n'attend pas.
+Décidé par Mathieu le 29 novembre 2026 :
 
-1. **La maison.** Est-ce celle de la fenêtre de l'intro ? Par défaut : oui, et la pièce est derrière cette fenêtre.
-2. **L'époque.** La ville du niveau est-elle celle de 2026 ? Par défaut : oui. La pièce est restée comme en 1986.
-3. **Les habitants.** Les trois proposés conviennent-ils ? Un souvenir de famille à glisser dans l'un d'eux ?
-4. **Le chien.** L'apaiser avec une saucisse, sans le blesser : d'accord ? Par défaut : oui.
-5. **Les corbeaux.** Les chasser à la boule de neige, sans les tuer : d'accord ? Par défaut : oui.
-6. **Le chat en peluche.** A-t-il un nom, une histoire ? Peut-on mettre sa photo dans le dépôt public ?
-7. **Le déplacement.** Case par case, avec un glissement court (0,16 s), ou saut net comme à l'époque ? Par défaut : glissement court.
-8. **La défaite.** Reprise sur la place avec l'inventaire gardé, ou tout le niveau à refaire ? Par défaut : sur la place.
+- **La maison** est celle de la fenêtre de l'intro. La pièce de l'enfant est derrière cette fenêtre.
+- **Le chat en peluche** est Minou, celui de son frère quand il était petit. Sa photo retouchée est dans le dépôt.
+
+Restent ouvertes. Une réponse par défaut est donnée : le développement n'attend pas.
+
+1. **L'époque.** La ville du niveau est-elle celle de 2026 ? Par défaut : oui. La pièce est restée comme en 1986.
+2. **Les habitants.** Les trois proposés conviennent-ils ? Un souvenir de famille à glisser dans l'un d'eux ?
+3. **Le chien.** L'apaiser avec une saucisse, sans le blesser : d'accord ? Par défaut : oui.
+4. **Les corbeaux.** Les chasser à la boule de neige, sans les tuer : d'accord ? Par défaut : oui.
+5. **Le nom de Minou.** Apparaît-il dans le jeu ? Par défaut : non, comme le nom de l'enfant. Le chat se reconnaît à l'œil.
+6. **Le déplacement.** Case par case, avec un glissement court (0,16 s), ou saut net comme à l'époque ? Par défaut : glissement court.
+7. **La défaite.** Reprise sur la place avec l'inventaire gardé, ou tout le niveau à refaire ? Par défaut : sur la place.
