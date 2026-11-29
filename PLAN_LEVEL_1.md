@@ -377,3 +377,4 @@ Le 29 novembre 2026. Plus aucune question ouverte : le développement peut comme
 - **Les images de l'étape 3** (29 novembre 2026) : gardées. Les icônes de la boule de neige, de la pièce, de la saucisse et de la clé (Canva), l'icône de la lettre, le tas de neige et le nid avec sa pièce puis vide (Gemini).
 - **Les images de l'étape 4** (29 novembre 2026) : gardées. Les gros plans de la marchande (Canva), du fondeur et du veilleur (Gemini), les mêmes yeux fermés pour le clignement (Gemini), les trois habitants en pied (Gemini).
 - **Les images de l'étape 5** (29 novembre 2026) : gardées. Les planches du corbeau, du chien et de la boule de neige (Gemini).
+- **Les images de l'étape 6** (29 novembre 2026) : gardées. La pièce de l'enfant et Minou, les yeux ouverts et fermés (Gemini). La séquence entière a été essayée sur iPhone : elle fonctionne.

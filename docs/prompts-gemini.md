@@ -475,9 +475,9 @@ Pour l'étape 6 du premier niveau ([ville.md](ville.md)). Faites avec Gemini par
 
 | Fichier | Sujet | Format | État |
 | --- | --- | --- | --- |
-| `ville-piece-gemini.jpg` | la pièce où l'enfant était retenu | 4:3 (2400 × 1792) | dans le jeu, à juger |
-| `ville-chat-gemini.jpg` | Minou, les yeux ouverts, d'après `chat-peluche.jpg` | carré | dans le jeu (les yeux seulement : une ombre floue sous les pattes), à juger |
-| `ville-chat-yeux-fermes-gemini.jpg` | Minou, les yeux fermés (Gemini l'a fait de lui-même) | carré | dans le jeu, à juger |
+| `ville-piece-gemini.jpg` | la pièce où l'enfant était retenu | 4:3 (2400 × 1792) | gardée, dans le jeu |
+| `ville-chat-gemini.jpg` | Minou, les yeux ouverts, d'après `chat-peluche.jpg` | carré | gardée, dans le jeu (les yeux seulement : une ombre floue sous les pattes) |
+| `ville-chat-yeux-fermes-gemini.jpg` | Minou, les yeux fermés (Gemini l'a fait de lui-même) | carré | gardée, dans le jeu |
 
 ### L1. La pièce
 
