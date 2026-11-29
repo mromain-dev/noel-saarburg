@@ -1,0 +1,111 @@
+/**
+ * Le déplacement de Peter dans la ville, en mode « marche », case par case. Sans Phaser.
+ * `avancer(etat, action)` est appelé à chaque pas fixe (1/50 s) avec l'action partie à ce pas, ou null.
+ * Il change l'état et rend les événements du pas ; l'écran les joue (les sons).
+ */
+
+import type { Action } from '../input/actions';
+import { DIRECTIONS, type Direction, type Lieu, PAS_DE, franchissable, lieuEn } from './carte';
+import type { EtatDeLaVille } from './etat';
+
+/** Un pas d'une case dure 8 pas fixes : 0,16 seconde de glissement. */
+export const DUREE_DU_PAS = 8;
+
+/** Le journal garde ses dernières lignes ; l'écran en montre quatre. */
+export const LIGNES_DU_JOURNAL = 40;
+
+export type Evenement =
+  /** Peter a fait un pas : bruit de pas dans la neige. */
+  | 'pas-dans-la-neige'
+  /** Il s'est cogné : façade, eau, porte fermée. */
+  | 'choc'
+  /** Il a tourné sur place. */
+  | 'tourne';
+
+/** Ce que le journal dit en arrivant dans un lieu. */
+export const ARRIVEES: Readonly<Record<Lieu, string>> = {
+  quai: 'Le quai. La Sarre coule, noire, sous la neige.',
+  pont: 'Le pont. La cascade gronde sous tes pieds.',
+  fonderie: 'La rue de la fonderie. Une odeur de métal froid.',
+  place: 'La place du marché. Les chalets sont fermés.',
+  'rue-haute': 'La rue haute. Des ailes noires sur les toits.',
+  'grande-maison': 'La grande maison. Sa porte est condamnée.',
+  ruelle: 'Une ruelle étroite. Il y fait très noir.',
+  chien: 'Le fond de la ruelle. Une gamelle vide.',
+  cour: 'Une cour, derrière la grande maison.',
+  piece: 'La pièce. Le temps s’y est arrêté.',
+};
+
+/** La direction après un quart de tour (+1 : à droite, −1 : à gauche). */
+export function tourner(direction: Direction, sens: 1 | -1): Direction {
+  return DIRECTIONS[(DIRECTIONS.indexOf(direction) + sens + 4) % 4];
+}
+
+/** Le pas d'une case que demande une action de déplacement, selon la direction du regard (ou null). */
+export function pasDeLAction(action: Action, direction: Direction): { dx: number; dy: number } | null {
+  switch (action) {
+    case 'avancer':
+      return PAS_DE[direction];
+    case 'reculer':
+      return PAS_DE[tourner(tourner(direction, 1), 1)];
+    case 'pas-gauche':
+      return PAS_DE[tourner(direction, -1)];
+    case 'pas-droite':
+      return PAS_DE[tourner(direction, 1)];
+    default:
+      return null;
+  }
+}
+
+const estDeplacement = (a: Action) => a === 'avancer' || a === 'reculer' || a === 'pas-gauche' || a === 'pas-droite' || a === 'tourner-gauche' || a === 'tourner-droite';
+
+/** Ajoute une ligne au journal, en gardant les dernières. */
+export function ecrire(etat: EtatDeLaVille, ligne: string): void {
+  etat.journal.push(ligne);
+  if (etat.journal.length > LIGNES_DU_JOURNAL) etat.journal.splice(0, etat.journal.length - LIGNES_DU_JOURNAL);
+}
+
+/** Avance la partie d'un pas fixe, en mode « marche ». */
+export function avancer(etat: EtatDeLaVille, action: Action | null): Evenement[] {
+  etat.pas++;
+  if (etat.mode !== 'marche') return [];
+
+  // Pendant le glissement, Peter ne repart pas : un déplacement demandé attend la fin du pas.
+  if (etat.mouvement) {
+    etat.mouvement.ecoule++;
+    if (etat.mouvement.ecoule < DUREE_DU_PAS) {
+      if (action && estDeplacement(action)) etat.enAttente = action;
+      return [];
+    }
+    etat.mouvement = null;
+  }
+
+  const a = action && estDeplacement(action) ? action : etat.enAttente;
+  etat.enAttente = null;
+  if (!a) return [];
+
+  if (a === 'tourner-gauche' || a === 'tourner-droite') {
+    etat.direction = tourner(etat.direction, a === 'tourner-droite' ? 1 : -1);
+    return ['tourne'];
+  }
+
+  const pas = pasDeLAction(a, etat.direction);
+  if (!pas) return [];
+  const x = etat.x + pas.dx;
+  const y = etat.y + pas.dy;
+  if (!franchissable(etat, x, y)) return ['choc'];
+
+  const avant = lieuEn(etat.x, etat.y);
+  etat.x = x;
+  etat.y = y;
+  etat.mouvement = { dx: pas.dx, dy: pas.dy, ecoule: 0 };
+  const apres = lieuEn(x, y);
+  if (apres && apres !== avant) ecrire(etat, ARRIVEES[apres]);
+  return ['pas-dans-la-neige'];
+}
+
+/** Où en est le glissement, de 0 (ancienne case) à 1 (arrivé). `fraction` : la part du pas fixe entamée, pour lisser l'image. */
+export function avanceeDuPas(etat: Pick<EtatDeLaVille, 'mouvement'>, fraction = 0): number {
+  if (!etat.mouvement) return 1;
+  return Math.min(1, (etat.mouvement.ecoule + fraction) / DUREE_DU_PAS);
+}
