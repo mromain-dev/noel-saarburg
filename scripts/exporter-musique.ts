@@ -7,6 +7,7 @@ import { writeMod } from '../src/audio/mod/format.ts';
 import { meditation } from '../src/music/meditation.ts';
 import { sapinDeSaarburg } from '../src/music/noel.ts';
 import { jingleDeNoel, jingleDuStudio, themeDuStudio } from '../src/music/studio.ts';
+import { villeDanger, villeLaNuit } from '../src/music/ville.ts';
 
 const MORCEAUX: [string, () => ReturnType<typeof sapinDeSaarburg>][] = [
   ['sapin-de-saarburg.mod', sapinDeSaarburg],
@@ -14,6 +15,8 @@ const MORCEAUX: [string, () => ReturnType<typeof sapinDeSaarburg>][] = [
   ['infinite-mega-stars-jingle.mod', jingleDuStudio],
   ['infinite-mega-stars-noel.mod', jingleDeNoel],
   ['meditation.mod', meditation],
+  ['ville-la-nuit.mod', villeLaNuit],
+  ['ville-danger.mod', villeDanger],
 ];
 
 for (const [fichier, construire] of MORCEAUX) {
