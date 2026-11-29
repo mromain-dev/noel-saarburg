@@ -14,7 +14,7 @@ export const POSES = ['corbeau-perche', 'corbeau-plonge', 'corbeau-remonte', 'co
 export type Pose = (typeof POSES)[number];
 
 /** La largeur de chaque lutin dans la vue, en cases (sa hauteur suit l'image). */
-export const LARGEURS: Readonly<Record<'corbeau' | 'chien' | 'boule', number>> = { corbeau: 0.32, chien: 0.55, boule: 0.12 };
+export const LARGEURS: Readonly<Record<'corbeau' | 'chien' | 'boule', number>> = { corbeau: 0.4, chien: 0.55, boule: 0.15 };
 
 /** La pose d'un corbeau. Perché, il bat parfois des ailes (la pose de la remontée, un instant toutes les trois secondes). */
 export function poseDuCorbeau(c: Corbeau, temps: number): Pose {

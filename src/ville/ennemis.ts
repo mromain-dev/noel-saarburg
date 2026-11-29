@@ -57,8 +57,8 @@ export const CORBEAU = {
   bec: 1,
   /** Deux boules de neige, et il part pour de bon. */
   boules: 2,
-  /** Sa hauteur, perché (en cases). */
-  hauteur: 0.95,
+  /** Sa hauteur, perché (en cases) : devant les façades plutôt que sur le ciel, où il se perdrait. */
+  hauteur: 0.8,
 } as const;
 
 // ---------- Le chien ----------
@@ -163,7 +163,7 @@ export function positionDuCorbeau(c: Corbeau): { x: number; y: number; hauteur: 
   const perchoir = { x: c.x + 0.5, y: c.y + 0.5, hauteur: CORBEAU.hauteur };
   if (!c.cible || c.etat === 'perche' || c.etat === 'parti') return perchoir;
   // Il s'arrête juste devant le visage de Peter.
-  const bout = { x: c.cible.x + 0.5 + (perchoir.x - c.cible.x - 0.5) * 0.3, y: c.cible.y + 0.5 + (perchoir.y - c.cible.y - 0.5) * 0.3, hauteur: 0.45 };
+  const bout = { x: c.cible.x + 0.5 + (perchoir.x - c.cible.x - 0.5) * 0.3, y: c.cible.y + 0.5 + (perchoir.y - c.cible.y - 0.5) * 0.3, hauteur: 0.28 };
   const t = c.etat === 'plonge' ? c.ecoule / CORBEAU.plongee : 1 - c.ecoule / CORBEAU.remontee;
   const u = Math.max(0, Math.min(1, t));
   return { x: perchoir.x + (bout.x - perchoir.x) * u, y: perchoir.y + (bout.y - perchoir.y) * u, hauteur: perchoir.hauteur + (bout.hauteur - perchoir.hauteur) * u };

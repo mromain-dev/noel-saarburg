@@ -160,6 +160,126 @@
       ],
       "rogner": true,
       "echelle": 0.087
+    },
+    {
+      "nom": "corbeau-perche",
+      "source": "assets/sources/ville-corbeau-gemini.jpg",
+      "zone": [
+        0,
+        0,
+        648,
+        1274
+      ],
+      "rogner": true,
+      "echelle": 0.045
+    },
+    {
+      "nom": "corbeau-plonge",
+      "source": "assets/sources/ville-corbeau-gemini.jpg",
+      "zone": [
+        648,
+        0,
+        742,
+        1274
+      ],
+      "rogner": true,
+      "echelle": 0.045
+    },
+    {
+      "nom": "corbeau-remonte",
+      "source": "assets/sources/ville-corbeau-gemini.jpg",
+      "zone": [
+        1390,
+        0,
+        546,
+        1274
+      ],
+      "rogner": true,
+      "echelle": 0.045
+    },
+    {
+      "nom": "corbeau-parti",
+      "source": "assets/sources/ville-corbeau-gemini.jpg",
+      "zone": [
+        1936,
+        0,
+        640,
+        1274
+      ],
+      "rogner": true,
+      "echelle": 0.045
+    },
+    {
+      "nom": "chien-dort",
+      "source": "assets/sources/ville-chien-gemini.jpg",
+      "zone": [
+        0,
+        0,
+        657,
+        1274
+      ],
+      "rogner": true,
+      "echelle": 0.07
+    },
+    {
+      "nom": "chien-grogne",
+      "source": "assets/sources/ville-chien-gemini.jpg",
+      "zone": [
+        657,
+        0,
+        641,
+        1274
+      ],
+      "rogner": true,
+      "echelle": 0.07
+    },
+    {
+      "nom": "chien-mord",
+      "source": "assets/sources/ville-chien-gemini.jpg",
+      "zone": [
+        1298,
+        0,
+        580,
+        1274
+      ],
+      "rogner": true,
+      "echelle": 0.07
+    },
+    {
+      "nom": "chien-calme",
+      "source": "assets/sources/ville-chien-gemini.jpg",
+      "zone": [
+        1878,
+        0,
+        698,
+        1274
+      ],
+      "rogner": true,
+      "echelle": 0.07
+    },
+    {
+      "nom": "boule-vol",
+      "source": "assets/sources/ville-boule-gemini.jpg",
+      "zone": [
+        0,
+        0,
+        1270,
+        1274
+      ],
+      "rogner": true,
+      "echelle": 0.016
+    },
+    {
+      "nom": "boule-ecrase",
+      "source": "assets/sources/ville-boule-gemini.jpg",
+      "zone": [
+        1270,
+        0,
+        1306,
+        1274
+      ],
+      "rogner": true,
+      "echelle": 0.016
     }
   ]
 }
