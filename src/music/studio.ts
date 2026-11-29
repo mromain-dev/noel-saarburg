@@ -211,12 +211,13 @@ export function theme(avecVersionLongue: boolean): ModSong {
   /** La basse qui suit la timbale, note pour note (basse : do 2 sur C-2). */
   const BASSE_DE_TIMBALE: Record<string, string> = { C2: 'C-2', F2: 'F-2', G2: 'G-2', A2: 'A-2', B2: 'B-2' };
   const KIT = {
-    h: { inst: ins.charleston, note: 'A#2', volume: 0x22 },
-    H: { inst: ins.charleston, note: 'A#2', volume: 0x30 },
+    // Charleston et cymbale trois demi-tons plus haut : sous le filtre de l'Amiga, ils restaient sourds.
+    h: { inst: ins.charleston, note: 'C#3', volume: 0x24 },
+    H: { inst: ins.charleston, note: 'C#3', volume: 0x2a },
     s: { inst: ins.caisse, note: 'A#2', volume: 0x2c },
     S: { inst: ins.caisse, note: 'A#2', volume: 0x3c },
     r: { inst: ins.caisse, note: 'A#2', volume: 0x18 },
-    c: { inst: ins.cymbale, note: 'A#2', volume: 0x30 },
+    c: { inst: ins.cymbale, note: 'C#3', volume: 0x3c },
     t: { inst: ins.tom, note: 'D-3', volume: 0x34 },
     m: { inst: ins.tom, note: 'A-2', volume: 0x38 },
     b: { inst: ins.tom, note: 'E-2', volume: 0x3c },
@@ -241,6 +242,15 @@ export function theme(avecVersionLongue: boolean): ModSong {
     let ligne = depart + 3;
     for (const [note, duree] of notes) {
       if (note !== '.' && ligne < depart + MESURE) p.put(ligne, voie, note, inst, 0xc, volume);
+      ligne += duree;
+    }
+  };
+
+  /** Sur les notes tenues d'une voie d'accompagnement, le volume baisse d'un cran toutes les deux lignes (effet EB1). */
+  const effacer = (p: PatternWriter, voie: number, notes: readonly Note[], depart: number) => {
+    let ligne = depart;
+    for (const [note, duree] of notes) {
+      if (note !== '.' && duree >= 6) for (let k = 2; k < duree; k += 2) p.put(ligne + k, voie, null, 0, 0xe, 0xb1);
       ligne += duree;
     }
   };
@@ -346,7 +356,7 @@ export function theme(avecVersionLongue: boolean): ModSong {
     p.put(15, ACCORDS_V, null, 0, 0xc, 0);
     // Le dernier S : le thème éclate.
     const e = ECLAT - 64;
-    p.drums(BATTERIE, 'c.h.S.h.h.h.S.h.c.h.S.h.h.h.S.H.', KIT, e);
+    p.drums(BATTERIE, 'c.h.S.h.H.h.S.h.c.h.S.h.H.h.S.H.', KIT, e);
     galop(p, 'F', e);
     galop(p, 'G/F', e + MESURE);
     guitare(p, 'F', e, SYNCOPE, 2);
@@ -360,7 +370,7 @@ export function theme(avecVersionLongue: boolean): ModSong {
     p.put(f + 8, BASSE, 'F-2', ins.basse, 0xc, 0x28);
     p.put(f, ACCORDS_V, 'F-2', ins.guitare, 0xc, 0x2c);
     for (let l = f + 4; l < ROWS; l++) p.put(l, ACCORDS_V, null, 0, 0xa, 0x02);
-    p.put(f, BATTERIE, 'A#2', ins.cymbale, 0xc, 0x28);
+    p.put(f, BATTERIE, 'C#3', ins.cymbale, 0xc, 0x34);
     for (let l = f + 4; l < ROWS; l++) p.put(l, BATTERIE, l % 2 ? TIMBALE.C2 : TIMBALE.F2, ins.timbale, 0xc, Math.max(4, 0x2c - (l - f - 4) * 3));
   });
 
@@ -390,7 +400,7 @@ export function theme(avecVersionLongue: boolean): ModSong {
         guitare(p, accord, d, n < 4 ? [0] : [0, 8], n < 4 ? 14 : 6);
         p.drums(BATTERIE, n === 3 || n === 5 ? 'T...T...tttmmbbb' : 'T.....T.T...m.b.', KIT, d);
         if (n === 0) {
-          p.put(d, BATTERIE, 'A#2', ins.cymbale, 0xc, 0x24);
+          p.put(d, BATTERIE, 'C#3', ins.cymbale, 0xc, 0x30);
           // La nappe fait le lien avec l'accord final du jingle, puis s'efface sous l'appel.
           p.put(d, MELODIE, 'F-2', ins.nappe, 0xc, 0x30);
         }
@@ -405,18 +415,21 @@ export function theme(avecVersionLongue: boolean): ModSong {
         galop(p, ACCORDS_DU_THEME[n], d);
         guitare(p, ACCORDS_DU_THEME[n], d, SYNCOPE, 2);
         melodie(p, MELODIE, ins.cuivres, THEME[n], d);
-        p.drums(BATTERIE, m === 3 ? 'h.h.S.h.S.ttmmbb' : 'h.h.S.h.h.h.S.h.', KIT, d);
-        if (m === 0) p.put(d, BATTERIE, 'A#2', ins.cymbale, 0xc, 0x2c);
+        // Charleston en croches, fort sur les temps, faible entre deux.
+        p.drums(BATTERIE, m === 3 ? 'H.h.S.h.S.ttmmbb' : 'H.h.S.h.H.h.S.h.', KIT, d);
+        if (m === 0) p.put(d, BATTERIE, 'C#3', ins.cymbale, 0xc, 0x3c);
       });
     // L'apogée : le thème repris, le chœur en contre-chant à gauche, la batterie plus dense, une cymbale toutes les deux mesures.
     const phraseB = (quart: number) =>
       motif((p, m, d) => {
         const n = quart * 4 + m;
         galop(p, ACCORDS_DU_THEME[n], d);
-        melodie(p, MELODIE, ins.cuivres, THEME[n], d);
-        melodie(p, ACCORDS_V, ins.choeur, CONTRE_CHANT[n], d, 0x34);
-        p.drums(BATTERIE, m === 3 ? 'h.h.S.hsS.ttmmbb' : 'h.hhS.h.h.hhS.hs', KIT, d);
-        if (m % 2 === 0) p.put(d, BATTERIE, 'A#2', ins.cymbale, 0xc, 0x2c);
+        // La mélodie devant (pleine puissance), le chœur derrière : plus doux, et il s'efface un peu sur ses tenues.
+        melodie(p, MELODIE, ins.cuivres, THEME[n], d, 0x40);
+        melodie(p, ACCORDS_V, ins.choeur, CONTRE_CHANT[n], d, 0x2a);
+        effacer(p, ACCORDS_V, CONTRE_CHANT[n], d);
+        p.drums(BATTERIE, m === 3 ? 'H.h.S.hsS.ttmmbb' : 'H.hhS.h.H.hhS.hs', KIT, d);
+        if (m % 2 === 0) p.put(d, BATTERIE, 'C#3', ins.cymbale, 0xc, m === 0 ? 0x3c : 0x2c);
       });
     // Le pont : basse en blanches, accords tenus, tambours en marche, roulement à la fin.
     const pont = (moitie: number) =>
@@ -432,22 +445,26 @@ export function theme(avecVersionLongue: boolean): ModSong {
         melodie(p, MELODIE, ins.cuivres, PONT[n], d);
         if (n === 7) for (let l = 0; l < MESURE; l++) p.put(d + l, BATTERIE, 'A#2', ins.caisse, 0xc, 0x10 + l * 2 + (l % 2 ? -3 : 0));
         else p.drums(BATTERIE, n >= 4 ? 'T.h.S.h.T.T.S.h.' : 'T.h.h.h.T.h.S.h.', KIT, d);
-        if (m === 0) p.put(d, BATTERIE, 'A#2', ins.cymbale, 0xc, 0x28);
+        if (m === 0) p.put(d, BATTERIE, 'C#3', ins.cymbale, 0xc, 0x3c);
       });
     // La respiration : arpèges à droite, chœur et nappe grave à gauche ; le motif très doux.
-    // La dernière mesure relance : le souffle monte, les toms et la caisse claire préparent le retour du thème.
+    // Les deux dernières mesures relancent : la timbale roule en crescendo, puis le souffle monte et les toms dévalent ;
+    // trois lignes avant le retour du thème, un silence franc (la nappe, la mélodie et le souffle se taisent).
     const respiration = (moitie: number) =>
       motif((p, m, d) => {
         const n = moitie * 4 + m;
         const accord = ACCORDS_DE_LA_RESPIRATION[n];
         p.put(d, BASSE, ACCORDS[accord].basse[1], ins.nappe, 0xc, 0x30);
         melodie(p, MELODIE, ins.cuivres, RESPIRATION[n], d, 0x24);
-        if (n < 7) {
-          arpeges(p, accord, d, BATTERIE);
-          p.put(d, ACCORDS_V, CHOEUR_DE_LA_RESPIRATION[n], ins.choeur, 0xc, 0x30);
-        } else {
+        if (n < 6) arpeges(p, accord, d, BATTERIE);
+        if (n < 7) p.put(d, ACCORDS_V, CHOEUR_DE_LA_RESPIRATION[n], ins.choeur, 0xc, 0x30);
+        if (n === 6) {
+          for (let l = 0; l < MESURE; l += l < 8 ? 2 : 1) p.put(d + l, BATTERIE, l % 2 ? TIMBALE.C2 : TIMBALE.F2, ins.timbale, 0xc, 0x18 + l + (l % 2 ? -2 : 0));
+        }
+        if (n === 7) {
           p.put(d, BATTERIE, 'C-2', ins.souffle);
           p.drums(ACCORDS_V, 'r.r.s.s.ttmmbbSS', KIT, d);
+          for (const v of [BASSE, MELODIE, BATTERIE]) p.put(d + 13, v, null, 0, 0xc, 0);
         }
       });
 

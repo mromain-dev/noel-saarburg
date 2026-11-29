@@ -127,15 +127,15 @@ Nouveaux problèmes, tous moyens ou faibles :
 | 0:20 à 0:36 | Guitare | Seule dans l'intro, les coups très courts sonnent mécaniques | Faible |
 | 1:22 à 1:30 | Cuivres (pont) | HallBrass un peu pincé sur les notes les plus hautes | Faible |
 
-## Prochaines retouches
+## Troisième version
 
-Proposées par Gemini après la seconde écoute ; pas encore faites.
+Les trois retouches proposées par Gemini après la seconde écoute, faites le 29 novembre 2026 :
 
-1. **Séparer cuivres et chœur dans l'apogée** : chœur à C28–C30 sur les attaques de la mélodie, A01 sur ses tenues ; HallBrass à C3C–C40.
-2. **Allonger la relance** avant le retour au thème (2:22 à 2:26) : deux mesures de montée (souffle, ou roulement de timbales et toms de C18 à C40), puis un silence franc (C00) sur la nappe et la basse deux à quatre lignes avant le coup de cymbale.
-3. **Rendre de la présence au charleston et aux cymbales** sous le filtre : les monter d'un à trois demi-tons, charleston à C24–C2A en alternant fort et faible, crash à C3C aux changements de section.
+1. **Cuivres et chœur séparés dans l'apogée** : la mélodie à pleine puissance (C40) ; le chœur plus doux (C2A), qui s'efface d'un cran toutes les deux lignes sur ses tenues (EB1).
+2. **Relance de deux mesures** avant le retour au thème : la timbale roule en crescendo (fa et do), puis le souffle monte et les toms dévalent ; trois lignes avant le coup de cymbale, la nappe, la mélodie et le souffle se taisent (C00).
+3. **Charleston et cymbales plus présents** sous le filtre : trois demi-tons plus haut ; charleston en croches, fort sur les temps (C2A), faible entre deux (C24) ; cymbale à C3C aux changements de section.
 
-Et à chercher : de quoi faire décoller l'apogée (voir [composer.md](composer.md), « Registres »).
+Reste à chercher : de quoi faire décoller l'apogée. Monter d'un ton pousserait les cuivres au-dessus de 1 kHz, où Gemini les entend déjà pincés (voir [composer.md](composer.md), « Registres »).
 
 ## À juger à l'écoute et à l'œil
 
