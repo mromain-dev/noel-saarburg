@@ -1,0 +1,120 @@
+import * as Phaser from 'phaser';
+import { audio } from '../audio/audio';
+import { H, PAS, W } from '../config';
+import { PasFixe } from '../core/pasFixe';
+import { type ImageIndexee, indexer } from '../gfx/cycle';
+import { type Action, lireLesActions, memoireNeuve } from '../input/actions';
+import { pollPads } from '../input/gamepad';
+import { avancer } from '../ville/deplacement';
+import { type EtatDeLaVille, etatDeDepart } from '../ville/etat';
+import { Facades, IMAGES_DE_LA_MARCHE, IMAGES_DE_LA_VILLE, type NomDImage } from '../ville/facades';
+import { actionDeLaZone, zoneEn } from '../ville/interface';
+import { RenduDeLaVille } from '../ville/rendu';
+import palette from '../../assets/marche/marche.palette.json';
+
+/**
+ * Le premier niveau : la ville, la nuit (docs/ville.md). Pour l'instant, on s'y promène, case par case.
+ * Toute la logique et toute l'image viennent de src/ville/ (testé) ; cet écran lit les commandes
+ * (clavier, manette, doigt ou souris), avance la partie par pas fixes et joue les sons.
+ */
+export class VilleScene extends Phaser.Scene {
+  private horloge = new PasFixe(PAS);
+  etat: EtatDeLaVille = etatDeDepart();
+  private memoire = memoireNeuve();
+  private readonly touches = new Set<string>();
+  private rendu!: RenduDeLaVille;
+  private surcouche!: Phaser.Textures.CanvasTexture;
+  private ctx!: CanvasRenderingContext2D;
+  private pixels!: ImageData;
+  private enleverLesEcouteurs: (() => void) | null = null;
+  /** Un toucher très bref (posé et relevé entre deux pas fixes) : gardé jusqu'au pas suivant. */
+  private toucherBref: Action | null = null;
+
+  constructor() {
+    super('ville');
+  }
+
+  create(): void {
+    this.horloge = new PasFixe(PAS);
+    this.etat = etatDeDepart();
+    this.memoire = memoireNeuve();
+    this.touches.clear();
+    audio.precharger();
+
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    this.ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    this.pixels = this.ctx.createImageData(W, H);
+    if (this.textures.exists('ville')) this.textures.remove('ville');
+    this.surcouche = this.textures.addCanvas('ville', canvas)!;
+    this.add.image(0, 0, 'ville').setOrigin(0);
+
+    // Les maisons de la marche et les images de la ville, lues une fois et indexées sur la palette de la marche.
+    const images: Partial<Record<NomDImage, ImageIndexee>> = {};
+    const lire = (cle: string): ImageIndexee | undefined => {
+      if (!this.textures.exists(cle)) return undefined;
+      const source = this.textures.get(cle).getSourceImage() as HTMLImageElement;
+      const tampon = document.createElement('canvas');
+      tampon.width = source.width;
+      tampon.height = source.height;
+      const tctx = tampon.getContext('2d', { willReadFrequently: true })!;
+      tctx.drawImage(source, 0, 0);
+      return indexer(tctx.getImageData(0, 0, source.width, source.height).data, source.width, source.height, palette.palette, false);
+    };
+    for (const nom of IMAGES_DE_LA_MARCHE) images[nom] = lire(`marche-${nom}`);
+    for (const nom of IMAGES_DE_LA_VILLE) images[nom] = lire(`ville-${nom}`);
+    this.rendu = new RenduDeLaVille(new Facades(images, palette.palette), palette.palette);
+
+    // Le clavier se lit par place de touche (AZERTY et QWERTY jouent pareil).
+    const bas = (e: KeyboardEvent) => {
+      this.touches.add(e.code);
+      if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+    };
+    const haut = (e: KeyboardEvent) => this.touches.delete(e.code);
+    const perdu = () => this.touches.clear();
+    window.addEventListener('keydown', bas);
+    window.addEventListener('keyup', haut);
+    window.addEventListener('blur', perdu);
+    this.enleverLesEcouteurs = () => {
+      window.removeEventListener('keydown', bas);
+      window.removeEventListener('keyup', haut);
+      window.removeEventListener('blur', perdu);
+    };
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.enleverLesEcouteurs?.());
+    this.toucherBref = null;
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      this.toucherBref = actionDeLaZone(zoneEn(Math.floor(p.x), Math.floor(p.y)));
+    });
+    this.dessiner();
+  }
+
+  /** L'action de la zone sous le premier doigt posé (ou la souris enfoncée), ou celle d'un toucher bref pas encore lu. */
+  private toucher(): Action | null {
+    const bref = this.toucherBref;
+    this.toucherBref = null;
+    for (const p of this.input.manager.pointers) {
+      if (p?.isDown) return actionDeLaZone(zoneEn(Math.floor(p.x), Math.floor(p.y)));
+    }
+    return bref;
+  }
+
+  update(_time: number, delta: number): void {
+    this.horloge.avancer(delta / 1000, () => this.pas());
+    this.dessiner();
+  }
+
+  private pas(): void {
+    const actions = lireLesActions(this.memoire, this.touches, pollPads(), this.toucher());
+    for (const ev of avancer(this.etat, actions[0] ?? null)) {
+      if (ev === 'pas-dans-la-neige') audio.pasDansLaNeige();
+      else if (ev === 'choc') audio.choc();
+    }
+  }
+
+  private dessiner(): void {
+    this.rendu.dessiner(this.etat, this.horloge.fraction, this.pixels.data);
+    this.ctx.putImageData(this.pixels, 0, 0);
+    this.surcouche.refresh();
+  }
+}

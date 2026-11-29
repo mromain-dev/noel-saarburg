@@ -14,6 +14,8 @@ import { NOMS_DE_PETER, NOMS_DES_OBJETS } from '../bouteille/images';
 /** Les images de la marche (maisons, plans lointains, sapin, poses du porteur), toutes celles de assets/marche/. */
 const IMAGES_DE_LA_MARCHE = import.meta.glob<string>('../../assets/marche/*.png', { eager: true, import: 'default' });
 /** Les images de la séquence de la bouteille : la rivière, la bouteille, les mains, Peter et son sapin. */
+/** Les images de la ville : les faces qui ne viennent pas de la marche (mur de ruelle, portes, garde-corps, sol). */
+const IMAGES_DE_LA_VILLE = import.meta.glob<string>('../../assets/ville/*.png', { eager: true, import: 'default' });
 const IMAGES_DE_LA_BOUTEILLE = import.meta.glob<string>('../../assets/bouteille/*.png', { eager: true, import: 'default' });
 
 /** Charge les images, prépare la police en pixels, puis affiche « Insère la disquette 1 ». */
@@ -32,13 +34,17 @@ export class BootScene extends Phaser.Scene {
     this.load.image('montee-facade', monteeFacade);
     // La Sarre en gros plan, où flotte la bouteille ; puis ce qui bouge dans la séquence.
     this.load.image('bouteille-riviere', riviere);
+    // Les faces de la ville (celles qui manquent sont dessinées par code).
+    for (const [chemin, url] of Object.entries(IMAGES_DE_LA_VILLE)) this.load.image(`ville-${chemin.replace(/^.*\/(.*)\.png$/, '$1')}`, url);
     for (const nom of [...NOMS_DES_OBJETS, ...NOMS_DE_PETER]) this.load.image(`bouteille-${nom}`, IMAGES_DE_LA_BOUTEILLE[`../../assets/bouteille/${nom}.png`]);
   }
 
   create(): void {
     registerPixelFont(this);
     // Pour les essais automatiques (?test), on passe l'écran de la disquette.
-    const essai = new URLSearchParams(window.location.search).has('test');
-    this.scene.start(essai ? 'studio' : 'disquette');
+    // Avec ?ville, on entre directement dans le premier niveau (en attendant qu'il suive la lettre).
+    const adresse = new URLSearchParams(window.location.search);
+    if (adresse.has('ville')) this.scene.start('ville');
+    else this.scene.start(adresse.has('test') ? 'studio' : 'disquette');
   }
 }

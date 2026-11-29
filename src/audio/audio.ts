@@ -262,6 +262,36 @@ class Audio {
     }
   }
 
+  private piedGauche = false;
+
+  /** Un pas dans la neige tassée : un crissement sourd et bref, un peu différent pour chaque pied. */
+  pasDansLaNeige(volume = 0.16): void {
+    this.piedGauche = !this.piedGauche;
+    const f = this.piedGauche ? 1300 : 1050;
+    this.souffle(0.13, f, 0.9, volume, 'bandpass', 0.012, f * 0.45);
+    this.souffle(0.07, 420, 0.7, volume * 0.6, 'lowpass', 0.004, 200);
+  }
+
+  /** Peter se cogne à un mur : un coup sourd qui descend, et un peu de neige qui tombe. */
+  choc(volume = 0.3): void {
+    const s = this.sortie;
+    if (!s) return;
+    const { ctx, out } = s;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(110, t);
+    osc.frequency.exponentialRampToValueAtTime(38, t + 0.16);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(volume, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+    osc.connect(g).connect(out);
+    osc.start(t);
+    osc.stop(t + 0.22);
+    this.souffle(0.3, 2600, 0.6, volume * 0.12, 'highpass', 0.05, 1800);
+  }
+
   /** La pointe d'un crayon de couleur sur le papier : un grattement très court. */
   crayon(volume = 0.04): void {
     this.souffle(0.09, 4200, 2.5, volume, 'bandpass', 0.01, 3000);
