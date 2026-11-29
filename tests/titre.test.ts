@@ -2,12 +2,12 @@ import { readFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import { COULEURS_MAX, H, W } from '../src/config';
-import { packSong, readMod, writeMod } from '../src/audio/mod/format';
+import { noteToPeriod, packSong, readMod, writeMod } from '../src/audio/mod/format';
 import { defineReplayer } from '../src/audio/mod/replayer';
 import { indexer } from '../src/gfx/cycle';
 import { estCouleurAmiga } from '../src/gfx/palette';
 import { jingleDeNoel, jingleDuStudio, themeDuStudio } from '../src/music/studio';
-import { sapinDeSaarburg } from '../src/music/noel';
+import { A1, A2, LEVEE } from '../src/music/noel';
 import { STUDIO } from '../src/core/depart';
 import { distance, vitesse } from '../src/titre/etoiles';
 import { TEMPS_DE_L_ECLAT, etatDeLettre, tempsDImpact } from '../src/titre/lettres';
@@ -225,10 +225,8 @@ describe('le thème du studio', () => {
     expect(rappel[LIGNES_DU_RAPPEL - 1].some((c) => c.effect === 0xd)).toBe(true);
     // La flûte (voie 3) joue les notes de la flûte de « Sapin de Saarburg » : do, fa, fa, fa, sol, la, la, la.
     const notes = (motif: typeof rappel, voie: number, lignes: number) => motif.slice(0, lignes).map((l) => l[voie].period).filter((p) => p > 0);
-    const sapin = sapinDeSaarburg();
-    const levee = notes(sapin.patterns[sapin.order[0]], 0, 48);
-    const debut = notes(sapin.patterns[sapin.order[1]], 0, 24).slice(0, 7);
-    expect(notes(rappel, 2, LIGNES_DU_RAPPEL)).toEqual([...levee, ...debut]);
+    const air = [...LEVEE, ...A1, ...A2].map(([n]) => noteToPeriod(n)).slice(0, 8);
+    expect(notes(rappel, 2, LIGNES_DU_RAPPEL)).toEqual(air);
     // Le jeu laisse le logo à l'écran pendant le rappel, et écrit « PRÉSENTE » quand la flûte chante.
     expect(STUDIO.jingle).toBe('infinite-mega-stars-noel.mod');
     expect(STUDIO.lignes).toBe(LIGNES_DU_JINGLE + LIGNES_DU_RAPPEL);

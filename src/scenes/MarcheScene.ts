@@ -9,6 +9,7 @@ import { CYCLES_DES_IMAGES } from '../marche/decor';
 import { type Images, RenduDeLaMarche } from '../marche/rendu';
 import { NOMS_D_IMAGES } from '../marche/rue';
 import { DUREE_MARCHE, TEMPS_MARCHE } from '../marche/trajet';
+import { CLOCHES, DEBUTS, MORCEAU_DE_L_INTRO, tempsRecale } from '../ouverture/musique';
 import palette from '../../assets/marche/marche.palette.json';
 
 /**
@@ -16,6 +17,7 @@ import palette from '../../assets/marche/marche.palette.json';
  * s'arrête devant la fonderie de cloches et s'arrête sur le pont quand la nuit est tombée. Six plans en parallaxe.
  * Toute l'image vient de src/marche/ (testé) ; cet écran lit les images, avance le temps et passe la main.
  * À la fin, la caméra monte le long de la façade. Un appui passe l'intro : on arrive à l'écran titre.
+ * La musique mène : le temps se recale sur son horloge (src/ouverture/musique.ts).
  */
 export class MarcheScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
@@ -39,7 +41,7 @@ export class MarcheScene extends Phaser.Scene {
     this.padAvant = true;
     audio.precharger();
     // La musique de l'intro commence ici, après le jingle du studio ; depuis le début, même quand l'intro repasse.
-    musique.jouer('sapin-de-saarburg.mod', 2, true);
+    musique.jouer(MORCEAU_DE_L_INTRO, 2, true);
 
     const canvas = document.createElement('canvas');
     canvas.width = W;
@@ -84,16 +86,20 @@ export class MarcheScene extends Phaser.Scene {
   }
 
   private pas(): void {
-    this.t += PAS;
+    this.t = tempsRecale(this.t + PAS, musique.positionDe(MORCEAU_DE_L_INTRO), DEBUTS.marche);
     const pad = pollPads();
     const appui = pad.south || pad.east || pad.start;
     if (appui && !this.padAvant) this.passer();
     this.padAvant = appui;
-    // Devant la fonderie, une cloche grave sonne une fois : elle annonce celle de minuit.
+    // Devant la fonderie, une cloche grave sonne une fois, sur un temps fort : elle annonce celle de minuit.
+    // (Si l'image a sauté loin en avant, la cloche passée ne sonne plus.)
     if (!this.clocheSonnee && this.t >= TEMPS_MARCHE.cloche) {
       this.clocheSonnee = true;
-      musique.attenuer(0.5, 4);
-      audio.son('cloche', 0.8, 0.85);
+      const c = CLOCHES.fonderie;
+      if (this.t < TEMPS_MARCHE.cloche + 0.5) {
+        musique.attenuer(c.attenuation, c.duree);
+        audio.son('cloche', c.vitesse, c.volume);
+      }
     }
     if (this.t >= DUREE_MARCHE) this.suite();
   }

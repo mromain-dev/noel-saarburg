@@ -3,6 +3,21 @@ import { SongBuilder } from '../src/audio/mod/builder';
 import { noteToPeriod, packSong, readMod, writeMod } from '../src/audio/mod/format';
 import { bell, harp } from '../src/audio/mod/instruments';
 import { defineReplayer } from '../src/audio/mod/replayer';
+import { DUREE_MARCHE, TEMPS_MARCHE } from '../src/marche/trajet';
+import { DUREE_MONTEE } from '../src/montee/montee';
+import {
+  CLOCHES,
+  DEBUTS,
+  DEBUT_DU_MENU,
+  LIGNES_PAR_MESURE,
+  MESURE,
+  ORDRE_DU_MENU,
+  RENDEZ_VOUS,
+  TEMPO,
+  tempsDeLaMesure,
+  tempsRecale,
+} from '../src/ouverture/musique';
+import { COUPS, FIN_INTRO, TEMPS, instantDuCoup } from '../src/ouverture/sequence';
 
 /** Un petit morceau d'essai : quelques notes de cloche et de harpe, au format ProTracker. */
 function essai() {
@@ -118,19 +133,22 @@ describe('la musique de l’intro', () => {
     expect(Buffer.from(fichier).equals(Buffer.from(octets))).toBe(true);
     const song = readMod(octets);
     expect(song.samples.length).toBeLessThanOrEqual(31);
-    expect(song.order.length).toBe(6);
+    // L'intro (9 motifs de 64 lignes, 108 s), puis la boucle de l'écran titre (3 motifs, 36 s).
+    expect(song.order).toHaveLength(12);
+    expect(song.restart).toBe(ORDRE_DU_MENU);
   });
 
-  it('dure moins d’une minute par tour et produit du son tout du long', async () => {
-    const { dureeDuMorceau, sapinDeSaarburg } = await import('../src/music/noel');
-    expect(dureeDuMorceau()).toBeLessThan(60);
+  it('dure le temps de l’intro, puis tourne en boucle, et produit du son tout du long', async () => {
+    const { dureesDuMorceau, sapinDeSaarburg } = await import('../src/music/noel');
+    const { intro, boucle } = dureesDuMorceau();
+    expect(intro).toBeCloseTo(DEBUT_DU_MENU, 6);
+    expect(boucle).toBeCloseTo(36, 6);
     const Replayer = defineReplayer();
     const r = new Replayer(8000);
     r.command({ type: 'load', song: packSong(sapinDeSaarburg()) });
     r.command({ type: 'play' });
-    const secondes = Math.ceil(dureeDuMorceau());
     const silences: number[] = [];
-    for (let s = 0; s < secondes; s++) {
+    for (let s = 0; s < Math.ceil(intro + boucle); s++) {
       const g = new Float32Array(8000);
       const d = new Float32Array(8000);
       r.render(g, d, 8000);
@@ -141,17 +159,34 @@ describe('la musique de l’intro', () => {
     expect(silences).toEqual([]);
   });
 
-  it('a des graves et du corps, comme les musiques Amiga de l’époque', async () => {
+  it('commence à la boucle de l’écran titre avec son tempo et le filtre de l’Amiga', async () => {
+    const { sapinDeSaarburg } = await import('../src/music/noel');
+    const song = sapinDeSaarburg();
+    const effets = (ordre: number) => song.patterns[song.order[ordre]][0].map((c) => (c.effect << 8) | c.param);
+    // Au début, dehors : filtre éteint (E01). À la boucle : tempo (F, 80) et filtre allumé (E00).
+    expect(effets(0)).toContain(0xe01);
+    expect(effets(ORDRE_DU_MENU)).toContain(0xf00 | TEMPO);
+    expect(effets(ORDRE_DU_MENU)).toContain(0xe00);
+    // Le filtre s'allume quand on entre dans la pièce (le givre commence à fondre).
+    const ligne = (RENDEZ_VOUS.degivrage - 1) * LIGNES_PAR_MESURE;
+    const c = song.patterns[song.order[Math.floor(ligne / 64)]][ligne % 64];
+    expect(c.map((x) => (x.effect << 8) | x.param)).toContain(0xe00);
+  });
+
+  it('a des graves et du corps, comme les musiques Amiga de l’époque, sans saturer', async () => {
     const { sapinDeSaarburg } = await import('../src/music/noel');
     const sr = 11025;
     const Replayer = defineReplayer();
     const r = new Replayer(sr);
     r.command({ type: 'load', song: packSong(sapinDeSaarburg()) });
     r.command({ type: 'play' });
-    const n = sr * 40;
+    const n = sr * 144;
     const g = new Float32Array(n);
     const d = new Float32Array(n);
     r.render(g, d, n);
+    let crete = 0;
+    for (let i = 0; i < n; i++) crete = Math.max(crete, Math.abs(g[i]), Math.abs(d[i]));
+    expect(crete).toBeLessThan(1);
     // Part de l'énergie sous 150 Hz et sous 500 Hz (filtres du second ordre).
     const sous = (fc: number) => {
       const a = 1 - Math.exp((-2 * Math.PI * fc) / sr);
@@ -168,7 +203,36 @@ describe('la musique de l’intro', () => {
       }
       return e / total;
     };
-    expect(sous(150)).toBeGreaterThan(0.06);
-    expect(sous(500)).toBeGreaterThan(0.3);
+    expect(sous(150)).toBeGreaterThan(0.1);
+    expect(sous(500)).toBeGreaterThan(0.4);
+  });
+});
+
+describe('la musique mène l’intro (src/ouverture/musique.ts)', () => {
+  it('donne ses rendez-vous à l’image sur des débuts de mesure', () => {
+    expect(MESURE).toBeCloseTo(2.25, 9);
+    expect(DEBUTS.montee).toBe(DUREE_MARCHE);
+    expect(DEBUTS.fenetre).toBe(DUREE_MARCHE + DUREE_MONTEE);
+    expect(DEBUT_DU_MENU).toBeCloseTo(DEBUTS.menu, 9);
+    expect(DEBUTS.fenetre + FIN_INTRO).toBeCloseTo(DEBUTS.menu, 9);
+    expect(TEMPS_MARCHE.cloche).toBeCloseTo(tempsDeLaMesure(RENDEZ_VOUS.cloche), 9);
+    expect(DEBUTS.fenetre + TEMPS.degivrage).toBeCloseTo(tempsDeLaMesure(RENDEZ_VOUS.degivrage), 9);
+    expect(DEBUTS.fenetre + TEMPS.etoile).toBeCloseTo(tempsDeLaMesure(RENDEZ_VOUS.etoile), 9);
+    expect(DEBUTS.fenetre + TEMPS.finDuCalme).toBeCloseTo(tempsDeLaMesure(RENDEZ_VOUS.calme), 9);
+    // Les douze coups : un par mesure, à partir de la mesure de minuit.
+    for (let k = 1; k <= COUPS; k++) expect(DEBUTS.fenetre + instantDuCoup(k)).toBeCloseTo(tempsDeLaMesure(RENDEZ_VOUS.minuit + k - 1), 9);
+    expect(ORDRE_DU_MENU).toBe(9);
+  });
+
+  it('recale l’image sur la musique, sauf pour un écart minuscule', () => {
+    expect(tempsRecale(10, null, 0)).toBe(10);
+    expect(tempsRecale(10, 10.03, 0)).toBe(10);
+    expect(tempsRecale(10, 10.5, 0)).toBeCloseTo(10.5, 9);
+    expect(tempsRecale(2, 49.7, DEBUTS.fenetre)).toBeCloseTo(1.7, 9);
+  });
+
+  it('fait sonner la cloche de la fonderie en si bémol, l’accord de la musique', () => {
+    // La cloche enregistrée sonne ré 3 ; quatre demi-tons plus bas : si bémol.
+    expect(12 * Math.log2(CLOCHES.fonderie.vitesse)).toBeCloseTo(-4, 9);
   });
 });

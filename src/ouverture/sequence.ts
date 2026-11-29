@@ -1,5 +1,6 @@
 import { ORDRE_MAX } from './carreaux';
 import { adoucir, niveauGivre } from './givre';
+import { MESURE } from './musique';
 
 /**
  * Le minutage de l'écran de la fenêtre, en secondes depuis son début (storyboard, plans 4 à 6 ; voir docs/storyboard.md).
@@ -13,7 +14,7 @@ import { adoucir, niveauGivre } from './givre';
  */
 
 /** Une mesure de la musique (3 temps à 80 battements par minute) : l'écart entre deux coups de minuit. */
-export const MESURE = 2.25;
+export { MESURE };
 export const COUPS = 12;
 
 export const TEMPS = {
@@ -26,8 +27,8 @@ export const TEMPS = {
   /** Le garçon apparaît devant la fenêtre. */
   garconApparait: 12,
   garconVisible: 15,
-  /** L'étoile filante passe au-dessus du château. */
-  etoile: 19,
+  /** L'étoile filante passe au-dessus du château, au début d'une mesure : la musique fait tomber une pluie de notes. */
+  etoile: 19.5,
   /** Le porteur lève la tête vers la fenêtre. */
   regard: 23,
   /** Premier coup de minuit. */

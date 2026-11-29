@@ -1,155 +1,397 @@
-import { ROWS, type ModSong } from '../audio/mod/format.ts';
-import { SongBuilder, type PatternWriter } from '../audio/mod/builder.ts';
+import type { ModSong } from '../audio/mod/format.ts';
+import { PatternWriter, SongBuilder } from '../audio/mod/builder.ts';
 import { disquette } from '../audio/mod/disquettes.ts';
 import { echantillon } from '../audio/mod/echantillons.ts';
+import { souffle, variant } from '../audio/mod/instruments.ts';
 import { sotb } from '../audio/mod/sotb.ts';
+import { LIGNES_PAR_MESURE, LIGNES_PAR_MOTIF, ORDRE_DU_MENU, RENDEZ_VOUS, TEMPO } from '../ouverture/musique.ts';
 
 /**
  * « Sapin de Saarburg » : l'air traditionnel « O Tannenbaum » (domaine public), arrangé pour l'intro
- * dans l'esprit des musiques Amiga de David Whittaker et Tim Wright : tempo lent, nappes de cordes,
- * harpe en arpèges, flûte de Pan avec vibrato, cloches tubulaires lointaines, chœur, et un écho fait main
- * (la mélodie rejouée plus bas, trois lignes plus tard), l'astuce des trackers pour simuler la réverbération.
+ * dans l'esprit des musiques Amiga de David Whittaker et Tim Wright. Quatrième version, du 29 novembre 2026 :
+ * la musique suit l'image, plan par plan, puis tourne en boucle sous l'écran titre.
  *
- * En fa majeur, à 3/4 : une noire vaut 4 lignes, une mesure 12, un motif 4 mesures (48 lignes,
- * coupé par un saut de motif). Les accords penchent vers le mineur (ré mineur, sol mineur, si bémol
- * sous un la) pour la couleur mélancolique.
+ * En fa majeur, à 3/4, 80 noires par minute : une noire vaut 4 lignes, une mesure 12 (2,25 s).
+ * Le minutage commun avec les écrans est dans src/ouverture/musique.ts : les écrans se recalent sur la musique.
  *
- * Voies : 1 mélodie, 2 cordes, 3 harpe, 4 cloches, chœur ou écho.
- * Instruments : la flûte de Pan de la disquette ST-01 (assets/disquettes/), qui sonne une octave
- * au-dessus de la note écrite (do 5 sur C-2), et de vrais enregistrements libres (CC0) passés en 8 bits
- * pour le reste (assets/sons/, `npm run sons`). Sous chaque accord de cordes, la basse profonde
- * de Shadow of the Beast, et son battement sourd dans l'introduction (assets/sotb/, avec autorisation).
- * La harpe et les cordes sont enregistrées une octave plus haut que les autres pour garder leurs aigus :
- * elles s'écrivent une octave au-dessus de ce qu'on entend (C-3 sonne do 4).
+ *   mesures  1 à  8  le crépuscule (ré mineur) ; l'appel de la flûte ; la cloche de la fonderie (mesure 5), la harpe lui répond ;
+ *   mesures  9 à 16  la marche : l'air, deux fois, à la flûte ; la seconde fois, son écho à droite ;
+ *   mesures 17 à 20  le regard vers la fenêtre : « Du grünst nicht nur zur Sommerzeit », le chœur en contre-chant ;
+ *   mesures 21 à 22  la montée : arpèges qui grimpent, souffle, timbales en crescendo, puis un silence franc ;
+ *   mesures 23 à 30  la fenêtre : la boîte à musique, puis la flûte et son écho à la boîte à musique ;
+ *   mesures 31 à 32  l'étoile filante (une pluie de notes qui tombe), le vœu, un silence ;
+ *   mesures 33 à 44  minuit, un coup par mesure : l'air en grands accords ; au neuvième coup, il monte en sol majeur
+ *                    (la cloche sonne ré, la quinte de sol), la flûte doublée à l'octave ;
+ *   mesures 45 à 48  le calme : l'accord final, puis le retour en fa ; la boîte à musique pendant que le titre s'écrit ;
+ *   mesures 49 à 64  l'écran titre : l'air entier (boîte à musique, flûte, chœur), en boucle.
+ *
+ * Les quatre voies de l'Amiga, deux à gauche, deux à droite (docs/composer.md) :
+ *   1. (gauche) les cordes, avec la basse profonde de Shadow of the Beast sous chaque accord ;
+ *   2. (droite) la harpe, ou l'accompagnement de la boîte à musique ; le chœur dans l'apogée ;
+ *   3. (droite) l'écho, le chœur, les cloches, le souffle, l'étoile filante, la flûte à l'octave ;
+ *   4. (gauche) la mélodie : la flûte de Pan, ou la boîte à musique ; les timbales de la montée.
+ * L'écho et le chœur sont à l'opposé de la mélodie et des cordes.
+ * Dehors, le filtre de l'Amiga est éteint (E01) : l'air froid, net. Dans la pièce, à la fenêtre, il s'allume (E00) :
+ * le son devient chaud et feutré.
+ *
+ * Instruments : la flûte de Pan (st-01/PanFlute, do 5 sur C-2), la boîte à musique (st-02/Glockenspiel, do 5 sur C-2)
+ * et les timbales (st-02/Perc-Timpani) des disquettes ST ; de vrais enregistrements libres (CC0) passés en 8 bits
+ * (assets/sons/ : harpe, cordes, cloche tubulaire, chœur) ; le battement sourd de Shadow of the Beast (avec autorisation) ;
+ * le souffle, calculé. La harpe et les cordes sont enregistrées une octave plus haut : la harpe s'écrit une octave
+ * au-dessus de ce qu'on entend (C-3 sonne do 4). Un accord de cordes joué un ton plus haut (D-3) donne l'accord
+ * un ton au-dessus : fa devient sol, do devient ré, ré mineur devient mi mineur, comme dans un tracker.
  * Syntaxe TypeScript effaçable uniquement : Node peut exécuter ce fichier (scripts/exporter-musique.ts).
  */
 
 export const TITRE = 'sapin de saarburg';
-export const TEMPO = 80;
-export const LIGNES_PAR_MOTIF = 48;
 
-type Note = [string, number];
+/** Une note de mélodie : la note (ou « . » pour un silence) et sa durée en lignes. */
+export type Note = readonly [string, number];
 
-/** Une suite de notes et de durées (en lignes) devient une piste : la note, puis des « - » pour la tenir. */
-function piste(notes: Note[], suffixeLong = '~24', seuilLong = 6): string {
-  return notes
-    .map(([note, duree]) => {
-      if (note === '.') return Array(duree).fill('.').join(' ');
-      const tete = duree >= seuilLong && suffixeLong ? `${note}${suffixeLong}` : note;
-      return [tete, ...Array(duree - 1).fill('-')].join(' ');
-    })
-    .join(' ');
+// La mélodie, mesure par mesure (12 lignes chacune), écrite pour la flûte de Pan (C-2 sonne do 5).
+export const LEVEE: readonly Note[] = [['C-2', 4]];
+export const A1: readonly Note[] = [['F-2', 3], ['F-2', 1], ['F-2', 6], ['G-2', 2]];
+export const A2: readonly Note[] = [['A-2', 3], ['A-2', 1], ['A-2', 6], ['A-2', 2]];
+const A3: readonly Note[] = [['G-2', 2], ['A-2', 2], ['A#2', 4], ['E-2', 4]];
+const A4_REPRISE: readonly Note[] = [['G-2', 4], ['F-2', 4], ['C-2', 4]];
+const A4_VERS_B: readonly Note[] = [['G-2', 4], ['F-2', 4], ['C-3', 4]];
+const A4_FIN: readonly Note[] = [['G-2', 4], ['F-2', 8]];
+const B1: readonly Note[] = [['C-3', 3], ['A-2', 1], ['D-3', 6], ['C-3', 2]];
+const B2: readonly Note[] = [['C-3', 3], ['A#2', 1], ['A#2', 6], ['A#2', 2]];
+const B3: readonly Note[] = [['A#2', 3], ['G-2', 1], ['C-3', 6], ['A#2', 2]];
+const B4_REPRISE: readonly Note[] = [['A#2', 3], ['A-2', 1], ['A-2', 4], ['C-2', 4]];
+/** Avant la montée : le la tenu, sans levée. */
+const B4_TENU: readonly Note[] = [['A#2', 3], ['A-2', 1], ['A-2', 8]];
+/** Avant le passage en sol majeur : la levée monte d'un ton (ré, la quinte de sol). */
+const B4_VERS_SOL: readonly Note[] = [['A#2', 3], ['A-2', 1], ['A-2', 4], ['D-2', 4]];
+
+const NOMS = ['C-', 'C#', 'D-', 'D#', 'E-', 'F-', 'F#', 'G-', 'G#', 'A-', 'A#', 'B-'];
+/** Rang d'une note dans les trois octaves du ProTracker (C-1 vaut 0, B-3 vaut 35). */
+const rang = (note: string) => NOMS.indexOf(note.slice(0, 2)) + 12 * (Number(note[2]) - 1);
+function nom(r: number): string {
+  if (r < 0 || r > 35) throw new Error(`Note hors des trois octaves : ${r}`);
+  return NOMS[r % 12] + String(1 + Math.floor(r / 12));
 }
+const transposer = (notes: readonly Note[], demiTons: number): Note[] => notes.map(([n, d]) => [n === '.' ? n : nom(rang(n) + demiTons), d]);
+const octave = (notes: readonly Note[], o: number) => transposer(notes, 12 * o);
 
-/** Même mélodie, plus douce et sans vibrato, décalée de `retard` lignes : l'écho. */
-function echo(notes: Note[], retard = 3, volume = '13'): string {
-  const total = notes.reduce((s, [, d]) => s + d, 0);
-  const decalees: Note[] = [['.', retard], ...notes];
-  // On coupe ce qui dépasse du motif.
-  let reste = total;
-  const out: Note[] = [];
-  for (const [n, d] of decalees) {
-    if (reste <= 0) break;
-    out.push([n, Math.min(d, reste)]);
-    reste -= d;
-  }
-  return out
-    .map(([note, duree]) => {
-      if (note === '.') return Array(duree).fill('.').join(' ');
-      return [`${note}v${volume}`, ...Array(duree - 1).fill('-')].join(' ');
-    })
-    .join(' ');
-}
+/** Les voies. */
+const CORDES = 0;
+const HARPE = 1;
+const AUTRE = 2;
+const CHANT = 3;
 
-// La mélodie, mesure par mesure (12 lignes chacune).
-const LEVEE: Note[] = [['C-2', 4]];
-const A1: Note[] = [['F-2', 3], ['F-2', 1], ['F-2', 6], ['G-2', 2]];
-const A2: Note[] = [['A-2', 3], ['A-2', 1], ['A-2', 6], ['A-2', 2]];
-const A3: Note[] = [['G-2', 2], ['A-2', 2], ['A#2', 4], ['E-2', 4]];
-const A4_REPRISE: Note[] = [['G-2', 4], ['F-2', 4], ['C-2', 4]];
-const A4_VERS_B: Note[] = [['G-2', 4], ['F-2', 4], ['C-3', 4]];
-const A4_FIN: Note[] = [['G-2', 4], ['F-2', 8]];
-const B1: Note[] = [['C-3', 3], ['A-2', 1], ['D-3', 6], ['C-3', 2]];
-const B2: Note[] = [['C-3', 3], ['A#2', 1], ['A#2', 6], ['A#2', 2]];
-const B3: Note[] = [['A#2', 3], ['G-2', 1], ['C-3', 6], ['A#2', 2]];
-const B4: Note[] = [['A#2', 3], ['A-2', 1], ['A-2', 4], ['C-2', 4]];
+/** La première ligne de la mesure `m` (à partir de 1), au temps `temps` (1 à 3), plus `sous` lignes. */
+const L = (m: number, temps = 1, sous = 0) => (m - 1) * LIGNES_PAR_MESURE + (temps - 1) * 4 + sous;
 
-/** Harpe : un accord brisé en six croches par mesure (écrit une octave au-dessus du son). */
-const ARPEGES: Record<string, string> = {
-  F: 'F-2 A-2 C-3 F-3 C-3 A-2',
-  Dm: 'D-2 A-2 D-3 F-3 D-3 A-2',
-  C: 'C-2 G-2 C-3 E-3 C-3 G-2',
-  Bb: 'A#2 D-3 F-3 A#3 F-3 D-3',
-  Gm: 'G-2 A#2 D-3 G-3 D-3 A#2',
+/** Les accords de cordes : l'échantillon, et la note qui le joue. Un ton plus haut (D-3), l'accord monte d'un ton. */
+const ACCORDS: Record<string, readonly [string, string]> = {
+  F: ['F', 'C-3'],
+  Dm: ['Dm', 'C-3'],
+  C: ['C', 'C-3'],
+  Bb: ['Bb', 'C-3'],
+  Gm: ['Gm', 'C-3'],
+  G: ['F', 'D-3'],
+  Em: ['Dm', 'D-3'],
+  D: ['C', 'D-3'],
+};
+/** Les notes de chaque accord (fondamentale, tierce, quinte), en demi-tons au-dessus de do. */
+const TONS: Record<string, readonly number[]> = {
+  F: [5, 9, 0],
+  Dm: [2, 5, 9],
+  C: [0, 4, 7],
+  Bb: [10, 2, 5],
+  Gm: [7, 10, 2],
+  G: [7, 11, 2],
+  Em: [4, 7, 11],
+  D: [2, 6, 9],
 };
 
-/**
- * Volume de chaque instrument (0 à 64). Comme chez David Whittaker, l'accompagnement est franc :
- * les graves et le bas médium portent le morceau, la flûte chante par-dessus.
- */
-const VOLUMES = { flute: 40, harpe: 56, cloche: 30, choeur: 48, cordes: 40, battement: 64 };
-/** Volumes donnés note par note (effet C, en hexadécimal) : cordes, cloches, chœur. */
-const NUANCES = { cordes: '40', cloche: 0x16, choeur: '24', battement: '30' };
+/** Volume de chaque instrument (0 à 64) ; les nuances se donnent note par note (effet C). */
+const VOLUMES = { flute: 40, harpe: 56, boite: 44, cloche: 20, choeur: 48, cordes: 40, battement: 64, timbale: 56, souffle: 36 };
+
+/** Les timbales sonnent do dièse sur C-2 : on écrit le demi-ton du dessous (do : B-1, sol : F#2). */
+const TIMBALE = { do: 'B-1', sol: 'F#2' };
 
 export function sapinDeSaarburg(): ModSong {
   const s = new SongBuilder(TITRE);
-  // Sa boucle se prend avant le vibrato enregistré : la partition décide seule du vibrato.
-  const flute = s.add(disquette('st-01/PanFlute', VOLUMES.flute, { boucle: true, avant: 3900 }));
-  const harpe = s.add(echantillon('harpe', VOLUMES.harpe));
-  const cloche = s.add(echantillon('cloche', VOLUMES.cloche));
-  const choeur = s.add(echantillon('choeur', VOLUMES.choeur));
-  const battement = s.add(sotb('battement', VOLUMES.battement));
-  const cordes: Record<string, number> = {};
-  for (const accord of ['F', 'Dm', 'C', 'Bb', 'Gm']) cordes[accord] = s.add(echantillon(`cordes-${accord}`, VOLUMES.cordes));
-
-  /** Un motif de quatre mesures : accords (cordes et harpe), puis ce que la voie 4 doit jouer. */
-  const motif = (accords: string[], melodie: Note[] | null, voie4: (p: PatternWriter) => void) =>
-    s.pattern((p) => {
-      p.track(1, cordes[accords[0]], accords.map((a) => `C-3@${cordes[a]}v${NUANCES.cordes}`).join(' '), 12);
-      p.track(2, harpe, accords.map((a) => ARPEGES[a]).join(' '), 2);
-      if (melodie) p.track(0, flute, piste(melodie));
-      voie4(p);
-      // Le motif s'arrête à 48 lignes : saut au début du motif suivant.
-      p.put(LIGNES_PAR_MOTIF - 1, 3, null, 0, 0xd, 0);
-      if (LIGNES_PAR_MOTIF > ROWS) throw new Error('Motif trop long');
-    });
-
-  const cloches = (p: PatternWriter, notes: [number, string][]) => {
-    for (const [ligne, note] of notes) p.put(ligne, 3, note, cloche, 0xc, NUANCES.cloche);
+  const ins = {
+    // Sa boucle se prend avant le vibrato enregistré : la partition décide seule du vibrato.
+    flute: s.add(disquette('st-01/PanFlute', VOLUMES.flute, { boucle: true, avant: 3900 })),
+    harpe: s.add(echantillon('harpe', VOLUMES.harpe)),
+    boite: s.add(disquette('st-02/Glockenspiel', VOLUMES.boite)),
+    cloche: s.add(echantillon('cloche', VOLUMES.cloche)),
+    choeur: s.add(echantillon('choeur', VOLUMES.choeur)),
+    battement: s.add(sotb('battement', VOLUMES.battement)),
+    timbale: s.add(disquette('st-02/Perc-Timpani', VOLUMES.timbale)),
+    souffle: s.add(variant(souffle(), 'souffle', VOLUMES.souffle)),
+    cordes: {} as Record<string, number>,
   };
+  for (const accord of ['F', 'Dm', 'C', 'Bb', 'Gm']) ins.cordes[accord] = s.add(echantillon(`cordes-${accord}`, VOLUMES.cordes));
 
-  // Introduction : nappes en mineur, cloches lointaines, un battement sourd au début des mesures sans cloche,
-  // la levée de la flûte à la fin.
-  const intro = motif(['Dm', 'Dm', 'Bb', 'C'], [['.', 44], ...LEVEE], (p) => {
-    cloches(p, [
-      [0, 'F-2'],
-      [24, 'C-2'],
-    ]);
-    for (const ligne of [12, 36]) p.put(ligne, 3, 'A#2', battement, 0xc, parseInt(NUANCES.battement, 16));
-  });
-  const melA1 = [...A1, ...A2, ...A3, ...A4_REPRISE];
-  const melA2 = [...A1, ...A2, ...A3, ...A4_VERS_B];
-  const melB = [...B1, ...B2, ...B3, ...B4];
-  const melA3 = [...A1, ...A2, ...A3, ...A4_FIN];
-  const a1 = motif(['F', 'Dm', 'C', 'F'], melA1, (p) => cloches(p, [[0, 'F-2']]));
-  const a2 = motif(['F', 'Dm', 'C', 'F'], melA2, (p) => p.track(3, flute, echo(melA2)));
-  const b = motif(['Dm', 'Bb', 'Gm', 'C'], melB, (p) => p.track(3, choeur, ['F-2', 'F-2', 'D-2', 'E-2'].map((n) => `${n}v${NUANCES.choeur}`).join(' '), 12));
-  // Dernière reprise : le la tenu passe sous un si bémol, la couleur « new age » des musiques de Whittaker.
-  const a3 = motif(['F', 'Bb', 'C', 'F'], melA3, (p) => p.track(3, flute, echo(melA3)));
-  // Fin : les cloches de la fonderie, qui descendent, puis on reprend du début.
-  const coda = motif(['F', 'Bb', 'Dm', 'F'], null, (p) =>
-    cloches(p, [
-      [0, 'C-3'],
-      [6, 'A-2'],
-      [12, 'F-2'],
-      [24, 'C-2'],
-      [36, 'F-1'],
-    ]),
-  );
-  return s.sequence([intro, a1, a2, b, a3, coda], 0, TEMPO).build();
+  // Toute la partition s'écrit sur une seule ligne de temps, puis se coupe en motifs de 64 lignes.
+  const MESURES = RENDEZ_VOUS.menu - 1 + 16;
+  const motifs = Array.from({ length: (MESURES * LIGNES_PAR_MESURE) / LIGNES_PAR_MOTIF }, () => new PatternWriter());
+  const put = (ligne: number, voie: number, note: string | null, inst: number, effet = 0, param = 0) => {
+    const p = motifs[Math.floor(ligne / LIGNES_PAR_MOTIF)];
+    if (!p) throw new Error(`Ligne hors du morceau : ${ligne}`);
+    const r = ligne % LIGNES_PAR_MOTIF;
+    const c = p.cells[r][voie];
+    if (note && c.period) throw new Error(`Deux notes à la ligne ${ligne}, voie ${voie + 1}`);
+    if ((effet || param) && (c.effect || c.param)) throw new Error(`Deux effets à la ligne ${ligne}, voie ${voie + 1}`);
+    p.put(r, voie, note, inst, effet, param);
+  };
+  const couper = (ligne: number, voie: number) => put(ligne, voie, null, 0, 0xc, 0);
+
+  /**
+   * Une mélodie à partir de la ligne `depart` : chaque note avec son volume ; vibrato sur les notes longues
+   * (`vibrato`, effet 4) ou volume qui baisse d'un cran toutes les deux lignes (`effacer`, effet EB1) ; un silence coupe la note.
+   */
+  const chanter = (voie: number, inst: number, notes: readonly Note[], depart: number, volume: number, o: { vibrato?: number; effacer?: boolean } = {}) => {
+    let l = depart;
+    for (const [note, duree] of notes) {
+      if (note === '.') couper(l, voie);
+      else {
+        put(l, voie, note, inst, 0xc, volume);
+        if (duree >= 6 && o.vibrato) for (let k = 1; k < duree; k++) put(l + k, voie, null, 0, 0x4, k === 1 ? o.vibrato : 0);
+        if (duree >= 6 && o.effacer) for (let k = 2; k < duree; k += 2) put(l + k, voie, null, 0, 0xe, 0xb1);
+      }
+      l += duree;
+    }
+    return l;
+  };
+  /** L'écho fait main : la même mélodie, plus douce et sans vibrato, trois lignes plus tard, de l'autre côté. */
+  const echo = (inst: number, notes: readonly Note[], depart: number, volume: number) => chanter(AUTRE, inst, notes, depart + 3, volume);
+  const flute = (notes: readonly Note[], depart: number, volume = 0x28) => chanter(CHANT, ins.flute, notes, depart, volume, { vibrato: 0x24 });
+
+  /** Un accord de cordes ; sans volume, celui de l'échantillon (la case garde son effet libre pour une commande). */
+  const cordes = (ligne: number, accord: string, volume: number | null) => {
+    const [son, note] = ACCORDS[accord];
+    put(ligne, CORDES, note, ins.cordes[son], volume === null ? 0 : 0xc, volume ?? 0);
+  };
+  /** Les cordes d'une suite de mesures, une par mesure, à partir de la mesure `m`. */
+  const nappe = (m: number, accords: readonly string[], volume: number) => accords.forEach((a, i) => cordes(L(m + i), a, volume));
+
+  /**
+   * Un accord égrené sur une mesure. `forme` donne, pour chaque pas, le degré (0 fondamentale, 1 tierce, 2 quinte)
+   * et l'octave ; `base` l'octave écrite de la fondamentale (1 ou 2) ; `pas` la durée d'un pas en lignes.
+   */
+  const egrener = (voie: number, inst: number, m: number, accord: string, forme: readonly (readonly [number, number] | null)[], volume: number, base = 2, pas = 2) => {
+    const [f] = TONS[accord];
+    const racine = f + 12 * (base - 1);
+    forme.forEach((degre, i) => {
+      if (!degre) return;
+      const [d, o] = degre;
+      const ton = TONS[accord][d];
+      let r = racine + ((ton - f + 12) % 12) + 12 * o;
+      if (r > 35) r -= 12;
+      put(L(m) + i * pas, voie, nom(r), inst, 0xc, volume);
+    });
+  };
+  /** La harpe en croches : fondamentale, tierce, quinte, octave, quinte, tierce. */
+  const MONTANTE: readonly (readonly [number, number])[] = [[0, 0], [1, 0], [2, 0], [0, 1], [2, 0], [1, 0]];
+  /** La harpe qui balance, comme une valse : la fondamentale en bas, puis la quinte et la tierce. */
+  const VALSE: readonly (readonly [number, number])[] = [[0, -1], [2, 0], [1, 1], [2, 0], [1, 1], [2, 0]];
+  /** La boîte à musique qui accompagne : une note par temps. */
+  const BOITE: readonly (readonly [number, number] | null)[] = [[0, 0], null, [1, 0], null, [2, 0], null];
+  const harpe = (m: number, accords: readonly string[], volume: number, forme = MONTANTE) =>
+    accords.forEach((a, i) => egrener(HARPE, ins.harpe, m + i, a, forme, volume));
+
+  // ——— Mesures 1 à 8 : le crépuscule. Le porteur marche vers la fonderie, s'arrête, lève la tête ; la cloche sonne. ———
+  // Les cordes en ré mineur ; une cloche tubulaire au loin ; la harpe en noires, lente.
+  nappe(1, ['Dm', 'Dm', 'Bb'], 0x30);
+  cordes(L(4), 'C', 0x2c);
+  for (let l = L(4, 1, 2); l < L(4, 3, 1); l += 2) put(l, CORDES, null, 0, 0xe, 0xb1);
+  // (La cloche tubulaire joue à son volume : la case garde son effet libre pour la commande du filtre.)
+  put(L(1), AUTRE, 'F-2', ins.cloche);
+  egrener(HARPE, ins.harpe, 1, 'Dm', [[0, 0], [2, 0], [1, 1]], 0x24, 2, 4);
+  egrener(HARPE, ins.harpe, 2, 'Dm', [[0, 0], [2, 0], [1, 1]], 0x24, 2, 4);
+  egrener(HARPE, ins.harpe, 3, 'Bb', [[0, 0], [2, 0], [1, 1]], 0x24, 1, 4);
+  put(L(4), HARPE, 'C-2', ins.harpe, 0xc, 0x20);
+  // L'appel de la flûte : « O Tan-nen-baum… », puis le la tenu sur le si bémol (la couleur de Whittaker), et son écho à droite.
+  const appel: Note[] = [...LEVEE, ...A1, ['A-2', 12], ['.', 4]];
+  flute(appel, L(1, 3), 0x24);
+  echo(ins.flute, appel, L(1, 3), 0x10);
+  // Un silence franc avant la cloche de la fonderie (mesure 5), qui sonne seule.
+  for (const v of [CORDES, HARPE]) couper(L(4, 3, 1), v);
+  // Puis le si bémol entre sous la cloche ; la harpe lui répond (fa, ré, si bémol) ; le porteur repart.
+  cordes(L(5, 2), 'Bb', 0x1c);
+  egrener(HARPE, ins.harpe, 6, 'Bb', [[2, 1], [1, 1], [0, 1]], 0x1c, 1, 4);
+  nappe(7, ['C', 'C'], 0x30);
+  harpe(7, ['C', 'C'], 0x28);
+  put(L(7), AUTRE, 'A#2', ins.battement, 0xc, 0x20);
+  flute(LEVEE, L(8, 3));
+
+  // ——— Mesures 9 à 16 : la marche le long de la Sarre. L'air, deux fois. ———
+  flute([...A1, ...A2, ...A3, ...A4_REPRISE], L(9), 0x2c);
+  nappe(9, ['F', 'Dm', 'C', 'F'], 0x34);
+  harpe(9, ['F', 'Dm', 'C', 'F'], 0x2c);
+  put(L(9), AUTRE, 'F-2', ins.cloche);
+  // Un battement sourd, comme un pas, quand la cloche s'est tue.
+  for (const m of [11, 12]) put(L(m), AUTRE, 'A#2', ins.battement, 0xc, 0x18);
+  // La seconde fois, la harpe balance et l'écho répond à droite ; la levée monte vers le pont.
+  const deuxieme = [...A1, ...A2, ...A3, ...A4_VERS_B];
+  flute(deuxieme, L(13), 0x2c);
+  echo(ins.flute, deuxieme.slice(0, -1), L(13), 0x10);
+  nappe(13, ['F', 'Dm'], 0x34);
+  cordes(L(15), 'Gm', 0x34);
+  cordes(L(15, 3), 'C', 0x34);
+  cordes(L(16), 'F', 0x34);
+  harpe(13, ['F', 'Dm', 'C', 'F'], 0x2c, VALSE);
+
+  // ——— Mesures 17 à 20 : le porteur lève les yeux vers la fenêtre. « Du grünst nicht nur zur Sommerzeit ». ———
+  flute([...B1, ...B2, ...B3, ...B4_TENU], L(17), 0x2a);
+  nappe(17, ['Dm', 'Bb', 'C', 'Bb'], 0x38);
+  harpe(17, ['Dm', 'Bb'], 0x2c);
+  // Le contre-chant du chœur, sous la mélodie, à droite : il s'efface sur ses tenues (le chœur sonne fa 3 sur F-2).
+  chanter(AUTRE, ins.choeur, [['A-2', 12], ['A#2', 12], ['G-2', 6], ['E-2', 6], ['F-2', 12]], L(17), 0x2e, { effacer: true });
+  couper(L(21), AUTRE);
+
+  // ——— Mesures 19 à 22 : la caméra monte le long de la façade. Les arpèges grimpent, de plus en plus fort. ———
+  // Chaque mesure, trois élans de quatre notes, chacun une note plus haut ; chaque mesure part plus haut que la précédente.
+  const tonsDe = (accord: string) => Array.from({ length: 36 }, (_, r) => r).filter((r) => TONS[accord].includes(r % 12));
+  const grimper = (m: number, accord: string, depuis: number, volume: number, elans = 3) => {
+    const tons = tonsDe(accord);
+    const d = tons.findIndex((r) => r >= depuis);
+    for (let g = 0; g < elans; g++) for (let k = 0; k < 4; k++) put(L(m) + g * 4 + k, HARPE, nom(tons[d + g + k]), ins.harpe, 0xc, volume + g * 2);
+  };
+  grimper(19, 'C', 0, 0x28);
+  grimper(20, 'Bb', 2, 0x2e);
+  grimper(21, 'Gm', 7, 0x36);
+  // La dernière mesure : une seule course, jusqu'en haut, avant le silence.
+  tonsDe('C').filter((r) => r >= 16).forEach((r, i) => put(L(22) + i, HARPE, nom(r), ins.harpe, 0xc, 0x38 + i * 2));
+  cordes(L(21), 'Gm', 0x3e);
+  cordes(L(22), 'C', 0x40);
+  // Le souffle monte ; les timbales roulent, do et sol, en crescendo (main droite, main gauche).
+  put(L(21, 2, 2), AUTRE, 'C-2', ins.souffle);
+  const SILENCE_DE_LA_MONTEE = L(22, 2, 1);
+  for (let l = L(21), k = 0; l < SILENCE_DE_LA_MONTEE; l += l < L(22) ? 2 : 1, k++) {
+    const volume = 0x18 + Math.round(((l - L(21)) / (SILENCE_DE_LA_MONTEE - L(21))) * 0x28) + (k % 2 ? -4 : 0);
+    put(l, CHANT, k % 2 ? TIMBALE.sol : TIMBALE.do, ins.timbale, 0xc, volume);
+  }
+  // Le silence franc : l'image passe de l'autre côté de la vitre.
+  for (const v of [CORDES, HARPE, AUTRE, CHANT]) couper(SILENCE_DE_LA_MONTEE, v);
+
+  // ——— Mesures 23 à 30 : la fenêtre, vue de la pièce. Le filtre de l'Amiga s'allume : le son devient feutré. ———
+  // La boîte à musique : une note seule dans le silence, puis l'air ; son accompagnement, une note par temps.
+  const boite = (notes: readonly Note[], depart: number, volume = 0x40) => chanter(CHANT, ins.boite, notes, depart, volume);
+  boite([...LEVEE, ...A1, ...A2, ...A3, ...A4_REPRISE], L(22, 3));
+  ['F', 'Dm', 'C', 'F'].forEach((a, i) => egrener(HARPE, ins.boite, 23 + i, a, BOITE, 0x28, 1));
+  nappe(23, ['F', 'Dm', 'C', 'F'], 0x2c);
+  // Le garçon apparaît : la flûte reprend l'air, plus intime ; la boîte à musique lui fait écho.
+  const intime = [...A1, ...A2, ...A3, ...A4_FIN];
+  flute(intime, L(27), 0x2c);
+  echo(ins.boite, intime.slice(0, -1), L(27), 0x20);
+  nappe(27, ['F', 'Dm'], 0x30);
+  cordes(L(29), 'Gm', 0x30);
+  cordes(L(29, 3), 'C', 0x30);
+  cordes(L(30), 'F', 0x30);
+  harpe(27, ['F', 'Dm', 'Gm', 'F'], 0x28);
+  couper(L(31), CHANT);
+
+  // ——— Mesures 31 et 32 : l'étoile filante tombe derrière le château ; le vœu ; le porteur lève la tête. ———
+  // Une pluie de notes qui tombe, de plus en plus douce, sur un si bémol tenu.
+  const etoile = ['D-3', 'C-3', 'A-2', 'G-2', 'F-2', 'D-2', 'C-2', 'A-1', 'G-1', 'F-1', 'D-1', 'C-1'];
+  etoile.forEach((n, i) => put(L(RENDEZ_VOUS.etoile) + i, AUTRE, n, ins.boite, 0xc, 0x34 - i * 3));
+  cordes(L(31), 'Bb', 0x24);
+  couper(L(31), HARPE);
+  cordes(L(32), 'C', 0x1c);
+  put(L(32), AUTRE, 'G-2', ins.choeur, 0xc, 0x18);
+  // La levée de la flûte, seule dans un silence franc, puis le premier coup de minuit.
+  flute(LEVEE, L(32, 3), 0x28);
+  for (const v of [CORDES, AUTRE]) couper(L(32, 3, 1), v);
+
+  // ——— Mesures 33 à 44 : minuit. Un coup de cloche sur chaque mesure ; l'air en grands accords. ———
+  // Coups 1 à 4 : l'air en fa ; le chœur monte doucement (do, ré, mi, fa) sous la mélodie.
+  // Le chœur reste près de sa hauteur d'origine (fa 3) : plus haut, il devient criard.
+  flute([...A1, ...A2, ...A3, ...A4_VERS_B], L(33), 0x2c);
+  nappe(33, ['F', 'Dm', 'C', 'F'], 0x3c);
+  harpe(33, ['F', 'Dm', 'C', 'F'], 0x2c);
+  chanter(AUTRE, ins.choeur, [['C-2', 12], ['D-2', 12], ['E-2', 12], ['F-2', 12]], L(33), 0x3a, { effacer: true });
+  // Coups 5 à 8 : le givre s'illumine ; « Du grünst » ; la boîte à musique scintille, le chœur en contre-chant.
+  flute([...B1, ...B2, ...B3, ...B4_VERS_SOL], L(37), 0x2c);
+  nappe(37, ['Dm', 'Bb', 'C'], 0x3c);
+  cordes(L(40), 'Gm', 0x3c);
+  cordes(L(40, 2), 'D', 0x3c);
+  ['Dm', 'Bb', 'C'].forEach((a, i) => egrener(HARPE, ins.boite, 37 + i, a, MONTANTE, 0x14, 1));
+  // Mesure 40 : sol mineur, puis ré majeur au deuxième temps (le si bémol frotterait contre le la de la flûte).
+  egrener(HARPE, ins.boite, 40, 'Gm', [[0, 0], [1, 0], null, null, null, null], 0x14, 1);
+  egrener(HARPE, ins.boite, 40, 'D', [null, null, [2, 0], [0, 1], [2, 0], [1, 0]], 0x14, 1);
+  chanter(AUTRE, ins.choeur, [['A-2', 12], ['A#2', 12], ['G-2', 6], ['E-2', 6], ['G-2', 4], ['F#2', 8]], L(37), 0x38, { effacer: true });
+  // Coups 9 à 12 : l'air monte en sol majeur ; la flûte doublée à l'octave, à droite ; le chœur monte (ré, mi, fa dièse, sol).
+  // Le dernier « Blät- » se tient sur le douzième coup ; « -ter », la tonique, arrive avec le calme (mesure 45).
+  const enSol: Note[] = [...transposer([...A1, ...A2, ...A3], 2), ['A-2', 12], ['G-2', 18]];
+  flute(enSol, L(41), 0x30);
+  chanter(AUTRE, ins.flute, octave(enSol, -1), L(41), 0x22, { vibrato: 0x24 });
+  nappe(41, ['G', 'Em', 'D', 'D'], 0x40);
+  chanter(HARPE, ins.choeur, [['D-2', 12], ['E-2', 12], ['F#2', 24], ['G-2', 12]], L(41), 0x3c, { effacer: true });
+
+  // ——— Mesures 45 à 48 : le calme ; le titre s'écrit dans le givre. Retour en fa pour l'écran titre. ———
+  cordes(L(45), 'G', 0x36);
+  for (let l = L(45, 1, 2); l < L(46); l += 2) put(l, CORDES, null, 0, 0xe, 0xb1);
+  couper(L(46, 2, 2), CHANT);
+  couper(L(46, 2, 2), AUTRE);
+  nappe(46, ['C'], 0x24);
+  harpe(46, ['C', 'C', 'F'], 0x22);
+  // La boîte à musique : la dernière phrase, « wie treu sind deine Blätter », et la levée de l'écran titre.
+  boite([['A-2', 2], ...A3, ...A4_REPRISE], L(46, 3, 2), 0x38);
+  cordes(L(48), 'F', 0x28);
+
+  // ——— Mesures 49 à 64 : l'écran titre. L'air entier, en boucle. ———
+  const T = RENDEZ_VOUS.menu;
+  // Première fois : la boîte à musique, la harpe, les cordes, une cloche tubulaire au loin.
+  boite([...A1, ...A2, ...A3, ...A4_REPRISE.slice(0, 2)], L(T), 0x40);
+  flute(LEVEE, L(T + 3, 3), 0x2c);
+  ['F', 'Dm', 'C', 'F'].forEach((a, i) => egrener(HARPE, ins.harpe, T + i, a, MONTANTE, 0x2c));
+  // (Cordes et cloche à leur volume : les cases gardent leur effet libre pour le tempo et le filtre.)
+  cordes(L(T), 'F', null);
+  nappe(T + 1, ['Dm', 'C', 'F'], 0x2e);
+  put(L(T), AUTRE, 'F-2', ins.cloche);
+  // Deuxième fois : la flûte, et l'écho de la boîte à musique.
+  const menuA2 = [...A1, ...A2, ...A3, ...A4_VERS_B];
+  flute(menuA2, L(T + 4), 0x2c);
+  echo(ins.boite, menuA2.slice(0, -1), L(T + 4), 0x1e);
+  nappe(T + 4, ['F', 'Dm'], 0x32);
+  cordes(L(T + 6), 'Gm', 0x32);
+  cordes(L(T + 6, 3), 'C', 0x32);
+  cordes(L(T + 7), 'F', 0x32);
+  harpe(T + 4, ['F', 'Dm', 'Gm', 'F'], 0x2c, VALSE);
+  // Le pont, avec le chœur.
+  flute([...B1, ...B2, ...B3, ...B4_REPRISE], L(T + 8), 0x2a);
+  nappe(T + 8, ['Dm', 'Bb', 'C'], 0x36);
+  cordes(L(T + 11), 'C', 0x36);
+  cordes(L(T + 11, 2), 'F', 0x36);
+  harpe(T + 8, ['Dm', 'Bb', 'C', 'F'], 0x2c);
+  chanter(AUTRE, ins.choeur, [['A-2', 12], ['A#2', 12], ['G-2', 6], ['E-2', 6], ['F-2', 12]], L(T + 8), 0x2e, { effacer: true });
+  // La dernière fois : le la tenu passe sous un si bémol ; la levée relance la boucle, à la boîte à musique.
+  flute([...A1, ...A2, ...A3, ...A4_REPRISE.slice(0, 2)], L(T + 12), 0x2c);
+  boite(LEVEE, L(T + 15, 3), 0x40);
+  nappe(T + 12, ['F', 'Bb', 'C', 'F'], 0x32);
+  harpe(T + 12, ['F', 'Bb', 'C', 'F'], 0x2c);
+  couper(L(T + 12), AUTRE);
+
+  // ——— Les commandes : le filtre de l'Amiga (éteint dehors, allumé dans la pièce) et le tempo de la boucle. ———
+  /** Une commande sur la première voie dont l'effet est libre à cette ligne. */
+  const commande = (ligne: number, effet: number, param: number) => {
+    const p = motifs[Math.floor(ligne / LIGNES_PAR_MOTIF)];
+    const r = ligne % LIGNES_PAR_MOTIF;
+    const v = p.cells[r].findIndex((c) => !c.effect && !c.param);
+    if (v < 0) throw new Error(`Aucune voie libre pour une commande à la ligne ${ligne}`);
+    p.put(r, v, null, 0, effet, param);
+  };
+  commande(0, 0xe, 0x01);
+  commande(L(RENDEZ_VOUS.degivrage), 0xe, 0x00);
+  // La boucle de l'écran titre peut se jouer seule (on y arrive sans l'intro) : elle donne son tempo et son filtre.
+  commande(L(T), 0xe, 0x00);
+  commande(L(T), 0xf, TEMPO);
+
+  s.patterns.push(...motifs.map((p) => p.cells));
+  const ordre = motifs.map((_, i) => i);
+  return s.sequence(ordre, ORDRE_DU_MENU, TEMPO).build();
 }
 
-/** Durée d'un tour du morceau, en secondes (vitesse 6 : une ligne dure 2,5 × 6 / tempo secondes). */
-export function dureeDuMorceau(): number {
-  return 6 * LIGNES_PAR_MOTIF * ((2.5 * 6) / TEMPO);
+/** Durée de l'intro et de la boucle de l'écran titre, en secondes. */
+export function dureesDuMorceau(): { intro: number; boucle: number } {
+  const ligne = (2.5 * 6) / TEMPO;
+  return { intro: (RENDEZ_VOUS.menu - 1) * LIGNES_PAR_MESURE * ligne, boucle: 16 * LIGNES_PAR_MESURE * ligne };
 }
