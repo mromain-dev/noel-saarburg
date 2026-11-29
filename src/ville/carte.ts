@@ -174,11 +174,12 @@ export function casesDuLieu(lieu: Lieu): Point[] {
 
 /**
  * Peter peut-il entrer dans la case (x, y) ?
- * La rue et la pièce, oui, sauf la case d'un habitant ; la porte de la cour, seulement ouverte ; tout le reste, non.
- * (Le chien s'ajoute à l'étape 5.)
+ * La rue et la pièce, oui, sauf la case d'un habitant, et celle du chien tant qu'il n'est pas calmé ;
+ * la porte de la cour, seulement ouverte ; tout le reste, non.
  */
 export function franchissable(etat: Pick<EtatDeLaVille, 'drapeaux'>, x: number, y: number): boolean {
   if (habitantEn(x, y)) return false;
+  if (x === CASE_DU_CHIEN.x && y === CASE_DU_CHIEN.y && etat.drapeaux.chienCalme !== true) return false;
   switch (caseEn(x, y)) {
     case 'rue':
     case 'piece':

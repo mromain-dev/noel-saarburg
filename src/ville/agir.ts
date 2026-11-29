@@ -9,12 +9,15 @@
 import type { Action } from '../input/actions';
 import { CASES_D_INVENTAIRE, ajouter, objetEnMain, possede, prendreEnMain } from '../jeu/inventaire';
 import { type Effet, depart, repondre, reponsesVisibles } from '../jeu/dialogue';
-import { PAS_DE, caseEn, habitantEn } from './carte';
+import { CASE_DU_CHIEN, PAS_DE, caseEn, habitantEn } from './carte';
+import { type EvenementDuCombat, donnerLaSaucisse, lancer } from './combat';
+import { nidGarde } from './ennemis';
 import { type DialogueEnCours, type EtatDeLaVille, ecrire } from './etat';
 import { DIALOGUES, type Habitant, NOMS, mondeDeLaVille } from './habitants';
 import { BOULES_MAX, FICHES, type ObjetDeLaVille, REGLES } from './objets';
 
 export type Evenement =
+  | EvenementDuCombat
   /** Un objet rejoint l'inventaire. */
   | 'prendre'
   /** Rien ne se fait : poches pleines, porte fermée, nid gardé. */
@@ -46,7 +49,6 @@ export const TEXTES = {
   porteFermee: 'La porte est fermée à clé.',
   porteOuvre: 'La clé tourne dans la serrure. La porte s’ouvre.',
   condamnee: 'Des planches clouées. Cette porte ne s’ouvre plus.',
-  boulePourPlusTard: 'Une boule de neige. Garde-la pour les corbeaux.',
   donne: (habitant: Habitant, objet: ObjetDeLaVille) => `${majuscule(NOMS[habitant])} te donne ${FICHES[objet].nom}.`,
   prend: (objet: ObjetDeLaVille) => `Tu donnes ${FICHES[objet].nom.replace(/^une? /, 'la ')}.`,
   vie: 'Ça réchauffe. Ta vie est pleine.',
@@ -101,7 +103,7 @@ function prendreDeLaNeige(etat: EtatDeLaVille): Evenement[] {
 }
 
 function fouillerLeNid(etat: EtatDeLaVille): Evenement[] {
-  if (etat.drapeaux.nidGarde) {
+  if (nidGarde(etat.ennemis)) {
     ecrire(etat, TEXTES.nidGarde);
     return ['refus'];
   }
@@ -146,6 +148,7 @@ function agirDevant(etat: EtatDeLaVille): Evenement[] {
   const { x, y } = caseDevant(etat);
   const habitant = habitantEn(x, y);
   if (habitant) return parler(etat, habitant);
+  if (x === CASE_DU_CHIEN.x && y === CASE_DU_CHIEN.y) return donnerLaSaucisse(etat);
   switch (caseEn(x, y)) {
     case 'tas-de-neige':
       return prendreDeLaNeige(etat);
@@ -161,15 +164,19 @@ function agirDevant(etat: EtatDeLaVille): Evenement[] {
   }
 }
 
-/** « Se servir » de l'objet en main : relire la lettre, ouvrir la porte avec la clé ; sinon, le journal le décrit. */
+/**
+ * « Se servir » de l'objet en main : relire la lettre, ouvrir la porte avec la clé, lancer une boule de neige,
+ * donner la saucisse au chien ; sinon, le journal le décrit.
+ */
 function servir(etat: EtatDeLaVille): Evenement[] {
   const objet = objetEnMain(etat.inventaire) as ObjetDeLaVille | null;
   if (!objet) return [];
   if (objet === 'lettre') return relire(etat);
   const devant = caseDevant(etat);
   if (objet === 'cle' && caseEn(devant.x, devant.y) === 'porte') return ouvrirLaPorte(etat);
-  // Lancer une boule de neige : avec les corbeaux et le chien (étape 5).
-  ecrire(etat, objet === 'boule-de-neige' ? TEXTES.boulePourPlusTard : FICHES[objet].description);
+  if (objet === 'boule-de-neige') return lancer(etat);
+  if (objet === 'saucisse' && devant.x === CASE_DU_CHIEN.x && devant.y === CASE_DU_CHIEN.y) return donnerLaSaucisse(etat);
+  ecrire(etat, FICHES[objet].description);
   return [];
 }
 

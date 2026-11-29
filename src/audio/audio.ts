@@ -385,6 +385,75 @@ class Audio {
     this.note('sine', 90, 0.25, volume * 2, 1.15, 40);
   }
 
+  /** Un corbeau qui plonge : deux « crâ » rauques, une onde en dents de scie qui descend, passée dans un filtre nasillard. */
+  croassement(volume = 0.14): void {
+    for (const [delai, f] of [
+      [0, 620],
+      [0.16, 560],
+    ] as const) {
+      this.note('sawtooth', f, 0.12, volume, delai, f * 0.62);
+      this.souffleA(delai, 0.1, 1500, 3, volume * 0.5);
+    }
+  }
+
+  /** Un battement d'ailes qui s'éloigne : quatre souffles de plus en plus faibles. */
+  battementDAiles(volume = 0.16): void {
+    for (let k = 0; k < 4; k++) this.souffleA(k * 0.09, 0.07, 700, 0.8, volume * (1 - k * 0.2));
+  }
+
+  /** Le chien qui grogne : un ronflement grave qui tremble. */
+  grognement(volume = 0.2): void {
+    const s = this.sortie;
+    if (!s) return;
+    const { ctx, out } = s;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const lfo = ctx.createOscillator();
+    const profondeur = ctx.createGain();
+    const g = ctx.createGain();
+    const filtre = ctx.createBiquadFilter();
+    osc.type = 'sawtooth';
+    osc.frequency.value = 85;
+    lfo.frequency.value = 23;
+    profondeur.gain.value = 18;
+    lfo.connect(profondeur).connect(osc.frequency);
+    filtre.type = 'lowpass';
+    filtre.frequency.value = 420;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(volume, t + 0.15);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    osc.connect(filtre).connect(g).connect(out);
+    osc.start(t);
+    lfo.start(t);
+    osc.stop(t + 0.95);
+    lfo.stop(t + 0.95);
+  }
+
+  /** Le chien qui aboie et mord : un « ouaf » sec, une onde qui monte puis tombe, et un claquement de mâchoires. */
+  aboiement(volume = 0.22): void {
+    this.note('square', 260, 0.05, volume * 0.6, 0, 420);
+    this.note('sawtooth', 420, 0.14, volume, 0.04, 180);
+    this.souffleA(0.02, 0.12, 900, 1.2, volume * 0.4);
+    this.souffleA(0.18, 0.03, 3500, 2, volume * 0.5);
+  }
+
+  /** Peter lance une boule de neige : un souffle bref qui file. */
+  lancer(volume = 0.1): void {
+    this.souffleA(0, 0.18, 1800, 1.5, volume, 900);
+  }
+
+  /** La boule de neige qui s'écrase : un « pouf » mou de neige tassée. */
+  bouleQuiSEcrase(volume = 0.18): void {
+    this.souffleA(0, 0.16, 1200, 0.7, volume, 300);
+    this.note('sine', 160, 0.08, volume * 0.6, 0, 70);
+  }
+
+  /** Un souffle qui part `delai` secondes plus tard. */
+  private souffleA(delai: number, duree: number, freq: number, q: number, volume: number, freqFin = freq): void {
+    if (delai <= 0) return this.souffle(duree, freq, q, volume, 'bandpass', 0.01, freqFin);
+    setTimeout(() => this.souffle(duree, freq, q, volume, 'bandpass', 0.01, freqFin), delai * 1000);
+  }
+
   /** La pointe d'un crayon de couleur sur le papier : un grattement très court. */
   crayon(volume = 0.04): void {
     this.souffle(0.09, 4200, 2.5, volume, 'bandpass', 0.01, 3000);

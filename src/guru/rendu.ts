@@ -16,7 +16,8 @@ import {
 /**
  * L'image de l'écran « Guru Meditation », sans Phaser. Du fond vers l'avant :
  * la nuit (un dégradé copper, noir en haut comme l'écran planté, bleu nuit en bas), les étoiles qui scintillent,
- * l'étoile filante ; le cadre noir et son trait rouge qui clignote ; le message en rouge ; la neige posée ; les flocons.
+ * l'étoile filante ; le cadre noir et son trait rouge qui clignote ; le message en rouge, le récit en pâle ; la neige posée ;
+ * les flocons.
  * Quand on repart, tout s'éteint par paliers.
  */
 
@@ -25,6 +26,8 @@ export const ROUGE = rgb('#ee1100');
 const NOIR: Rgb = [0, 0, 0];
 const NEIGE = rgb('#eeeeff');
 const NEIGE_LOIN = rgb('#8899cc');
+/** Le récit, sous le cadre : pâle, comme le journal de la ville. */
+const PALE = rgb('#9aa6d6');
 /** Le ciel, ligne par ligne : noir sous le cadre, puis le bleu de la nuit qui monte du bas. */
 const CIEL = degrade(['#000000', '#000000', '#04051a', '#0a0d2c', '#121844'], H);
 /** Les étoiles, de la plus pâle à la plus vive. */
@@ -92,9 +95,9 @@ export class RenduDuGuru {
       }
     }
 
-    // 5. Le message, en rouge ; puis la neige posée sur ses lettres et au pied de l'écran.
+    // 5. Le message, en rouge, et le récit, pâle ; puis la neige posée sur leurs lettres et au pied de l'écran.
     for (let i = 0; i < W * H; i++) {
-      if (etat.lettres[i]) poser(i % W, Math.floor(i / W), ROUGE);
+      if (etat.lettres[i]) poser(i % W, Math.floor(i / W), etat.lettres[i] === 1 ? ROUGE : PALE);
       else if (etat.neige.posee[i]) poser(i % W, Math.floor(i / W), NEIGE);
     }
 

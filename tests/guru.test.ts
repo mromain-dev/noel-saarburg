@@ -23,14 +23,17 @@ import {
   lumiere,
   numeroDuGuru,
   pixelsDuMessage,
+  pixelsDuRecit,
+  RECIT,
 } from '../src/guru/guru';
 import { ROUGE, RenduDuGuru } from '../src/guru/rendu';
 import { DISQUETTE, MORCEAU_DU_GURU } from '../src/guru/sons';
 import { DUREE, LIGNES_PAR_MESURE, MESURES, TEMPO, meditation } from '../src/music/meditation';
 import { TAS_MAX } from '../src/titre/neige';
+import { lieuEn } from '../src/ville/carte';
+import { REPRISE, TEXTES_DU_COMBAT, recevoir, reprendre } from '../src/ville/combat';
 import { avancer } from '../src/ville/deplacement';
-import { RELEVE, VIE_MAX, etatDeDepart, relever } from '../src/ville/etat';
-import { inventaireVide } from '../src/jeu/inventaire';
+import { VIE_MAX, etatDeDepart } from '../src/ville/etat';
 import { LONG, maxCouleursParLigne } from './couleurs';
 
 /** Avance l'écran de `n` pas fixes. */
@@ -48,10 +51,13 @@ describe('le message du Guru Meditation', () => {
   it('parle au joueur, en lettres de la police, et tient dans le cadre', () => {
     const [haut, bas] = lignesDuMessage(255);
     expect(haut).toContain('APPUIE');
-    for (const texte of [haut, bas]) {
-      for (const ch of texte) expect(FONT_CHARS.includes(ch), ch).toBe(true);
+    expect(RECIT.texte).toMatch(/^TU /);
+    for (const texte of [haut, bas, RECIT.texte]) {
+      for (const ch of texte) expect(ch === ' ' || FONT_CHARS.includes(ch), ch).toBe(true);
       expect(largeurDuTexte(texte)).toBeLessThanOrEqual(CADRE.largeur - 2 * CADRE.trait - 8);
     }
+    // Le récit est sous le cadre, dans le ciel, avec la place d'un tas de neige au-dessus.
+    for (const { y } of pixelsDuRecit()) expect(y - TAS_MAX).toBeGreaterThanOrEqual(HAUT_DU_CIEL);
     for (const { x, y } of pixelsDuMessage(255)) {
       // Les lettres, et les tas de neige au-dessus d'elles, restent dans le cadre, sans toucher son trait.
       expect(x).toBeGreaterThan(CADRE.x + CADRE.trait);
@@ -83,11 +89,11 @@ describe('la neige et la nuit derrière le message', () => {
       const y = Math.floor(i / W);
       if (y >= H - TAS_MAX) auPied++;
       else {
-        // Chaque pixel de neige posée a une lettre sous lui, à moins de TAS_MAX pixels.
-        let lettre = false;
-        for (let k = 1; k <= TAS_MAX; k++) if (etat.lettres[(y + k) * W + x]) lettre = true;
-        expect(lettre, `neige en (${x}, ${y})`).toBe(true);
-        expect(y).toBeLessThan(CADRE.y + CADRE.hauteur);
+        // Chaque pixel de neige posée a une lettre sous lui, à moins de TAS_MAX pixels ; sur le message, dans le cadre.
+        let lettre = 0;
+        for (let k = TAS_MAX; k >= 1; k--) if (etat.lettres[(y + k) * W + x]) lettre = etat.lettres[(y + k) * W + x];
+        expect(lettre, `neige en (${x}, ${y})`).toBeGreaterThan(0);
+        if (lettre === 1) expect(y).toBeLessThan(CADRE.y + CADRE.hauteur);
         surLesLettres++;
       }
     });
@@ -182,21 +188,25 @@ describe('l’image de l’écran', () => {
 });
 
 describe('la défaite dans la ville', () => {
-  it('relève Peter sur la place, vie pleine, inventaire gardé', () => {
+  it('compte les défaites, attend derrière l’écran, puis Peter reprend sur la place, vie pleine, inventaire gardé', () => {
     const etat = etatDeDepart();
     const inventaire = structuredClone(etat.inventaire);
-    etat.vie = 0;
-    etat.mode = 'defaite';
-    // Pendant la défaite, la ville ne bouge plus.
-    expect(avancer(etat, 'avancer')).toEqual([]);
-    expect(etat.x).not.toBe(RELEVE.x);
-    relever(etat);
-    expect([etat.x, etat.y, etat.direction]).toEqual([RELEVE.x, RELEVE.y, RELEVE.direction]);
+    expect(recevoir(etat, VIE_MAX)).toContain('defaite');
+    expect(etat.mode).toBe('defaite');
+    expect(etat.defaites).toBe(1);
+    // Pendant que l'écran « Guru Meditation » est devant, la ville ne bouge plus, même longtemps.
+    for (let i = 0; i < 50 * 30; i++) expect(avancer(etat, i % 2 ? 'agir' : 'avancer')).toEqual([]);
+    expect(etat.mode).toBe('defaite');
+    expect(reprendre(etat)).toContain('reprise');
+    expect([etat.x, etat.y, etat.direction]).toEqual([REPRISE.x, REPRISE.y, REPRISE.direction]);
+    expect(lieuEn(etat.x, etat.y)).toBe('place');
     expect(etat.vie).toBe(VIE_MAX);
     expect(etat.mode).toBe('marche');
     expect(etat.inventaire).toEqual(inventaire);
-    expect(etat.inventaire).not.toEqual(inventaireVide());
-    expect(etat.journal.at(-1)).toContain('place');
+    expect(etat.journal.at(-1)).toBe(TEXTES_DU_COMBAT.reprise);
+    // Le numéro de l'écran suit : la seconde défaite écrit 00000002.
+    recevoir(etat, VIE_MAX);
+    expect(numeroDuGuru(etat.defaites)).toBe('#25121986.00000002');
   });
 });
 

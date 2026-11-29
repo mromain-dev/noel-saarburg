@@ -3,7 +3,7 @@
 Peter vient de lire la lettre. Il cherche dans Saarburg la grande maison où l'enfant était enfermé.
 Vue subjective, case par case. Le plan complet, ses étapes et les choix de Mathieu : [PLAN_LEVEL_1.md](../PLAN_LEVEL_1.md).
 
-Où on en est : **étapes 1 à 4 faites**. On parle aux trois habitants. On se promène dans la ville vide, au clavier, à la manette ou au doigt ; on fait des boules de neige, on fouille le nid, on ouvre la porte de la cour avec la clé, on relit la lettre. On y entre par l'adresse terminée par `#ville`, comme les autres écrans (voir [ecran-titre.md](ecran-titre.md)), ou par `?ville` (avec `?test&ville` pour les essais automatiques). L'intro ne change pas.
+Où on en est : **étapes 1 à 5 faites**. On parle aux trois habitants ; les corbeaux et le chien gardent le chemin. On se promène dans la ville vide, au clavier, à la manette ou au doigt ; on fait des boules de neige, on fouille le nid, on ouvre la porte de la cour avec la clé, on relit la lettre. On y entre par l'adresse terminée par `#ville`, comme les autres écrans (voir [ecran-titre.md](ecran-titre.md)), ou par `?ville` (avec `?test&ville` pour les essais automatiques). L'intro ne change pas.
 
 ## La carte
 
@@ -72,7 +72,8 @@ Une seconde grille, de même taille, nomme les lieux :
 - le mode : `marche`, `lettre` (la lettre relue en plein écran), `dialogue`, `piece`, `defaite`, `fini` ;
 - les drapeaux de ce qui a eu lieu : `porteDeLaCourOuverte`, `nidFouille`, `nidGarde` (un corbeau garde le nid : posé par les corbeaux à l'étape 5), `maisonSituee` (la marchande a lu la lettre), `cleDonnee` (le fondeur a donné la clé) ;
 - le dialogue en cours (`dialogue` : l'habitant, le nœud, les pas depuis le début de la réplique, la réponse sous le curseur) ;
-- le temps du monde (`temps`, en pas fixes) : il n'avance qu'en mode `marche` ; les ennemis le suivront (étape 5) ;
+- le temps du monde (`temps`, en pas fixes) : il n'avance qu'en mode `marche` ; les ennemis le suivent ;
+- les ennemis (`ennemis` : trois corbeaux et le chien), la boule de neige lancée (`boule`), l'éclair rouge du coup reçu (`eclair`), le nombre de défaites (`defaites`, écrit dans le numéro de l'écran « Guru Meditation ») ; le drapeau `chienCalme` ;
 - le journal, en lignes de 53 lettres au plus ;
 - l'inventaire (`src/jeu/inventaire.ts`) et le curseur des objets à la manette (`curseur`) ;
 - la graine du hasard (au départ, `25121986`) et le compteur de pas fixes.
@@ -85,7 +86,7 @@ Pendant un pas, l'état garde aussi le glissement en cours (`mouvement` : le pas
 
 - `caseEn(x, y)` : le type de la case ; hors de la carte, une façade.
 - `lieuEn(x, y)`, `casesDuLieu(lieu)` : les lieux nommés.
-- `franchissable(etat, x, y)` : rue et pièce, oui, sauf la case d'un habitant ; porte de la cour, si elle est ouverte ; le reste, non. Le chien s'y ajoutera.
+- `franchissable(etat, x, y)` : rue et pièce, oui, sauf la case d'un habitant, et celle du chien tant qu'il n'est pas calmé ; porte de la cour, si elle est ouverte ; le reste, non.
 - `PLACES_DES_HABITANTS`, `habitantEn(x, y)` : la marchande en (7, 6), au coin sud-ouest de la place, loin du sapin ; le fondeur en (5, 1), devant sa fonderie ; le veilleur en (6, 3), sur le pont. Aucune de ces cases ne coupe un chemin.
 - `DEPART`, `CASE_DU_CHIEN`, `ENTREE_DE_LA_RUELLE`, `PAS_DE` (le pas d'une case dans chaque direction).
 
@@ -163,6 +164,30 @@ En haut, le gros plan de l'habitant (320 × 160, sa palette à lui, 200 couleurs
 
 Dans la rue, chaque habitant se tient debout au milieu de sa case, 0,5 case de haut (`TAILLE_EN_PIED`), réduit au plus proche pixel comme le tas de neige.
 
+## Les corbeaux, le chien, la vie
+
+Personne n'est blessé : les corbeaux s'envolent, le chien s'apaise. Tout se compte en pas fixes du temps du monde : pendant un dialogue, la lettre relue ou la défaite, les ennemis attendent.
+
+### Les corbeaux (`src/ville/ennemis.ts`)
+
+Trois, perchés au-dessus de la rue haute, en (12, 4), (13, 3) et (13, 2), sur le chemin du nid. Quand Peter passe à deux cases au plus (en marchant, sans diagonale), un corbeau plonge en croassant : une demi-seconde, puis un coup de bec d'un point de vie si Peter est encore là (à une case au plus de l'endroit visé). Il remonte (0,8 seconde), puis se repose de 0,8 à 2,4 secondes, tiré au hasard par la graine de l'état. Deux boules de neige, et il s'envole pour de bon. Tant qu'un corbeau reste, le nid ne se fouille pas (`nidGarde`) ; le dernier parti, le journal le dit et le nid rend la pièce.
+
+### Le chien
+
+Il garde la dernière case de la ruelle, devant la cour, et n'en bouge jamais. Il dort ; à deux cases, il se réveille et grogne ; à une case, il mord : quatre points, 0,6 seconde après l'arrivée de Peter, puis toutes les 1,2 seconde. Plus loin que trois cases, il se rendort. Une boule de neige le fait reculer une seconde, sans plus. Tant qu'il n'est pas calmé, sa case ne se franchit pas. « Agir » devant lui avec la saucisse, ou s'en servir en main : il la mange, se couche, et le passage vers la cour est libre (`chienCalme`).
+
+### La boule de neige et la vie (`src/ville/combat.ts`)
+
+Une boule de neige en main, « se servir » la lance droit devant : un quart de case par pas fixe, trois cases au plus. Elle s'arrête sur une façade, une porte, un tas de neige ou un habitant, et s'écrase en un éclat de neige. Une à la fois.
+
+La vie va de 0 à 12, jamais au-delà. Un coup reçu teinte la vue de rouge un instant et fait vibrer la manette. À zéro : un glas en ré, et l'écran « Guru Meditation » passe devant la ville, qui attend en pause (`GuruScene`, [defaite.md](defaite.md) : la neige tient sur le message, une étoile filante, le piano, le lecteur de disquette). L'état compte les défaites (`defaites`). Au bout d'une seconde, un appui fait repartir ; la reprise ne vient plus seule (comme le vrai Guru, l'écran attend le joueur). Peter reprend sur la place (`reprendre`, `combat.ts`), en (8, 4), face au sud, vie pleine, inventaire gardé. Le chien se rendort ; les corbeaux restants regagnent leur perchoir ; ceux qui sont partis le restent. Aller au chien les mains vides, sans reculer, mène à la défaite en moins de quatre secondes (trois morsures : 0,6 s, puis 1,2 s, puis 1,2 s).
+
+Événements rendus à l'écran : `lance`, `ecrase`, `touche`, `ailes`, `recule`, `croasse`, `bec`, `grogne`, `morsure`, `coup`, `defaite`, `reprise`, `chien-calme`, et `danger` / `calme`, pour basculer entre les deux musiques de la ville quand elles existeront. Bruitages calculés (`src/audio/audio.ts`) : `croassement`, `battementDAiles`, `grognement`, `aboiement`, `lancer`, `bouleQuiSEcrase`.
+
+### À l'écran (`src/ville/lutins.ts`, `src/ville/rendu.ts`)
+
+Les poses viennent de trois planches : le corbeau (perché, qui plonge, qui remonte, qui s'envole), le chien (qui dort, qui grogne, qui mord, calmé avec sa saucisse), la boule de neige (en vol, écrasée). Perché, le corbeau bat parfois des ailes ; en grognant, le chien aboie la gueule ouverte toutes les secondes. Dans la vue, chacun est réduit au plus proche pixel selon la distance ; les corbeaux et la boule volent d'une case à l'autre et se peignent avec la case où ils se trouvent. Le corbeau perché se tient à 0,8 case de haut, devant les façades plutôt que sur le ciel, où il se perdait ; il finit son plongeon à hauteur de visage.
+
 ## La vue (`src/ville/vue.ts`)
 
 L'œil se tient au fond de la case de Peter, à hauteur d'homme (0,42 case). La face de la case de devant fait 180 pixels de large. Peter voit trois cases devant lui (jusqu'à la profondeur 4) et deux de chaque côté.
@@ -184,7 +209,8 @@ Toutes avec la palette de la marche (`assets/marche/marche.palette.json`). Quell
 - **Les icônes des objets** (étape 3) : une planche faite avec Canva (`assets/sources/ville-icones-canva.png`), découpée en cinq lutins `assets/ville/icone-*.png` ; la lettre a été refaite seule avec Gemini (`ville-icone-lettre-gemini.jpg`, partie I4) ; prompt : partie I de [prompts-gemini.md](prompts-gemini.md). Chaque icône a un remplacement dessiné par code (`iconeDessinee`, `src/ville/objets.ts`).
 - **Faits avec Gemini** (29 novembre 2026, Canva étant en pause de quota) : le tas de neige (`assets/sources/ville-tas-de-neige-gemini.jpg`) et le nid des corbeaux, deux poses côte à côte, avec sa pièce puis vide (`ville-nid-gemini.jpg`, découpé en `nid` et `nid-vide`). Prompts : parties I2 et I3 de [prompts-gemini.md](prompts-gemini.md). Gardés par Mathieu.
 - **Les habitants** (étape 4) : les gros plans du fondeur et du veilleur, faits avec Gemini (`ville-fondeur-gemini.jpg`, `ville-veilleur-gemini.jpg`), celui de la marchande avec Canva (`ville-marchande-canva.png`, tiré du PDF de sa page) ; les mêmes, yeux fermés, faits avec Gemini à partir des premiers (`ville-*-yeux-fermes-gemini.jpg`) ; les trois en pied sur une planche magenta, avec Gemini (`ville-habitants-gemini.jpg`). Gardées par Mathieu. Prompts : partie J de [prompts-gemini.md](prompts-gemini.md). Gros plans : `npm run images -- <source> assets/ville/gros-plan-<habitant> --hauteur 160 --total 200 --fixes "#eeeeff"` ; yeux fermés : même commande vers `assets/ville/yeux-fermes-<habitant>`, avec `--palette assets/ville/gros-plan-<habitant>.palette.json` ; en pied : `npm run couches -- assets/ville/couches.json` (palette de la marche).
-- **Remplacements** : chaque image de la ville a un dessin par code (`remplacement`), qui sert si elle manque ; les habitants aussi (`enPiedDessine`, `grosPlanDessine`, et des paupières faites par code sans image des yeux fermés).
+- **Le corbeau, le chien, la boule de neige** (étape 5) : trois planches faites avec Gemini (`ville-corbeau-gemini.jpg`, `ville-chien-gemini.jpg`, `ville-boule-gemini.jpg`), découpées en dix poses par `npm run couches -- assets/ville/couches.json` (palette de la marche, une échelle commune par planche). Prompts : partie K de [prompts-gemini.md](prompts-gemini.md).
+- **Remplacements** : chaque image de la ville a un dessin par code (`remplacement`), qui sert si elle manque ; les habitants aussi (`enPiedDessine`, `grosPlanDessine`, et des paupières faites par code sans image des yeux fermés) ; les ennemis aussi (`poseDessinee`).
 
 ## Les tests
 
@@ -195,15 +221,14 @@ Toutes avec la palette de la marche (`assets/marche/marche.palette.json`). Quell
 - `tests/ville-objets.test.ts` : les objets de la ville (étape 3) : lettre gardée, six boules, neuvième sorte, porte et clé, nid gardé, lettre relue, choix au clavier, au doigt et à la manette, icônes dans 24 × 24, couleurs de l'écran inventaire plein et de la lettre relue.
 - `tests/dialogue.test.ts` : le moteur des dialogues (conditions, départs, effets dans l'ordre, défauts trouvés).
 - `tests/ville-habitants.test.ts` : les habitants (étape 4) : leur place sans couper de chemin, chaque dialogue sans défaut, répliques en trois lignes, quatre réponses au plus, la police, aucun prénom ni « vous », la lettre montrée seulement à qui elle sert, la clé une fois, la pièce contre la saucisse, le chocolat chaud, le temps arrêté, la réplique lettre à lettre et le curseur, une partie rejouée, les couleurs de l'écran de dialogue, le clignement.
+- `tests/ville-ennemis.test.ts` : les corbeaux, le chien, la vie (étape 5) : la portée du plongeon, le coup de bec, deux boules et le corbeau part pour de bon, le nid libre une fois les trois partis, le chien qui mord à une case et pas à deux, la boule qui le fait reculer, la saucisse qui libère le passage, la défaite en moins de dix secondes, la ville qui attend derrière l'écran de défaite, la reprise et le compte des défaites, la vie entre 0 et 12, le même combat pour la même graine, les ennemis qui attendent pendant un dialogue, les images.
 - `tests/ville-rendu.test.ts` : aucune case cachée dans la vue (rayons de contrôle indépendants), aucune fente entre deux façades, l'image sur vingt places de la carte (320 × 256, sans pixel vide, 256 couleurs au plus par ligne), les images recyclées.
 
 ## À faire
 
-- En attendant le chien (étape 5), rien ne ferme la ruelle : on entre déjà dans la cour.
 - La porte de la cour, une fois ouverte, se dessine encore fermée : on la traverse. Son image ouverte vient avec la pièce (étape 6).
-- Lancer une boule de neige : étape 5 (pour l'instant, le journal dit de la garder pour les corbeaux).
-- Le nid gardé (`nidGarde`) : les corbeaux le poseront à l'étape 5. En attendant, le nid se fouille tout de suite.
+- La musique de la ville (plan, partie 4) : les événements `danger` et `calme` sont prêts ; l'écran ne fait encore rien quand ils arrivent.
+- Les corbeaux et le chien n'ont qu'une pose par état : une animation de plus (battements d'ailes, queue qui remue) viendrait d'autres planches.
 - Les habitants ne bougent pas dans la rue (une seule pose) : une pose de plus, pour respirer ou lever la lanterne, viendrait d'une nouvelle planche.
 - Le veilleur parle de la saucisse et du chien avant qu'on les croise : c'est voulu, il guide.
-- Étape 5 : les corbeaux, le chien, la vie. L'écran de défaite est déjà prêt ([defaite.md](defaite.md)) : quand la partie passe en mode `defaite`, `VilleScene` le lance par-dessus la ville en pause, puis Peter se relève sur la place, face au grand sapin (`relever`, `src/ville/etat.ts`), vie pleine, inventaire gardé ; l'état compte les défaites (`defaites`).
 - Étape 6 : la pièce, le chat en peluche, la sortie.

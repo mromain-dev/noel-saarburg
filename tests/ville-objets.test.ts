@@ -38,8 +38,16 @@ function jouer(etat: EtatDeLaVille, action: Action): Evenement[] {
   return ev;
 }
 
+/** Une ville sans danger : les corbeaux partis, le chien calmé. Les ennemis se testent dans ville-ennemis. */
+function sansDanger(etat: EtatDeLaVille): EtatDeLaVille {
+  for (const c of etat.ennemis.corbeaux) c.etat = 'parti';
+  etat.ennemis.chien.etat = 'calme';
+  etat.drapeaux.chienCalme = true;
+  return etat;
+}
+
 function etatEn(x: number, y: number, direction: EtatDeLaVille['direction']): EtatDeLaVille {
-  return { ...etatDeDepart(), x, y, direction };
+  return sansDanger({ ...etatDeDepart(), x, y, direction });
 }
 
 const derniere = (etat: EtatDeLaVille) => etat.journal[etat.journal.length - 1];
@@ -124,14 +132,15 @@ describe('les objets de la ville', () => {
   });
 
   it('le nid ne se fouille pas tant qu’un corbeau le garde ; ensuite, il rend la pièce, une seule fois', () => {
-    const etat = etatEn(DEVANT_LE_NID.x, DEVANT_LE_NID.y, DEVANT_LE_NID.direction);
-    // Posé à la main : les corbeaux arrivent à l'étape 5.
-    etat.drapeaux.nidGarde = true;
-    expect(jouer(etat, 'agir')).toEqual(['refus']);
+    // Les trois corbeaux sont là, comme au début de la partie.
+    const etat: EtatDeLaVille = { ...etatDeDepart(), ...DEVANT_LE_NID };
+    expect(avancer(etat, 'agir')).toContain('refus');
     expect(possede(etat.inventaire, 'piece')).toBe(0);
     expect(derniere(etat)).toBe(TEXTES.nidGarde);
 
-    etat.drapeaux.nidGarde = false;
+    expect(etat.drapeaux.nidGarde).toBe(true);
+    // Les trois corbeaux partis, le nid se fouille.
+    sansDanger(etat);
     expect(jouer(etat, 'agir')).toEqual(['prendre']);
     expect(possede(etat.inventaire, 'piece')).toBe(1);
     expect(etat.drapeaux.nidFouille).toBe(true);
@@ -206,7 +215,8 @@ describe('les objets de la ville', () => {
       return etat;
     };
     const a = jouerTout();
-    expect(possede(a.inventaire, 'boule-de-neige')).toBe(3);
+    // Trois boules faites, une lancée (« se servir », étape 5).
+    expect(possede(a.inventaire, 'boule-de-neige')).toBe(2);
     expect(a).toEqual(jouerTout());
   });
 

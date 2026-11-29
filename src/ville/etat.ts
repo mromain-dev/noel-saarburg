@@ -6,7 +6,9 @@
 
 import type { Action } from '../input/actions';
 import { type Inventaire, ajouter, inventaireVide, prendreEnMain } from '../jeu/inventaire';
-import { DEPART, type Direction, type Habitant, type Point } from './carte';
+import { DEPART, type Direction, type Habitant } from './carte';
+import type { Boule } from './combat';
+import { type Ennemis, ennemisDeDepart } from './ennemis';
 import { REGLES } from './objets';
 
 /** La vie pleine de Peter. */
@@ -22,7 +24,7 @@ export type Mode =
   | 'dialogue'
   /** Peter est dans la pièce de l'enfant (étape 6). */
   | 'piece'
-  /** L'écran « Guru Meditation » (étape 5). */
+  /** Peter a perdu : l'écran « Guru Meditation » passe devant (src/guru/), la ville attend. */
   | 'defaite'
   /** Peter a touché le chat en peluche : le niveau est fini (étape 6). */
   | 'fini';
@@ -32,12 +34,14 @@ export interface Drapeaux {
   porteDeLaCourOuverte?: boolean;
   /** Le nid est fouillé : la pièce est prise. */
   nidFouille?: boolean;
-  /** Un corbeau garde le nid : il ne se fouille pas. Posé par les corbeaux (étape 5). */
+  /** Un corbeau garde le nid : il ne se fouille pas. Tenu à jour à chaque pas, tant qu'un corbeau n'est pas parti. */
   nidGarde?: boolean;
   /** La marchande a lu la lettre : elle a montré la grande maison. */
   maisonSituee?: boolean;
   /** Le fondeur a donné la clé. */
   cleDonnee?: boolean;
+  /** La saucisse a calmé le chien : sa case se franchit. */
+  chienCalme?: boolean;
 }
 
 /** Un dialogue en cours (mode « dialogue »). */
@@ -90,12 +94,18 @@ export interface EtatDeLaVille {
   temps: number;
   /** Le dialogue en cours, ou null. */
   dialogue: DialogueEnCours | null;
+  /** Les corbeaux et le chien. */
+  ennemis: Ennemis;
+  /** La boule de neige lancée, ou null. */
+  boule: Boule | null;
+  /** Les pas fixes qui restent à l'éclair rouge du coup reçu. */
+  eclair: number;
+  /** Le nombre de défaites : l'écran « Guru Meditation » l'écrit dans son numéro (src/guru/). */
+  defaites: number;
   /** Le glissement d'une case à l'autre, ou null quand Peter est arrêté. */
   mouvement: Mouvement | null;
   /** Un déplacement demandé pendant le glissement : il part dès que le glissement finit. */
   enAttente: Action | null;
-  /** Le nombre de défaites : l'écran « Guru Meditation » l'écrit dans son numéro. */
-  defaites: number;
 }
 
 /** La graine de départ : le 25 décembre 1986. */
@@ -120,30 +130,13 @@ export function etatDeDepart(graine = GRAINE_DE_DEPART): EtatDeLaVille {
     pas: 0,
     temps: 0,
     dialogue: null,
+    ennemis: ennemisDeDepart(),
+    boule: null,
+    eclair: 0,
+    defaites: 0,
     mouvement: null,
     enAttente: null,
-    defaites: 0,
   };
-}
-
-/** Où Peter se relève après la défaite : au milieu de la place, face au grand sapin. */
-export const RELEVE: Readonly<Point & { direction: Direction }> = { x: 8, y: 5, direction: 'est' };
-
-/**
- * Peter a perdu (mode « défaite ») : la ville montre l'écran « Guru Meditation » (src/guru/), puis appelle ceci.
- * Peter repart de la place, vie pleine, inventaire gardé.
- */
-export function relever(etat: EtatDeLaVille): void {
-  etat.x = RELEVE.x;
-  etat.y = RELEVE.y;
-  etat.direction = RELEVE.direction;
-  etat.vie = VIE_MAX;
-  etat.mode = 'marche';
-  etat.dialogue = null;
-  etat.mouvement = null;
-  etat.enAttente = null;
-  etat.curseur = null;
-  ecrire(etat, 'Tu te relèves sur la place. La neige tombe toujours.');
 }
 
 /** Le journal garde ses dernières lignes ; l'écran en montre quatre. */

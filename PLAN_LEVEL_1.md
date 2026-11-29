@@ -265,7 +265,7 @@ Critères de validation :
 | `src/ville/combat.ts` | créer | Lancer une boule de neige (ligne droite, trois cases), toucher, perdre de la vie, donner la saucisse, mode « défaite » puis reprise sur la place. |
 | `src/ville/lutins.ts` | créer | Les poses du corbeau (perché, plonge, remonte) et du chien (dort, grogne, mord, couché), leur minutage, leur taille à trois distances. |
 | `assets/sources/`, `assets/ville/` | créer | Les planches du corbeau et du chien, sur fond magenta, converties par `npm run couches` avec la palette de la marche. |
-| `src/ville/etat.ts`, `deplacement.ts`, `agir.ts`, `rendu.ts` | modifier | Ennemis dans l'état ; le chien bloque sa case ; la barre de vie ; l'éclair rouge du coup reçu. L'écran « Guru Meditation » et la reprise sur la place sont faits depuis le 29 novembre 2026 ([docs/defaite.md](docs/defaite.md)) : il reste à mettre la partie en mode `defaite` quand la vie tombe à zéro. |
+| `src/ville/etat.ts`, `deplacement.ts`, `agir.ts`, `rendu.ts` | modifier | Ennemis dans l'état ; le chien bloque sa case ; la barre de vie ; l'éclair rouge du coup reçu. Depuis le 29 novembre 2026, la défaite a son propre écran, avec sa musique et sa neige ([docs/defaite.md](docs/defaite.md)). |
 | `src/audio/audio.ts` | modifier | Bruitages : croassement, battement d'ailes, grognement, aboiement, boule de neige qui s'écrase. Calculés, ou enregistrements CC0 par `npm run bruitages`. |
 | `src/scenes/VilleScene.ts` | modifier | Sons des événements ; vibration de la manette (`rumble`) au coup reçu ; bascule de la musique si elle est là. |
 | `tests/ville-ennemis.test.ts` | créer | Voir les critères. |
@@ -376,3 +376,4 @@ Le 29 novembre 2026. Plus aucune question ouverte : le développement peut comme
 - **Pas de fente entre les bâtiments** (29 novembre 2026) : on ne doit pas voir le décor entre deux maisons voisines.
 - **Les images de l'étape 3** (29 novembre 2026) : gardées. Les icônes de la boule de neige, de la pièce, de la saucisse et de la clé (Canva), l'icône de la lettre, le tas de neige et le nid avec sa pièce puis vide (Gemini).
 - **Les images de l'étape 4** (29 novembre 2026) : gardées. Les gros plans de la marchande (Canva), du fondeur et du veilleur (Gemini), les mêmes yeux fermés pour le clignement (Gemini), les trois habitants en pied (Gemini).
+- **Les images de l'étape 5** (29 novembre 2026) : gardées. Les planches du corbeau, du chien et de la boule de neige (Gemini).

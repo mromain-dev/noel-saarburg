@@ -73,7 +73,7 @@ function repondre(etat: EtatDeLaVille, k: number): Evenement[] {
 describe('les habitants sur la carte', () => {
   it('chacun se tient sur une case de rue, ne se traverse pas, et ne coupe aucun chemin', () => {
     // Toutes les cases où l'on marche restent atteignables depuis le départ, avec la porte de la cour ouverte.
-    const etat = { drapeaux: { porteDeLaCourOuverte: true } };
+    const etat = { drapeaux: { porteDeLaCourOuverte: true, chienCalme: true } };
     const vues = new Set<string>([`${DEPART.x},${DEPART.y}`]);
     const pile = [{ x: DEPART.x, y: DEPART.y }];
     while (pile.length) {

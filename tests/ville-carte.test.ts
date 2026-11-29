@@ -117,22 +117,24 @@ describe('les chemins de la ville', () => {
     const vues = atteintes({}, DEPART);
     for (const lieu of ['place', 'pont', 'rue-haute', 'fonderie'] as const) expect(atteint(vues, lieu), lieu).toBe(true);
     expect(vues.has(cle(ENTREE_DE_LA_RUELLE.x, ENTREE_DE_LA_RUELLE.y))).toBe(true);
-    // La cour est derrière le chien ; la pièce, derrière la porte fermée.
-    expect(atteint(vues, 'cour')).toBe(true);
-    expect(atteint(vues, 'piece')).toBe(false);
+    // La cour est derrière le chien : on ne l'atteint qu'une fois le chien calmé (étape 5). La pièce, derrière la porte fermée.
+    expect(atteint(vues, 'cour')).toBe(false);
+    expect(atteint(atteintes({ chienCalme: true }, DEPART), 'cour')).toBe(true);
+    expect(atteint(atteintes({ chienCalme: true }, DEPART), 'piece')).toBe(false);
   });
 
   it('ne laissent atteindre la cour que par la case du chien', () => {
-    expect(atteint(atteintes({ porteDeLaCourOuverte: true }, DEPART, [CASE_DU_CHIEN]), 'cour')).toBe(false);
-    expect(atteint(atteintes({ porteDeLaCourOuverte: true }, DEPART, [CASE_DU_CHIEN]), 'piece')).toBe(false);
+    expect(atteint(atteintes({ porteDeLaCourOuverte: true, chienCalme: true }, DEPART, [CASE_DU_CHIEN]), 'cour')).toBe(false);
+    expect(atteint(atteintes({ porteDeLaCourOuverte: true, chienCalme: true }, DEPART, [CASE_DU_CHIEN]), 'piece')).toBe(false);
   });
 
   it('ne laissent atteindre la pièce que par la porte de la cour', () => {
     expect(atteint(atteintes({}, DEPART), 'piece')).toBe(false);
-    expect(atteint(atteintes({ porteDeLaCourOuverte: true }, DEPART), 'piece')).toBe(true);
+    expect(atteint(atteintes({ porteDeLaCourOuverte: true }, DEPART), 'piece')).toBe(false); // le chien garde la cour
+    expect(atteint(atteintes({ porteDeLaCourOuverte: true, chienCalme: true }, DEPART), 'piece')).toBe(true);
     const portes = casesDuLieu('cour').filter((p) => caseEn(p.x, p.y) === 'porte');
     expect(portes).toHaveLength(1);
-    expect(atteint(atteintes({ porteDeLaCourOuverte: true }, DEPART, portes), 'piece')).toBe(false);
+    expect(atteint(atteintes({ porteDeLaCourOuverte: true, chienCalme: true }, DEPART, portes), 'piece')).toBe(false);
   });
 
   it('ne passent ni par l’eau, ni par la porte condamnée, ni par un tas de neige ou le nid', () => {

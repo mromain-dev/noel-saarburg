@@ -4,11 +4,14 @@ import { DIRECTIONS, casesDuLieu, franchissable, lieuEn } from '../src/ville/car
 import { DUREE_DU_PAS, type Evenement, avancer, tourner } from '../src/ville/deplacement';
 import { type EtatDeLaVille, etatDeDepart } from '../src/ville/etat';
 
-/** Joue une action, puis attend que le pas soit fini. Rend les événements. */
+/** Les événements du déplacement ; ceux des ennemis (le chien qui grogne, un corbeau) se testent dans ville-ennemis. */
+const DU_DEPLACEMENT = new Set<Evenement>(['pas-dans-la-neige', 'choc', 'tourne']);
+
+/** Joue une action, puis attend que le pas soit fini. Rend les événements du déplacement. */
 function jouer(etat: EtatDeLaVille, action: Action): Evenement[] {
   const ev = avancer(etat, action);
   for (let i = 0; i < DUREE_DU_PAS; i++) ev.push(...avancer(etat, null));
-  return ev;
+  return ev.filter((e) => DU_DEPLACEMENT.has(e));
 }
 
 /** Un état sur la case (x, y), tourné vers `direction`. */

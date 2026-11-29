@@ -117,7 +117,8 @@ export const REPONSES: readonly Readonly<Rect>[] = Array.from({ length: 4 }, (_,
 export const LETTRES_PAR_REPONSE = 49;
 
 /**
- * Le toucher selon le mode. La lettre relue se referme d'un toucher n'importe où.
+ * Le toucher selon le mode. La lettre relue se referme d'un toucher n'importe où (l'écran de défaite a son propre écran,
+ * src/scenes/GuruScene.ts).
  * En dialogue : une ligne de réponse la choisit ; ailleurs, le toucher fait « agir » (finir la réplique, répondre).
  * Sinon : la zone sous le doigt.
  */

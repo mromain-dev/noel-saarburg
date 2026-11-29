@@ -5,8 +5,8 @@ import { NeigeQuiTient } from '../titre/neige';
 
 /**
  * L'écran « Guru Meditation » : la défaite, comme le plantage de l'Amiga (docs/defaite.md). Sans Phaser.
- * En haut, le cadre rouge qui clignote et son message ; derrière, la nuit, ses étoiles, de temps en temps une étoile filante ;
- * devant, la neige qui tombe et tient sur les lettres, puis au pied de l'écran.
+ * En haut, le cadre rouge qui clignote et son message ; au milieu, ce qui est arrivé ; derrière, la nuit, ses étoiles,
+ * de temps en temps une étoile filante ; devant, la neige qui tombe et tient sur les lettres, puis au pied de l'écran.
  * La logique avance par pas fixes de 1/50 s ; le hasard vient d'une graine.
  */
 
@@ -28,10 +28,16 @@ export function numeroDuGuru(defaites: number): string {
   return `#${DATE_DE_LA_LETTRE}.${(Math.max(0, Math.floor(defaites)) >>> 0).toString(16).toUpperCase().padStart(8, '0')}`;
 }
 
-/** Les deux lignes du message, comme sur l'Amiga ; le jeu dit « tu ». */
+/**
+ * Les deux lignes du message, comme sur l'Amiga (« Software Failure. Press left mouse button to continue. ») :
+ * c'est Peter qui a planté. Le jeu dit « tu ».
+ */
 export function lignesDuMessage(defaites: number): readonly [string, string] {
-  return ['ERREUR DU LOGICIEL.    APPUIE POUR CONTINUER.', `GURU MEDITATION ${numeroDuGuru(defaites)}`];
+  return ['ERREUR DE PETER.    APPUIE POUR CONTINUER.', `GURU MEDITATION ${numeroDuGuru(defaites)}`];
 }
+
+/** Sous le cadre, au milieu de la nuit, ce qui est arrivé, en pâle. La neige tient aussi sur ces lettres. */
+export const RECIT = { texte: 'TU AS PERDU CONNAISSANCE DANS LA NEIGE.', haut: 124 } as const;
 
 /** Le haut des lettres de chaque ligne : la même marge au-dessus de la première et sous la seconde. */
 export const HAUT_DES_LIGNES = [17, 31] as const;
@@ -39,16 +45,24 @@ export const HAUT_DES_LIGNES = [17, 31] as const;
 /** La largeur d'un texte en pixels (la dernière colonne de chaque case est vide). */
 export const largeurDuTexte = (texte: string) => texte.length * CELL_W - 1;
 
-/** Les pixels des lettres du message, chaque ligne centrée dans l'écran. */
-export function pixelsDuMessage(defaites: number): { x: number; y: number }[] {
+/** Les pixels d'un texte centré dans l'écran, le haut de ses lettres à `haut`. */
+function pixelsDuTexte(texte: string, haut: number): { x: number; y: number }[] {
   const out: { x: number; y: number }[] = [];
-  lignesDuMessage(defaites).forEach((texte, n) => {
-    const x0 = Math.round((W - largeurDuTexte(texte)) / 2);
-    [...texte].forEach((ch, i) => {
-      for (const [gx, gy] of glyphPixels(ch)) out.push({ x: x0 + i * CELL_W + gx, y: HAUT_DES_LIGNES[n] + gy - GLYPH_TOP });
-    });
+  const x0 = Math.round((W - largeurDuTexte(texte)) / 2);
+  [...texte].forEach((ch, i) => {
+    for (const [gx, gy] of glyphPixels(ch)) out.push({ x: x0 + i * CELL_W + gx, y: haut + gy - GLYPH_TOP });
   });
   return out;
+}
+
+/** Les pixels des lettres du message, dans le cadre, chaque ligne centrée. */
+export function pixelsDuMessage(defaites: number): { x: number; y: number }[] {
+  return lignesDuMessage(defaites).flatMap((texte, n) => pixelsDuTexte(texte, HAUT_DES_LIGNES[n]));
+}
+
+/** Les pixels des lettres du récit, sous le cadre. */
+export function pixelsDuRecit(): { x: number; y: number }[] {
+  return pixelsDuTexte(RECIT.texte, RECIT.haut);
 }
 
 /** Une étoile fixe du ciel : sa place, son éclat (0 à 1) et son scintillement. */
@@ -124,7 +138,7 @@ export interface EtatDuGuru {
   pas: number;
   /** Le nombre de défaites, écrit dans le numéro du message. */
   defaites: number;
-  /** Les pixels des lettres (1), ligne par ligne : la neige s'y pose. */
+  /** Les pixels des lettres, ligne par ligne : 1 pour le message, 2 pour le récit. La neige s'y pose. */
   lettres: Uint8Array;
   neige: NeigeQuiTient;
   /** Les pas depuis qu'on repart ; -1 tant qu'on reste. */
@@ -137,8 +151,9 @@ export const FLOCONS = 260;
 export function etatDuGuru(defaites = 1, graine = 1986): EtatDuGuru {
   const lettres = new Uint8Array(W * H);
   for (const { x, y } of pixelsDuMessage(defaites)) lettres[y * W + x] = 1;
+  for (const { x, y } of pixelsDuRecit()) lettres[y * W + x] = 2;
   // La neige tient sur les lettres, et au pied de l'écran.
-  const obstacle = (x: number, y: number) => y >= H || lettres[y * W + x] === 1;
+  const obstacle = (x: number, y: number) => y >= H || lettres[y * W + x] > 0;
   return { pas: 0, defaites, lettres, neige: new NeigeQuiTient(W, H, obstacle, FLOCONS, graine), sortie: -1 };
 }
 
