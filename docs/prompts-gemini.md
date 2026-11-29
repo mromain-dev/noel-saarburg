@@ -451,9 +451,9 @@ Pour l'étape 5 du premier niveau ([ville.md](ville.md)). Faites avec Gemini par
 
 | Fichier | Sujet | Poses | État |
 | --- | --- | --- | --- |
-| `ville-corbeau-gemini.jpg` | le corbeau | perché, plonge, remonte, s'envole | dans le jeu, à juger |
-| `ville-chien-gemini.jpg` | le chien | dort, grogne, mord, calmé avec la saucisse | dans le jeu, à juger |
-| `ville-boule-gemini.jpg` | la boule de neige | en vol, écrasée | dans le jeu, à juger |
+| `ville-corbeau-gemini.jpg` | le corbeau | perché, plonge, remonte, s'envole | gardée, dans le jeu |
+| `ville-chien-gemini.jpg` | le chien | dort, grogne, mord, calmé avec la saucisse | gardée, dans le jeu |
+| `ville-boule-gemini.jpg` | la boule de neige | en vol, écrasée | gardée, dans le jeu |
 
 Bloc de style : « Pixel art 16 bits, comme un jeu d'aventure Amiga 1200 de 1993, façon Monkey Island 2 et Day of the Tentacle. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Aucun texte, aucune lettre, aucun logo, aucune signature. » Fond : « un aplat magenta pur #ff00ff, uni, sans aucune variation, sans ombre portée, sans sol, sans damier. Format paysage 2:1. »
 
