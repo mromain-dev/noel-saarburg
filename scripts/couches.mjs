@@ -17,6 +17,8 @@
 //   - echelle : à la place de la largeur et de la hauteur, la réduction (les poses d'une planche, toutes à la même échelle) ;
 //   - miroir : true, pour la retourner de gauche à droite (une maison qui sert deux fois) ;
 //   - brume : de 0 à 1, pour la noyer dans le bleu de la nuit (les plans lointains) ; les lumières résistent ;
+//   - fondSombre : true, quand Canva a peint le fond d'un magenta plus sombre (#8c138f) que le magenta pur demandé ;
+//     ce violet sombre est alors coupé lui aussi (la planche des icônes de la ville) ;
 //   - points : { nom: [x, y] } en pixels de la source (le goulot d'une bouteille) ; le script les suit
 //     à travers la rotation, la découpe et la réduction, et les écrit dans le fichier `points`.
 // Avec `reprendre` (une palette déjà faite, celle de l'écran où vont les images), il ne calcule pas de palette.
@@ -36,6 +38,11 @@ const reglages = JSON.parse(readFileSync(chemin, 'utf8'));
 const dossier = dirname(chemin);
 const BRUME = depuisHex(reglages.brume ?? '#141a4a');
 
+/** Le magenta sombre que Canva peint parfois à la place du magenta pur : rouge et bleu égaux, presque pas de vert. */
+const estMagentaSombre = (r, g, b) => estMagenta(r, g, b) || (r > 110 && b > 110 && g < 50 && Math.abs(r - b) < 30);
+/** Le test du fond pour une couche. */
+const fondDe = (couche) => (couche?.fondSombre ? estMagentaSombre : estMagenta);
+
 const sources = new Map();
 const lire = (s) => {
   if (!sources.has(s)) sources.set(s, lireImage(s));
@@ -43,10 +50,10 @@ const lire = (s) => {
 };
 
 /** Le cadre du sujet : les lignes et colonnes où il y a assez de pixels qui ne sont pas du fond. */
-function cadreDuSujet(img, x0, y0, w, h) {
+function cadreDuSujet(img, x0, y0, w, h, fond = estMagenta) {
   const utile = (x, y) => {
     const i = (y * img.width + x) * 4;
-    return !estMagenta(img.data[i], img.data[i + 1], img.data[i + 2]);
+    return !fond(img.data[i], img.data[i + 1], img.data[i + 2]);
   };
   const seuilL = Math.max(2, Math.floor(w * 0.004));
   const seuilC = Math.max(2, Math.floor(h * 0.004));
@@ -127,13 +134,13 @@ const couches = reglages.couches.map((c) => {
     suivre = t.suivre;
     cadre = { x0: 0, y0: 0, w: img.width, h: img.height };
   }
-  if (c.rogner) cadre = cadreDuSujet(img, cadre.x0, cadre.y0, cadre.w, cadre.h);
+  if (c.rogner) cadre = cadreDuSujet(img, cadre.x0, cadre.y0, cadre.w, cadre.h, fondDe(c));
   const largeur = c.echelle ? Math.max(1, Math.round(cadre.w * c.echelle)) : (c.largeur ?? Math.round((c.hauteur * cadre.w) / cadre.h));
   const hauteur = c.echelle ? Math.max(1, Math.round(cadre.h * c.echelle)) : (c.hauteur ?? Math.round((c.largeur * cadre.h) / cadre.w));
   // Avec la largeur et la hauteur imposées, on recadre au centre du sujet pour garder ses proportions.
   const recadree = c.largeur && c.hauteur ? recadrer({ width: cadre.w, height: cadre.h }, largeur / hauteur) : { x0: 0, y0: 0, w: cadre.w, h: cadre.h };
   const vue = { ...img, x0: cadre.x0 + recadree.x0, y0: cadre.y0 + recadree.y0, w: recadree.w, h: recadree.h };
-  const px = reduire(vue, largeur, hauteur, estMagenta);
+  const px = reduire(vue, largeur, hauteur, fondDe(c));
   // Les points nommés, en pixels de l'image de jeu (au dixième près).
   const points = {};
   for (const [nom, p] of Object.entries(c.points ?? {})) {
