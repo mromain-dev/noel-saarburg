@@ -205,5 +205,5 @@ Toutes avec la palette de la marche (`assets/marche/marche.palette.json`). Quell
 - Le nid gardé (`nidGarde`) : les corbeaux le poseront à l'étape 5. En attendant, le nid se fouille tout de suite.
 - Les habitants ne bougent pas dans la rue (une seule pose) : une pose de plus, pour respirer ou lever la lanterne, viendrait d'une nouvelle planche.
 - Le veilleur parle de la saucisse et du chien avant qu'on les croise : c'est voulu, il guide.
-- Étape 5 : les corbeaux, le chien, la vie.
+- Étape 5 : les corbeaux, le chien, la vie. L'écran de défaite est déjà prêt ([defaite.md](defaite.md)) : quand la partie passe en mode `defaite`, `VilleScene` le lance par-dessus la ville en pause, puis Peter se relève sur la place, face au grand sapin (`relever`, `src/ville/etat.ts`), vie pleine, inventaire gardé ; l'état compte les défaites (`defaites`).
 - Étape 6 : la pièce, le chat en peluche, la sortie.

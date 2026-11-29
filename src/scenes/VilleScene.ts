@@ -6,7 +6,7 @@ import { type ImageIndexee, indexer } from '../gfx/cycle';
 import { type Action, lireLesActions, memoireNeuve } from '../input/actions';
 import { pollPads } from '../input/gamepad';
 import { avancer } from '../ville/deplacement';
-import { type EtatDeLaVille, etatDeDepart } from '../ville/etat';
+import { type EtatDeLaVille, etatDeDepart, relever } from '../ville/etat';
 import { Facades, IMAGES_DE_LA_MARCHE, IMAGES_DE_LA_VILLE, type NomDImage } from '../ville/facades';
 import { actionDuToucher } from '../ville/interface';
 import { OBJETS, type ObjetDeLaVille, imageDeLIcone } from '../ville/objets';
@@ -14,6 +14,7 @@ import { RenduDeLaVille } from '../ville/rendu';
 import { RenduDuDialogue } from '../ville/renduDuDialogue';
 import { HABITANTS, type Habitant } from '../ville/carte';
 import palette from '../../assets/marche/marche.palette.json';
+import type { DonneesDuGuru } from './GuruScene';
 
 /** Les palettes des gros plans des habitants : chacun a la sienne. */
 const PALETTES_DES_GROS_PLANS = import.meta.glob<{ palette: string[] }>('../../assets/ville/gros-plan-*.palette.json', { eager: true, import: 'default' });
@@ -36,6 +37,8 @@ export class VilleScene extends Phaser.Scene {
   private enleverLesEcouteurs: (() => void) | null = null;
   /** Un toucher très bref (posé et relevé entre deux pas fixes) : gardé jusqu'au pas suivant. */
   private toucherBref: Action | null = null;
+  /** L'écran « Guru Meditation » est devant : la ville ne le relance pas. */
+  private guruLance = false;
 
   constructor() {
     super('ville');
@@ -46,6 +49,7 @@ export class VilleScene extends Phaser.Scene {
     this.etat = etatDeDepart();
     this.memoire = memoireNeuve();
     this.touches.clear();
+    this.guruLance = false;
     audio.precharger();
 
     const canvas = document.createElement('canvas');
@@ -106,6 +110,16 @@ export class VilleScene extends Phaser.Scene {
     };
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.enleverLesEcouteurs?.());
     this.toucherBref = null;
+    // Après l'écran « Guru Meditation » : Peter se relève sur la place ; les touches enfoncées pendant la défaite sont oubliées.
+    const reprise = () => {
+      this.touches.clear();
+      this.memoire = memoireNeuve();
+      this.horloge = new PasFixe(PAS);
+      if (this.etat.mode === 'defaite') relever(this.etat);
+      this.guruLance = false;
+    };
+    this.events.on(Phaser.Scenes.Events.RESUME, reprise);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.RESUME, reprise));
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       this.toucherBref = actionDuToucher(this.etat.mode, Math.floor(p.x), Math.floor(p.y));
     });
@@ -128,6 +142,10 @@ export class VilleScene extends Phaser.Scene {
   }
 
   private pas(): void {
+    if (this.etat.mode === 'defaite') {
+      this.defaite();
+      return;
+    }
     const actions = lireLesActions(this.memoire, this.touches, pollPads(), this.toucher());
     for (const ev of avancer(this.etat, actions[0] ?? null)) {
       if (ev === 'pas-dans-la-neige') audio.pasDansLaNeige();
@@ -141,6 +159,16 @@ export class VilleScene extends Phaser.Scene {
       else if (ev === 'parle' || ev === 'choisit') audio.tic();
       else if (ev === 'vie') audio.prendre();
     }
+  }
+
+  /** La défaite : l'écran « Guru Meditation » passe devant, la ville attend derrière, en pause. Une seule fois par défaite. */
+  private defaite(): void {
+    if (this.guruLance) return;
+    this.guruLance = true;
+    this.etat.defaites++;
+    const donnees: DonneesDuGuru = { defaites: this.etat.defaites, reprendre: 'ville' };
+    this.scene.launch('guru', donnees);
+    this.scene.pause();
   }
 
   private dessiner(): void {

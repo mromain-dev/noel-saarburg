@@ -6,7 +6,7 @@
 
 import type { Action } from '../input/actions';
 import { type Inventaire, ajouter, inventaireVide, prendreEnMain } from '../jeu/inventaire';
-import { DEPART, type Direction, type Habitant } from './carte';
+import { DEPART, type Direction, type Habitant, type Point } from './carte';
 import { REGLES } from './objets';
 
 /** La vie pleine de Peter. */
@@ -94,6 +94,8 @@ export interface EtatDeLaVille {
   mouvement: Mouvement | null;
   /** Un déplacement demandé pendant le glissement : il part dès que le glissement finit. */
   enAttente: Action | null;
+  /** Le nombre de défaites : l'écran « Guru Meditation » l'écrit dans son numéro. */
+  defaites: number;
 }
 
 /** La graine de départ : le 25 décembre 1986. */
@@ -120,7 +122,28 @@ export function etatDeDepart(graine = GRAINE_DE_DEPART): EtatDeLaVille {
     dialogue: null,
     mouvement: null,
     enAttente: null,
+    defaites: 0,
   };
+}
+
+/** Où Peter se relève après la défaite : au milieu de la place, face au grand sapin. */
+export const RELEVE: Readonly<Point & { direction: Direction }> = { x: 8, y: 5, direction: 'est' };
+
+/**
+ * Peter a perdu (mode « défaite ») : la ville montre l'écran « Guru Meditation » (src/guru/), puis appelle ceci.
+ * Peter repart de la place, vie pleine, inventaire gardé.
+ */
+export function relever(etat: EtatDeLaVille): void {
+  etat.x = RELEVE.x;
+  etat.y = RELEVE.y;
+  etat.direction = RELEVE.direction;
+  etat.vie = VIE_MAX;
+  etat.mode = 'marche';
+  etat.dialogue = null;
+  etat.mouvement = null;
+  etat.enAttente = null;
+  etat.curseur = null;
+  ecrire(etat, 'Tu te relèves sur la place. La neige tombe toujours.');
 }
 
 /** Le journal garde ses dernières lignes ; l'écran en montre quatre. */

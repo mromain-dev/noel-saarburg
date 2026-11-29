@@ -3,6 +3,8 @@
 //   npm run ecoute -- music/infinite-mega-stars.mod [secondes] [tranche]
 //   npm run ecoute -- music/sapin-de-saarburg.mod --intro : l'intro comme le jeu la joue, avec la cloche de la fonderie,
 //   les douze coups de minuit et la musique qui baisse sous eux (src/ouverture/musique.ts) ; écrit ecoute/<nom>-intro.mp3.
+//   npm run ecoute -- music/meditation.mod --guru : l'écran « Guru Meditation », avec le lecteur de disquette en boucle,
+//   à son volume du jeu (src/guru/sons.ts) ; écrit ecoute/<nom>-guru.mp3.
 // Écrit ecoute/<nom>.wav (stéréo, 22 050 Hz) et, si ffmpeg est là, ecoute/<nom>.mp3 : le fichier à faire écouter à Gemini.
 // Affiche, par tranche de temps (par défaut un motif de 64 lignes à 105 BPM), le niveau, la crête
 // et la part de l'énergie par bande de fréquences, à comparer aux musiques de Shadow of the Beast :
@@ -14,9 +16,11 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { packSong, readMod } from '../src/audio/mod/format.ts';
 import { defineReplayer } from '../src/audio/mod/replayer.ts';
+import { DISQUETTE } from '../src/guru/sons.ts';
 import { CLOCHES, MESURE, tempsDeLaMesure } from '../src/ouverture/musique.ts';
 
 const intro = process.argv.includes('--intro');
+const guru = process.argv.includes('--guru');
 const [chemin, secondesTexte, trancheTexte] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 if (!chemin) {
   console.error('Usage : npm run ecoute -- music/x.mod [secondes] [tranche en secondes]');
@@ -42,6 +46,38 @@ for (let i = 0; i < n; i += 4096) {
   droite.set(d, i);
 }
 
+/** Un bruitage de assets/bruitages/ (WAV 8 bits), en flottants, et sa fréquence. */
+function bruitage(nom: string): { son: Float32Array; frequence: number } {
+  const o = readFileSync(new URL(`../assets/bruitages/${nom}.wav`, import.meta.url));
+  let data = o.subarray(0, 0);
+  let frequence = 22050;
+  for (let i = 12; i + 8 <= o.length; ) {
+    const id = o.toString('ascii', i, i + 4);
+    const taille = o.readUInt32LE(i + 4);
+    if (id === 'fmt ') frequence = o.readUInt32LE(i + 12);
+    if (id === 'data') data = o.subarray(i + 8, i + 8 + taille);
+    i += 8 + taille + (taille % 2);
+  }
+  return { son: Float32Array.from(data, (v) => (v - 128) / 128), frequence };
+}
+
+if (guru) {
+  // Comme dans le jeu : le lecteur de disquette tourne en boucle sous la musique, monte en fondu ; son volume est compté
+  // par rapport aux 0,9 de la musique.
+  const { son, frequence } = bruitage('disquette');
+  const pas = frequence / sr;
+  let e = 0;
+  for (let i = 0; i < n; i++) {
+    const p = (i * pas) % son.length;
+    const j = Math.floor(p);
+    const v = (son[j] * (1 - (p - j)) + son[(j + 1) % son.length] * (p - j)) * (DISQUETTE.volume / 0.9) * Math.min(1, i / sr / DISQUETTE.fondu);
+    gauche[i] += v;
+    droite[i] += v;
+    e += v * v;
+  }
+  console.log(`Avec le lecteur de disquette en boucle, comme dans le jeu (niveau seul : ${(10 * Math.log10(e / n)).toFixed(1)} dB).`);
+}
+
 if (intro) {
   // Comme dans le jeu : la musique sort à 0,9 et monte en 2 s ; elle baisse sous les cloches (rampes de 0,4 s).
   const gain = new Float32Array(n);
@@ -62,17 +98,7 @@ if (intro) {
     droite[i] *= gain[i];
   }
   // La cloche enregistrée (WAV 8 bits), à la vitesse de lecture du jeu ; son volume compté par rapport aux 0,9 de la musique.
-  const o = readFileSync(new URL('../assets/bruitages/cloche.wav', import.meta.url));
-  let data = o.subarray(0, 0);
-  let frequence = 22050;
-  for (let i = 12; i + 8 <= o.length; ) {
-    const id = o.toString('ascii', i, i + 4);
-    const taille = o.readUInt32LE(i + 4);
-    if (id === 'fmt ') frequence = o.readUInt32LE(i + 12);
-    if (id === 'data') data = o.subarray(i + 8, i + 8 + taille);
-    i += 8 + taille + (taille % 2);
-  }
-  const cloche = Float32Array.from(data, (v) => (v - 128) / 128);
+  const { son: cloche, frequence } = bruitage('cloche');
   const sonner = (debut: number, vitesse: number, volume: number) => {
     const pas = (vitesse * frequence) / sr;
     for (let k = 0; ; k++) {
@@ -134,12 +160,12 @@ for (let debut = 0; debut < n; debut += tranche) {
   const h = Math.max(0, e - a - b - c);
   console.log(`${mmss(debut / sr).padStart(5)}  ${(10 * Math.log10(e / (fin - debut))).toFixed(1).padStart(6)} dB  ${crete.toFixed(2)}  ${pc(a, e)}   ${pc(b, e)}   ${pc(c, e)}   ${pc(h, e)}`);
 }
-if (intro) console.log(`Crête du mélange, cloches comprises : ${creteMax.toFixed(2)} (le jeu sort l'ensemble à 0,45 : ${(creteMax * 0.45).toFixed(2)}).`);
+if (intro || guru) console.log(`Crête du mélange, bruitages compris : ${creteMax.toFixed(2)} (le jeu sort l'ensemble à 0,45 : ${(creteMax * 0.45).toFixed(2)}).`);
 else if (creteMax > 1) console.log(`Attention : crête à ${creteMax.toFixed(2)} (le jeu sort à 0,9 : au-dessus de 1,1, ça sature).`);
 
 // Le fichier à écouter, ramené à 0,95 de crête.
 mkdirSync('ecoute', { recursive: true });
-const nom = basename(chemin).replace(/\.mod$/, '') + (intro ? '-intro' : '');
+const nom = basename(chemin).replace(/\.mod$/, '') + (intro ? '-intro' : guru ? '-guru' : '');
 const wav = Buffer.alloc(44 + n * 4);
 wav.write('RIFF', 0);
 wav.writeUInt32LE(36 + n * 4, 4);
