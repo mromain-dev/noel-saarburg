@@ -27,7 +27,7 @@ Peter, c'est Pierre en anglais. Le lien est là ; le jeu ne le dit jamais.
 1. **L'intro** (faite, voir [ouverture.md](ouverture.md)). Le soir de Noël, Peter porte un sapin dans Saarburg. À une fenêtre, l'enfant le regarde. Douze coups de minuit.
 2. **La bouteille** (faite, voir [bouteille.md](bouteille.md)). Peter est en voyage : il est venu voir Saarburg. Le soir même, son sapin encore sur l'épaule, il voit une bouteille qui flotte dans la Sarre. Il pose son sapin dans la neige et descend au bord de l'eau la chercher.
 3. **La lettre** (faite). Un enfant appelle au secours. La date est curieuse : 25 décembre 1986. Des dessins d'enfant accompagnent le texte. Texte complet : [bouteille.md](bouteille.md).
-4. **Le premier indice.** La lettre mène Peter à un premier indice : la grande maison, devant la cascade. Il montre que c'est peut-être vraiment arrivé.
+4. **Le premier indice.** La lettre mène Peter à un premier indice : la grande maison, devant la cascade. C'est celle de la fenêtre de l'intro (décidé le 29 novembre 2026). Dans la pièce où l'enfant était retenu, un vieux chat en peluche : Peter le touche et se retrouve dans une chambre d'enfant, le point de départ vers les mondes. Plan du niveau : [PLAN_LEVEL_1.md](../PLAN_LEVEL_1.md).
 5. **L'enquête.** Peter reconstitue ce qui est arrivé. Le fil le fait voyager d'une époque à l'autre, d'un monde à l'autre.
 6. **La fin.** À écrire.
 
@@ -52,7 +52,6 @@ Proposées par Claude le 28 novembre 2026. Elles attendent l'avis de Mathieu.
 
 Elles attendent une réponse de Mathieu. Une session qui en obtient une la reporte plus haut, puis la retire de la liste.
 
-- **Le premier indice.** La grande maison devant la cascade : est-ce celle de la fenêtre de l'intro ? Qu'y trouve Peter ?
 - **Les méchants.** Qui sont-ils ? Pourquoi ont-ils enlevé l'enfant ?
 - **Le grand-père.** Le retrouve-t-on ? Où est son chalet (les Vosges, près de Lure) ?
 - **Le sapin.** Pour qui Peter porte-t-il un sapin, lui qui est en voyage ?

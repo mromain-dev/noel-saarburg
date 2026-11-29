@@ -67,14 +67,14 @@ Réponses de Mathieu, le 28 novembre 2026, après le premier essai en ligne. Dé
 - **Copper.** Oui : ciel en dégradé, barres de couleur, reflets dans l'eau. La règle devient 32 couleurs au plus par ligne. Le 28 novembre 2026, passage à l'Amiga AGA (A1200) : 256 couleurs par ligne, 16 millions de teintes.
 - **Parallaxe.** Oui, pour la marche du porteur dans la ville.
 - **Effets de démo** (plasma, étoiles en 3D, texte qui ondule) : non.
-- **Animation vectorielle.** Demandée le 28 novembre 2026 pour les séquences du jeu : décors en images et en parallaxe, parties animées en aplats et en traits, comme les jeux d'aventure Amiga du début des années 90. Moteur : `src/vectoriel/` ; première séquence : [bouteille.md](bouteille.md).
+- **Animation.** Le 28 novembre 2026, Mathieu avait demandé du vectoriel pour ce qui bouge dans les séquences (aplats, traits, pantins). Le 29 novembre, après la première séquence, il revient aux images : ce qui bouge est dessiné image par image, en poses tirées de planches, comme le porteur de la marche. Seule la lettre de l'enfant reste en vectoriel : l'écriture et les dessins qui se tracent au crayon (moteur : `src/vectoriel/`). Voir [bouteille.md](bouteille.md).
 
 ## Questions ouvertes
 
 Elles attendent une réponse de Mathieu. Une session qui en obtient une la reporte ici, puis la retire de la liste.
 Les questions de l'histoire (la lettre, le premier indice, la fin) sont dans [histoire.md](histoire.md).
 
-- **Souvenirs.** Cinq à dix souvenirs précis : la chambre, la manette ou le joystick, un jeu qu'on se disputait, une phrase de famille, un Noël en particulier. Ils passent avant toute autre idée.
+- **Souvenirs.** Un premier, donné le 29 novembre 2026 : Minou, le chat en peluche du frère de Mathieu quand il était petit (`assets/sources/chat-peluche.jpg`). Il attend Peter dans la pièce de l'enfant. Il en faut d'autres : cinq à dix souvenirs précis : la chambre, la manette ou le joystick, un jeu qu'on se disputait, une phrase de famille, un Noël en particulier. Ils passent avant toute autre idée.
 - **Mathieu dans le jeu ?** Apparaît-il, comme le guide qui aide Peter à se souvenir ?
 - **La musique.** Avis à l'écoute de « Le sapin de Saarburg » (`music/sapin-de-saarburg.mod`, écran du studio et ouverture). La mélodie de « O Tannenbaum » a été écrite de mémoire : relever les fausses notes. Juger aussi le tempo, les instruments et la couleur visée, celle de David Whittaker et Tim Wright. Les instruments sont maintenant la flûte de Pan de la disquette ST-01, de vrais enregistrements en 8 bits (harpe, cordes, cloche tubulaire, chœur) et la basse profonde de Shadow of the Beast sous les accords. Le rendu a été mesuré et réglé sur celui de Shadow of the Beast (`music/README.md`) : reste à le juger à l'oreille.
 - **Dune ou Dune II ?** Lequel Pierre a-t-il joué ? Le premier mêle aventure et gestion, le second est un jeu de stratégie en temps réel. La réponse change le type de niveau. Reste aussi à trancher le lieu (voir le tableau des mondes).

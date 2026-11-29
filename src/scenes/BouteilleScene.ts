@@ -10,13 +10,15 @@ import { type Images, RenduDeLaMarche } from '../marche/rendu';
 import { NOMS_D_IMAGES } from '../marche/rue';
 import { cyclesDeLaRiviere } from '../bouteille/cycles';
 import { RenduDeLaBouteille } from '../bouteille/rendu';
+import { lutinsDeLaBouteille } from '../bouteille/images';
 import { DEBUTS, DUREE_BOUTEILLE, DEBUTS_DES_ARRETS, LECTURE, MISE_EN_PAGE, TEMPS_MAIN, apresUnAppui, arretDeLaLecture, plan, traceDuDessin } from '../bouteille/sequence';
 import paletteMarche from '../../assets/marche/marche.palette.json';
 import paletteRiviere from '../../assets/bouteille/riviere.palette.json';
+import paletteObjets from '../../assets/bouteille/objets.palette.json';
 
 /**
  * La séquence de la bouteille (docs/bouteille.md), la première du jeu une fois lancé :
- * la bouteille flotte sur la Sarre, Peter pose son sapin et descend au bord de l'eau, sa main saisit la bouteille,
+ * la bouteille flotte sur la Sarre, Peter pose son sapin et s'accroupit au bord des marches, sa main saisit la bouteille,
  * puis on lit la lettre de l'enfant, tenue entre ses mains. Toute l'image vient de src/bouteille/ (testé).
  * Un appui passe au plan suivant ; pendant la lettre, à l'arrêt suivant. À la fin, l'intro reprend au studio.
  */
@@ -65,6 +67,8 @@ export class BouteilleScene extends Phaser.Scene {
       tctx.drawImage(source, 0, 0);
       return { rgba: tctx.getImageData(0, 0, source.width, source.height).data, largeur: source.width, hauteur: source.height };
     };
+    // Ce qui bouge : la bouteille et les mains (palette des objets), Peter et son sapin (palette de la marche).
+    const lutins = lutinsDeLaBouteille((nom) => lire(`bouteille-${nom}`), paletteObjets.palette, paletteMarche.palette);
     // La rue de la marche, reprise pour le plan large et pour la cascade à la fin de la lettre.
     const images = {} as Images;
     for (const nom of NOMS_D_IMAGES) {
@@ -73,7 +77,7 @@ export class BouteilleScene extends Phaser.Scene {
     }
     const riviere = lire('bouteille-riviere');
     const image = indexer(riviere.rgba, riviere.largeur, riviere.hauteur, paletteRiviere.palette, false);
-    this.rendu = new RenduDeLaBouteille(new EcranAnime(image, cyclesDeLaRiviere(image)), new RenduDeLaMarche(images, paletteMarche.palette));
+    this.rendu = new RenduDeLaBouteille(new EcranAnime(image, cyclesDeLaRiviere(image)), new RenduDeLaMarche(images, paletteMarche.palette), lutins);
 
     this.input.on('pointerdown', () => this.appui());
     this.input.keyboard?.on('keydown', () => this.appui());

@@ -8,11 +8,18 @@
 // Le fichier de réglages donne la palette à écrire, le nombre de couleurs, les couleurs imposées et,
 // pour chaque couche :
 //   - nom, source ;
+//   - effacer : des rectangles [x, y, largeur, hauteur] de la source, repeints en fond (un trait parasite) ;
 //   - zone : [x, y, largeur, hauteur], la partie de la source à prendre (une pose d'une planche de sprites) ;
+//   - rotation : en degrés, dans le sens des aiguilles d'une montre, autour du milieu de la zone ;
+//     faite en grand, avant de réduire, pour garder des pixels nets (les poses penchées d'un objet) ;
 //   - rogner : true, pour couper le fond magenta autour du sujet avant de réduire ;
 //   - largeur et hauteur dans le jeu ; avec une seule des deux, l'autre suit les proportions ;
+//   - echelle : à la place de la largeur et de la hauteur, la réduction (les poses d'une planche, toutes à la même échelle) ;
 //   - miroir : true, pour la retourner de gauche à droite (une maison qui sert deux fois) ;
-//   - brume : de 0 à 1, pour la noyer dans le bleu de la nuit (les plans lointains) ; les lumières résistent.
+//   - brume : de 0 à 1, pour la noyer dans le bleu de la nuit (les plans lointains) ; les lumières résistent ;
+//   - points : { nom: [x, y] } en pixels de la source (le goulot d'une bouteille) ; le script les suit
+//     à travers la rotation, la découpe et la réduction, et les écrit dans le fichier `points`.
+// Avec `reprendre` (une palette déjà faite, celle de l'écran où vont les images), il ne calcule pas de palette.
 // Il écrit aussi, si `tailles` est donné, la taille de chaque image (le jeu s'en sert pour poser la rue).
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -66,17 +73,76 @@ function cadreDuSujet(img, x0, y0, w, h) {
   return { x0: gauche, y0: haut, w: droite - gauche + 1, h: bas - haut + 1 };
 }
 
+const MAGENTA = [255, 0, 255, 255];
+
+/** Une copie de la source, des rectangles repeints en magenta. */
+function effacer(img, rectangles) {
+  const data = new Uint8Array(img.data);
+  for (const [x0, y0, w, h] of rectangles) {
+    for (let y = Math.max(0, y0); y < Math.min(img.height, y0 + h); y++) {
+      for (let x = Math.max(0, x0); x < Math.min(img.width, x0 + w); x++) data.set(MAGENTA, (y * img.width + x) * 4);
+    }
+  }
+  return { ...img, data };
+}
+
+/**
+ * La zone tournée de `degres` autour de son milieu, dans une nouvelle image juste assez grande, le reste en magenta.
+ * Rend aussi la fonction qui mène un point de la source à sa place dans la nouvelle image.
+ */
+function tourner(img, cadre, degres) {
+  const a = (degres * Math.PI) / 180;
+  const cos = Math.cos(a);
+  const sin = Math.sin(a);
+  const cx = cadre.x0 + cadre.w / 2;
+  const cy = cadre.y0 + cadre.h / 2;
+  const width = Math.ceil(Math.abs(cadre.w * cos) + Math.abs(cadre.h * sin));
+  const height = Math.ceil(Math.abs(cadre.w * sin) + Math.abs(cadre.h * cos));
+  const data = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      // Le pixel d'arrivée, ramené dans la source par la rotation inverse (au plus proche : pas de flou).
+      const dx = x + 0.5 - width / 2;
+      const dy = y + 0.5 - height / 2;
+      const sx = Math.floor(cx + dx * cos + dy * sin);
+      const sy = Math.floor(cy - dx * sin + dy * cos);
+      const o = (y * width + x) * 4;
+      if (sx < cadre.x0 || sx >= cadre.x0 + cadre.w || sy < cadre.y0 || sy >= cadre.y0 + cadre.h) data.set(MAGENTA, o);
+      else data.set(img.data.subarray((sy * img.width + sx) * 4, (sy * img.width + sx) * 4 + 4), o);
+    }
+  }
+  const suivre = ([x, y]) => [width / 2 + (x - cx) * cos - (y - cy) * sin, height / 2 + (x - cx) * sin + (y - cy) * cos];
+  return { image: { width, height, data }, suivre };
+}
+
 // 1. Chaque couche découpée, rognée, réduite à sa taille de jeu, sans laisser le magenta baver sur les bords.
 const couches = reglages.couches.map((c) => {
-  const img = lire(c.source);
+  let img = lire(c.source);
+  if (c.effacer) img = effacer(img, c.effacer);
   let cadre = c.zone ? { x0: c.zone[0], y0: c.zone[1], w: c.zone[2], h: c.zone[3] } : { x0: 0, y0: 0, w: img.width, h: img.height };
+  let suivre = (p) => p;
+  if (c.rotation) {
+    const t = tourner(img, cadre, c.rotation);
+    img = t.image;
+    suivre = t.suivre;
+    cadre = { x0: 0, y0: 0, w: img.width, h: img.height };
+  }
   if (c.rogner) cadre = cadreDuSujet(img, cadre.x0, cadre.y0, cadre.w, cadre.h);
-  const largeur = c.largeur ?? Math.round((c.hauteur * cadre.w) / cadre.h);
-  const hauteur = c.hauteur ?? Math.round((c.largeur * cadre.h) / cadre.w);
+  const largeur = c.echelle ? Math.max(1, Math.round(cadre.w * c.echelle)) : (c.largeur ?? Math.round((c.hauteur * cadre.w) / cadre.h));
+  const hauteur = c.echelle ? Math.max(1, Math.round(cadre.h * c.echelle)) : (c.hauteur ?? Math.round((c.largeur * cadre.h) / cadre.w));
   // Avec la largeur et la hauteur imposées, on recadre au centre du sujet pour garder ses proportions.
   const recadree = c.largeur && c.hauteur ? recadrer({ width: cadre.w, height: cadre.h }, largeur / hauteur) : { x0: 0, y0: 0, w: cadre.w, h: cadre.h };
   const vue = { ...img, x0: cadre.x0 + recadree.x0, y0: cadre.y0 + recadree.y0, w: recadree.w, h: recadree.h };
   const px = reduire(vue, largeur, hauteur, estMagenta);
+  // Les points nommés, en pixels de l'image de jeu (au dixième près).
+  const points = {};
+  for (const [nom, p] of Object.entries(c.points ?? {})) {
+    const [x, y] = suivre(p);
+    let gx = ((x - vue.x0) * largeur) / vue.w;
+    const gy = ((y - vue.y0) * hauteur) / vue.h;
+    if (c.miroir) gx = largeur - gx;
+    points[nom] = [Math.round(gx * 10) / 10, Math.round(gy * 10) / 10];
+  }
   if (c.miroir) {
     for (let y = 0; y < hauteur; y++) {
       for (let x = 0; x < largeur / 2; x++) {
@@ -94,22 +160,26 @@ const couches = reglages.couches.map((c) => {
       for (let k = 0; k < 3; k++) px[i + k] = px[i + k] * (1 - f) + BRUME[k] * f;
     }
   }
-  return { ...c, largeur, hauteur, px };
+  return { ...c, largeur, hauteur, px, points };
 });
 
 // 2. Une palette pour toutes : couleurs imposées, puis froides et chaudes à part (sinon la nuit prend tout).
-const chauds = [];
-const froids = [];
-for (const c of couches) {
-  for (let i = 0; i < c.px.length; i += 3) {
-    if (Number.isNaN(c.px[i])) continue;
-    const p = [c.px[i], c.px[i + 1], c.px[i + 2]];
-    (estChaud(p[0], p[1], p[2]) ? chauds : froids).push(p);
+//    Ou celle de l'écran, reprise telle quelle.
+function calculerPalette() {
+  const chauds = [];
+  const froids = [];
+  for (const c of couches) {
+    for (let i = 0; i < c.px.length; i += 3) {
+      if (Number.isNaN(c.px[i])) continue;
+      const p = [c.px[i], c.px[i + 1], c.px[i + 2]];
+      (estChaud(p[0], p[1], p[2]) ? chauds : froids).push(p);
+    }
   }
+  const fixes = (reglages.fixes ?? []).map(depuisHex);
+  const nChaudes = Math.min(reglages.chaudes ?? 9, chauds.length);
+  return dedoublonner([...fixes, ...coupeMediane(froids, reglages.total - fixes.length - nChaudes), ...coupeMediane(chauds, nChaudes)]);
 }
-const fixes = (reglages.fixes ?? []).map(depuisHex);
-const nChaudes = Math.min(reglages.chaudes ?? 9, chauds.length);
-const palette = dedoublonner([...fixes, ...coupeMediane(froids, reglages.total - fixes.length - nChaudes), ...coupeMediane(chauds, nChaudes)]);
+const palette = reglages.reprendre ? JSON.parse(readFileSync(reglages.reprendre, 'utf8')).palette.map(depuisHex) : calculerPalette();
 
 // 3. Chaque couche dans la palette, le fond transparent.
 const tailles = {};
@@ -132,11 +202,19 @@ for (const c of couches) {
 
 const hex = palette.map(versHex);
 const lesSources = [...new Set(reglages.couches.map((c) => c.source))];
-writeFileSync(
-  reglages.palette,
-  `${JSON.stringify({ sources: lesSources, couleurs: hex.length, chaudes: palette.filter((c) => estChaud(...c)).length, palette: hex }, null, 2)}\n`,
-);
-console.log(`${reglages.palette} : ${hex.length} couleurs.`);
+if (reglages.reprendre) console.log(`Palette reprise de ${reglages.reprendre} : ${hex.length} couleurs.`);
+else {
+  writeFileSync(
+    reglages.palette,
+    `${JSON.stringify({ sources: lesSources, couleurs: hex.length, chaudes: palette.filter((c) => estChaud(...c)).length, palette: hex }, null, 2)}\n`,
+  );
+  console.log(`${reglages.palette} : ${hex.length} couleurs.`);
+}
+if (reglages.points) {
+  const points = Object.fromEntries(couches.filter((c) => c.points && Object.keys(c.points).length).map((c) => [c.nom, c.points]));
+  writeFileSync(reglages.points, `${JSON.stringify(points, null, 2)}\n`);
+  console.log(`${reglages.points} : les points de ${Object.keys(points).length} images.`);
+}
 if (reglages.tailles) {
   writeFileSync(reglages.tailles, `${JSON.stringify(tailles, null, 2)}\n`);
   console.log(`${reglages.tailles} : ${Object.keys(tailles).length} images.`);

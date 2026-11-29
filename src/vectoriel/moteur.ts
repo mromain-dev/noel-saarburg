@@ -2,10 +2,10 @@ import type { Rgb } from '../gfx/copper';
 import { bayer, rgb } from '../gfx/palette';
 
 /**
- * Le moteur d'animation vectoriel, à la manière des jeux d'aventure Amiga des années 90 :
- * les décors sont des images (bitmaps, en parallaxe), les parties animées sont des polygones en aplats
- * et des traits, recalculés à chaque image. Un personnage est un pantin : des pièces articulées,
- * chacune tournée d'un angle autour de son attache. Les angles suivent des clés d'animation.
+ * Le moteur vectoriel : des polygones en aplats et des traits, recalculés à chaque image, posés dans un repère
+ * (placé, tourné, agrandi). Le jeu est en images ; le vectoriel ne sert qu'à la lettre de l'enfant :
+ * son écriture, ses dessins qui se tracent au crayon (src/bouteille/lettre.ts), et à quelques effets (les ronds dans l'eau).
+ * On y trouve aussi les clés d'animation (une valeur par temps, en douceur) et le montage des plans d'une séquence.
  * Sans Phaser : les tests dessinent les images.
  */
 
@@ -194,45 +194,6 @@ export function tracer(traits: readonly Trait[], part: number, r: Repere, poser:
   }
 }
 
-/**
- * Une pièce d'un pantin : ses formes, dessinées autour de son attache (l'origine de la pièce),
- * et ses pièces filles, accrochées en un point de la pièce. Une fille `derriere` passe sous sa mère (le bras du fond).
- */
-export interface Piece {
-  nom: string;
-  /** Où la pièce s'accroche à sa mère, dans le repère de la mère. */
-  attache: Point;
-  formes: readonly Forme[];
-  enfants?: readonly Piece[];
-  derriere?: boolean;
-}
-
-/** L'angle de chaque pièce, en degrés (0 : la pose de repos dessinée), et le décalage de la pièce racine. */
-export type Angles = Readonly<Record<string, number>>;
-
-/** Le repère de chaque pièce du pantin, pour des angles donnés (pour accrocher un objet à une main, par exemple). */
-export function reperesDuPantin(racine: Piece, angles: Angles, r: Repere): Map<string, Repere> {
-  const reperes = new Map<string, Repere>();
-  const visiter = (p: Piece, mere: Repere) => {
-    const ici = composer(composer(mere, deplacer(p.attache[0], p.attache[1])), tourner(angles[p.nom] ?? 0));
-    reperes.set(p.nom, ici);
-    for (const e of p.enfants ?? []) visiter(e, ici);
-  };
-  visiter(racine, r);
-  return reperes;
-}
-
-/** Dessine le pantin : chaque pièce, puis ses filles, celles de derrière d'abord. */
-export function dessinerPantin(racine: Piece, angles: Angles, r: Repere, poser: Poser, teindre: (hex: string) => Rgb = teinte): void {
-  const reperes = reperesDuPantin(racine, angles, r);
-  const visiter = (p: Piece) => {
-    for (const e of p.enfants ?? []) if (e.derriere) visiter(e);
-    dessinerFormes(p.formes, reperes.get(p.nom)!, poser, teindre);
-    for (const e of p.enfants ?? []) if (!e.derriere) visiter(e);
-  };
-  visiter(racine);
-}
-
 /** Des clés d'animation : [temps, valeur], dans l'ordre des temps. */
 export type Cles = readonly (readonly [number, number])[];
 
@@ -251,13 +212,6 @@ export function aCle(cles: Cles, t: number, douceur = true): number {
     }
   }
   return cles[cles.length - 1][1];
-}
-
-/** Les angles de toutes les pièces au temps t, d'après leurs clés. */
-export function anglesAuTemps(cles: Readonly<Record<string, Cles>>, t: number): Record<string, number> {
-  const angles: Record<string, number> = {};
-  for (const [nom, c] of Object.entries(cles)) angles[nom] = aCle(c, t);
-  return angles;
 }
 
 /** Un plan du montage : son nom et sa durée, en secondes. */

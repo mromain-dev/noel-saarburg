@@ -1,0 +1,42 @@
+{
+  "peter-arret": {
+    "pieds": [
+      14.1,
+      33.9
+    ]
+  },
+  "peter-regarde": {
+    "pieds": [
+      12.1,
+      33.9
+    ]
+  },
+  "peter-pose": {
+    "pieds": [
+      5.8,
+      29.8
+    ],
+    "sapin": [
+      14.2,
+      29.8
+    ]
+  },
+  "peter-baisse": {
+    "pieds": [
+      4.7,
+      32.9
+    ]
+  },
+  "peter-accroupi": {
+    "pieds": [
+      6.4,
+      22.9
+    ]
+  },
+  "sapin-plante": {
+    "pied": [
+      5.8,
+      25.8
+    ]
+  }
+}

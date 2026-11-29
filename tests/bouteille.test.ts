@@ -9,8 +9,9 @@ import { type Images, RenduDeLaMarche } from '../src/marche/rendu';
 import { NOMS_D_IMAGES } from '../src/marche/rue';
 import { cyclesDeLaRiviere } from '../src/bouteille/cycles';
 import { DATE_DE_LA_LETTRE, DESSINS, FEUILLE, PARAGRAPHES, hautDeLigne } from '../src/bouteille/lettre';
-import { HANCHE, MARCHES, TEMPS_QUAI, peterAuQuai } from '../src/bouteille/peter';
-import { RenduDeLaBouteille } from '../src/bouteille/rendu';
+import { NOMS_DE_PETER, NOMS_DES_OBJETS, lutinsDeLaBouteille } from '../src/bouteille/images';
+import { ARRET, DEPART, TEMPS_QUAI, TROUEE, peterAuQuai } from '../src/bouteille/peter';
+import { RenduDeLaBouteille, poseDeLaBouteille } from '../src/bouteille/rendu';
 import {
   DEBUTS,
   DEBUTS_DES_ARRETS,
@@ -29,7 +30,17 @@ import { LONG, maxCouleursParLigne, toutesLesCouleurs } from './couleurs';
 const json = (chemin: string) => JSON.parse(readFileSync(new URL(chemin, import.meta.url), 'utf8')) as { palette: string[] };
 const paletteMarche = json('../assets/marche/marche.palette.json').palette;
 const paletteRiviere = json('../assets/bouteille/riviere.palette.json').palette;
+const paletteObjets = json('../assets/bouteille/objets.palette.json').palette;
 const png = (chemin: string) => PNG.sync.read(readFileSync(new URL(chemin, import.meta.url)));
+const lutins = lutinsDeLaBouteille(
+  (nom) => {
+    const p = png(`../assets/bouteille/${nom}.png`);
+    return { rgba: p.data, largeur: p.width, hauteur: p.height };
+  },
+  paletteObjets,
+  paletteMarche,
+  true,
+);
 
 describe('la séquence de la bouteille', () => {
   it('enchaîne quatre plans : la rivière, le quai, la main, la lettre', () => {
@@ -56,15 +67,60 @@ describe('la séquence de la bouteille', () => {
     expect(t).toBe(DUREE_BOUTEILLE);
   });
 
-  it('Peter part du pont, plante son sapin derrière lui et descend les marches jusqu’au bord de l’eau', () => {
-    const debut = peterAuQuai(0);
-    expect(debut.x).toBeLessThan(236);
-    expect(debut.y + HANCHE).toBeCloseTo(210, 0);
-    expect(peterAuQuai(1).sapin.versLeSol).toBe(0);
-    expect(peterAuQuai(TEMPS_QUAI.lache + 0.1).sapin.versLeSol).toBe(1);
-    const fin = peterAuQuai(TEMPS_QUAI.fin);
-    expect(fin.x).toBeGreaterThanOrEqual(MARCHES[2].x);
-    expect(fin.angles.corps).toBeGreaterThan(20);
+  it('Peter part du pont, s’arrête en haut des marches, pose son sapin et s’accroupit, puis on coupe', () => {
+    expect(DEPART).toBeLessThan(236);
+    expect(peterAuQuai(0)).toMatchObject({ x: DEPART, pose: 'marche', sapinPlante: false });
+    expect(peterAuQuai(TEMPS_QUAI.finDeLaMarche).x).toBe(ARRET);
+    expect(ARRET).toBeLessThan(TROUEE[0]);
+    // Les poses, dans l'ordre : la marche, l'arrêt, le regard vers l'eau, le sapin posé, les mains vides, accroupi.
+    const poses: string[] = [];
+    for (let tau = 0; tau < TEMPS_QUAI.fin; tau += 0.05) {
+      const p = peterAuQuai(tau).pose;
+      if (poses[poses.length - 1] !== p) poses.push(p);
+    }
+    expect(poses).toEqual(['marche', 'arret', 'regarde', 'pose', 'baisse', 'accroupi']);
+    expect(peterAuQuai(TEMPS_QUAI.plante - 0.01).sapinPlante).toBe(false);
+    expect(peterAuQuai(TEMPS_QUAI.plante).sapinPlante).toBe(true);
+    // Le plan large reste court : on coupe sur la main dès qu'il s'accroupit.
+    expect(TEMPS_QUAI.fin).toBeLessThan(10);
+  });
+
+  it('plante le sapin devant Peter, entre lui et les marches', () => {
+    const pose = lutins['peter-pose'].points;
+    const sapin = ARRET + pose.sapin[0] - pose.pieds[0];
+    expect(sapin).toBeGreaterThan(ARRET);
+    expect(sapin).toBeLessThan(TROUEE[0]);
+  });
+});
+
+describe('les images qui bougent', () => {
+  it('sont toutes là, dans la palette de leur écran, avec leurs points', () => {
+    for (const nom of [...NOMS_DES_OBJETS, ...NOMS_DE_PETER]) expect(lutins[nom].image.largeur, nom).toBeGreaterThan(0);
+    for (const nom of NOMS_DES_OBJETS.filter((n) => n.startsWith('bouteille'))) {
+      for (const point of ['centre', 'goulot', 'fond', 'eclat']) expect(lutins[nom].points[point], `${nom} ${point}`).toBeDefined();
+    }
+    for (const nom of ['main-1', 'main-2', 'main-3'] as const) expect(lutins[nom].points.prise).toBeDefined();
+    expect(lutins['main-lettre'].points.bord).toBeDefined();
+    for (const nom of NOMS_DE_PETER.filter((n) => n !== 'sapin-plante')) expect(lutins[nom].points.pieds, nom).toBeDefined();
+    expect(paletteObjets.length).toBeLessThanOrEqual(48);
+  });
+
+  it('a Peter à la taille du porteur de la marche', () => {
+    for (const nom of NOMS_DE_PETER.filter((n) => n.startsWith('peter-') && n !== 'peter-accroupi' && n !== 'peter-pose')) {
+      expect(lutins[nom].image.hauteur, nom).toBeGreaterThanOrEqual(32);
+      expect(lutins[nom].image.hauteur, nom).toBeLessThanOrEqual(35);
+    }
+  });
+
+  it('penche la bouteille selon l’angle : elle tangue, puis se redresse quand la main la lève', () => {
+    expect(poseDeLaBouteille(0)).toBe('bouteille');
+    expect(poseDeLaBouteille(3.2)).toBe('bouteille-p4');
+    expect(poseDeLaBouteille(-1.2)).toBe('bouteille-m2');
+    expect(poseDeLaBouteille(-78)).toBe('bouteille-m78');
+    // Redressée, elle est plus haute que large, le goulot en haut.
+    const debout = lutins['bouteille-m78'];
+    expect(debout.image.hauteur).toBeGreaterThan(debout.image.largeur);
+    expect(debout.points.goulot[1]).toBeLessThan(debout.points.fond[1]);
   });
 });
 
@@ -117,7 +173,7 @@ describe('l’image de la séquence', () => {
     }),
   ) as Images;
   const ecran = new EcranAnime(image, cyclesDeLaRiviere(image));
-  const rendu = new RenduDeLaBouteille(ecran, new RenduDeLaMarche(images, paletteMarche));
+  const rendu = new RenduDeLaBouteille(ecran, new RenduDeLaMarche(images, paletteMarche), lutins);
   const dessiner = (t: number) => {
     const sortie = new Uint8Array(W * H * 4);
     rendu.dessiner(t, sortie);
@@ -130,7 +186,7 @@ describe('l’image de la séquence', () => {
   });
 
   it('garde au plus 256 couleurs par ligne, toutes de l’AGA, et couvre tout l’écran', () => {
-    const temps = [1, 5, DEBUTS.quai + 2, DEBUTS.quai + 9, DEBUTS.quai + 14, DEBUTS.main + 2, DEBUTS.main + 3.4, DEBUTS.lettre + 1];
+    const temps = [1, 5, DEBUTS.quai + 2, DEBUTS.quai + TEMPS_QUAI.pose + 0.3, DEBUTS.quai + TEMPS_QUAI.accroupi + 0.5, DEBUTS.main + 2, DEBUTS.main + 3.4, DEBUTS.lettre + 1];
     for (const d of DEBUTS_DES_ARRETS) temps.push(DEBUTS.lettre + d + 5);
     temps.push(DEBUTS.lettre + TEMPS_LETTRE.baisse + 1.5, DEBUTS.lettre + TEMPS_LETTRE.cascade + 2, DUREE_BOUTEILLE - 0.5);
     for (const t of temps) {
@@ -141,9 +197,11 @@ describe('l’image de la séquence', () => {
     }
   }, LONG);
 
-  it('montre la bouteille verte sur l’eau, puis la lettre et son encre bleue, puis le noir', () => {
+  it('montre la bouteille sur l’eau, puis la lettre et son encre bleue, puis le noir', () => {
     const couleurs = (t: number) => toutesLesCouleurs(dessiner(t), W, H);
-    expect(couleurs(5).has('#1d5a44')).toBe(true);
+    // Des couleurs de la bouteille, que la rivière n'a pas.
+    const deLaBouteille = [...couleurs(5)].filter((c) => paletteObjets.includes(c) && !paletteRiviere.includes(c));
+    expect(deLaBouteille.length).toBeGreaterThan(8);
     expect(couleurs(DEBUTS.lettre + DEBUTS_DES_ARRETS[1] + 6).has('#26348a')).toBe(true);
     expect(couleurs(DUREE_BOUTEILLE - 0.01)).toEqual(new Set(['#000000']));
   }, LONG);
