@@ -44,10 +44,12 @@ export const DEBUT_DU_MENU = tempsDeLaMesure(RENDEZ_VOUS.menu);
  * Les cloches de l'intro : l'enregistrement d'une cloche d'église (ré 3), lu à la vitesse `vitesse` (la hauteur).
  * Pendant qu'elles sonnent, la musique baisse à `attenuation` (0 à 1) pendant `duree` secondes.
  * La cloche de la fonderie sonne si bémol (quatre demi-tons sous ré) : l'accord de la musique à ce moment-là.
+ * À minuit, les douze coups se chevauchent (chacun sonne 7 s) : ils prennent tout le bas médium. La musique n'y baisse
+ * qu'à 0,8 et les cloches sonnent à 0,75 : la mélodie, au-dessus, s'entend autant qu'elles (mesuré, `npm run ecoute -- --intro`).
  */
 export const CLOCHES = {
   fonderie: { mesure: RENDEZ_VOUS.cloche, vitesse: Math.pow(2, -4 / 12), volume: 0.85, attenuation: 0.5, duree: 4 },
-  minuit: { mesure: RENDEZ_VOUS.minuit, coups: 12, vitesse: 1, volume: 0.95, dernier: 1.2, attenuation: 0.55, duree: 12 * MESURE + 1.5 },
+  minuit: { mesure: RENDEZ_VOUS.minuit, coups: 12, vitesse: 1, volume: 0.75, dernier: 1, attenuation: 0.8, duree: 12 * MESURE + 1.5 },
 } as const;
 
 /**
