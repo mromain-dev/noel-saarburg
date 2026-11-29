@@ -14,7 +14,7 @@ import { DUREE_DU_PAS, type Evenement, avancer } from '../src/ville/deplacement'
 import { type EtatDeLaVille, VIE_MAX, etatDeDepart } from '../src/ville/etat';
 import { Facades, IMAGES_DE_LA_MARCHE, IMAGES_DE_LA_VILLE, type NomDImage, SAPIN_DE_LA_PLACE } from '../src/ville/facades';
 import { DIALOGUES, YEUX, paupieres, yeuxFermes, zoneDeLOeil } from '../src/ville/habitants';
-import { LETTRES_PAR_LIGNE, LETTRES_PAR_REPONSE, LIGNES_DE_REPLIQUE, REPONSES, actionDuToucher } from '../src/ville/interface';
+import { GROS_PLAN, LETTRES_PAR_LIGNE, LETTRES_PAR_REPONSE, LIGNES_DE_REPLIQUE, REPONSES, actionDuToucher } from '../src/ville/interface';
 import { REGLES } from '../src/ville/objets';
 import { RenduDeLaVille, auFormat } from '../src/ville/rendu';
 import { RenduDuDialogue, lignesDeLaReplique } from '../src/ville/renduDuDialogue';
@@ -325,13 +325,19 @@ describe('l’image des habitants', () => {
         }
         expect(changes, h).toBeGreaterThan(YEUX[h].reduce((n, o) => n + o.largeur * o.hauteur, 0) / 3);
       }
-      // Les deux images diffèrent bien dans les yeux.
+      // Les deux images diffèrent bien dans les yeux (ailleurs, le feu et l'eau bougent aussi : on ne regarde que les yeux).
       const ouvert = new Uint8Array(W * H * 4);
       const ferme = new Uint8Array(W * H * 4);
       const etat = (pas: number): EtatDeLaVille => ({ ...devant(h), mode: 'dialogue', pas, dialogue: { habitant: h, noeud: Object.keys(DIALOGUES[h].noeuds)[0], ecoule: 999, choix: 0 } });
       renduDuDialogue.dessiner(etat(10), ouvert);
       renduDuDialogue.dessiner(etat(CLIGNE[h]), ferme);
-      expect(ouvert).not.toEqual(ferme);
+      const yeux = (sortie: Uint8Array) =>
+        YEUX[h].map(zoneDeLOeil).flatMap((o) => {
+          const pixels: number[] = [];
+          for (let y = o.y; y < o.y + o.hauteur; y++) for (let x = o.x; x < o.x + o.largeur; x++) pixels.push(...sortie.subarray(((GROS_PLAN.y + y) * W + GROS_PLAN.x + x) * 4, ((GROS_PLAN.y + y) * W + GROS_PLAN.x + x) * 4 + 3));
+          return pixels;
+        });
+      expect(yeux(ouvert)).not.toEqual(yeux(ferme));
     }
     expect(renduDuDialogue.remplaces).toEqual([]);
     expect(renduDuDialogue.paupieresRemplacees).toEqual([]);

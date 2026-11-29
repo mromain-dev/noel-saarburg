@@ -4,17 +4,19 @@
  *
  * Le clignement : une seconde image des yeux, paupières baissées (`paupieres`, habitants.ts, tirée du gros plan yeux fermés),
  * posée par-dessus quelques pas fixes.
+ * Le feu et l'eau du décor bougent par cycle de couleurs (`cyclesDuGrosPlan`, cyclesDesGrosPlans.ts).
  * Le bas de l'écran prend les couleurs de l'interface de la ville (palette de la marche).
  */
 
-import { H, W } from '../config';
+import { H, PAS, W } from '../config';
 import { couper } from '../bouteille/lettre';
 import type { Rgb } from '../gfx/copper';
-import { type ImageIndexee, TRANSPARENT } from '../gfx/cycle';
+import { EcranAnime, type ImageIndexee, TRANSPARENT } from '../gfx/cycle';
 import { glyphPixels } from '../gfx/glyphs';
 import { rgb } from '../gfx/palette';
 import { reponsesVisibles } from '../jeu/dialogue';
 import { lettresEcrites } from './agir';
+import { cyclesDuGrosPlan } from './cyclesDesGrosPlans';
 import type { EtatDeLaVille } from './etat';
 import { registreProche } from './facades';
 import { DIALOGUES, HABITANTS, type Habitant, NOMS, YEUX, grosPlanDessine, mondeDeLaVille, paupieres, yeuxFermes } from './habitants';
@@ -24,8 +26,9 @@ import { auFormat } from './rendu';
 const TEINTES = { fond: '#0c0818', panneau: '#221a3c', clair: '#6a5aa6', sombre: '#06040c', texte: '#eeeeff', pale: '#8a86b6', or: '#ffcc44' } as const;
 
 interface Portrait {
-  image: ImageIndexee;
-  teintes: Rgb[];
+  /** Le gros plan et ses cycles de couleurs (le feu, l'eau). */
+  ecran: EcranAnime;
+  teintes: readonly Rgb[];
   fermes: ImageIndexee;
 }
 
@@ -62,7 +65,9 @@ export class RenduDuDialogue {
         }
         const fermes = grosPlans[h] ? yeuxFermes[h] : undefined;
         if (!fermes) this.paupieresRemplacees.push(h);
-        return [h, { image, teintes: image.palette.map(rgb), fermes: paupieres(image, YEUX[h], fermes) }];
+        // Les zones du feu et de l'eau sont relevées sur les images : un gros plan dessiné par code ne bouge pas.
+        const ecran = new EcranAnime(image, grosPlans[h] ? cyclesDuGrosPlan(h, image) : []);
+        return [h, { ecran, teintes: ecran.teintesDeBase, fermes: paupieres(image, YEUX[h], fermes) }];
       }),
     ) as unknown as Record<Habitant, Portrait>;
   }
@@ -81,13 +86,14 @@ export class RenduDuDialogue {
     const d = etat.dialogue;
     if (!d) return;
 
-    // Le gros plan, et les paupières baissées quand il cligne.
+    // Le gros plan, son feu et son eau qui bougent, et les paupières baissées quand il cligne.
     const p = this.portraits[d.habitant];
     const fermes = yeuxFermes(d.habitant, etat.pas);
+    const t = etat.pas * PAS;
     for (let y = 0; y < GROS_PLAN.hauteur; y++) {
       for (let x = 0; x < GROS_PLAN.largeur; x++) {
-        const i = y * p.image.largeur + x;
-        const r = fermes && p.fermes.registres[i] !== TRANSPARENT ? p.fermes.registres[i] : p.image.registres[i];
+        const i = y * p.ecran.image.largeur + x;
+        const r = fermes && p.fermes.registres[i] !== TRANSPARENT ? p.fermes.registres[i] : p.ecran.registre(x, y, t);
         if (r !== TRANSPARENT) poser(GROS_PLAN.x + x, GROS_PLAN.y + y, p.teintes[r]);
       }
     }
