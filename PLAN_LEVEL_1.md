@@ -56,11 +56,11 @@ Une suite d'actions enregistrée rejoue donc toujours la même partie : les test
 
 ### L'histoire jouée
 
-Elle s'appuie sur [docs/histoire.md](docs/histoire.md). Ce qui est marqué « proposé » attend l'avis de Mathieu (partie 6).
+Elle s'appuie sur [docs/histoire.md](docs/histoire.md). Les choix de Mathieu sont dans la partie 6.
 
 1. Peter est sur le quai, la lettre en main. Devant la cascade, plusieurs grandes maisons. Laquelle ?
 2. Sur la place, les habitants répondent à ses questions. Montrer la lettre ouvre de nouvelles réponses.
-3. La maison est celle de la fenêtre de l'intro (décidé par Mathieu le 29 novembre 2026). Proposé : ses volets sont clos. Sa porte sur la rue est condamnée. On entre par la cour, au fond d'une ruelle.
+3. La maison est celle de la fenêtre de l'intro (décidé par Mathieu le 29 novembre 2026). Ses volets sont clos. Sa porte sur la rue est condamnée. On entre par la cour, au fond d'une ruelle.
 4. Au fond de la ruelle, le chien. Il mord fort. On ne le bat pas : on l'apaise.
 5. Les corbeaux harcèlent Peter dans la rue haute. Ils aiment ce qui brille : leur nid garde un objet utile.
 6. La cour, la porte, l'escalier, la pièce. Une fenêtre à barreaux, la cascade derrière. Sur le lit, le vieux chat en peluche.
@@ -82,7 +82,7 @@ La grille exacte est le premier travail de l'étape 1. Elle respecte ce schéma 
 
 La Sarre borde le quai : un garde-corps, on ne passe pas.
 
-### Les objets (proposés)
+### Les objets
 
 | Objet | Où | À quoi il sert |
 | --- | --- | --- |
@@ -92,7 +92,7 @@ La Sarre borde le quai : un garde-corps, on ne passe pas.
 | Une saucisse | Chez la marchande, contre la pièce | Apaise le chien. |
 | Une clé | Donnée par le fondeur, quand il a vu la lettre | Ouvre la porte de la cour. |
 
-### Les habitants (proposés)
+### Les habitants
 
 Sans prénom, comme l'enfant : « la marchande », « le fondeur », « le veilleur ».
 
@@ -338,19 +338,16 @@ Avec Canva ou Gemini, puis `npm run images`. Les originaux vont dans `assets/sou
 
 La photo de Minou est dans le dépôt, avec l'accord de Mathieu : `assets/sources/chat-peluche.jpg`. Elle sert de modèle au chat du jeu.
 
-## 6. Décidé, et questions pour Mathieu
+## 6. Décidé par Mathieu
 
-Décidé par Mathieu le 29 novembre 2026 :
+Le 29 novembre 2026. Plus aucune question ouverte : le développement peut commencer à l'étape 1.
 
 - **La maison** est celle de la fenêtre de l'intro. La pièce de l'enfant est derrière cette fenêtre.
 - **Le chat en peluche** est Minou, celui de son frère quand il était petit. Sa photo retouchée est dans le dépôt.
-
-Restent ouvertes. Une réponse par défaut est donnée : le développement n'attend pas.
-
-1. **L'époque.** La ville du niveau est-elle celle de 2026 ? Par défaut : oui. La pièce est restée comme en 1986.
-2. **Les habitants.** Les trois proposés conviennent-ils ? Un souvenir de famille à glisser dans l'un d'eux ?
-3. **Le chien.** L'apaiser avec une saucisse, sans le blesser : d'accord ? Par défaut : oui.
-4. **Les corbeaux.** Les chasser à la boule de neige, sans les tuer : d'accord ? Par défaut : oui.
-5. **Le nom de Minou.** Apparaît-il dans le jeu ? Par défaut : non, comme le nom de l'enfant. Le chat se reconnaît à l'œil.
-6. **Le déplacement.** Case par case, avec un glissement court (0,16 s), ou saut net comme à l'époque ? Par défaut : glissement court.
-7. **La défaite.** Reprise sur la place avec l'inventaire gardé, ou tout le niveau à refaire ? Par défaut : sur la place.
+- **Le nom de Minou** n'apparaît pas dans le jeu, comme le nom de l'enfant. Le chat se reconnaît à l'œil.
+- **L'époque.** La ville est celle de 2026. La pièce est restée comme en 1986.
+- **Les habitants** : la marchande, le fondeur de cloches, le veilleur.
+- **Le chien** s'apaise avec une saucisse. On ne le bat pas, on ne le blesse pas.
+- **Les corbeaux** s'envolent pour de bon après deux boules de neige. Personne n'est tué.
+- **Le déplacement** se fait case par case, avec un glissement court (0,16 s).
+- **La défaite** : écran « Guru Meditation », puis reprise sur la place, vie pleine, inventaire gardé.
