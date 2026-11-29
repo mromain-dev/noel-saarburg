@@ -7,7 +7,7 @@ Mis en ordre le 29 novembre 2026, à la demande de Mathieu. L'écran titre s'ins
 | Écran | Durée | Ce qui s'y passe | Ensuite |
 | --- | --- | --- | --- |
 | 1. « Insère la disquette 1 » (`DisquetteScene`) | jusqu'à l'appui | Le geste du joueur débloque le son. | Le studio |
-| 2. Le logo du studio (`TitreScene`) | 18 s | Les lettres d'Infinite Mega Stars arrivent du fond des étoiles, sur le jingle du studio. À la fin, l'image s'efface en tramage. Voir [titre.md](titre.md). | L'intro du jeu |
+| 2. Le logo du studio (`TitreScene`) | 18 s | Les lettres d'Infinite Mega Stars arrivent du fond des étoiles, sur le jingle du studio. Puis la neige tombe et tient sur les lettres, et « PRÉSENTE » s'écrit dessous, lettre par lettre. À la fin, l'image s'efface en tramage. Voir [titre.md](titre.md). | L'intro du jeu |
 | 3. L'intro du jeu (`MarcheScene`, `MonteeScene`, `OuvertureScene`) | 108 s | La marche du porteur (la musique de l'intro démarre), la montée, la fenêtre, minuit. Le titre s'écrit dans le givre. Voir [ouverture.md](ouverture.md). | L'écran titre |
 | 4. L'écran titre (`MenuScene`) | jusqu'au choix | La même fenêtre, le titre écrit, et le menu. | Selon le choix |
 | 5. La séquence de la bouteille (`BouteilleScene`) | 2 min environ | L'introduction avant le premier niveau. Voir [bouteille.md](bouteille.md). | Le premier niveau |
@@ -74,13 +74,12 @@ Pas repris, faute de matière pour l'instant : CONTINUER (pas encore de sauvegar
 
 ## Le logo du studio
 
-Tranché par Mathieu le 29 novembre 2026 : la séquence titre du studio ([titre.md](titre.md)) remplace l'ancien écran « Infinite Mega Stars présente » (logo calculé, neige qui tient sur les lettres, barres copper). L'ancien écran et `src/studio/` sont retirés ; ils restent dans l'historique du dépôt.
+Tranché par Mathieu le 29 novembre 2026 : la séquence titre du studio ([titre.md](titre.md)) remplace l'ancien écran « Infinite Mega Stars présente » (logo calculé, barres copper). L'ancien écran et `src/studio/` sont retirés ; ils restent dans l'historique du dépôt. Sa neige qui tient sur les lettres et son « PRÉSENTE » sont repris à la fin de la nouvelle séquence (`src/titre/neige.ts`).
 La règle « pas d'étoiles en 3D » vaut toujours pour l'intro du jeu, pas pour le logo du studio.
 Dans le code, cet écran s'appelle `titre` ; dans une adresse, `#titre` ouvre l'écran titre du jeu, et `#studio` le logo.
 
 ## À trancher
 
-- **« Présente ».** L'ancien écran l'écrivait sous le logo. Le nouveau ne le dit plus. À remettre ?
 
 - **Le juke-box** (menu pour réécouter les musiques, façon Turrican 2, prévu dans [conception.md](conception.md)) : sa place est sur cet écran. Pas fait : il n'y a que deux musiques.
 - **À l'œil** : la lisibilité du menu sur téléphone, le rouge du choix en cours.

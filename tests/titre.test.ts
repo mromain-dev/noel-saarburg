@@ -10,6 +10,7 @@ import { jingleDuStudio, themeDuStudio } from '../src/music/studio';
 import { distance, vitesse } from '../src/titre/etoiles';
 import { TEMPS_DE_L_ECLAT, etatDeLettre, tempsDImpact } from '../src/titre/lettres';
 import { DUREE_DU_JINGLE, ECLAT, IMPACTS, LIGNE } from '../src/titre/minutage';
+import { DEBUT_DE_LA_NEIGE, NeigeQuiTient, PRESENTE, TAS_MAX, pixelsDePresente, tempsDeLaLettre } from '../src/titre/neige';
 import { RenduDuTitre } from '../src/titre/rendu';
 import { LONG, maxCouleursParLigne, toutesLesCouleurs } from './couleurs';
 
@@ -104,6 +105,78 @@ describe('l’image de la séquence titre', () => {
       }
     });
     expect(dedans).toBeGreaterThan(17 * 15);
+  });
+});
+
+describe('la fin de la séquence : la neige et « PRÉSENTE »', () => {
+  const nebuleuse = png('../assets/titre/nebuleuse.png');
+  const rendu = new RenduDuTitre(
+    indexer(nebuleuse.data, nebuleuse.width, nebuleuse.height, paletteNebuleuse),
+    lettres.lettres.map((place) => {
+      const image = png(`../assets/titre/${place.fichier}`);
+      return { place, image: indexer(image.data, image.width, image.height, paletteLogo) };
+    }),
+  );
+  const neigeApres = (secondes: number) => {
+    const n = new NeigeQuiTient(W, H, (x, y) => rendu.estLettre(x, y));
+    for (let i = 0; i < secondes * 50; i++) n.pas();
+    return n;
+  };
+
+  it('fait tomber la neige une fois le logo complet, et la pose sur le dessus des lettres', () => {
+    expect(DEBUT_DE_LA_NEIGE).toBeGreaterThan(TEMPS_DE_L_ECLAT);
+    // Au départ, aucun flocon à l'écran : la neige arrive.
+    const debut = new NeigeQuiTient(W, H, (x, y) => rendu.estLettre(x, y));
+    for (const f of debut.flocons) expect(debut.position(f).y).toBeLessThan(0);
+    expect(debut.total).toBe(0);
+    const n = neigeApres(DUREE_DU_JINGLE - DEBUT_DE_LA_NEIGE);
+    expect(n.total).toBeGreaterThan(150);
+    // Chaque pixel de neige posée a une lettre juste en dessous, à TAS_MAX pixels au plus, et n'est pas dans une lettre.
+    for (let i = 0; i < W * H; i++) {
+      if (!n.posee[i]) continue;
+      const x = i % W;
+      const y = Math.floor(i / W);
+      expect(rendu.estLettre(x, y)).toBe(false);
+      expect([1, 2, 3].slice(0, TAS_MAX).some((k) => rendu.estLettre(x, y + k))).toBe(true);
+    }
+    // La même graine donne la même neige.
+    expect(neigeApres(2).total).toBe(neigeApres(2).total);
+  });
+
+  it('écrit « PRÉSENTE » lettre par lettre, sur les croches, sous le logo, avant la fin du jingle', () => {
+    const n = PRESENTE.texte.length;
+    expect(tempsDeLaLettre(0)).toBeGreaterThan(DEBUT_DE_LA_NEIGE);
+    expect(tempsDeLaLettre(n - 1) + PRESENTE.apparition).toBeLessThan(DUREE_DU_JINGLE - 1.5);
+    expect(tempsDeLaLettre(1) - tempsDeLaLettre(0)).toBeCloseTo(2 * LIGNE);
+    expect(pixelsDePresente(tempsDeLaLettre(0))).toHaveLength(0);
+    // Le nombre de lettres visibles grandit d'une à chaque croche.
+    const colonnes = (t: number) => new Set(pixelsDePresente(t).map((p) => Math.floor(p.x / PRESENTE.pas))).size;
+    for (let i = 0; i < n; i++) expect(colonnes(tempsDeLaLettre(i) + 0.01)).toBe(i + 1);
+    const tout = pixelsDePresente(DUREE_DU_JINGLE);
+    const bas = Math.max(...lettres.lettres.map((l) => l.y + l.hauteur)) + Math.round((H - Math.max(...lettres.lettres.map((l) => l.y + l.hauteur))) / 2);
+    for (const p of tout) {
+      expect(p.presence).toBe(1);
+      expect(p.y).toBeGreaterThan(bas + 4);
+      expect(p.y).toBeLessThan(H - 8);
+      expect(rendu.estLettre(p.x, p.y)).toBe(false);
+    }
+    // Centré.
+    const xs = tout.map((p) => p.x);
+    expect(Math.abs(Math.min(...xs) + Math.max(...xs) - (W - 1))).toBeLessThanOrEqual(2);
+  });
+
+  it('garde au plus 256 couleurs par ligne avec la neige et le mot', () => {
+    const neige = neigeApres(4);
+    for (const t of [tempsDeLaLettre(3) + 0.05, 17]) {
+      const avec = new Uint8Array(W * H * 4);
+      const sans = new Uint8Array(W * H * 4);
+      rendu.dessiner(t, avec, false, neige, true);
+      rendu.dessiner(t, sans);
+      expect(maxCouleursParLigne(avec, W, H)).toBeLessThanOrEqual(COULEURS_MAX);
+      let differents = 0;
+      for (let i = 0; i < W * H * 4; i += 4) if (avec[i] !== sans[i] || avec[i + 1] !== sans[i + 1] || avec[i + 2] !== sans[i + 2]) differents++;
+      expect(differents).toBeGreaterThan(200);
+    }
   });
 });
 

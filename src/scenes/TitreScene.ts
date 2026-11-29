@@ -8,6 +8,7 @@ import { indexer } from '../gfx/cycle';
 import { pollPads } from '../input/gamepad';
 import { tempsDImpact } from '../titre/lettres';
 import { DUREE_DU_JINGLE, IMPACTS } from '../titre/minutage';
+import { DEBUT_DE_LA_NEIGE, NeigeQuiTient } from '../titre/neige';
 import { type LettreDuLogo, RenduDuTitre } from '../titre/rendu';
 import lettres from '../../assets/titre/lettres.json';
 import paletteLogo from '../../assets/titre/logo.palette.json';
@@ -24,6 +25,7 @@ const FOND = rgb('#02030c');
 /**
  * La séquence titre du studio (docs/titre.md) : le logo « Infinite Mega Stars » arrive lettre à lettre du fond
  * des étoiles et se cogne sur une barrière invisible, au rythme du thème du studio.
+ * Une fois le logo complet, la neige tombe et tient sur les lettres ; dans un jeu, « PRÉSENTE » s'écrit dessous.
  * Avant le lancement, les étoiles dérivent et une invite clignote : il faut un geste pour avoir le son.
  * Toute l'image vient de src/titre/ (testé). Un appui lance la séquence, un autre la relance.
  *
@@ -45,6 +47,8 @@ export class TitreScene extends Phaser.Scene {
   /** L'écran qui suit, dans un jeu ; null sur la page à part, où la séquence tourne sans fin. */
   private suite: string | null = null;
   private rendu!: RenduDuTitre;
+  /** La neige de la fin : elle commence quand le logo est complet. */
+  private neige: NeigeQuiTient | null = null;
   private surcouche!: Phaser.Textures.CanvasTexture;
   private ctx!: CanvasRenderingContext2D;
   private pixels!: ImageData;
@@ -61,6 +65,7 @@ export class TitreScene extends Phaser.Scene {
     this.horloge = new PasFixe(PAS);
     this.attente = true;
     this.t = 0;
+    this.neige = null;
     this.tAttente = 0;
     this.padAvant = true;
     const canvas = document.createElement('canvas');
@@ -105,6 +110,7 @@ export class TitreScene extends Phaser.Scene {
     audio.debloquer();
     this.attente = false;
     this.t = 0;
+    this.neige = null;
     this.impactsJoues = 0;
     musique.jouer(this.suite ? JINGLE_DU_TITRE : MORCEAU_DU_TITRE, 0.02, true);
   }
@@ -114,6 +120,14 @@ export class TitreScene extends Phaser.Scene {
     this.attente = false;
     this.t = t;
     this.impactsJoues = IMPACTS.filter((_, i) => tempsDImpact(i) <= t).length;
+    // La neige tombée jusque-là.
+    this.neige = null;
+    for (let u = DEBUT_DE_LA_NEIGE; u < t; u += PAS) this.neiger();
+  }
+
+  private neiger(): void {
+    this.neige ??= new NeigeQuiTient(W, H, (x, y) => this.rendu.estLettre(x, y));
+    this.neige.pas();
   }
 
   update(_time: number, delta: number): void {
@@ -134,6 +148,7 @@ export class TitreScene extends Phaser.Scene {
     // La musique mène : si son horloge s'écarte, l'image la rejoint.
     const position = musique.position();
     if (position !== null && Math.abs(position - this.t) > 0.06) this.t = position;
+    if (this.t >= DEBUT_DE_LA_NEIGE) this.neiger();
     // Le bruit de chaque choc sur la barrière.
     while (this.impactsJoues < IMPACTS.length && this.t >= tempsDImpact(this.impactsJoues)) {
       audio.barriere(this.impactsJoues === IMPACTS.length - 1 ? 1 : this.impactsJoues >= 8 ? 0.35 : 0.5);
@@ -144,7 +159,7 @@ export class TitreScene extends Phaser.Scene {
 
   private dessiner(): void {
     const d = this.pixels.data;
-    this.rendu.dessiner(this.attente ? this.tAttente : this.t, d, this.attente);
+    this.rendu.dessiner(this.attente ? this.tAttente : this.t, d, this.attente, this.attente ? null : this.neige, this.suite !== null);
     // Dans un jeu, la fin du jingle : tout s'efface, pixel par pixel.
     const reste = this.suite ? Math.min(1, Math.max(0, (DUREE_DU_JINGLE - this.t) / EFFACEMENT)) : 1;
     if (reste < 1) {

@@ -50,6 +50,9 @@ Fabriqué le 29 novembre 2026. En ligne : https://mromain-dev.github.io/noel-saa
 | 8,0 à 11,3 s | La caisse claire roule ; puis STAR, une lettre par croche (9,1 à 10,0 s) | Taiko et tom sur l'accord de do ; les toms dévalent |
 | 11,4 s | Le dernier S : éclair blanc, grand tremblement, grande onde | Le thème éclate |
 | 11,8 s et après | Un reflet balaie le logo toutes les sept secondes | Fin du jingle à 18,3 s, puis la version longue, en boucle |
+| 12,1 s et après | La neige arrive du haut de l'écran et tient sur le dessus des lettres (trois pixels au plus) | |
+| 14,3 à 16,3 s | Dans un jeu : « PRÉSENTE » s'écrit sous le logo, une lettre par croche | |
+| 17,4 à 18,3 s | Dans un jeu : tout s'efface en tramage, puis le jeu commence | |
 
 **Le choc** : la lettre s'écrase (plus large, moins haute), rebondit et se fige. Une onde lumineuse part d'elle ; dans son sillage, la maille de la barrière (un réseau de triangles) brille un instant. L'écran tremble, les étoiles proches reculent. Un bruit d'impact calculé (`audio.barriere`) : un coup sourd, un claquement, le tintement de la barrière.
 
@@ -60,6 +63,7 @@ Fabriqué le 29 novembre 2026. En ligne : https://mromain-dev.github.io/noel-saa
 | Minutage commun (les lignes de partition des impacts) | `src/titre/minutage.ts` |
 | Étoiles en 3D | `src/titre/etoiles.ts` |
 | Vol, choc, tremblement, onde, reflet | `src/titre/lettres.ts` |
+| La neige qui tient, « PRÉSENTE » | `src/titre/neige.ts` |
 | Image complète | `src/titre/rendu.ts` |
 | Écran et page | `src/scenes/TitreScene.ts`, `src/page-titre.ts`, `titre.html` |
 | Musique | `src/music/studio.ts` → `music/infinite-mega-stars.mod` et `music/infinite-mega-stars-jingle.mod` |
