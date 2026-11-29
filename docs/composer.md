@@ -18,6 +18,7 @@ Claude n'entend pas la musique. Il la mesure. Gemini l'écoute.
 
 **Ce que Gemini entend mal.** Il réduit l'audio en mono, à 16 kbps. Il ne juge donc ni la stéréo, ni les très hauts aigus, ni les petits clics.
 Il ne transcrit pas les notes de façon fiable : une « fausse note » qu'il signale se vérifie contre la partition.
+Il devine aussi la hauteur des bruitages d'après le prompt : donner celle de chacun, mesurée. Pour « Sapin », il a entendu la cloche de minuit en si bémol (la note donnée pour la fonderie) et jugé « critique » un frottement avec sol majeur ; mesurée, elle sonne ré.
 Il est fiable pour : l'impression d'ensemble, le timbre, la carrure du motif, les masquages, le rythme, la structure, les minutages.
 Modèle conseillé : Gemini 4 Neon (raisonnement). Lui donner les minutages des sections et des événements, et ce que Mathieu veut obtenir.
 
@@ -53,7 +54,7 @@ Planche de 31 sons écoutée par Gemini le 29 novembre 2026. Notes de 1 à 5.
 | Charleston | HiHat3 ST-02 (choisi par mesure, pas encore écouté seul) | | |
 | Calculés | basse du galop (5), nappe (4), souffle (4), arpèges carrés (4, à doser bas) | | |
 | Enregistré CC0 | chœur « ah » (4, légère pulsation de boucle, masquée dans le mélange) | | |
-| Boîte à musique | | Glockenspiel ST-02 (choisi par mesure : presque un son pur, s'éteint en 0,7 s ; pas encore écouté) | |
+| Boîte à musique | | Glockenspiel ST-02 (presque un son pur, s'éteint en 0,7 s). Sous le filtre, à do 5 : « célesta, vibraphone étouffé » (Gemini). Maintenant sans filtre, une octave plus haut (do 6) : à réécouter | |
 
 **Ce qu'il manque encore** : un cuivre ou un lead doux dans l'aigu (au-dessus de 1 kHz), pour une apogée qui monte d'un cran.
 
@@ -72,7 +73,7 @@ Mesurée (autocorrélation et spectre). Sur la note C-2 :
 | Basse du galop (calculée) | do 2 ; nappe : do 3 ; arpèges carrés : do 4 |
 | Glockenspiel, DreamBells, HighVibes, DigiHarp, PanFlute | do 5 |
 | Celeste, WarmBells, Tubes, TineWave, Marimba, PingBells | do 4 |
-| Cloche d'église (bruitage, `assets/bruitages/cloche.wav`) | ré 3, avec ré 4 et la 4 : une quinte à vide, sans tierce |
+| Cloche d'église (bruitage, `assets/bruitages/cloche.wav`) | ré 3, avec ré 4 et la 4 : une quinte à vide, sans tierce ; un partiel discret vers ré dièse 5 (617 Hz) |
 
 Les notes de ProTracker vont de C-1 à B-3 : un son « do 4 sur C-2 » monte au plus à si 5.
 
@@ -90,12 +91,14 @@ Les notes de ProTracker vont de C-1 à B-3 : un son « do 4 sur C-2 » monte au 
 - Les cuivres des disquettes deviennent criards au-dessus de 1 kHz (repliement des fréquences). Garder la mélodie sous si 5.
 - Le chœur CC0 aussi, joué loin au-dessus de son enregistrement (fa 3) : à neuf demi-tons au-dessus, 54 % de son énergie passe au-dessus de 2 kHz. Le garder à quelques demi-tons de fa 3 (de do 3 à sol 3, écrit C-2 à G-2).
 - Une apogée à la même octave manque de « décollage » (Gemini). Pistes à essayer : monter d'un ton (modulation), un lead plus doux dans l'aigu, ou doubler la mélodie à l'octave sur une voie libérée.
+- Une boîte à musique au glockenspiel : l'écrire une octave au-dessus de la flûte (do 6 à si bémol 6, écrit C-3 à A#3), le registre d'un vrai peigne ; son accompagnement une octave plus bas.
 - Le contre-chant dans le même registre que la mélodie la masque : mélodie à C3C–C40, contre-chant plus bas (C28 à C2A), qui s'efface sur ses tenues. Pour s'effacer doucement, EB1 (un cran) toutes les deux lignes : A01 baisse de cinq crans par ligne, beaucoup trop vite.
 
 ### Percussions
 
 - Timbale : rester dans le grave, à moins de neuf demi-tons au-dessus du son d'origine ; au-delà, elle devient fine et « plastique ». Alterner deux hauteurs (fa et do), comme un vrai timbalier.
 - Roulements : alterner les hauteurs et les frappes (main droite, main gauche), sinon c'est une mitraillette.
+- Une montée qui monte vraiment : la densité grandit (noires, croches, doubles croches) et le volume monte note à note, sans palier, accent sur les temps. Tout passer en doubles croches d'un coup sonne « emballement brutal », « mitraillette » (Gemini, montée de « Sapin »).
 - Taiko : sur les temps ; en croches, il devient brouillon. Alterner taiko et tom.
 - Sous le filtre de l'Amiga, charleston et cymbales s'éteignent : les monter d'un à trois demi-tons, charleston à C24–C2A avec une alternance fort, faible ; crash à C3C aux changements de section.
 
@@ -103,8 +106,9 @@ Les notes de ProTracker vont de C-1 à B-3 : un son « do 4 sur C-2 » monte au 
 
 - L'Amiga sépare les voies : 1 et 4 à gauche, 2 et 3 à droite. Ne jamais mettre deux sons riches du même côté.
   Le thème du studio : gauche = basse et grosse caisse, guitare ou chœur ; droite = batterie, mélodie.
-- **Le filtre « LED » de l'Amiga** (effet E00 au début du morceau, E01 pour l'éteindre) : un passe-bas à 3,3 kHz que le lecteur gère. Il adoucit beaucoup le 8 bits. Effet de bord : percussions plus sourdes (voir plus haut). Il peut changer en cours de morceau, pour raconter : dans l'intro, éteint dehors (l'air froid), allumé quand on passe dans la pièce (feutré).
-- **Les bruitages comptent dans le mélange.** La cloche de minuit sonne 7 s, une fois par mesure : les coups se chevauchent. Avec la musique baissée à 0,3, elle passait 16 dB sous les cloches et disparaissait ; à 0,55, 10 dB dessous : on l'entend, les cloches mènent.
+- **Le filtre « LED » de l'Amiga** (effet E00 au début du morceau, E01 pour l'éteindre) : un passe-bas à 3,3 kHz que le lecteur gère. Il adoucit beaucoup le 8 bits. Effet de bord : percussions plus sourdes (voir plus haut). Essayé dans « Sapin » : éteint dehors, allumé dans la pièce, pour un son feutré. Gemini : la boîte à musique y sonne étouffée (« célesta »), et sous les cloches de minuit la musique se noie. Retiré : la pièce se fait feutrée par les nuances (cordes plus douces).
+- **Les bruitages comptent dans le mélange.** La cloche de minuit sonne 7 s, une fois par mesure : les coups se chevauchent et prennent tout ce qui est sous 2 kHz. Baisser la musique (0,3, puis 0,55) ne suffisait pas : elle restait 6 à 8 dB sous les cloches même dans la bande de la mélodie, « engloutie » (Gemini).
+  Ce qui marche : mesurer musique et cloches séparément, bande par bande ; laisser le bas médium aux cloches (cordes à C24) ; faire chanter la mélodie par-dessus (flûte à C3C–C40) ; baisser un peu les cloches (0,75) et à peine la musique (0,8). La mélodie arrive alors au niveau des cloches dans sa bande, les cloches gardent le bas, 9 à 13 dB au-dessus.
 - La cloche enregistrée n'a que ré et la : elle s'accorde avec fa (sixte), ré mineur, si bémol, sol (quinte) et ré. Pour un autre accord, changer sa vitesse de lecture : 2^(−4/12) la fait sonner si bémol (la fonderie).
 - Laisser de l'air : couper les coups de guitare (C00) avant le coup suivant ; couper la guitare juste avant un impact pour qu'il ressorte.
 - Seule, une guitare coupée très court sonne mécanique : tenir un peu plus quand elle est à découvert.
@@ -114,8 +118,10 @@ Les notes de ProTracker vont de C-1 à B-3 : un son « do 4 sur C-2 » monte au 
 
 - Une transition qui sort d'un passage calme : au moins deux mesures de montée (souffle, roulement en crescendo C18 → C40), puis un silence franc (C00 sur la nappe et la basse) deux à quatre lignes avant le coup de cymbale du retour.
 - Portamento (effet 3) : rapide (vitesse 20), sinon « sirène ».
+- Phrasé moins « ordinateur » : sur les notes longues, le vibrato n'arrive qu'à la quatrième ligne (effet 4), puis la note retombe doucement (effet 6 : le vibrato continue, 601 une ligne sur trois). Les cordes respirent avant chaque accord (A02 sur les deux lignes d'avant) : sans cela, « coupes sèches » entre les accords.
 - L'écho fait main (la mélodie rejouée trois lignes plus tard, plus douce) marche dans les mesures vides.
 - Pour un jingle calé sur l'image : un tableau commun des impacts (`src/titre/minutage.ts`), lu par la musique et par l'image ; l'image se recale sur l'horloge du son (`musique.position()`).
+- Un silence franc avant une entrée : un temps entier au moins (0,75 s), puis la note seule qui lance l'entrée. Un silence de deux lignes, ou une levée qui le recouvre, ne porte pas (Gemini, avant minuit) ; celui de la montée, suivi d'une note seule de boîte à musique, porte.
 - Pour une musique qui suit plusieurs écrans (l'intro) : un tableau commun des rendez-vous, sur des débuts de mesure (`src/ouverture/musique.ts`), et chaque écran se recale sur la musique (`tempsRecale`). Mesuré dans le navigateur : l'image suit à 3 centièmes près d'un écran à l'autre. Un bruitage dont l'instant est passé de loin (onglet caché, image qui saute) ne sonne plus.
 - Passer une intro : la musique saute en fondu à la boucle suivante (`musique.sauterA`). Le premier motif de cette boucle redonne le tempo (F) et le filtre (E00), car on peut y commencer.
 - Écrire une partition sur une seule ligne de temps (mesure, temps, ligne), puis la couper en motifs de 64 lignes : 48 mesures de 12 lignes font juste 9 motifs (`src/music/noel.ts`).
@@ -191,5 +197,5 @@ Pas de compliments généraux.
 | 29 novembre 2026 | Planche de 31 sons | HallBrass, ElecGuitar, BassDrum5, Snare7, ElecTom, Cymbal1, timbale, taiko gardés ; RoomBrass, Horns, guitar1, AccGit, Snare8, DxTom, Cymbal2 écartés ; il manque un charleston et un lead aigu | Thème, 2e version |
 | 29 novembre 2026 | Thème du studio, 1re version | Guitare 07C qui bourdonne, RoomBrass strident, frottements sur G/F, timbales trop fines, pas de contre-chant | Thème, 2e version (détail : [titre.md](titre.md)) |
 | 29 novembre 2026 | Thème du studio, 2e version | Sept changements sur huit réussis ; le motif tient comme signature. Restent : chœur et cuivres se masquent dans l'apogée, apogée sans décollage, relance trop courte, charleston et cymbales sourds sous le filtre | Thème, 3e version : les trois corrections faites ([titre.md](titre.md), « Troisième version ») ; pas encore réécoutée |
-| 29 novembre 2026 | « Sapin de Saarburg », quatrième version : l'intro plan par plan (108 s), puis la boucle de l'écran titre (36 s) | Mesuré seulement : −15 à −21 dB selon les plans, graves 12 à 28 %, corps 22 à 43 % ; minuit un peu brillant sans les cloches | À faire écouter : `ecoute/sapin-de-saarburg-intro.mp3` (avec les cloches) ; prompt dans [ouverture.md](ouverture.md) |
+| 29 novembre 2026 | « Sapin de Saarburg », quatrième version : l'intro plan par plan (108 s), puis la boucle de l'écran titre (36 s), avec les cloches | Le grain Amiga et la narration tiennent (« suit un film sans l'image ») ; pas de fausse note ; le silence de la montée porte. Problèmes : musique engloutie sous les cloches de minuit ; boîte à musique étouffée par le filtre ; montée mécanique ; étoile en escalier ; silences trop courts ; phrasé raide, cordes coupées sec. Le « frottement critique » si bémol contre sol majeur venait du prompt : la cloche sonne ré | Retouchée le même jour (huit corrections, voir [ouverture.md](ouverture.md)) ; pas encore réécoutée |
 | 29 novembre 2026 | Jingle arrangé pour This Old Dream (`infinite-mega-stars-noel.mod`) : la fanfare, puis le début de « O Tannenbaum » à la flûte de Pan, harpe, cordes, cloche | Mesuré seulement (rappel à −18,6 dB, graves 18 %, corps 26 %) ; pas encore écouté | À faire écouter : le passage de la fanfare à la flûte (18,3 s), puis l'entrée de la musique de l'intro |

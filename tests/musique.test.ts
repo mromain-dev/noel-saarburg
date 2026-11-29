@@ -9,7 +9,6 @@ import {
   CLOCHES,
   DEBUTS,
   DEBUT_DU_MENU,
-  LIGNES_PAR_MESURE,
   MESURE,
   ORDRE_DU_MENU,
   RENDEZ_VOUS,
@@ -138,7 +137,7 @@ describe('la musique de l’intro', () => {
     expect(song.restart).toBe(ORDRE_DU_MENU);
   });
 
-  it('dure le temps de l’intro, puis tourne en boucle, et produit du son tout du long', async () => {
+  it('dure le temps de l’intro, puis tourne en boucle, sans autre silence que ses silences francs', async () => {
     const { dureesDuMorceau, sapinDeSaarburg } = await import('../src/music/noel');
     const { intro, boucle } = dureesDuMorceau();
     expect(intro).toBeCloseTo(DEBUT_DU_MENU, 6);
@@ -147,30 +146,45 @@ describe('la musique de l’intro', () => {
     const r = new Replayer(8000);
     r.command({ type: 'load', song: packSong(sapinDeSaarburg()) });
     r.command({ type: 'play' });
-    const silences: number[] = [];
-    for (let s = 0; s < Math.ceil(intro + boucle); s++) {
-      const g = new Float32Array(8000);
-      const d = new Float32Array(8000);
-      r.render(g, d, 8000);
+    // Par quarts de seconde : le plus long silence, et ce qui précède la cloche de la fonderie.
+    const muets: boolean[] = [];
+    for (let q = 0; q < Math.ceil((intro + boucle) * 4); q++) {
+      const g = new Float32Array(2000);
+      const d = new Float32Array(2000);
+      r.render(g, d, 2000);
       let e = 0;
-      for (const v of g) e += v * v;
-      if (e < 1e-4) silences.push(s);
+      for (let i = 0; i < 2000; i++) e += g[i] * g[i] + d[i] * d[i];
+      muets.push(e < 1e-5);
     }
-    expect(silences).toEqual([]);
+    const silences: [number, number][] = [];
+    muets.forEach((m, q) => {
+      if (!m) return;
+      const dernier = silences.at(-1);
+      if (dernier && dernier[1] === q / 4) dernier[1] = (q + 1) / 4;
+      else silences.push([q / 4, (q + 1) / 4]);
+    });
+    // La cloche de la fonderie sonne seule (dans le jeu) : avant elle, un silence franc d'au moins 0,75 s ;
+    // la musique revient moins d'une seconde après elle.
+    const cloche = tempsDeLaMesure(RENDEZ_VOUS.cloche);
+    const fonderie = silences.find(([a, b]) => a <= cloche && cloche < b);
+    expect(fonderie).toBeDefined();
+    expect(cloche - fonderie![0]).toBeGreaterThanOrEqual(0.75);
+    expect(fonderie![1] - cloche).toBeLessThanOrEqual(1);
+    // Ailleurs, aucun silence de plus de 1,25 s.
+    for (const [a, b] of silences) if (a !== fonderie![0]) expect(b - a, `silence à ${a} s`).toBeLessThanOrEqual(1.25);
   });
 
-  it('commence à la boucle de l’écran titre avec son tempo et le filtre de l’Amiga', async () => {
+  it('commence à la boucle de l’écran titre avec son tempo, filtre de l’Amiga éteint', async () => {
     const { sapinDeSaarburg } = await import('../src/music/noel');
     const song = sapinDeSaarburg();
     const effets = (ordre: number) => song.patterns[song.order[ordre]][0].map((c) => (c.effect << 8) | c.param);
-    // Au début, dehors : filtre éteint (E01). À la boucle : tempo (F, 80) et filtre allumé (E00).
+    // Au début et à la boucle : filtre éteint (E01) ; la boucle redonne aussi le tempo (F, 80).
     expect(effets(0)).toContain(0xe01);
     expect(effets(ORDRE_DU_MENU)).toContain(0xf00 | TEMPO);
-    expect(effets(ORDRE_DU_MENU)).toContain(0xe00);
-    // Le filtre s'allume quand on entre dans la pièce (le givre commence à fondre).
-    const ligne = (RENDEZ_VOUS.degivrage - 1) * LIGNES_PAR_MESURE;
-    const c = song.patterns[song.order[Math.floor(ligne / 64)]][ligne % 64];
-    expect(c.map((x) => (x.effect << 8) | x.param)).toContain(0xe00);
+    expect(effets(ORDRE_DU_MENU)).toContain(0xe01);
+    // Allumé, il étouffait la boîte à musique et noyait minuit sous les cloches (écoute de Gemini) : il ne s'allume nulle part.
+    const allume = song.patterns.some((p) => p.some((ligne) => ligne.some((c) => c.effect === 0xe && c.param === 0x00)));
+    expect(allume).toBe(false);
   });
 
   it('a des graves et du corps, comme les musiques Amiga de l’époque, sans saturer', async () => {

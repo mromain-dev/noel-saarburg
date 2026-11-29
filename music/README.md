@@ -27,17 +27,18 @@ Une mesure dure 2,25 s ; les rendez-vous avec l'image tombent sur des débuts de
 | 1 à 8 | 0 à 18 s | Crépuscule ; le porteur s'arrête devant la fonderie | Ré mineur ; l'appel de la flûte et son écho ; silence franc, puis la cloche de la fonderie, seule (mesure 5, si bémol) ; la harpe lui répond |
 | 9 à 16 | 18 à 36 s | La marche le long de la Sarre | L'air, deux fois, à la flûte ; la seconde fois, la harpe balance et l'écho répond à droite |
 | 17 à 20 | 36 à 45 s | Le porteur lève les yeux vers la fenêtre | Le pont, « Du grünst nicht nur zur Sommerzeit », le chœur en contre-chant |
-| 21 et 22 | 45 à 49,5 s | La caméra monte le long de la façade | Arpèges qui grimpent, souffle, timbales en crescendo ; silence franc quand l'image passe dans la pièce |
-| 23 à 30 | 49,5 à 67,5 s | La fenêtre ; le givre fond ; le garçon apparaît | Le filtre de l'Amiga s'allume : le son devient feutré. La boîte à musique joue l'air ; puis la flûte, et la boîte à musique en écho |
-| 31 et 32 | 67,5 à 72 s | L'étoile filante, le vœu | Une pluie de notes qui tombe ; un accord suspendu ; silence |
-| 33 à 44 | 72 à 99 s | Minuit, douze coups, un par mesure | L'air en grands accords sous les cloches ; le givre s'illumine sur le pont ; au neuvième coup, l'air monte en sol majeur (la cloche sonne ré, la quinte de sol), la flûte doublée à l'octave |
+| 21 et 22 | 45 à 49,5 s | La caméra monte le long de la façade | Arpèges qui grimpent (croches dès la mesure 19, puis doubles croches), souffle, timbales en crescendo ; silence franc quand l'image passe dans la pièce |
+| 23 à 30 | 49,5 à 67,5 s | La fenêtre ; le givre fond ; le garçon apparaît | Le son se fait feutré (cordes douces). La boîte à musique joue l'air, une octave au-dessus de la flûte ; puis la flûte, et la boîte à musique en écho |
+| 31 et 32 | 67,5 à 72 s | L'étoile filante, le vœu | Une pluie de notes qui tombe, de plus en plus serrée, sur deux voies ; un accord suspendu qui s'éteint ; un temps de silence ; la levée seule |
+| 33 à 44 | 72 à 99 s | Minuit, douze coups, un par mesure | L'air sous les cloches : cordes douces (le bas médium est aux cloches), la flûte chante par-dessus ; le givre s'illumine sur le pont ; au neuvième coup, l'air monte en sol majeur (la cloche sonne ré, la quinte de sol), la flûte doublée à l'octave |
 | 45 à 48 | 99 à 108 s | Le calme ; le titre s'écrit | L'accord final de sol, puis retour en fa ; la boîte à musique joue la dernière phrase |
 | 49 à 64 | 108 s et après | L'écran titre, la bouteille | L'air entier (boîte à musique, flûte et son écho, chœur), en boucle |
 
 Les voies : 1. (gauche) les cordes, avec la basse profonde de Shadow of the Beast sous chaque accord · 2. (droite) la harpe, l'accompagnement de la boîte à musique, le chœur dans l'apogée · 3. (droite) l'écho, le chœur, les cloches tubulaires, le souffle, l'étoile filante, la flûte à l'octave · 4. (gauche) la mélodie (flûte de Pan ou boîte à musique), les timbales de la montée.
 L'écho et le chœur sont à l'opposé de la mélodie et des cordes (la version précédente mettait cordes et harpe du même côté).
-Dehors, le filtre de l'Amiga est éteint (E01) ; dans la pièce, il s'allume (E00). Les accords de sol, mi mineur et ré viennent des accords de fa, ré mineur et do joués un ton plus haut, comme dans un tracker.
-Pendant les cloches, le jeu baisse la musique : à 0,5 pour la fonderie, à 0,55 pour minuit (0,3 avant : la musique disparaissait).
+Le filtre de l'Amiga reste éteint : allumé dans la pièce, il étouffait la boîte à musique (écoute de Gemini). Les accords de sol, mi mineur et ré viennent des accords de fa, ré mineur et do joués un ton plus haut, comme dans un tracker.
+Pendant les cloches, le jeu baisse la musique : à 0,5 pour la fonderie ; à 0,8 pour minuit, où les cloches sonnent à 0,75. Avec la musique à 0,3, puis 0,55, les douze coups (7 s chacun, qui se chevauchent) la noyaient.
+Retouchée après une écoute de Gemini, le 29 novembre 2026 : voir le journal de [docs/composer.md](../docs/composer.md).
 
 Composé par code dans `src/music/noel.ts` ; `npm run musique` réécrit le fichier.
 
@@ -59,9 +60,10 @@ Le premier « Sapin » sonnait faible à côté des musiques de Shadow of the Be
 | Shadow of the Beast (7 modules) | −14 à −18 dB | 10 à 27 % | 32 à 47 % | 22 à 48 % | 5 à 12 % |
 | « Sapin », première version | −18 dB | 1 % | 13 % | 59 % | 27 % |
 | « Sapin », troisième version | −15 dB | 11 % | 35 % | 43 % | 10 % |
-| « Sapin », quatrième version (par plan) | −15 à −21 dB | 12 à 28 % | 22 à 43 % | 30 à 50 % | 3 à 18 % |
+| « Sapin », quatrième version (par plan) | −15 à −21 dB | 5 à 29 % | 14 à 43 % | 27 à 59 % | 3 à 26 % |
+| « Sapin », minuit avec les cloches (`--intro`) | −10 à −12 dB | 18 à 20 % | 47 à 49 % | 27 à 30 % | 4 % |
 
-La quatrième version a des nuances : le crépuscule et la fenêtre sont doux (−18 à −21 dB), la marche et la montée pleines (−15 à −17 dB), minuit le plus fort (−15 dB). Minuit manque un peu de corps (22 %) et brille un peu (15 à 18 %) : dans le jeu, les cloches remplissent ce registre (corps 53 % avec elles, mesuré par `--intro`).
+La quatrième version a des nuances : le crépuscule et la fenêtre sont doux (−19 à −21 dB), la marche et la montée pleines (−15 à −17 dB). À minuit, la musique seule est légère dans le grave et brillante (graves 5 à 8 %) : c'est voulu, elle laisse le bas médium aux cloches. Avec elles, le mélange retombe dans les cibles de Shadow of the Beast.
 
 Ce qui avait changé à la deuxième version : une basse profonde et les violoncelles sous chaque accord ; des sons « tassés » comme à l'époque (niveau moyen 44 à 46 sur 127, saturation douce, `densite` dans `npm run sons`) ; un accompagnement franc et une flûte moins forte. Un test vérifie que les graves restent là.
 
