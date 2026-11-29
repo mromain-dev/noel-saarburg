@@ -334,6 +334,46 @@ La feuille est demandée en magenta, comme le fond : elle devient transparente, 
 
 Canva a tracé le bord de la feuille en noir, du haut en bas : la conversion l'efface au-dessus et au-dessous de la main.
 
+## H. La ville, la nuit : les façades de la vue (29 novembre 2026)
+
+Pour l'étape 2 du premier niveau ([ville.md](ville.md)). Le jeu les projette en trapèzes, case par case : chaque image est une face de case, vue de face, d'un bord à l'autre. Converties avec la palette de la marche (`npm run couches -- assets/ville/couches.json`).
+
+Bloc de style de la partie E, « nuit d'hiver » au lieu de « soir d'hiver » : « Pixel art 16 bits, comme un jeu d'aventure Amiga 1200 de 1993, façon Monkey Island 2 et Day of the Tentacle. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Nuit d'hiver, Noël, vieille ville d'Allemagne. Aucun texte, aucune lettre, aucun logo, aucune signature, aucun personnage. » La maison modèle (`marche-maison-colombages-canva.jpg`) est jointe, avec la consigne « reprendre seulement son style, pas son sujet ».
+
+| Fichier | Sujet | Format | État |
+| --- | --- | --- | --- |
+| `ville-mur-ruelle-canva.png` | un pan de mur de ruelle | 2:3 | gardée, dans le jeu |
+| `ville-porte-cour-canva.png` | le mur de la cour et sa porte de bois | 2:3 | gardée, dans le jeu |
+| `ville-porte-condamnee-canva.png` | la grande maison, porte condamnée, volets clos | 9:16 | gardée, dans le jeu |
+| `ville-garde-corps-canva.png` | le garde-corps du quai | 2:1 | gardée, dans le jeu |
+| `ville-sol-canva.png` | les pavés sous la neige, vus de dessus | carré | gardée, dans le jeu |
+
+Générées le 29 novembre 2026, posées chacune seule sur une page Canva et exportées en PNG (756 à 2380 pixels de large). Toutes réussies au premier essai ; Mathieu les a gardées après les avoir vues dans l'écran du jeu. Canva a rendu le garde-corps sur une page carrée, entouré de magenta : la conversion le recadre. Les murs des maisons ne vont pas jusqu'aux bords de l'image : le jeu les recadre au chargement (voir [ville.md](ville.md), « Sans fente »).
+
+Aussi dans la vue, sans nouveau prompt : les maisons, la fonderie, les collines, les toits et le grand sapin de la marche, et la façade à la grande fenêtre (`facade-canva.jpg`), reconvertie avec la palette de la marche pour la grande maison.
+
+### H1. Le mur de ruelle
+
+« Un pan de mur d'une ruelle étroite, vu parfaitement de face, sans aucune perspective, qui remplit toute la largeur de l'image, d'un bord à l'autre : vieilles pierres grises et violettes, un peu de crépi tombé, une gouttière, une petite lucarne à barreaux, de la neige sur le haut du mur et en bas. Le haut du mur est coupé net à l'horizontale, aux trois quarts de la hauteur ; au-dessus, un aplat magenta pur #ff00ff, uni, sans ciel. Le bas de l'image est coupé net au pied du mur, sans sol. »
+
+### H2. La porte de la cour
+
+« Le mur d'une cour, vu parfaitement de face, sans aucune perspective, qui remplit toute la largeur de l'image, d'un bord à l'autre : un haut mur de pierre grise ; au milieu, une vieille porte de bois sombre à deux battants, cloutée, avec une grosse serrure de fer noir. De la neige sur le haut du mur et au pied de la porte. Le haut du mur est coupé net à l'horizontale, aux trois quarts de la hauteur ; au-dessus, un aplat magenta pur #ff00ff, uni, sans ciel. Le bas de l'image est coupé net au pied du mur, sans sol. »
+
+### H3. La porte condamnée
+
+Avec la façade de la grande maison (`facade-canva.jpg`) jointe, en plus de la maison modèle.
+
+« La haute maison à colombages de l'image jointe, entière, du sommet du toit jusqu'au bas de la porte, vue parfaitement de face, sans aucune perspective, la façade remplit toute la largeur de l'image. La maison est fermée et sombre : aucune fenêtre éclairée, tous les volets de bois sont clos. La porte d'entrée est condamnée par de grosses planches clouées en croix. De la neige sur le toit et sur les rebords. Tout autour du toit : un aplat magenta pur #ff00ff, uni, sans ciel. Le bas de l'image est coupé net au pied de la porte, sans sol. »
+
+### H4. Le garde-corps du quai
+
+« Un garde-corps de fer forgé noir au bord d'un quai, vu parfaitement de face, sans aucune perspective, qui remplit toute la largeur de l'image, d'un bord à l'autre : une main courante couverte de neige, des barreaux droits avec une petite volute, posés sur un muret de pierre couvert de neige épaisse. Le muret occupe le bas de l'image. Tout le reste, et l'espace entre les barreaux : un aplat magenta pur #ff00ff, uni, sans eau, sans ciel. »
+
+### H5. Le sol
+
+« Des pavés anciens couverts de neige, vus exactement de dessus, d'un bord à l'autre de l'image, sans horizon, sans ciel, sans mur : neige tassée blanc bleuté, pavés gris et violets qui percent par endroits, quelques traces de pas. Lumière froide de la nuit, un peu de reflet doré. Un motif régulier qui peut se répéter. »
+
 ## Avant de m'envoyer les images
 
 Pour chaque image, vérifier :

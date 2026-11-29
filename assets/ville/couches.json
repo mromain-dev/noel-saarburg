@@ -1,0 +1,41 @@
+{
+  "reprendre": "assets/marche/marche.palette.json",
+  "couches": [
+    {
+      "nom": "mur-ruelle",
+      "source": "assets/sources/ville-mur-ruelle-canva.png",
+      "rogner": true,
+      "largeur": 96
+    },
+    {
+      "nom": "porte-cour",
+      "source": "assets/sources/ville-porte-cour-canva.png",
+      "rogner": true,
+      "largeur": 96
+    },
+    {
+      "nom": "porte-condamnee",
+      "source": "assets/sources/ville-porte-condamnee-canva.png",
+      "rogner": true,
+      "largeur": 96
+    },
+    {
+      "nom": "garde-corps",
+      "source": "assets/sources/ville-garde-corps-canva.png",
+      "rogner": true,
+      "largeur": 96
+    },
+    {
+      "nom": "sol",
+      "source": "assets/sources/ville-sol-canva.png",
+      "largeur": 64,
+      "hauteur": 64
+    },
+    {
+      "nom": "grande-maison",
+      "source": "assets/sources/facade-canva.jpg",
+      "rogner": true,
+      "largeur": 96
+    }
+  ]
+}

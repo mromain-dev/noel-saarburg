@@ -1,0 +1,391 @@
+/**
+ * L'image de la ville, sans Phaser (les tests la dessinent aussi) : dans la vue, le ciel copper et ses étoiles,
+ * le sol de pavés sous la neige et l'eau de la Sarre, les façades projetées en trapèzes au plus proche pixel,
+ * le lointain noyé dans la nuit par tramage, la neige qui tombe ; autour, le cadre, la boussole, les six flèches,
+ * la vie, la case « en main », les huit cases de l'inventaire et le journal.
+ *
+ * Toutes les couleurs viennent de la palette de la marche, sauf le ciel : une teinte par ligne (copper).
+ */
+
+import { H, PAS_PAR_SECONDE, W } from '../config';
+import { generateur } from '../core/hasard';
+import type { Rgb } from '../gfx/copper';
+import { EcranAnime, TRANSPARENT } from '../gfx/cycle';
+import { glyphPixels } from '../gfx/glyphs';
+import { bayer, rgb } from '../gfx/palette';
+import { CYCLES_DES_IMAGES, couleurDuCiel } from '../marche/decor';
+import { DIRECTIONS, type Direction, caseEn } from './carte';
+import { avanceeDuPas } from './deplacement';
+import { type EtatDeLaVille, VIE_MAX } from './etat';
+import { type Facades, SAPIN_DE_LA_PLACE, registreProche } from './facades';
+import { BOUSSOLE, CASES, EN_MAIN, FLECHES, JOURNAL, LIGNES_VISIBLES, type Rect, TITRE_EN_MAIN, VIE, VUE } from './interface';
+import { type Camera, FOCALE, HORIZON, Z_LOIN, Z_PRES, cameraDe, casesVues, colonneAEcran, ligneDeHauteur, ligneDuSol, solSous, surLaFace, versCamera } from './vue';
+
+/** La nuit gagne les faces et le sol à partir de cette profondeur ; à `Z_LOIN`, tout est nuit. */
+export const DEBUT_DU_LOINTAIN = 1.5;
+
+/** La part de nuit à la profondeur z : de 0 (près) à 1 (au fond). */
+export function lointain(z: number): number {
+  return Math.min(1, Math.max(0, (z - DEBUT_DU_LOINTAIN) / (Z_LOIN - DEBUT_DU_LOINTAIN)));
+}
+
+/** Les couleurs de l'interface, prises dans la palette (les plus proches de ces teintes). */
+const TEINTES_INTERFACE = {
+  fond: '#0c0818',
+  panneau: '#221a3c',
+  clair: '#6a5aa6',
+  sombre: '#06040c',
+  texte: '#eeeeff',
+  pale: '#8a86b6',
+  or: '#ffcc44',
+  vie: '#dd2233',
+  vieVide: '#3a1424',
+  nuit: '#141a4a',
+  eauSombre: '#0a1038',
+  eau: '#1c2a6a',
+  eauClaire: '#5a7acc',
+  neige: '#eeeeff',
+} as const;
+
+/** Les flèches, en pixels de 13 × 13 : ↰ ↑ ↱ ← ↓ →. */
+const DESSINS_DES_FLECHES: Readonly<Record<string, readonly string[]>> = {
+  'tourner-gauche': ['....#........', '...##........', '..#######....', '.########....', '..#######....', '...##...##...', '....#....##..', '..........##.', '..........##.', '..........##.', '..........##.', '..........##.', '.............'],
+  avancer: ['......#......', '.....###.....', '....#####....', '...#######...', '..#########..', '.....###.....', '.....###.....', '.....###.....', '.....###.....', '.....###.....', '.....###.....', '.....###.....', '.............'],
+  'tourner-droite': ['........#....', '........##...', '....#######..', '....########.', '....#######..', '...##...##...', '..##....#....', '.##..........', '.##..........', '.##..........', '.##..........', '.##..........', '.............'],
+  'pas-gauche': ['.............', '.............', '....#........', '...##........', '..###........', '.############', '#############', '.############', '..###........', '...##........', '....#........', '.............', '.............'],
+  reculer: ['.............', '.....###.....', '.....###.....', '.....###.....', '.....###.....', '.....###.....', '.....###.....', '.....###.....', '..#########..', '...#######...', '....#####....', '.....###.....', '......#......'],
+  'pas-droite': ['.............', '.............', '........#....', '........##...', '........###..', '############.', '#############', '############.', '........###..', '........##...', '........#....', '.............', '.............'],
+};
+
+/** La lettre de chaque direction sur la boussole. */
+const LETTRES: Readonly<Record<Direction, string>> = { nord: 'N', est: 'E', sud: 'S', ouest: 'O' };
+
+/** Met un texte au format de la police du jeu : majuscules, apostrophe droite. */
+export function auFormat(texte: string): string {
+  return texte.replace(/[’‘]/g, "'").replace(/[«»“”]/g, '"').toUpperCase().replace(/Œ/g, 'OE');
+}
+
+interface Flocon {
+  x: number;
+  y: number;
+  vitesse: number;
+  phase: number;
+  gros: boolean;
+}
+
+interface Etoile {
+  x: number;
+  y: number;
+  teinte: number;
+}
+
+/** Largeur du ciel étoilé et du lointain : quatre vues, une par direction (le nord d'abord). */
+const TOUR_DU_CIEL = VUE.largeur * 4;
+
+/**
+ * Le lointain, réduit au plus proche pixel : les collines et le château au nord, puis tout autour les toits de la vieille ville
+ * (l'image et son miroir, huit fois). `nuit` : la part de pixels noyés dans la nuit, par tramage.
+ */
+export const LOINTAIN = {
+  collines: { largeur: 220, milieu: VUE.largeur / 2, bas: HORIZON + 18, nuit: 0.3 },
+  toits: { largeur: TOUR_DU_CIEL / 8, bas: HORIZON + 4, nuit: 0.25 },
+} as const;
+
+export class RenduDeLaVille {
+  private readonly teintes: Rgb[];
+  private readonly c: Record<keyof typeof TEINTES_INTERFACE, Rgb>;
+  /** Le ciel de chaque ligne de la vue, au-dessus de l'horizon. */
+  private readonly ciel: Rgb[];
+  private readonly etoiles: Etoile[];
+  private readonly teintesEtoiles: Rgb[];
+  private readonly flocons: Flocon[];
+  /** Le lointain, tout autour : un registre par pixel (ou −1 : le ciel), au-dessus de l'horizon. */
+  private readonly panorama: Int16Array;
+  /** Le grand sapin de la place, avec ses boules qui scintillent (le cycle de la marche). */
+  private readonly sapin: EcranAnime;
+  private readonly teintesDuSapin: Rgb[];
+
+  constructor(
+    readonly facades: Facades,
+    readonly palette: readonly string[],
+  ) {
+    this.teintes = palette.map(rgb);
+    this.c = Object.fromEntries(Object.entries(TEINTES_INTERFACE).map(([k, hex]) => [k, this.teintes[registreProche(palette, hex)]])) as Record<keyof typeof TEINTES_INTERFACE, Rgb>;
+    this.ciel = Array.from({ length: HORIZON }, (_, y) => couleurDuCiel((y / HORIZON) * 175, 1));
+    this.teintesEtoiles = ['#eeeeff', '#ccddff', '#8899ff'].map((h) => this.teintes[registreProche(palette, h)]);
+    const hasard = generateur(1986);
+    this.etoiles = Array.from({ length: 90 }, () => ({ x: Math.floor(hasard() * TOUR_DU_CIEL), y: Math.floor(hasard() * (HORIZON - 12)), teinte: Math.floor(hasard() * 3) }));
+    this.flocons = Array.from({ length: 70 }, () => ({ x: hasard() * VUE.largeur, y: hasard() * VUE.hauteur, vitesse: 14 + hasard() * 22, phase: hasard() * 6.28, gros: hasard() < 0.25 }));
+    this.panorama = this.fairePanorama();
+    this.sapin = new EcranAnime(facades.texture('sapin').image, CYCLES_DES_IMAGES.sapin ?? []);
+    this.teintesDuSapin = this.sapin.paletteEtendue.map(rgb);
+  }
+
+  /** Pose les images du lointain, réduites, dans une bande qui fait le tour de l'horizon. */
+  private fairePanorama(): Int16Array {
+    const p = new Int16Array(TOUR_DU_CIEL * HORIZON).fill(-1);
+    const poserReduite = (nom: 'collines' | 'toits' | 'toits-miroir', x0: number, largeur: number, bas: number, nuit: number) => {
+      const { image } = this.facades.texture(nom);
+      const hauteur = Math.round((largeur * image.hauteur) / image.largeur);
+      for (let y = Math.max(0, bas - hauteur); y < Math.min(HORIZON, bas); y++) {
+        const v = Math.floor(((y - (bas - hauteur)) * image.hauteur) / hauteur);
+        for (let i = 0; i < largeur; i++) {
+          const reg = image.registres[v * image.largeur + Math.floor((i * image.largeur) / largeur)];
+          if (reg === TRANSPARENT) continue;
+          const x = (((x0 + i) % TOUR_DU_CIEL) + TOUR_DU_CIEL) % TOUR_DU_CIEL;
+          p[y * TOUR_DU_CIEL + x] = bayer(x, y) < nuit ? -2 : reg;
+        }
+      }
+    };
+    const { collines, toits } = LOINTAIN;
+    poserReduite('collines', collines.milieu - collines.largeur / 2, collines.largeur, collines.bas, collines.nuit);
+    for (let k = 0; k < 8; k++) poserReduite(k % 2 ? 'toits-miroir' : 'toits', k * toits.largeur, toits.largeur, toits.bas, toits.nuit);
+    return p;
+  }
+
+  /**
+   * Dessine l'écran dans `sortie` (RGBA, 320 × 256).
+   * `fraction` : la part du pas fixe entamée (0 à 1), pour lisser le glissement entre deux pas.
+   */
+  dessiner(etat: EtatDeLaVille, fraction: number, sortie: Uint8ClampedArray | Uint8Array): void {
+    const poser = (x: number, y: number, c: Rgb) => {
+      const o = (y * W + x) * 4;
+      sortie[o] = c[0];
+      sortie[o + 1] = c[1];
+      sortie[o + 2] = c[2];
+      sortie[o + 3] = 255;
+    };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) poser(x, y, this.c.fond);
+
+    const t = (etat.pas + fraction) / PAS_PAR_SECONDE;
+    const cam = cameraDe(etat.x, etat.y, etat.direction, etat.mouvement, avanceeDuPas(etat, fraction));
+    this.dessinerLaVue(cam, etat.direction, t, (x, y, c) => poser(VUE.x + x, VUE.y + y, c));
+    this.dessinerLInterface(etat, poser);
+  }
+
+  // ---------- La vue ----------
+
+  private dessinerLaVue(cam: Camera, direction: Direction, t: number, poser: (x: number, y: number, c: Rgb) => void): void {
+    const { largeur, hauteur } = VUE;
+    const sol = this.facades.texture('sol').image;
+
+    // 1. Le ciel, une teinte par ligne ; les étoiles tournent avec le regard.
+    for (let y = 0; y < Math.min(HORIZON, hauteur); y++) for (let x = 0; x < largeur; x++) poser(x, y, this.ciel[y]);
+    const decalage = DIRECTIONS.indexOf(direction) * largeur;
+    for (const e of this.etoiles) {
+      const x = (((e.x - decalage) % TOUR_DU_CIEL) + TOUR_DU_CIEL) % TOUR_DU_CIEL;
+      if (x < largeur) poser(x, e.y, this.teintesEtoiles[(e.teinte + Math.floor(t * 2 + e.x)) % 3]);
+    }
+    // Le lointain : le château sur ses collines au nord, les toits de la vieille ville tout autour. Il tourne avec le regard.
+    for (let y = 0; y < Math.min(HORIZON, hauteur); y++) {
+      for (let x = 0; x < largeur; x++) {
+        const reg = this.panorama[y * TOUR_DU_CIEL + ((x + decalage) % TOUR_DU_CIEL)];
+        if (reg === -1) continue;
+        poser(x, y, reg === -2 ? this.c.nuit : this.teintes[reg]);
+      }
+    }
+
+    // 2. Le sol : les pavés sous la neige, l'eau de la Sarre ; au fond, la nuit.
+    for (let y = HORIZON; y < hauteur; y++) {
+      for (let x = 0; x < largeur; x++) {
+        const p = solSous(cam, x, y);
+        if (!p || p.z >= Z_LOIN || bayer(x, y) < lointain(p.z)) {
+          poser(x, y, this.c.nuit);
+          continue;
+        }
+        const cx = Math.floor(p.wx);
+        const cy = Math.floor(p.wy);
+        if (caseEn(cx, cy) === 'eau') {
+          const vague = Math.sin(p.wx * 9 + t * 1.7 + Math.sin(p.wy * 5 + t)) + Math.sin(p.wy * 13 - t * 2.3);
+          poser(x, y, vague > 1.5 ? this.c.eauClaire : vague > 0.2 && bayer(x, y) < 0.5 ? this.c.eau : this.c.eauSombre);
+          continue;
+        }
+        const u = Math.floor((p.wx - cx) * sol.largeur);
+        const v = Math.floor((p.wy - cy) * sol.hauteur);
+        poser(x, y, this.teintes[sol.registres[v * sol.largeur + u]]);
+      }
+    }
+
+    // 3. Les cases vues, de la plus lointaine à la plus proche : leurs faces, et ce qui est posé dessus.
+    //    Le grand sapin de la place se peint à son rang, entre les cases plus lointaines et les plus proches.
+    const [, zSapin] = versCamera(cam, SAPIN_DE_LA_PLACE.x, SAPIN_DE_LA_PLACE.y);
+    let sapinPose = false;
+    const poserLeSapin = () => {
+      sapinPose = true;
+      this.poserLeSapin(cam, t, poser);
+    };
+    for (const cv of casesVues(cam)) {
+      if (!sapinPose && cv.profondeur < zSapin) poserLeSapin();
+      for (const face of cv.faces) {
+        const { image, hauteurEnCases } = this.facades.face(face.x, face.y, face.cote);
+        const debut = Math.max(0, Math.ceil(face.gauche - 0.5));
+        const fin = Math.min(largeur, Math.ceil(face.droite - 0.5));
+        for (let x = debut; x < fin; x++) {
+          const p = surLaFace(face, x);
+          if (!p || p.z >= Z_LOIN) continue;
+          const haut = ligneDeHauteur(hauteurEnCases, p.z);
+          const bas = ligneDuSol(p.z);
+          const u = Math.min(image.largeur - 1, Math.max(0, Math.floor(p.u * image.largeur)));
+          const nuit = lointain(p.z);
+          const y0 = Math.max(0, Math.ceil(haut - 0.5));
+          const y1 = Math.min(hauteur, Math.ceil(bas - 0.5));
+          for (let y = y0; y < y1; y++) {
+            const v = Math.min(image.hauteur - 1, Math.floor(((y + 0.5 - haut) / (bas - haut)) * image.hauteur));
+            const reg = image.registres[v * image.largeur + u];
+            if (reg === TRANSPARENT) continue;
+            poser(x, y, bayer(x, y) < nuit ? this.c.nuit : this.teintes[reg]);
+          }
+        }
+      }
+      if (cv.type === 'tas-de-neige') this.poserALaCase(cam, cv.x, cv.y, 'tas-de-neige', 0.8, poser);
+    }
+    if (!sapinPose) poserLeSapin();
+
+    // 4. La neige qui tombe, devant tout.
+    for (const f of this.flocons) {
+      const x = Math.floor((((f.x + Math.sin(t * 0.9 + f.phase) * 5) % largeur) + largeur) % largeur);
+      const y = Math.floor((f.y + t * f.vitesse) % hauteur);
+      poser(x, y, this.c.neige);
+      if (f.gros && x + 1 < largeur && y + 1 < hauteur) {
+        poser(x + 1, y, this.c.neige);
+        poser(x, y + 1, this.c.neige);
+        poser(x + 1, y + 1, this.c.neige);
+      }
+    }
+  }
+
+  /** Pose une image debout au milieu d'une case, réduite au plus proche pixel selon la distance (`largeurEnCases` de large). */
+  private poserALaCase(cam: Camera, cx: number, cy: number, nom: 'tas-de-neige', largeurEnCases: number, poser: (x: number, y: number, c: Rgb) => void): void {
+    const { image } = this.facades.texture(nom);
+    const [x, z] = versCamera(cam, cx + 0.5, cy + 0.5);
+    if (z < Z_PRES || z >= Z_LOIN) return;
+    const milieu = colonneAEcran(x, z);
+    const l = (FOCALE * largeurEnCases) / z;
+    const h = (l * image.hauteur) / image.largeur;
+    const bas = ligneDuSol(z);
+    const nuit = lointain(z);
+    const x0 = Math.max(0, Math.ceil(milieu - l / 2 - 0.5));
+    const x1 = Math.min(VUE.largeur, Math.ceil(milieu + l / 2 - 0.5));
+    const y0 = Math.max(0, Math.ceil(bas - h - 0.5));
+    const y1 = Math.min(VUE.hauteur, Math.ceil(bas - 0.5));
+    for (let sx = x0; sx < x1; sx++) {
+      const u = Math.min(image.largeur - 1, Math.floor(((sx + 0.5 - (milieu - l / 2)) / l) * image.largeur));
+      for (let sy = y0; sy < y1; sy++) {
+        const v = Math.min(image.hauteur - 1, Math.floor(((sy + 0.5 - (bas - h)) / h) * image.hauteur));
+        const reg = image.registres[v * image.largeur + u];
+        if (reg === TRANSPARENT) continue;
+        poser(sx, sy, bayer(sx, sy) < nuit ? this.c.nuit : this.teintes[reg]);
+      }
+    }
+  }
+
+  /** Le grand sapin, debout à son coin de la place, réduit au plus proche pixel, ses boules qui scintillent. */
+  private poserLeSapin(cam: Camera, t: number, poser: (x: number, y: number, c: Rgb) => void): void {
+    const { largeur: li, hauteur: hi } = this.sapin.image;
+    const [x, z] = versCamera(cam, SAPIN_DE_LA_PLACE.x, SAPIN_DE_LA_PLACE.y);
+    if (z < Z_PRES || z >= Z_LOIN) return;
+    const h = (FOCALE * SAPIN_DE_LA_PLACE.hauteur) / z;
+    const l = (h * li) / hi;
+    const milieu = colonneAEcran(x, z);
+    const bas = ligneDuSol(z);
+    const nuit = lointain(z);
+    const x0 = Math.max(0, Math.ceil(milieu - l / 2 - 0.5));
+    const x1 = Math.min(VUE.largeur, Math.ceil(milieu + l / 2 - 0.5));
+    const y0 = Math.max(0, Math.ceil(bas - h - 0.5));
+    const y1 = Math.min(VUE.hauteur, Math.ceil(bas - 0.5));
+    for (let sx = x0; sx < x1; sx++) {
+      const u = Math.min(li - 1, Math.floor(((sx + 0.5 - (milieu - l / 2)) / l) * li));
+      for (let sy = y0; sy < y1; sy++) {
+        const v = Math.min(hi - 1, Math.floor(((sy + 0.5 - (bas - h)) / h) * hi));
+        if (this.sapin.image.registres[v * li + u] === TRANSPARENT) continue;
+        poser(sx, sy, bayer(sx, sy) < nuit ? this.c.nuit : this.teintesDuSapin[this.sapin.registre(u, v, t)]);
+      }
+    }
+  }
+
+  // ---------- L'interface ----------
+
+  private rect(poser: (x: number, y: number, c: Rgb) => void, r: Rect, c: Rgb): void {
+    for (let y = r.y; y < r.y + r.hauteur; y++) for (let x = r.x; x < r.x + r.largeur; x++) poser(x, y, c);
+  }
+
+  /** Un cadre en relief : clair en haut à gauche, sombre en bas à droite (ou l'inverse, creusé). */
+  private relief(poser: (x: number, y: number, c: Rgb) => void, r: Rect, creuse: boolean): void {
+    const [haut, bas] = creuse ? [this.c.sombre, this.c.clair] : [this.c.clair, this.c.sombre];
+    for (let x = r.x; x < r.x + r.largeur; x++) {
+      poser(x, r.y, haut);
+      poser(x, r.y + r.hauteur - 1, bas);
+    }
+    for (let y = r.y; y < r.y + r.hauteur; y++) {
+      poser(r.x, y, haut);
+      poser(r.x + r.largeur - 1, y, bas);
+    }
+  }
+
+  private texte(poser: (x: number, y: number, c: Rgb) => void, texte: string, x: number, y: number, c: Rgb): void {
+    [...auFormat(texte)].forEach((ch, i) => {
+      for (const [gx, gy] of glyphPixels(ch)) {
+        const px = x + i * 6 + gx;
+        if (px >= 0 && px < W && y + gy >= 0 && y + gy < H) poser(px, y + gy, c);
+      }
+    });
+  }
+
+  private dessinerLInterface(etat: EtatDeLaVille, poser: (x: number, y: number, c: Rgb) => void): void {
+    // Le cadre de la vue.
+    this.relief(poser, { x: VUE.x - 2, y: VUE.y - 2, largeur: VUE.largeur + 4, hauteur: VUE.hauteur + 4 }, false);
+    this.relief(poser, { x: VUE.x - 1, y: VUE.y - 1, largeur: VUE.largeur + 2, hauteur: VUE.hauteur + 2 }, true);
+
+    // La boussole : la direction du regard au milieu, en or ; à gauche et à droite, celles d'un quart de tour.
+    this.rect(poser, BOUSSOLE, this.c.panneau);
+    this.relief(poser, BOUSSOLE, false);
+    const i = DIRECTIONS.indexOf(etat.direction);
+    const milieu = BOUSSOLE.x + BOUSSOLE.largeur / 2;
+    const yb = BOUSSOLE.y + 2;
+    this.texte(poser, '<', BOUSSOLE.x + 4, yb, this.c.pale);
+    this.texte(poser, LETTRES[DIRECTIONS[(i + 3) % 4]], milieu - 22, yb, this.c.pale);
+    this.texte(poser, LETTRES[etat.direction], milieu - 3, yb, this.c.or);
+    this.texte(poser, LETTRES[DIRECTIONS[(i + 1) % 4]], milieu + 16, yb, this.c.pale);
+    this.texte(poser, '>', BOUSSOLE.x + BOUSSOLE.largeur - 10, yb, this.c.pale);
+
+    // Les six flèches.
+    for (const f of FLECHES) {
+      this.rect(poser, f.rect, this.c.panneau);
+      this.relief(poser, f.rect, false);
+      const dessin = DESSINS_DES_FLECHES[f.action];
+      dessin.forEach((ligne, dy) => {
+        for (let dx = 0; dx < ligne.length; dx++) if (ligne[dx] === '#') poser(f.rect.x + 6 + dx, f.rect.y + 6 + dy, this.c.texte);
+      });
+    }
+
+    // La vie : douze traits.
+    this.texte(poser, 'VIE', VIE.x, VIE.y, this.c.pale);
+    for (let k = 0; k < VIE_MAX; k++) {
+      const plein = k < etat.vie;
+      this.rect(poser, { x: VIE.x + 22 + k * 4, y: VIE.y + 3, largeur: 3, hauteur: 8 }, plein ? this.c.vie : this.c.vieVide);
+    }
+
+    // L'objet en main (vide jusqu'aux objets).
+    this.texte(poser, 'EN MAIN', TITRE_EN_MAIN.x + 15, TITRE_EN_MAIN.y, this.c.pale);
+    this.rect(poser, EN_MAIN, this.c.panneau);
+    this.relief(poser, EN_MAIN, true);
+
+    // Les huit cases de l'inventaire (vides jusqu'aux objets).
+    for (const r of CASES) {
+      this.rect(poser, r, this.c.panneau);
+      this.relief(poser, r, true);
+    }
+
+    // Le journal : les quatre dernières lignes, la plus récente en blanc.
+    this.rect(poser, JOURNAL, this.c.panneau);
+    for (let x = JOURNAL.x; x < JOURNAL.x + JOURNAL.largeur; x++) {
+      poser(x, JOURNAL.y - 1, this.c.clair);
+      poser(x, JOURNAL.y + JOURNAL.hauteur, this.c.sombre);
+    }
+    const lignes = etat.journal.slice(-LIGNES_VISIBLES);
+    lignes.forEach((ligne, k) => {
+      const recente = k === lignes.length - 1;
+      this.texte(poser, ligne, JOURNAL.x, JOURNAL.y + 1 + k * 12, recente ? this.c.texte : this.c.pale);
+    });
+  }
+}
