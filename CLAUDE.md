@@ -58,6 +58,7 @@ node scripts/detourer.mjs <image> <sortie> --palette p.json --cadre "x,y,largeur
 node scripts/lettres.mjs assets/sources/studio-logo-canva.png assets/titre --texte "INFINITE MEGA STARS" --largeur 264   # un logo sur magenta, découpé lettre par lettre
 npm run musique    # réécrit les .mod de music/ après une retouche dans src/music/
 npm run ecoute -- music/x.mod   # rend un module comme le jeu, mesure ses bandes de fréquences, écrit ecoute/x.mp3 (à faire écouter)
+npm run ecoute -- music/sapin-de-saarburg.mod --intro   # l'intro comme dans le jeu : la musique, les cloches, et la musique qui baisse sous elles
 npm run planche -- st-01/HallBrass:melodie st-02/Snare7:frappe:A#2   # une planche de sons à faire écouter, un son à la fois
 npm run sons       # retélécharge les enregistrements et refait les échantillons de assets/sons/ (demande ffmpeg)
 npm run bruitages  # retélécharge et refait les bruitages enregistrés de assets/bruitages/ (demande ffmpeg)
@@ -67,6 +68,7 @@ npm run bruitages  # retélécharge et refait les bruitages enregistrés de asse
 
 - `src/scenes/` : les écrans (Phaser). `BootScene` charge, puis `TitreScene` (le logo animé du studio, sur son jingle arrangé pour le jeu : la fanfare, puis un rappel de « O Tannenbaum » ; au premier lancement, il attend un appui, qui débloque le son), `MarcheScene` (la marche du porteur dans Saarburg), `MonteeScene` (la montée le long de la façade), `OuvertureScene` (la fenêtre, minuit, le titre dans le givre), `MenuScene` (l'écran titre : la même fenêtre et son menu), `BouteilleScene` (la bouteille dans la Sarre, la lettre de l'enfant ; puis retour à l'écran titre, en attendant le premier niveau) et `VilleScene` (le premier niveau, la ville la nuit ; on y entre par l'adresse terminée par `#ville` ou `?ville`). `fenetre.ts` prépare l'image de la fenêtre pour les deux écrans qui la montrent.
 - `src/menu/` : l'écran titre, sans Phaser, testé : les choix, leur place, l'invite (`menu.ts`), l'image (`rendu.ts`).
+- `src/ouverture/musique.ts` : le minutage commun à la musique de l'intro et à ses écrans (tempo, mesures, rendez-vous, cloches) ; la marche, la montée et la fenêtre se recalent sur l'horloge de la musique.
 - `src/ouverture/` : la logique de la fenêtre, sans Phaser (carreaux, bois de la fenêtre dessiné autour d'eux, givre, neige, porteur de sapin, minutage, cycles de couleurs, titre, vitre vue du dehors, rendu complet), testée.
 - `src/montee/` : la montée le long de la façade, sans Phaser, testée.
 - `titre.html`, `src/page-titre.ts`, `src/scenes/TitreScene.ts` : la séquence titre du studio, au début du jeu et sur une page à part ; `src/titre/` : sa logique, sans Phaser, testée (étoiles 3D, vol et chocs des lettres, neige qui tient sur le logo et « PRÉSENTE » à la fin, minutage commun avec la musique, rendu) ; `assets/titre/` : les lettres du logo et la nébuleuse.
@@ -75,7 +77,7 @@ npm run bruitages  # retélécharge et refait les bruitages enregistrés de asse
 - `src/bouteille/` : la séquence de la bouteille, sans Phaser, testée : les images qui bougent et leurs points (`images.ts`), les poses de Peter sur le quai (`peter.ts`), la lettre et les dessins de l'enfant en vectoriel (`lettre.ts`), le minutage (`sequence.ts`), le rendu.
 - `src/ville/` : le premier niveau, la ville la nuit, sans Phaser, testé (voir [docs/ville.md](docs/ville.md)) : la carte en texte, ses cases et ses lieux nommés (`carte.ts`), l'état de la partie (`etat.ts`), le déplacement case par case (`deplacement.ts`), la caméra et les cases vues (`vue.ts`), les rectangles de l'écran et le toucher (`interface.ts`), l'image de chaque face et les façades sans fente (`facades.ts`), le rendu de l'écran (`rendu.ts`).
 - `src/marche/` : la marche du porteur, sans Phaser, testée : la rue posée maison par maison et ses six plans de parallaxe (`rue.ts`), le trottoir, le quai et la rivière qui reflète les fenêtres (`quai.ts`), le trajet, le ciel copper, le soir qui tombe, les cycles, le rendu.
-- `src/music/` : les musiques composées par code (`noel.ts` pour l'intro, `studio.ts` pour le thème du studio, son jingle et le jingle arrangé pour ce jeu) ; `npm run musique` les écrit dans `music/`.
+- `src/music/` : les musiques composées par code (`noel.ts` pour l'intro, qui suit l'image plan par plan puis tourne sous l'écran titre, `studio.ts` pour le thème du studio, son jingle et le jingle arrangé pour ce jeu) ; `npm run musique` les écrit dans `music/`.
 - `src/audio/` : sortie audio, cloche, musique ; `src/audio/mod/` : format, lecteur et compositeur de modules (repris de The End of All Stars), instruments calculés (`instruments.ts`) et enregistrés (`echantillons.ts`).
 - `assets/bruitages/` : les bruitages enregistrés, en 8 bits (la cloche de minuit), et leurs sources (`bruitages.json`).
 - `assets/sons/` : les échantillons 8 bits de la musique et leurs sources (`sons.json`) ; les enregistrements d'origine, trop lourds, ne sont pas dans le dépôt.

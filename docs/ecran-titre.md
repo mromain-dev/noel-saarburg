@@ -51,7 +51,7 @@ Quand on quitte l'écran, le menu s'efface et le givre recouvre le titre et l'em
 
 L'invite, sous les choix, suit ce que le joueur a en main : « ENTRÉE : CHOISIR », « TOUCHE POUR CHOISIR », « A : CHOISIR » (ou « CROIX », selon la manette).
 Les premiers instants (0,3 s), les appuis ne comptent pas : celui qui a passé l'intro ne lance pas le jeu.
-Bruitage : le doigt sur la vitre, celui du titre. Musique : celle de l'intro continue.
+Bruitage : le doigt sur la vitre, celui du titre. Musique : celle de l'intro continue, dans sa boucle de l'écran titre (36 s, [ouverture.md](ouverture.md), « La musique »). Si on a passé l'intro, elle saute en fondu à cette boucle ; si on arrive directement (`#titre`), elle y commence.
 
 **Couleurs.** Le menu n'ajoute aucune teinte : il prend les siennes dans la palette de la fenêtre. Un test le vérifie.
 
