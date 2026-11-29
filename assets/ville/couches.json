@@ -39,16 +39,9 @@
     },
     {
       "nom": "icone-lettre",
-      "source": "assets/sources/ville-icones-canva.png",
-      "fondSombre": true,
-      "zone": [
-        60,
-        957,
-        240,
-        292
-      ],
+      "source": "assets/sources/ville-icone-lettre-gemini.jpg",
       "rogner": true,
-      "echelle": 0.08
+      "hauteur": 23
     },
     {
       "nom": "icone-boule-de-neige",
