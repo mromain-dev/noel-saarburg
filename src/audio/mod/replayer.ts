@@ -112,6 +112,12 @@ export function defineReplayer(): new (sampleRate: number) => ReplayerApi {
     alpha: number;
     fl: number;
     fr: number;
+    /** Le filtre « LED » de l'Amiga (effet E00 : allumé, E01 : éteint) : un passe-bas de 12 dB par octave vers 3,3 kHz. */
+    led: boolean;
+    ledB: [number, number, number];
+    ledA: [number, number];
+    ledL: [number, number, number, number];
+    ledR: [number, number, number, number];
     secStart: number;
     secLen: number;
     wantStart: number;
@@ -137,6 +143,16 @@ export function defineReplayer(): new (sampleRate: number) => ReplayerApi {
       this.alpha = 1 - Math.exp((-2 * Math.PI * 5200) / sampleRate);
       this.fl = 0;
       this.fr = 0;
+      // Le filtre LED : un Butterworth du second ordre, recette RBJ.
+      this.led = false;
+      const w = (2 * Math.PI * 3275) / sampleRate;
+      const al = Math.sin(w) / Math.SQRT2;
+      const a0 = 1 + al;
+      const c = Math.cos(w);
+      this.ledB = [(1 - c) / 2 / a0, (1 - c) / a0, (1 - c) / 2 / a0];
+      this.ledA = [(-2 * c) / a0, (1 - al) / a0];
+      this.ledL = [0, 0, 0, 0];
+      this.ledR = [0, 0, 0, 0];
       // Section en cours et section demandée (aucune : le morceau se joue d'un bout à l'autre).
       this.secStart = 0;
       this.secLen = 0;
@@ -149,6 +165,7 @@ export function defineReplayer(): new (sampleRate: number) => ReplayerApi {
       if (msg.type === 'load') {
         this.song = msg.song;
         this.playing = false;
+        this.led = false;
         this.secLen = 0;
         this.wantLen = 0;
         this.voices.forEach((v) => {
@@ -260,6 +277,7 @@ export function defineReplayer(): new (sampleRate: number) => ReplayerApi {
             else if (x === 0xa) v.volume = Math.min(64, v.volume + y);
             else if (x === 0xb) v.volume = Math.max(0, v.volume - y);
             else if (x === 0xc && y === 0) v.volume = 0;
+            else if (x === 0) this.led = y === 0;
             break;
           case 0xf:
             if (param > 0 && param < 32) this.speed = param;
@@ -422,8 +440,23 @@ export function defineReplayer(): new (sampleRate: number) => ReplayerApi {
         }
         this.fl += this.alpha * (l * 0.6 - this.fl);
         this.fr += this.alpha * (r * 0.6 - this.fr);
-        left[i] = this.fl;
-        right[i] = this.fr;
+        if (this.led) {
+          const [b0, b1, b2] = this.ledB;
+          const [a1, a2] = this.ledA;
+          const passe = (x: number, e: [number, number, number, number]) => {
+            const y = b0 * x + b1 * e[0] + b2 * e[1] - a1 * e[2] - a2 * e[3];
+            e[1] = e[0];
+            e[0] = x;
+            e[3] = e[2];
+            e[2] = y;
+            return y;
+          };
+          left[i] = passe(this.fl, this.ledL);
+          right[i] = passe(this.fr, this.ledR);
+        } else {
+          left[i] = this.fl;
+          right[i] = this.fr;
+        }
       }
     }
   }

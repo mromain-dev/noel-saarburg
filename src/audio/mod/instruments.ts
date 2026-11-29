@@ -495,7 +495,7 @@ export function variant(inst: Instrument, name: string, volume: number): Instrum
 /* Basses, nappes et souffles calculés : peu de mémoire, accord parfait */
 /* ------------------------------------------------------------------ */
 
-/** Basse du galop : un sinus grave et une dent de scie dont le filtre se referme vite. Do 2 sur C-2. */
+/** Basse du galop : un sinus grave et une dent de scie dont le filtre se referme. Do 2 sur C-2. */
 export function basseGalop(): Instrument {
   const sr = LO;
   const f0 = 65.41;
@@ -504,10 +504,11 @@ export function basseGalop(): Instrument {
   const harmoniques = Math.floor(sr / 2 / f0) - 1;
   for (let i = 0; i < n; i++) {
     const t = i / sr;
-    let s = Math.sin(TAU * f0 * t) * 0.9;
-    for (let h = 2; h <= harmoniques; h++) s += (Math.sin(TAU * f0 * h * t) / h) * Math.exp(-t * (5 + h * 1.6));
+    // Un filtre plus ouvert qu'une basse pincée : les harmoniques 2 à 5 restent, pour le corps (150 à 400 Hz).
+    let s = Math.sin(TAU * f0 * t) * 0.8;
+    for (let h = 2; h <= harmoniques; h++) s += (Math.sin(TAU * f0 * h * t) / Math.pow(h, 0.9)) * Math.exp(-t * (3 + h * 1.1));
     const env = Math.min(1, t / 0.004) * Math.exp(-t * 2.4);
-    f[i] = Math.tanh(s * 1.7) * env;
+    f[i] = Math.tanh(s * 1.5) * env;
   }
   return make('basse galop', f, 64);
 }

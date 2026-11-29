@@ -26,11 +26,12 @@ D'après le guide de composition fourni par Mathieu (tracker Amiga 1200, puce Pa
 
 - **Quatre voies**, panoramique de l'Amiga : 1 et 4 à gauche, 2 et 3 à droite.
   - Voie 1 (gauche) : basse et grosse caisse, en alternance.
-  - Voie 2 (droite) : guitares en accords de puissance (arpège `07C`), ou arpèges rapides.
+  - Voie 2 (droite) : batterie (le guide permet d'y mettre caisse claire et charleston) ; arpèges dans la respiration.
   - Voie 3 (droite) : la mélodie, aux cuivres.
-  - Voie 4 (gauche) : percussions (timbales, caisse claire, cymbales) et contre-chant.
+  - Voie 4 (gauche) : la guitare, et le chœur en contre-chant.
+  Au départ, la guitare était voie 2 et la batterie voie 4, comme dans le guide ; la droite était alors trop chargée (guitare et cuivres ensemble).
 - **Mode lydien** : la quarte augmentée donne l'émerveillement.
-- **Effets** : arpèges `0xy` pour les accords, portamento `3xx` pour lier les notes héroïques, vibrato retardé `4xy` sur les notes longues, écho sur la même voie par volumes décroissants (`C40`, `C18`, `C08`), gonflement des cuivres par `Axy`.
+- **Effets** : arpèges `0xy` pour les accords des synthés (pas sur la guitare saturée : elle a son accord échantillonné), portamento `3xx` pour lier les notes héroïques, vibrato retardé `4xy` sur les notes longues, écho sur la même voie par volumes décroissants (`C40`, `C18`, `C08`), gonflement des cuivres par `Axy`.
 - **Graves** : basse active (sauts d'octave, galop), avec la grosse caisse sur les temps forts. Un test vérifie que les graves sont là.
 - **Structure de la version longue** : intro (pédale de basse, quintes, timbales), thème A, pont (changement de couleur), thème B à l'octave au-dessus, retour au thème A.
 
@@ -44,10 +45,10 @@ Fabriqué le 29 novembre 2026. En ligne : https://mromain-dev.github.io/noel-saa
 | --- | --- | --- |
 | Avant l'appui | Les étoiles dérivent, la nébuleuse est voilée, « APPUIE POUR LANCER » clignote | Silence (il faut un geste pour le son) |
 | 0 à 2,3 s | Vol en vitesse : les étoiles filent en traînées, la nébuleuse sort du noir en tramage | Le souffle monte, la nappe enfle, la timbale roule |
-| 2,3 à 6,3 s | INFINITE : une lettre par temps, chacune sort du fond et se cogne | La timbale monte la gamme de fa lydien, une note par lettre ; guitare et grosse caisse |
-| 6,9 à 7,7 s | MEGA : une lettre par croche | Le taiko, l'accord de sol sur basse de fa, les cuivres montent au si |
-| 8,0 à 11,3 s | La caisse claire roule ; puis STAR, une lettre par croche (9,1 à 10,0 s) | Le taiko sur do ; les toms dévalent |
-| 11,4 s | Le dernier S : éclair blanc, grand tremblement, grande onde | Le thème éclate, une octave au-dessus |
+| 2,3 à 6,3 s | INFINITE : une lettre par temps, chacune sort du fond et se cogne | Un coup de timbale par lettre : fa et do, puis la montée fa, sol, la, si ; la basse suit ; grosse caisse ; l'accord de fa, coupé avant chaque coup |
+| 6,9 à 7,7 s | MEGA : une lettre par croche | Taiko sur les temps, tom entre deux ; l'accord de sol sur basse de fa ; les cuivres montent au si |
+| 8,0 à 11,3 s | La caisse claire roule ; puis STAR, une lettre par croche (9,1 à 10,0 s) | Taiko et tom sur l'accord de do ; les toms dévalent |
+| 11,4 s | Le dernier S : éclair blanc, grand tremblement, grande onde | Le thème éclate |
 | 11,8 s et après | Un reflet balaie le logo toutes les sept secondes | Fin du jingle à 18,3 s, puis la version longue, en boucle |
 
 **Le choc** : la lettre s'écrase (plus large, moins haute), rebondit et se fige. Une onde lumineuse part d'elle ; dans son sillage, la maille de la barrière (un réseau de triangles) brille un instant. L'écran tremble, les étoiles proches reculent. Un bruit d'impact calculé (`audio.barriere`) : un coup sourd, un claquement, le tintement de la barrière.
@@ -87,8 +88,33 @@ npm run images -- assets/sources/studio-nebuleuse-canva.jpg assets/titre/nebuleu
 2. Ajouter `TitreScene` à la liste des écrans, et faire suivre l'écran du jeu à la fin du jingle (18,3 s), ou au prochain appui.
 3. Pour le seul logo, jouer `infinite-mega-stars-jingle.mod` (il se tait après le jingle) ; pour un écran de menu, `infinite-mega-stars.mod`.
 
+## Deux écoutes par Gemini, le 29 novembre 2026
+
+Je n'entends pas la musique : je la mesure. Gemini 4 Neon l'a écoutée (en mono, réduite à 16 kbps : ses avis sur la stéréo et les très hauts aigus sont des déductions).
+
+**La planche de sons** (31 sons des disquettes, un par un) : HallBrass est le cuivre le plus ample et le plus propre ; RoomBrass, à l'octave haute, est criard ; ElecGuitar est la vraie guitare saturée ; il manquait un charleston ; le taiko devient brouillon en croches.
+
+**Le thème, première version** : cinq problèmes forts. La guitare saturée en arpège 0-7-12 « bourdonne comme une tondeuse » et mange la mélodie ; RoomBrass à l'octave haute est strident ; les accords G/F frottent (fa à la mélodie contre sol) ; les timbales trop aiguës perdent leur choc ; l'apogée n'a pas le contre-chant promis. Ce qui marchait déjà : le motif, la cadence du pont, la respiration, la mise en place du jingle.
+
+**Ce qui a changé** :
+
+| Problème | Correction |
+| --- | --- |
+| Guitare qui bourdonne | Un accord de puissance échantillonné (la note, sa quinte, son octave mêlées en un son), sans arpège ; rythme syncopé 3 + 3 + 2, chaque coup coupé (de l'air) ; volume plus bas |
+| Aigus agressifs | Le filtre « LED » de l'Amiga, ajouté au lecteur et allumé (E00) ; charleston, cymbale et caisse claire plus bas et plus graves |
+| Cuivres criards | HallBrass partout, à la même octave ; plus de RoomBrass |
+| Frottements sur G/F | La mélodie chante ré, si, sol au lieu de fa ; la guitare joue sol une octave plus haut, loin du fa de la basse |
+| Stéréo déséquilibrée | Batterie à droite avec les cuivres, guitare et chœur à gauche avec la basse |
+| Pas de contre-chant | Dans l'apogée, le chœur chante un contre-chant (notes de l'accord, en blanches) à la place de la guitare |
+| Timbales fines, roulements mécaniques | Timbale grave (fa et do, puis fa, sol, la, si) ; roulements qui alternent les hauteurs et les frappes ; guitare coupée avant chaque impact |
+| Taiko brouillon | Taiko sur les temps, tom entre deux |
+| Basse sans corps | Filtre de la basse plus ouvert : les harmoniques 2 à 5 restent |
+| Portamentos « sirène », retour sec au thème | Portamento plus rapide ; la dernière mesure de la respiration relance (souffle, toms, caisse claire) |
+
+Mesures après correction : graves 14 à 29 %, bas médium 24 à 31 %, aigus 9 à 18 % (avant : 15 à 25 %), aucune crête au-dessus de 0,94.
+
 ## À juger à l'écoute et à l'œil
 
-- Le thème : le motif est-il assez fort pour être une signature ? Les cuivres de ST-02 portent-ils assez ?
-- L'équilibre : mesuré proche de Shadow of the Beast (graves 16 à 33 %), mais un peu plus d'aigus (cymbale, guitare).
+- La nouvelle version, à faire réécouter par Gemini avec le même prompt.
+- Le motif est-il assez fort pour être une signature ?
 - Le vol des lettres : assez lisible ? Le choc assez fort ?

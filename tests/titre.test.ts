@@ -35,7 +35,10 @@ describe('le logo du studio', () => {
     expect(IMPACTS[IMPACTS.length - 1]).toBe(ECLAT);
     const song = jingleDuStudio();
     const cellule = (ligne: number, voie: number) => song.patterns[song.order[Math.floor(ligne / 64)]][ligne % 64][voie];
-    for (const l of IMPACTS) expect(cellule(l, 3).period, `ligne ${l}`).toBeGreaterThan(0);
+    // La batterie est sur la voie 2 : timbale, taiko, tom ou cymbale à chaque impact.
+    for (const l of IMPACTS) expect(cellule(l, 1).period, `ligne ${l}`).toBeGreaterThan(0);
+    // Le filtre de l'Amiga est allumé dès la première ligne (E00).
+    expect(song.patterns[song.order[0]][0].some((c) => c.effect === 0xe && c.param === 0)).toBe(true);
     for (let i = 1; i < IMPACTS.length; i++) expect(tempsDImpact(i)).toBeGreaterThan(tempsDImpact(i - 1));
   });
 
@@ -156,10 +159,11 @@ describe('le thème du studio', () => {
     };
     expect(sous(150)).toBeGreaterThan(0.1);
     expect(sous(150)).toBeLessThan(0.4);
-    expect(sous(500)).toBeGreaterThan(0.35);
+    expect(sous(500)).toBeGreaterThan(0.4);
+    // Pas trop d'aigus : le filtre de l'Amiga est allumé, cymbale et charleston restent discrets (écoute de Gemini).
+    expect(1 - sous(2000)).toBeLessThan(0.2);
     let crete = 0;
     for (let i = 0; i < n; i++) crete = Math.max(crete, Math.abs(g[i]), Math.abs(d[i]));
-    // Le lecteur sort à 0,9 : une crête sous 1,1 ne sature pas.
-    expect(crete).toBeLessThan(1.1);
+    expect(crete).toBeLessThan(1);
   }, LONG);
 });
