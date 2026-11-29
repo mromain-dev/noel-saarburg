@@ -25,18 +25,44 @@ function lire(nom: string): PackedSong | null {
 
 const VOLUME = 0.9;
 
+/**
+ * Une platine : un lecteur de modules, et le jeton du dernier ordre qu'il a reçu. Un départ encore en attente
+ * ou un arrêt prévu ne s'applique que si le jeton n'a pas changé entre-temps.
+ */
+interface Platine {
+  lecteur: ModPlayer;
+  jeton: number;
+}
+
 class Musique {
-  private lecteur: ModPlayer | null = null;
+  /**
+   * Deux platines, comme un disc-jockey : l'une joue le morceau en cours, l'autre s'éteint en fondu
+   * (`enchainer`, `arreter`). Le morceau suivant part sur la platine libre, sans couper la fin du précédent.
+   */
+  private readonly platines: Platine[] = [];
+  private active = 0;
   courant: string | null = null;
 
   /** Le moment (horloge du son) où le morceau en cours a vraiment commencé. */
   private debut: number | null = null;
+
+  /** La platine `i`, créée à la première demande. */
+  private platine(i: number, s: { ctx: AudioContext; out: AudioNode }): Platine {
+    this.platines[i] ??= { lecteur: new ModPlayer(s.ctx, s.out), jeton: 0 };
+    return this.platines[i];
+  }
+
+  /** Le lecteur du morceau en cours (null avant le premier). */
+  private get lecteur(): ModPlayer | null {
+    return this.platines[this.active]?.lecteur ?? null;
+  }
 
   /**
    * Lance un module de music/ (par exemple « ouverture.mod »), en fondu. Sans effet s'il joue déjà,
    * sauf avec `depuisLeDebut` : il reprend alors à zéro (le logo du studio qu'on relance).
    * `ordre` : il commence à cette place de l'ordre des motifs, qui tombe à `temps` secondes du début du morceau
    * (la boucle de l'écran titre, sans l'intro).
+   * Le morceau d'avant, s'il joue sur la même platine, s'arrête net ; pour un fondu enchaîné : `enchainer`.
    */
   jouer(nom: string, fondu = 1.5, depuisLeDebut = false, ordre = 0, temps = 0): void {
     const s = audio.sortie;
@@ -46,21 +72,62 @@ class Musique {
       console.info(`Musique absente : music/${nom}`);
       return;
     }
-    if (!this.lecteur) this.lecteur = new ModPlayer(s.ctx, s.out);
-    const lecteur = this.lecteur;
+    this.lancer(this.platine(this.active, s), s.ctx, nom, morceau, fondu, ordre, temps);
+  }
+
+  /**
+   * Passe en fondu enchaîné au module `nom` : le morceau en cours s'éteint en `fondu` secondes pendant que le nouveau
+   * monte, sur l'autre platine. Sans effet s'il joue déjà. `ordre` et `temps` : comme pour `jouer`.
+   * La ville passe ainsi de la nuit au danger, au début du même motif, sur le même accord (src/ville/musique.ts).
+   */
+  enchainer(nom: string, fondu: number, ordre = 0, temps = 0): void {
+    const s = audio.sortie;
+    if (!s || this.courant === nom) return;
+    const morceau = lire(nom);
+    if (!morceau) {
+      console.info(`Musique absente : music/${nom}`);
+      return;
+    }
+    // Si un morceau joue, il s'éteint sur sa platine ; le nouveau part sur l'autre. (Après `arreter`, la platine active est déjà libre.)
+    if (this.courant !== null) {
+      this.eteindre(this.active, s.ctx, fondu);
+      this.active = 1 - this.active;
+    }
+    this.lancer(this.platine(this.active, s), s.ctx, nom, morceau, fondu, ordre, temps);
+  }
+
+  /** Charge et lance un morceau sur une platine, avec une montée de `fondu` secondes. */
+  private lancer(p: Platine, ctx: AudioContext, nom: string, morceau: PackedSong, fondu: number, ordre: number, temps: number): void {
+    const jeton = ++p.jeton;
     this.courant = nom;
     this.debut = null;
-    void lecteur.init().then(() => {
-      if (this.courant !== nom) return;
-      lecteur.send({ type: 'load', song: morceau });
-      lecteur.send({ type: 'play', order: ordre });
-      const g = lecteur.output.gain;
-      const t = s.ctx.currentTime;
+    void p.lecteur.init().then(() => {
+      if (p.jeton !== jeton) return;
+      p.lecteur.send({ type: 'load', song: morceau });
+      p.lecteur.send({ type: 'play', order: ordre });
+      const g = p.lecteur.output.gain;
+      const t = ctx.currentTime;
       this.debut = t - temps;
       g.cancelScheduledValues(t);
       g.setValueAtTime(0, t);
       g.linearRampToValueAtTime(VOLUME, t + fondu);
     });
+  }
+
+  /** Éteint la platine `i` en `fondu` secondes, puis l'arrête, sauf si un autre morceau y est parti entre-temps. */
+  private eteindre(i: number, ctx: AudioContext, fondu: number): void {
+    const p = this.platines[i];
+    if (!p) return;
+    // Un départ encore en attente sur cette platine n'aura pas lieu.
+    const jeton = ++p.jeton;
+    const g = p.lecteur.output.gain;
+    const t = ctx.currentTime;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(0, t + fondu);
+    window.setTimeout(() => {
+      if (p.jeton === jeton) p.lecteur.send({ type: 'stop' });
+    }, fondu * 1000 + 50);
   }
 
   /**
@@ -120,20 +187,18 @@ class Musique {
     return this.courant === nom ? this.position() : null;
   }
 
+  /**
+   * Éteint le morceau en cours en `fondu` secondes. Sa platine se libère : le morceau suivant partira sur l'autre,
+   * sans couper ce fondu (la ville s'efface sous le piano de l'écran « Guru Meditation »).
+   */
   arreter(fondu = 1.5): void {
     const s = audio.sortie;
-    const lecteur = this.lecteur;
+    const enCours = this.courant !== null;
     this.courant = null;
     this.debut = null;
-    if (!s || !lecteur) return;
-    const g = lecteur.output.gain;
-    const t = s.ctx.currentTime;
-    g.cancelScheduledValues(t);
-    g.setValueAtTime(g.value, t);
-    g.linearRampToValueAtTime(0, t + fondu);
-    window.setTimeout(() => {
-      if (this.courant === null) lecteur.send({ type: 'stop' });
-    }, fondu * 1000 + 50);
+    if (!s || !this.platines[this.active]) return;
+    this.eteindre(this.active, s.ctx, fondu);
+    if (enCours) this.active = 1 - this.active;
   }
 }
 
