@@ -134,7 +134,7 @@ Les objets de la ville (`src/ville/objets.ts`) :
 
 ### À l'écran
 
-Les huit cases montrent les icônes (24 × 24) ; un nombre en blanc s'il y en a plusieurs. La case en main est bordée d'or et son icône se répète dans la case « en main ». Le curseur de la manette clignote en blanc. Dans la vue : les tas de neige, et le nid au-dessus de la porte au bout de la rue haute, avec sa pièce qui brille, puis vide.
+Les huit cases montrent les icônes (24 × 24) ; un nombre en blanc s'il y en a plusieurs. La case en main est bordée d'or et son icône se répète dans la case « en main ». Le curseur de la manette clignote en blanc. Dans la vue : les tas de neige (0,8 case de large), et le nid posé au-dessus de la porte au bout de la rue haute (`NID_DANS_LA_VUE`), avec sa pièce qui brille, puis vide.
 
 ## La vue (`src/ville/vue.ts`)
 
@@ -155,7 +155,8 @@ Toutes avec la palette de la marche (`assets/marche/marche.palette.json`). Quell
 - **Reprises de la marche**, à la demande de Mathieu : les maisons (une par face, toujours la même), la fonderie au bout de sa rue, les collines et le château, les toits, le grand sapin. La grande maison prend la façade à la grande fenêtre de la montée (`facade-canva.jpg`), reconvertie avec la palette de la marche (`assets/ville/grande-maison.png`).
 - **Sans fente** : les maisons de la marche ne sont pleines qu'au bord du toit, leurs murs sont plus étroits. Au chargement, `boucher` recadre chaque façade sur la largeur de son mur et remplit les derniers pixels vides : deux maisons voisines se touchent, on ne voit pas le décor entre elles. Le toit garde sa découpe sur le ciel ; le garde-corps reste ajouré.
 - **Les icônes des objets** (étape 3) : une planche faite avec Canva (`assets/sources/ville-icones-canva.png`), découpée en cinq lutins `assets/ville/icone-*.png` ; prompt : partie I de [prompts-gemini.md](prompts-gemini.md). Chaque icône a un remplacement dessiné par code (`iconeDessinee`, `src/ville/objets.ts`).
-- **Dessiné par code, à commander** : le tas de neige (prompt prêt, partie I2 de [prompts-gemini.md](prompts-gemini.md) : Canva était en pause de quota le 29 novembre 2026) ; le nid des corbeaux, avec sa pièce puis vide (`nid`, `nid-vide`). Chaque image de la ville a aussi un remplacement dessiné par code (`remplacement`), qui sert si elle manque.
+- **Faits avec Gemini** (29 novembre 2026, Canva étant en pause de quota) : le tas de neige (`assets/sources/ville-tas-de-neige-gemini.jpg`) et le nid des corbeaux, deux poses côte à côte, avec sa pièce puis vide (`ville-nid-gemini.jpg`, découpé en `nid` et `nid-vide`). Prompts : parties I2 et I3 de [prompts-gemini.md](prompts-gemini.md). À garder ou non par Mathieu, après les captures.
+- **Remplacements** : chaque image de la ville a un dessin par code (`remplacement`), qui sert si elle manque.
 
 ## Les tests
 

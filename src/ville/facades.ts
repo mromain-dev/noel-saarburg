@@ -23,11 +23,12 @@ export const LOINTAINS = ['collines', 'toits', 'toits-miroir'] as const;
 export const IMAGES_DE_LA_MARCHE = [...MAISONS, 'fonderie', ...LOINTAINS, 'sapin'] as const;
 /**
  * Les images propres à la ville, dans assets/ville/ : faites avec Canva pour la ville, sauf la grande maison,
- * reconvertie avec la palette de la marche depuis la façade de la montée (la maison à la grande fenêtre de l'intro).
+ * reconvertie avec la palette de la marche depuis la façade de la montée (la maison à la grande fenêtre de l'intro),
+ * et le tas de neige et le nid (avec sa pièce, puis vide), faits avec Gemini.
  */
-export const IMAGES_DE_LA_VILLE = ['mur-ruelle', 'porte-cour', 'porte-condamnee', 'garde-corps', 'sol', 'grande-maison', 'tas-de-neige'] as const;
-/** Dessinées par code, en attendant leur image : le nid des corbeaux, avec sa pièce puis vide (étape 3). */
-export const DESSINS = ['nid', 'nid-vide'] as const;
+export const IMAGES_DE_LA_VILLE = ['mur-ruelle', 'porte-cour', 'porte-condamnee', 'garde-corps', 'sol', 'grande-maison', 'tas-de-neige', 'nid', 'nid-vide'] as const;
+/** Dessinées par code, en attendant leur image : aucune pour l'instant. */
+export const DESSINS: readonly never[] = [];
 
 export type NomDeMaison = (typeof MAISONS)[number];
 export type NomDImage = (typeof IMAGES_DE_LA_MARCHE)[number] | (typeof IMAGES_DE_LA_VILLE)[number] | (typeof DESSINS)[number];

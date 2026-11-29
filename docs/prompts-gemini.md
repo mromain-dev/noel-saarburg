@@ -383,8 +383,8 @@ Bloc de style de la partie H. Pas d'image jointe.
 | Fichier | Sujet | Format | État |
 | --- | --- | --- | --- |
 | `ville-icones-canva.png` | la planche des cinq icônes | 2:1 | dans le jeu, à juger par Mathieu |
-| `ville-tas-de-neige-canva.png` ou `-gemini.png` | le tas de neige | 2:1 | à faire : Canva en pause de quota le 29 novembre 2026 ; prompt donné à Mathieu pour Gemini ; dessiné par code en attendant |
-| `ville-nid-gemini.png` | le nid des corbeaux, avec sa pièce puis vide | 2:1 | à faire : prompt donné à Mathieu pour Gemini ; dessiné par code en attendant |
+| `ville-tas-de-neige-gemini.jpg` | le tas de neige | 2:1 | fait avec Gemini par Mathieu (Canva en pause de quota) ; dans le jeu, à juger |
+| `ville-nid-gemini.jpg` | le nid des corbeaux, avec sa pièce puis vide | 2:1 | fait avec Gemini par Mathieu ; dans le jeu, à juger |
 
 La planche a été posée seule sur une page Canva et exportée en PNG (1587 × 2245, la planche au milieu). Canva a peint le fond d'un magenta sombre (#8c138f) et a mis chaque icône dans un cadre bleu nuit : la conversion prend l'intérieur de chaque cadre (`zone`) et coupe ce magenta sombre (`fondSombre`). La lettre ressemble à une feuille dépliée, tachée d'eau.
 
@@ -398,7 +398,7 @@ La planche a été posée seule sur une page Canva et exportée en PNG (1587 × 
 
 ### I3. Le nid des corbeaux
 
-Deux poses côte à côte, pour garder la même forme : avec la pièce, puis vide. Converti en lutins de 40 de large environ.
+Deux poses côte à côte, pour garder la même forme : avec la pièce, puis vide. Converti en deux lutins de 48 × 35 (la moitié gauche, la moitié droite). Gemini a posé chaque nid sur un rebord de pierre enneigé : il tient au-dessus de la porte, au bout de la rue haute.
 
 « Deux fois le même nid de corbeaux, côte à côte, bien séparés, vus de face, à hauteur d'homme, sans perspective : un gros nid de brindilles noires et brunes, emmêlées, posé sur un rebord de pierre, avec de la neige sur le dessus. À gauche, au milieu du nid, une vieille pièce de monnaie dorée qui brille d'un petit éclat. À droite, exactement le même nid, vide, sans la pièce. Tout autour et entre les deux : un aplat magenta pur #ff00ff, uni, sans aucune variation, sans ombre portée, sans damier. »
 
