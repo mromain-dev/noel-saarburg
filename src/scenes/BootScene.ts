@@ -8,7 +8,7 @@ import saarburgVide from '../../assets/ouverture/saarburg-vide.png';
 import monteeFacade from '../../assets/montee/facade.png';
 import nebuleuse from '../../assets/titre/nebuleuse.png';
 import riviere from '../../assets/bouteille/riviere.png';
-import { type Ecran, premierEcran } from '../core/depart';
+import { STUDIO, premierEcran } from '../core/depart';
 import { registerPixelFont } from '../gfx/font';
 import { NOMS_D_IMAGES } from '../marche/rue';
 import { NOMS_DE_PETER, NOMS_DES_OBJETS } from '../bouteille/images';
@@ -18,13 +18,10 @@ const IMAGES_DE_LA_MARCHE = import.meta.glob<string>('../../assets/marche/*.png'
 /** Les images de la séquence de la bouteille : la rivière, la bouteille, les mains, Peter et son sapin. */
 const IMAGES_DE_LA_BOUTEILLE = import.meta.glob<string>('../../assets/bouteille/*.png', { eager: true, import: 'default' });
 
-/** Ce qu'un écran doit savoir en commençant : le logo du studio, quel écran le suit. */
-const SUITES: Partial<Record<Ecran, object>> = { titre: { suite: 'marche' } };
-
 /** Le logo du studio : ses dix-sept lettres. */
 const LETTRES_DU_STUDIO = import.meta.glob<string>('../../assets/titre/lettre-*.png', { eager: true, import: 'default' });
 
-/** Charge les images, prépare la police en pixels, puis affiche « Insère la disquette 1 ». */
+/** Charge les images, prépare la police en pixels, puis lance le logo du studio. */
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('boot');
@@ -48,10 +45,8 @@ export class BootScene extends Phaser.Scene {
 
   create(): void {
     registerPixelFont(this);
-    // Pour les essais automatiques (?test), on passe l'écran de la disquette.
-    const essai = new URLSearchParams(window.location.search).has('test');
     // D'ordinaire, on commence au studio ; une adresse terminée par « #titre » ouvre directement cet écran.
     const premier = premierEcran(window.location.hash);
-    this.scene.start(essai ? premier : 'disquette', { premier, ...SUITES[premier] });
+    this.scene.start(premier, premier === 'titre' ? STUDIO : undefined);
   }
 }

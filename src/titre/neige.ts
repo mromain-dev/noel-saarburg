@@ -13,7 +13,7 @@ export const DEBUT_DE_LA_NEIGE = tempsDeLaLigne(ECLAT) + 0.7;
 
 export const PRESENTE = {
   texte: 'PRÉSENTE',
-  /** La ligne de partition de la première lettre, puis une lettre toutes les deux lignes (une croche). */
+  /** La ligne de partition de la première lettre (sans rappel), puis une lettre toutes les deux lignes (une croche). */
   ligne: 100,
   ecart: 2,
   /** Chaque lettre apparaît en tramage, en un instant. */
@@ -23,16 +23,19 @@ export const PRESENTE = {
   pas: 10,
 } as const;
 
-/** Le moment où la lettre numéro i de « PRÉSENTE » commence à apparaître. */
-export const tempsDeLaLettre = (i: number) => tempsDeLaLigne(PRESENTE.ligne + i * PRESENTE.ecart);
+/** Le moment où la lettre numéro i de « PRÉSENTE » commence à apparaître ; `ligne` : la ligne de la première lettre. */
+export const tempsDeLaLettre = (i: number, ligne: number = PRESENTE.ligne) => tempsDeLaLigne(ligne + i * PRESENTE.ecart);
 
-/** Les pixels de « PRÉSENTE » au temps t : chaque lettre avec sa présence, de 0 à 1 (tramage). */
-export function pixelsDePresente(t: number): { x: number; y: number; presence: number }[] {
+/**
+ * Les pixels de « PRÉSENTE » au temps t : chaque lettre avec sa présence, de 0 à 1 (tramage).
+ * `ligne` : la ligne de partition de la première lettre (un jeu qui ajoute un rappel de son thème l'écrit pendant le rappel).
+ */
+export function pixelsDePresente(t: number, ligne: number = PRESENTE.ligne): { x: number; y: number; presence: number }[] {
   const lettres = [...PRESENTE.texte];
   const x0 = Math.round((W - ((lettres.length - 1) * PRESENTE.pas + 5)) / 2);
   const out: { x: number; y: number; presence: number }[] = [];
   lettres.forEach((ch, i) => {
-    const presence = Math.min(1, (t - tempsDeLaLettre(i)) / PRESENTE.apparition);
+    const presence = Math.min(1, (t - tempsDeLaLettre(i, ligne)) / PRESENTE.apparition);
     if (presence <= 0) return;
     // La lettre commence trois lignes sous le haut de sa case (les accents sont au-dessus).
     for (const [gx, gy] of glyphPixels(ch)) out.push({ x: x0 + i * PRESENTE.pas + gx, y: PRESENTE.y + gy - 3, presence });

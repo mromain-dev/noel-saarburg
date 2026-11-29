@@ -7,7 +7,8 @@ import { PasFixe } from '../core/pasFixe';
 import { indexer } from '../gfx/cycle';
 import { pollPads } from '../input/gamepad';
 import { tempsDImpact } from '../titre/lettres';
-import { DUREE_DU_JINGLE, IMPACTS } from '../titre/minutage';
+import { IMPACTS, LIGNES_DU_JINGLE, tempsDeLaLigne } from '../titre/minutage';
+import { PRESENTE } from '../titre/neige';
 import { DEBUT_DE_LA_NEIGE, NeigeQuiTient } from '../titre/neige';
 import { type LettreDuLogo, RenduDuTitre } from '../titre/rendu';
 import lettres from '../../assets/titre/lettres.json';
@@ -16,8 +17,19 @@ import paletteNebuleuse from '../../assets/titre/nebuleuse.palette.json';
 
 /** Le morceau de la séquence titre : le jingle, puis le thème en version longue, en boucle. */
 export const MORCEAU_DU_TITRE = 'infinite-mega-stars.mod';
-/** Dans un jeu : le jingle seul, qui se tait à la fin. */
+/** Dans un jeu : le jingle seul, qui se tait à la fin. Un jeu peut donner le sien, arrangé avec un rappel de son thème. */
 export const JINGLE_DU_TITRE = 'infinite-mega-stars-jingle.mod';
+
+/** Ce qu'un jeu donne à la séquence. */
+export interface DonneesDuTitre {
+  /** L'écran qui suit. */
+  suite?: string;
+  /** Le jingle du jeu, et sa durée en lignes de partition (le jingle du studio, sans cela). */
+  jingle?: string;
+  lignes?: number;
+  /** La ligne où « PRÉSENTE » commence à s'écrire. */
+  presente?: number;
+}
 /** À la fin du jingle, dans un jeu, l'image s'efface en tramage vers le fond. */
 const EFFACEMENT = 0.9;
 const FOND = rgb('#02030c');
@@ -29,8 +41,9 @@ const FOND = rgb('#02030c');
  * Avant le lancement, les étoiles dérivent et une invite clignote : il faut un geste pour avoir le son.
  * Toute l'image vient de src/titre/ (testé). Un appui lance la séquence, un autre la relance.
  *
- * Dans un jeu, on lui donne l'écran qui suit (`suite`) : la séquence part alors toute seule (le son est déjà débloqué),
- * joue le jingle, s'efface à sa fin et passe la main. Un appui passe tout de suite à la suite.
+ * Dans un jeu, on lui donne l'écran qui suit (`suite`) : la séquence joue le jingle, s'efface à sa fin et passe la main.
+ * Si le son est déjà débloqué (l'intro qui repasse), elle part toute seule ; sinon, au premier appui, comme sur la page.
+ * Une fois partie, un appui passe tout de suite à la suite.
  *
  * Le temps avance par pas fixes, mais se recale sur l'horloge de la musique quand elle joue :
  * les lettres doivent tomber sur les temps du morceau.
@@ -46,6 +59,10 @@ export class TitreScene extends Phaser.Scene {
   private padAvant = true;
   /** L'écran qui suit, dans un jeu ; null sur la page à part, où la séquence tourne sans fin. */
   private suite: string | null = null;
+  private jingle = JINGLE_DU_TITRE;
+  /** La fin de la séquence dans un jeu, en secondes ; la ligne de « PRÉSENTE ». */
+  private fin = tempsDeLaLigne(LIGNES_DU_JINGLE);
+  private presente: number = PRESENTE.ligne;
   private rendu!: RenduDuTitre;
   /** La neige de la fin : elle commence quand le logo est complet. */
   private neige: NeigeQuiTient | null = null;
@@ -57,8 +74,11 @@ export class TitreScene extends Phaser.Scene {
     super('titre');
   }
 
-  init(data: { suite?: string }): void {
+  init(data: DonneesDuTitre): void {
     this.suite = data?.suite ?? null;
+    this.jingle = data?.jingle ?? JINGLE_DU_TITRE;
+    this.fin = tempsDeLaLigne(data?.lignes ?? LIGNES_DU_JINGLE);
+    this.presente = data?.presente ?? PRESENTE.ligne;
   }
 
   create(): void {
@@ -91,17 +111,15 @@ export class TitreScene extends Phaser.Scene {
 
     this.input.on('pointerdown', () => this.appui());
     this.input.keyboard?.on('keydown', () => this.appui());
-    if (this.suite) {
-      // Les bruitages enregistrés (les cloches) se chargent pendant le logo : ils seront prêts pour la fonderie et minuit.
-      audio.precharger();
-      this.lancer();
-    }
+    // Dans un jeu : si le son tourne déjà (l'intro qui repasse), ou pour les essais automatiques, on part tout de suite.
+    const essai = new URLSearchParams(window.location.search).has('test');
+    if (this.suite && (essai || audio.sortie?.ctx.state === 'running')) this.lancer();
     this.dessiner();
   }
 
   /** Un appui : sur la page à part, il lance ou relance la séquence ; dans un jeu, il passe à la suite. */
   private appui(): void {
-    if (this.suite) this.scene.start(this.suite);
+    if (this.suite && !this.attente) this.scene.start(this.suite);
     else this.lancer();
   }
 
@@ -112,7 +130,9 @@ export class TitreScene extends Phaser.Scene {
     this.t = 0;
     this.neige = null;
     this.impactsJoues = 0;
-    musique.jouer(this.suite ? JINGLE_DU_TITRE : MORCEAU_DU_TITRE, 0.02, true);
+    // Les bruitages enregistrés (les cloches) se chargent pendant le logo : ils seront prêts pour la fonderie et minuit.
+    if (this.suite) audio.precharger();
+    musique.jouer(this.suite ? this.jingle : MORCEAU_DU_TITRE, 0.02, true);
   }
 
   /** Pour les essais : va au temps t de la séquence. */
@@ -154,14 +174,14 @@ export class TitreScene extends Phaser.Scene {
       audio.barriere(this.impactsJoues === IMPACTS.length - 1 ? 1 : this.impactsJoues >= 8 ? 0.35 : 0.5);
       this.impactsJoues++;
     }
-    if (this.suite && this.t >= DUREE_DU_JINGLE) this.scene.start(this.suite);
+    if (this.suite && this.t >= this.fin) this.scene.start(this.suite);
   }
 
   private dessiner(): void {
     const d = this.pixels.data;
-    this.rendu.dessiner(this.attente ? this.tAttente : this.t, d, this.attente, this.attente ? null : this.neige, this.suite !== null);
+    this.rendu.dessiner(this.attente ? this.tAttente : this.t, d, this.attente, this.attente ? null : this.neige, this.suite ? this.presente : null);
     // Dans un jeu, la fin du jingle : tout s'efface, pixel par pixel.
-    const reste = this.suite ? Math.min(1, Math.max(0, (DUREE_DU_JINGLE - this.t) / EFFACEMENT)) : 1;
+    const reste = this.suite && !this.attente ? Math.min(1, Math.max(0, (this.fin - this.t) / EFFACEMENT)) : 1;
     if (reste < 1) {
       for (let y = 0; y < H; y++) {
         for (let x = 0; x < W; x++) {

@@ -6,10 +6,12 @@ import { packSong, readMod, writeMod } from '../src/audio/mod/format';
 import { defineReplayer } from '../src/audio/mod/replayer';
 import { indexer } from '../src/gfx/cycle';
 import { estCouleurAmiga } from '../src/gfx/palette';
-import { jingleDuStudio, themeDuStudio } from '../src/music/studio';
+import { jingleDeNoel, jingleDuStudio, themeDuStudio } from '../src/music/studio';
+import { sapinDeSaarburg } from '../src/music/noel';
+import { STUDIO } from '../src/core/depart';
 import { distance, vitesse } from '../src/titre/etoiles';
 import { TEMPS_DE_L_ECLAT, etatDeLettre, tempsDImpact } from '../src/titre/lettres';
-import { DUREE_DU_JINGLE, ECLAT, IMPACTS, LIGNE } from '../src/titre/minutage';
+import { DUREE_DU_JINGLE, ECLAT, IMPACTS, LIGNE, LIGNES_DU_JINGLE, LIGNES_DU_RAPPEL, tempsDeLaLigne } from '../src/titre/minutage';
 import { DEBUT_DE_LA_NEIGE, NeigeQuiTient, PRESENTE, TAS_MAX, pixelsDePresente, tempsDeLaLettre } from '../src/titre/neige';
 import { RenduDuTitre } from '../src/titre/rendu';
 import { LONG, maxCouleursParLigne, toutesLesCouleurs } from './couleurs';
@@ -170,7 +172,7 @@ describe('la fin de la séquence : la neige et « PRÉSENTE »', () => {
     for (const t of [tempsDeLaLettre(3) + 0.05, 17]) {
       const avec = new Uint8Array(W * H * 4);
       const sans = new Uint8Array(W * H * 4);
-      rendu.dessiner(t, avec, false, neige, true);
+      rendu.dessiner(t, avec, false, neige, PRESENTE.ligne);
       rendu.dessiner(t, sans);
       expect(maxCouleursParLigne(avec, W, H)).toBeLessThanOrEqual(COULEURS_MAX);
       let differents = 0;
@@ -185,6 +187,7 @@ describe('le thème du studio', () => {
     for (const [fichier, construire] of [
       ['infinite-mega-stars.mod', themeDuStudio],
       ['infinite-mega-stars-jingle.mod', jingleDuStudio],
+      ['infinite-mega-stars-noel.mod', jingleDeNoel],
     ] as const) {
       const octets = writeMod(construire());
       const sur = new Uint8Array(readFileSync(new URL(`../music/${fichier}`, import.meta.url)));
@@ -203,6 +206,34 @@ describe('le thème du studio', () => {
     const jingle = jingleDuStudio();
     expect(jingle.order).toHaveLength(3);
     expect(jingle.restart).toBe(2);
+  });
+
+  it('a une version arrangée pour le jeu : la même fanfare, puis le début de « O Tannenbaum » à la flûte', () => {
+    const studio = jingleDuStudio();
+    const noel = jingleDeNoel();
+    // La fanfare ne change pas : les deux premiers motifs sont les mêmes, note pour note.
+    for (const m of [0, 1]) {
+      const a = studio.patterns[studio.order[m]];
+      const b = noel.patterns[noel.order[m]];
+      for (let l = 0; l < 64; l++) for (let v = 0; v < 4; v++) expect([b[l][v].period, b[l][v].effect, b[l][v].param], `motif ${m}, ligne ${l}`).toEqual([a[l][v].period, a[l][v].effect, a[l][v].param]);
+    }
+    // Puis le rappel, et le silence en boucle.
+    expect(noel.order).toHaveLength(4);
+    expect(noel.restart).toBe(3);
+    const rappel = noel.patterns[noel.order[2]];
+    // Il s'arrête à sa dernière ligne (saut de motif, effet D).
+    expect(rappel[LIGNES_DU_RAPPEL - 1].some((c) => c.effect === 0xd)).toBe(true);
+    // La flûte (voie 3) joue les notes de la flûte de « Sapin de Saarburg » : do, fa, fa, fa, sol, la, la, la.
+    const notes = (motif: typeof rappel, voie: number, lignes: number) => motif.slice(0, lignes).map((l) => l[voie].period).filter((p) => p > 0);
+    const sapin = sapinDeSaarburg();
+    const levee = notes(sapin.patterns[sapin.order[0]], 0, 48);
+    const debut = notes(sapin.patterns[sapin.order[1]], 0, 24).slice(0, 7);
+    expect(notes(rappel, 2, LIGNES_DU_RAPPEL)).toEqual([...levee, ...debut]);
+    // Le jeu laisse le logo à l'écran pendant le rappel, et écrit « PRÉSENTE » quand la flûte chante.
+    expect(STUDIO.jingle).toBe('infinite-mega-stars-noel.mod');
+    expect(STUDIO.lignes).toBe(LIGNES_DU_JINGLE + LIGNES_DU_RAPPEL);
+    expect(STUDIO.presente).toBeGreaterThanOrEqual(LIGNES_DU_JINGLE);
+    expect(tempsDeLaLettre(PRESENTE.texte.length - 1, STUDIO.presente) + PRESENTE.apparition).toBeLessThan(tempsDeLaLigne(STUDIO.lignes) - 1.5);
   });
 
   it('a des graves et du corps, sans saturer', () => {

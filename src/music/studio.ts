@@ -3,7 +3,7 @@ import { SongBuilder, type PatternWriter } from '../audio/mod/builder.ts';
 import { disquette } from '../audio/mod/disquettes.ts';
 import { echantillon } from '../audio/mod/echantillons.ts';
 import { type Instrument, basseGalop, chip, nappe, souffle, variant } from '../audio/mod/instruments.ts';
-import { ECLAT, IMPACTS, TEMPO } from '../titre/minutage.ts';
+import { ECLAT, IMPACTS, LIGNES_DU_RAPPEL, TEMPO } from '../titre/minutage.ts';
 
 /**
  * « Infinite Mega Stars », le thème du studio : la marque de fabrique des jeux de Mathieu (docs/titre.md).
@@ -187,7 +187,11 @@ export function accordDePuissance(source: Instrument, nom: string, volume: numbe
   return { name: nom, data: sortie, volume, loopStart: boucle, loopLength: n - boucle };
 }
 
-export function theme(avecVersionLongue: boolean): ModSong {
+/**
+ * `noel` : le jingle arrangé pour This Old Dream. Après la fanfare, un rappel du thème du jeu (« Sapin de Saarburg »,
+ * l'air de « O Tannenbaum », domaine public), avec ses instruments : la flûte de Pan, la harpe, les cordes, la cloche.
+ */
+export function theme(avecVersionLongue: boolean, noel = false): ModSong {
   const s = new SongBuilder(TITRE_DU_THEME);
   const ins = {
     basse: s.add(basseGalop()),
@@ -377,6 +381,38 @@ export function theme(avecVersionLongue: boolean): ModSong {
   const ordre = [jingle1, jingle2];
   let reprise = 0;
 
+  if (noel) {
+    // ——— Le rappel de Noël : le début de « O Tannenbaum », comme dans « Sapin de Saarburg » (src/music/noel.ts). ———
+    // Mêmes sons, mêmes notes, mêmes volumes que là-bas : fa majeur, puis ré mineur, où commence la musique de l'intro.
+    const flute = s.add(disquette('st-01/PanFlute', 40, { boucle: true, avant: 3900 }));
+    const harpe = s.add(echantillon('harpe', 56));
+    const cloche = s.add(echantillon('cloche', 30));
+    const cordesF = s.add(echantillon('cordes-F', 40));
+    const cordesDm = s.add(echantillon('cordes-Dm', 40));
+    ordre.push(
+      s.pattern((p) => {
+        // La flûte, à droite : la levée (do), « O Tan-nen-baum » (fa, fa, fa, sol), « o Tan-nen-baum » (la, la, la tenu).
+        melodie(p, MELODIE, flute, [['C-2', 4], ['F-2', 3], ['F-2', 1], ['F-2', 6], ['G-2', 2], ['A-2', 3], ['A-2', 1], ['A-2', 12]], 0, 0x38);
+        // Les cordes, à gauche : fa majeur, puis ré mineur sous le la tenu ; elles s'éteignent à la fin.
+        p.put(0, ACCORDS_V, 'C-3', cordesF, 0xc, 0x40);
+        p.put(16, ACCORDS_V, 'C-3', cordesDm, 0xc, 0x40);
+        p.put(28, ACCORDS_V, 'C-3', cordesDm, 0xc, 0x38);
+        for (let l = 32; l < LIGNES_DU_RAPPEL; l++) p.put(l, ACCORDS_V, null, 0, 0xa, 0x06);
+        // La harpe, à droite : l'accord brisé en croches, doux ; puis la cloche de la fonderie, un fa qui sonne seul.
+        const arpeges = ['F-2', 'A-2', 'C-3', 'F-3', 'C-3', 'A-2', 'F-2', 'A-2', 'D-2', 'A-2', 'D-3', 'F-3', 'D-3', 'A-2'];
+        arpeges.forEach((note, i) => p.put(i * 2, BATTERIE, note, harpe, 0xc, 0x20));
+        p.put(28, BATTERIE, 'F-2', cloche, 0xc, 0x20);
+        // La basse, à gauche : un fa grave, puis un ré.
+        p.put(0, BASSE, 'F-2', ins.basse, 0xc, 0x34);
+        p.put(16, BASSE, 'D-2', ins.basse, 0xc, 0x34);
+        for (let l = 30; l < LIGNES_DU_RAPPEL; l++) p.put(l, BASSE, null, 0, 0xa, 0x04);
+        for (let l = 34; l < LIGNES_DU_RAPPEL; l++) p.put(l, MELODIE, null, 0, 0xa, 0x06);
+        // Le rappel s'arrête là : saut au motif suivant, le silence.
+        p.put(LIGNES_DU_RAPPEL - 1, BATTERIE, null, 0, 0xd, 0);
+      }),
+    );
+  }
+
   if (!avecVersionLongue) {
     // Le jingle seul : puis le silence, qui tourne en boucle.
     const silence = s.pattern((p) => {
@@ -477,3 +513,5 @@ export function theme(avecVersionLongue: boolean): ModSong {
 
 export const jingleDuStudio = () => theme(false);
 export const themeDuStudio = () => theme(true);
+/** Le jingle arrangé pour This Old Dream : la fanfare du studio, puis le rappel de « O Tannenbaum ». */
+export const jingleDeNoel = () => theme(false, true);

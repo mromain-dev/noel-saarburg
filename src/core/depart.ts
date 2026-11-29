@@ -1,7 +1,21 @@
+import { LIGNES_DU_JINGLE, LIGNES_DU_RAPPEL } from '../titre/minutage';
+
 /**
  * Par où le jeu commence. D'ordinaire, par le logo du studio. Une adresse terminée par « #titre », « #bouteille »…
  * ouvre directement cet écran : pratique pour revoir un seul passage.
  */
+
+/**
+ * Ce que le jeu demande à la séquence titre du studio : l'écran qui la suit, son jingle arrangé pour le jeu
+ * (la fanfare, puis le rappel de « O Tannenbaum »), sa durée en lignes de partition, et la ligne où « PRÉSENTE »
+ * commence à s'écrire : sur le premier « O Tannenbaum » de la flûte.
+ */
+export const STUDIO = {
+  suite: 'marche',
+  jingle: 'infinite-mega-stars-noel.mod',
+  lignes: LIGNES_DU_JINGLE + LIGNES_DU_RAPPEL,
+  presente: LIGNES_DU_JINGLE + 4,
+} as const;
 
 /** Les écrans du jeu, dans l'ordre où ils s'enchaînent (voir docs/ecran-titre.md). */
 export const ECRANS = ['titre', 'marche', 'montee', 'ouverture', 'menu', 'bouteille'] as const;

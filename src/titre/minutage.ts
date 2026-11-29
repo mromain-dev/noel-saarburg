@@ -16,6 +16,13 @@ export const LIGNES_DU_JINGLE = 128;
 export const DUREE_DU_JINGLE = LIGNES_DU_JINGLE * LIGNE;
 
 /**
+ * Le rappel : un jeu peut ajouter à la fin du jingle quelques mesures de son propre thème, comme les logos de studio
+ * arrangés pour un film. Le logo reste alors à l'écran pendant le rappel. Pour This Old Dream : quarante lignes,
+ * l'appel de « O Tannenbaum » à la flûte de Pan (src/music/studio.ts, `jingleDeNoel`).
+ */
+export const LIGNES_DU_RAPPEL = 40;
+
+/**
  * La ligne où chaque lettre se cogne, dans l'ordre du logo (INFINITE, MEGA, STARS).
  * INFINITE : une lettre par temps, deuxième et troisième mesures (la timbale monte la gamme).
  * MEGA : une par croche, au début de la quatrième mesure ; puis la caisse claire roule.

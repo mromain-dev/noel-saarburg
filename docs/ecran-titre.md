@@ -6,16 +6,16 @@ Mis en ordre le 29 novembre 2026, à la demande de Mathieu. L'écran titre s'ins
 
 | Écran | Durée | Ce qui s'y passe | Ensuite |
 | --- | --- | --- | --- |
-| 1. « Insère la disquette 1 » (`DisquetteScene`) | jusqu'à l'appui | Le geste du joueur débloque le son. | Le studio |
-| 2. Le logo du studio (`TitreScene`) | 18 s | Les lettres d'Infinite Mega Stars arrivent du fond des étoiles, sur le jingle du studio. Puis la neige tombe et tient sur les lettres, et « PRÉSENTE » s'écrit dessous, lettre par lettre. À la fin, l'image s'efface en tramage. Voir [titre.md](titre.md). | L'intro du jeu |
-| 3. L'intro du jeu (`MarcheScene`, `MonteeScene`, `OuvertureScene`) | 108 s | La marche du porteur (la musique de l'intro démarre), la montée, la fenêtre, minuit. Le titre s'écrit dans le givre. Voir [ouverture.md](ouverture.md). | L'écran titre |
-| 4. L'écran titre (`MenuScene`) | jusqu'au choix | La même fenêtre, le titre écrit, et le menu. | Selon le choix |
-| 5. La séquence de la bouteille (`BouteilleScene`) | 2 min environ | L'introduction avant le premier niveau. Voir [bouteille.md](bouteille.md). | Le premier niveau |
-| 6. Le premier niveau (la ville, [ville.md](ville.md)) | | Pas encore d'écran. | En attendant : retour à l'écran titre |
+| 1. Le logo du studio (`TitreScene`) | 24 s | Au premier lancement, les étoiles dérivent et « APPUIE POUR LANCER » clignote : il faut un geste pour le son. Puis les lettres d'Infinite Mega Stars arrivent du fond des étoiles, sur la fanfare du studio. La neige tombe et tient sur les lettres. La flûte de Pan joue alors le début de « O Tannenbaum », le thème du jeu, et « PRÉSENTE » s'écrit sous le logo. Voir [titre.md](titre.md). | L'intro du jeu |
+| 2. L'intro du jeu (`MarcheScene`, `MonteeScene`, `OuvertureScene`) | 108 s | La marche du porteur (la musique de l'intro démarre), la montée, la fenêtre, minuit. Le titre s'écrit dans le givre. Voir [ouverture.md](ouverture.md). | L'écran titre |
+| 3. L'écran titre (`MenuScene`) | jusqu'au choix | La même fenêtre, le titre écrit, et le menu. | Selon le choix |
+| 4. La séquence de la bouteille (`BouteilleScene`) | 2 min environ | L'introduction avant le premier niveau. Voir [bouteille.md](bouteille.md). | Le premier niveau |
+| 5. Le premier niveau (la ville, [ville.md](ville.md)) | | Pas encore d'écran. | En attendant : retour à l'écran titre |
 
 **Les appuis.**
 
-- Pendant le logo du studio, un appui passe à l'intro du jeu.
+- Au premier lancement, le premier appui lance le logo du studio (et le son).
+- Pendant le logo, un appui passe à l'intro du jeu.
 - Pendant l'intro du jeu, un appui la passe : on arrive à l'écran titre. Avant, il ne passait qu'au plan suivant.
 - Dans la séquence de la bouteille, rien ne change : un appui passe au plan suivant.
 
@@ -77,6 +77,13 @@ Pas repris, faute de matière pour l'instant : CONTINUER (pas encore de sauvegar
 Tranché par Mathieu le 29 novembre 2026 : la séquence titre du studio ([titre.md](titre.md)) remplace l'ancien écran « Infinite Mega Stars présente » (logo calculé, barres copper). L'ancien écran et `src/studio/` sont retirés ; ils restent dans l'historique du dépôt. Sa neige qui tient sur les lettres et son « PRÉSENTE » sont repris à la fin de la nouvelle séquence (`src/titre/neige.ts`).
 La règle « pas d'étoiles en 3D » vaut toujours pour l'intro du jeu, pas pour le logo du studio.
 Dans le code, cet écran s'appelle `titre` ; dans une adresse, `#titre` ouvre l'écran titre du jeu, et `#studio` le logo.
+
+## Plus d'écran « Insère la disquette 1 »
+
+Retiré le 29 novembre 2026, à la demande de Mathieu : il ne servait qu'à obtenir le geste que les navigateurs exigent avant de jouer du son.
+Ce geste reste nécessaire. Le logo du studio l'attend lui-même : les étoiles dérivent et « APPUIE POUR LANCER » clignote, comme sur sa page à part.
+Quand l'intro repasse, le son tourne déjà : le logo part tout seul.
+L'idée d'un écran « Insère la disquette 2 » entre deux mondes ([conception.md](conception.md)) reste ouverte.
 
 ## À trancher
 

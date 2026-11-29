@@ -65,7 +65,7 @@ npm run bruitages  # retélécharge et refait les bruitages enregistrés de asse
 
 ## Où sont les choses
 
-- `src/scenes/` : les écrans (Phaser). `BootScene` charge, puis `DisquetteScene` (« Insère la disquette 1 »), `TitreScene` (le logo animé du studio, sur son jingle), `MarcheScene` (la marche du porteur dans Saarburg), `MonteeScene` (la montée le long de la façade), `OuvertureScene` (la fenêtre, minuit, le titre dans le givre), `MenuScene` (l'écran titre : la même fenêtre et son menu) et `BouteilleScene` (la bouteille dans la Sarre, la lettre de l'enfant ; puis retour à l'écran titre, en attendant le premier niveau). `fenetre.ts` prépare l'image de la fenêtre pour les deux écrans qui la montrent.
+- `src/scenes/` : les écrans (Phaser). `BootScene` charge, puis `TitreScene` (le logo animé du studio, sur son jingle arrangé pour le jeu : la fanfare, puis un rappel de « O Tannenbaum » ; au premier lancement, il attend un appui, qui débloque le son), `MarcheScene` (la marche du porteur dans Saarburg), `MonteeScene` (la montée le long de la façade), `OuvertureScene` (la fenêtre, minuit, le titre dans le givre), `MenuScene` (l'écran titre : la même fenêtre et son menu) et `BouteilleScene` (la bouteille dans la Sarre, la lettre de l'enfant ; puis retour à l'écran titre, en attendant le premier niveau). `fenetre.ts` prépare l'image de la fenêtre pour les deux écrans qui la montrent.
 - `src/menu/` : l'écran titre, sans Phaser, testé : les choix, leur place, l'invite (`menu.ts`), l'image (`rendu.ts`).
 - `src/ouverture/` : la logique de la fenêtre, sans Phaser (carreaux, bois de la fenêtre dessiné autour d'eux, givre, neige, porteur de sapin, minutage, cycles de couleurs, titre, vitre vue du dehors, rendu complet), testée.
 - `src/montee/` : la montée le long de la façade, sans Phaser, testée.
@@ -75,7 +75,7 @@ npm run bruitages  # retélécharge et refait les bruitages enregistrés de asse
 - `src/bouteille/` : la séquence de la bouteille, sans Phaser, testée : les images qui bougent et leurs points (`images.ts`), les poses de Peter sur le quai (`peter.ts`), la lettre et les dessins de l'enfant en vectoriel (`lettre.ts`), le minutage (`sequence.ts`), le rendu.
 - `src/ville/` : le premier niveau, la ville la nuit, sans Phaser, testé (voir [docs/ville.md](docs/ville.md)) : la carte en texte, ses cases et ses lieux nommés (`carte.ts`), l'état de la partie (`etat.ts`). Pas encore d'écran.
 - `src/marche/` : la marche du porteur, sans Phaser, testée : la rue posée maison par maison et ses six plans de parallaxe (`rue.ts`), le trottoir, le quai et la rivière qui reflète les fenêtres (`quai.ts`), le trajet, le ciel copper, le soir qui tombe, les cycles, le rendu.
-- `src/music/` : les musiques composées par code (`noel.ts` pour l'intro, `studio.ts` pour le thème du studio) ; `npm run musique` les écrit dans `music/`.
+- `src/music/` : les musiques composées par code (`noel.ts` pour l'intro, `studio.ts` pour le thème du studio, son jingle et le jingle arrangé pour ce jeu) ; `npm run musique` les écrit dans `music/`.
 - `src/audio/` : sortie audio, cloche, musique ; `src/audio/mod/` : format, lecteur et compositeur de modules (repris de The End of All Stars), instruments calculés (`instruments.ts`) et enregistrés (`echantillons.ts`).
 - `assets/bruitages/` : les bruitages enregistrés, en 8 bits (la cloche de minuit), et leurs sources (`bruitages.json`).
 - `assets/sons/` : les échantillons 8 bits de la musique et leurs sources (`sons.json`) ; les enregistrements d'origine, trop lourds, ne sont pas dans le dépôt.

@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { audio } from '../audio/audio';
 import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
+import { STUDIO } from '../core/depart';
 import { PasFixe } from '../core/pasFixe';
 import { fullscreenSupported, isFullscreen, needsHomeScreen, toggleFullscreen } from '../input/fullscreen';
 import { padActive, padButton, pollPads } from '../input/gamepad';
@@ -144,7 +145,7 @@ export class MenuScene extends Phaser.Scene {
     this.rendu.pas();
     if (this.sortie >= 0) {
       this.sortie += PAS;
-      if (this.sortie >= DUREES.sortie) this.scene.start(this.suite, this.suite === 'titre' ? { suite: 'marche' } : undefined);
+      if (this.sortie >= DUREES.sortie) this.scene.start(this.suite, this.suite === 'titre' ? STUDIO : undefined);
       return;
     }
     const pad = pollPads();

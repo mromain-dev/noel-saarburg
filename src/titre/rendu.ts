@@ -68,10 +68,10 @@ export class RenduDuTitre {
 
   /**
    * Dessine l'instant t. `attente` : avant le lancement, les étoiles dérivent lentement, la nébuleuse est voilée
-   * et une invite clignote. `neige` : la neige de la fin, si elle a commencé. `presente` : écrire « PRÉSENTE »
-   * sous le logo (dans un jeu ; pas sur la page à part, où la séquence tourne sans fin).
+   * et une invite clignote. `neige` : la neige de la fin, si elle a commencé. `presente` : la ligne de partition où « PRÉSENTE »
+   * commence à s'écrire sous le logo (dans un jeu ; null sur la page à part, où la séquence tourne sans fin).
    */
-  dessiner(t: number, sortie: Uint8ClampedArray | Uint8Array, attente = false, neige: NeigeQuiTient | null = null, presente = false): void {
+  dessiner(t: number, sortie: Uint8ClampedArray | Uint8Array, attente = false, neige: NeigeQuiTient | null = null, presente: number | null = null): void {
     const poser = poseur(sortie, W, H);
     const choc = attente ? { x: 0, y: 0 } : tremblement(t);
 
@@ -149,7 +149,7 @@ export class RenduDuTitre {
       for (let i = 0; i < W * H; i++) if (neige.posee[i]) poser((i % W) + choc.x, Math.floor(i / W) + choc.y, NEIGE);
     }
     // « PRÉSENTE », lettre par lettre.
-    if (presente) for (const p of pixelsDePresente(t)) if (bayer(p.x, p.y) < p.presence) poser(p.x, p.y, NEIGE);
+    if (presente !== null) for (const p of pixelsDePresente(t, presente)) if (bayer(p.x, p.y) < p.presence) poser(p.x, p.y, NEIGE);
 
     // L'éclair blanc du dernier S.
     const e = eclair(t);
