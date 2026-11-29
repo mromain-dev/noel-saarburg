@@ -1,0 +1,29 @@
+{
+  "reprendre": "assets/ville/piece.palette.json",
+  "couches": [
+    {
+      "nom": "chat-yeux-fermes",
+      "source": "assets/sources/ville-chat-yeux-fermes-gemini.jpg",
+      "zone": [
+        480,
+        55,
+        1312,
+        1980
+      ],
+      "echelle": 0.0165,
+      "plusProche": true
+    },
+    {
+      "nom": "chat",
+      "source": "assets/sources/ville-chat-gemini.jpg",
+      "zone": [
+        480,
+        55,
+        1312,
+        1980
+      ],
+      "echelle": 0.0165,
+      "plusProche": true
+    }
+  ]
+}

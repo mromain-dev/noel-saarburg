@@ -16,16 +16,34 @@ import { BANDE_DU_JOURNAL, IMAGE_DE_LA_PIECE, ZONES_DE_LA_PIECE } from './interf
 import { FIN } from './piece';
 import { auFormat } from './rendu';
 
-/** Le chat se pose par le milieu du bas de son image, ici, sur le lit. */
-export const PLACE_DU_CHAT = { x: 168, y: 146 } as const;
+/** Le chat se pose par le milieu du bas de son image, ici, au milieu de l'édredon. */
+export const PLACE_DU_CHAT = { x: 185, y: 165 } as const;
 
-/** La cascade derrière les barreaux : ses couleurs changent de place tous les quatre pas fixes. */
-export const CASCADE = { pas: 4 } as const;
+/**
+ * Les yeux du chat, dans son image (22 × 33) : on les prend dans l'image aux yeux ouverts, et tout le reste dans celle aux yeux fermés,
+ * plus propre (Gemini a peint une ombre floue sous les pattes de la première).
+ */
+export const YEUX_DU_CHAT = { x: 2, y: 5, largeur: 13, hauteur: 6 } as const;
 
-/** Un pixel est-il de l'eau (bleu ou blanc bleuté) ? */
+/** Le chat aux yeux ouverts : l'image aux yeux fermés, avec les yeux de l'autre. */
+export function chatAuxYeuxOuverts(ouverts: ImageIndexee, fermes: ImageIndexee): ImageIndexee {
+  const registres = Uint8Array.from(fermes.registres);
+  const y = YEUX_DU_CHAT;
+  for (let j = y.y; j < y.y + y.hauteur; j++) for (let i = y.x; i < y.x + y.largeur; i++) registres[j * fermes.largeur + i] = ouverts.registres[j * ouverts.largeur + i];
+  return { ...fermes, registres };
+}
+
+/**
+ * La cascade derrière les barreaux, relevée sur l'image de la pièce : son eau claire glisse vers le bas d'un pixel tous les trois pas fixes,
+ * avec ses propres couleurs (un cycle de couleurs assombrissait le blanc en tournant). Le ciel, les maisons et la neige autour,
+ * dans la même fenêtre, ne bougent pas, ni les barreaux devant elle.
+ */
+export const CASCADE = { pas: 3, rect: { x: 38, y: 50, largeur: 20, hauteur: 85 } } as const;
+
+/** Un pixel est-il de l'eau claire de la cascade (blanc bleuté, bleu clair) ? */
 function estDeLEau(hex: string): boolean {
   const [r, g, b] = rgb(hex);
-  return b > r + 25 && b > 120 && g > 60;
+  return b >= r && b > 150 && r + g + b > 380;
 }
 
 /** Une pièce dessinée par code, si son image manque (320 × 224) : les murs, la fenêtre à barreaux et sa cascade, le lit. */
@@ -74,37 +92,41 @@ export function chatDessine(palette: readonly string[]): ImageIndexee {
 
 export class RenduDeLaPiece {
   readonly piece: ImageIndexee;
+  /** Le chat qui regarde Peter, puis qui ferme les yeux quand Peter le prend. */
   readonly chat: ImageIndexee;
+  readonly chatContent: ImageIndexee;
   /** Ce qui a été dessiné par code, faute d'image. */
   readonly remplaces: ('piece' | 'chat')[] = [];
   private readonly teintes: Rgb[];
   private readonly teintesDuChat: Rgb[];
-  /** Les couleurs de la cascade, de la plus sombre à la plus claire, et le rang de chacune. */
-  private readonly eau: number[];
-  private readonly rangDeLEau = new Map<number, number>();
+  /** Les couleurs de l'eau claire de la cascade. */
+  private readonly eau = new Set<number>();
   private readonly c: Record<'sombre' | 'texte' | 'pale' | 'or' | 'blanc', Rgb>;
 
   /**
-   * `images.piece` : la pièce (320 × 224, sa palette) ; `images.chat` : le chat, sur la palette de la pièce.
+   * `images.piece` : la pièce (320 × 224, sa palette) ; `images.chat` et `images.chatYeuxFermes` : le chat, sur la palette de la pièce.
    * Ce qui manque est dessiné par code, avec `palette` (celle de la marche).
    */
-  constructor(images: { piece?: ImageIndexee; chat?: ImageIndexee }, palette: readonly string[]) {
+  constructor(images: { piece?: ImageIndexee; chat?: ImageIndexee; chatYeuxFermes?: ImageIndexee }, palette: readonly string[]) {
     this.piece = images.piece ?? pieceDessinee(palette);
     if (!images.piece) this.remplaces.push('piece');
-    this.chat = images.chat ?? chatDessine(this.piece.palette);
-    if (!images.chat) this.remplaces.push('chat');
+    const { chat, chatYeuxFermes } = images;
+    this.chat = chat && chatYeuxFermes ? chatAuxYeuxOuverts(chat, chatYeuxFermes) : (chat ?? chatDessine(this.piece.palette));
+    this.chatContent = chatYeuxFermes ?? this.chat;
+    if (!chat) this.remplaces.push('chat');
     this.teintes = this.piece.palette.map(rgb);
     this.teintesDuChat = this.chat.palette.map(rgb);
     const p = this.piece.palette;
     const pris = (hex: string) => this.teintes[registreProche(p, hex)];
     this.c = { sombre: pris('#06040c'), texte: pris('#eeeeff'), pale: pris('#8a86b6'), or: pris('#ffcc44'), blanc: pris('#ffffff') };
-    // Les couleurs d'eau qu'on trouve dans la fenêtre : la cascade.
-    const f = ZONES_DE_LA_PIECE[0].rect;
-    const vues = new Set<number>();
-    for (let y = f.y; y < f.y + f.hauteur; y++) for (let x = f.x; x < f.x + f.largeur; x++) vues.add(this.piece.registres[y * this.piece.largeur + x]);
-    const clarte = (r: number) => this.teintes[r][0] + this.teintes[r][1] + this.teintes[r][2];
-    this.eau = [...vues].filter((r) => estDeLEau(p[r])).sort((a, b) => clarte(a) - clarte(b) || a - b);
-    this.eau.forEach((r, i) => this.rangDeLEau.set(r, i));
+    // Les couleurs d'eau qu'on trouve dans la cascade.
+    const f = CASCADE.rect;
+    for (let y = f.y; y < f.y + f.hauteur; y++) {
+      for (let x = f.x; x < f.x + f.largeur; x++) {
+        const r = this.piece.registres[y * this.piece.largeur + x];
+        if (estDeLEau(p[r])) this.eau.add(r);
+      }
+    }
   }
 
   /** Dessine l'écran de la pièce dans `sortie` (RGBA, 320 × 256). */
@@ -121,24 +143,28 @@ export class RenduDeLaPiece {
     const piece = etat.piece;
 
     // La pièce, et la cascade qui tombe derrière les barreaux.
-    const f = ZONES_DE_LA_PIECE[0].rect;
-    const decalage = Math.floor(etat.pas / CASCADE.pas);
+    const f = CASCADE.rect;
+    const decalage = Math.floor(etat.pas / CASCADE.pas) % f.hauteur;
     const { largeur, hauteur, registres } = this.piece;
     for (let y = 0; y < hauteur; y++) {
       for (let x = 0; x < largeur; x++) {
         let r = registres[y * largeur + x];
-        const rang = this.rangDeLEau.get(r);
-        if (rang !== undefined && x >= f.x && x < f.x + f.largeur && y >= f.y && y < f.y + f.hauteur) r = this.eau[(rang + decalage) % this.eau.length];
+        // Dans la cascade, un pixel d'eau prend l'eau d'un peu plus haut (en boucle) : l'eau tombe.
+        if (this.eau.has(r) && x >= f.x && x < f.x + f.largeur && y >= f.y && y < f.y + f.hauteur) {
+          const source = registres[(f.y + ((y - f.y - decalage + f.hauteur) % f.hauteur)) * largeur + x];
+          if (this.eau.has(source)) r = source;
+        }
         poser(IMAGE_DE_LA_PIECE.x + x, IMAGE_DE_LA_PIECE.y + y, this.teintes[r]);
       }
     }
 
-    // Le chat, assis sur le lit.
-    const cx = PLACE_DU_CHAT.x - Math.floor(this.chat.largeur / 2);
-    const cy = PLACE_DU_CHAT.y - this.chat.hauteur;
-    for (let y = 0; y < this.chat.hauteur; y++) {
-      for (let x = 0; x < this.chat.largeur; x++) {
-        const r = this.chat.registres[y * this.chat.largeur + x];
+    // Le chat, assis sur le lit ; il ferme les yeux quand Peter le prend.
+    const chat = piece && piece.fin !== null ? this.chatContent : this.chat;
+    const cx = PLACE_DU_CHAT.x - Math.floor(chat.largeur / 2);
+    const cy = PLACE_DU_CHAT.y - chat.hauteur;
+    for (let y = 0; y < chat.hauteur; y++) {
+      for (let x = 0; x < chat.largeur; x++) {
+        const r = chat.registres[y * chat.largeur + x];
         if (r !== TRANSPARENT) poser(cx + x, cy + y, this.teintesDuChat[r]);
       }
     }

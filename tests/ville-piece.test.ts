@@ -13,7 +13,7 @@ import { type Drapeaux, type EtatDeLaVille, etatDeDepart } from '../src/ville/et
 import { actionDuToucher } from '../src/ville/interface';
 import { FIN, IMAGE_DE_LA_PIECE, TEXTES_DE_LA_PIECE, ZONES, entrerDansLaPiece } from '../src/ville/piece';
 import { auFormat } from '../src/ville/rendu';
-import { RenduDeLaPiece } from '../src/ville/renduDeLaPiece';
+import { PLACE_DU_CHAT, RenduDeLaPiece, YEUX_DU_CHAT } from '../src/ville/renduDeLaPiece';
 import { maxCouleursParLigne, toutesLesCouleurs } from './couleurs';
 
 const palette = (JSON.parse(readFileSync(new URL('../assets/marche/marche.palette.json', import.meta.url), 'utf8')) as { palette: string[] }).palette;
@@ -23,11 +23,12 @@ const lirePng = (chemin: string, sa: readonly string[]): ImageIndexee => {
   return indexer(png.data, png.width, png.height, sa);
 };
 /** La pièce et le chat, s'ils existent (sinon, ils sont dessinés par code). */
-const images: { piece?: ImageIndexee; chat?: ImageIndexee } = {};
+const images: { piece?: ImageIndexee; chat?: ImageIndexee; chatYeuxFermes?: ImageIndexee } = {};
 if (existe('piece.png')) {
   const sa = (JSON.parse(readFileSync(new URL('../assets/ville/piece.palette.json', import.meta.url), 'utf8')) as { palette: string[] }).palette;
   images.piece = lirePng('../assets/ville/piece.png', sa);
   if (existe('chat.png')) images.chat = lirePng('../assets/ville/chat.png', sa);
+  if (existe('chat-yeux-fermes.png')) images.chatYeuxFermes = lirePng('../assets/ville/chat-yeux-fermes.png', sa);
 }
 const rendu = new RenduDeLaPiece(images, palette);
 
@@ -207,6 +208,28 @@ describe('l’image de la pièce', () => {
       }
     }
     expect(dedans).toBeGreaterThan(20);
+  });
+
+  it('la pièce et le chat sont les images faites pour elles ; le chat ferme les yeux quand Peter le prend', () => {
+    expect(rendu.remplaces).toEqual([]);
+    expect([rendu.piece.largeur, rendu.piece.hauteur]).toEqual([IMAGE_DE_LA_PIECE.largeur, IMAGE_DE_LA_PIECE.hauteur]);
+    expect(rendu.piece.palette.length).toBeLessThanOrEqual(200);
+    expect(rendu.chat.palette).toBe(rendu.piece.palette);
+    expect(rendu.chat.registres).not.toEqual(rendu.chatContent.registres);
+    // Les deux chats ne diffèrent que par les yeux.
+    const { largeur } = rendu.chat;
+    rendu.chat.registres.forEach((r, i) => {
+      if (r === rendu.chatContent.registres[i]) return;
+      const x = i % largeur;
+      const y = Math.floor(i / largeur);
+      expect(x >= YEUX_DU_CHAT.x && x < YEUX_DU_CHAT.x + YEUX_DU_CHAT.largeur && y >= YEUX_DU_CHAT.y && y < YEUX_DU_CHAT.y + YEUX_DU_CHAT.hauteur).toBe(true);
+    });
+    // Le chat tient dans sa zone, sur le lit.
+    const zone = ZONES.find((z) => z.nom === 'chat')!.rect;
+    expect(PLACE_DU_CHAT.x - rendu.chat.largeur / 2).toBeGreaterThanOrEqual(zone.x);
+    expect(PLACE_DU_CHAT.x + rendu.chat.largeur / 2).toBeLessThanOrEqual(zone.x + zone.largeur);
+    expect(PLACE_DU_CHAT.y - rendu.chat.hauteur).toBeGreaterThanOrEqual(zone.y);
+    expect(PLACE_DU_CHAT.y).toBeLessThanOrEqual(zone.y + zone.hauteur);
   });
 
   it('le chat a des pixels ; l’éclat change l’image', () => {

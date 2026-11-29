@@ -104,7 +104,7 @@ export class VilleScene extends Phaser.Scene {
     this.renduDuDialogue = new RenduDuDialogue(grosPlans, palette.palette, yeuxFermes);
     // La pièce de l'enfant (sa palette à elle) et le chat en peluche (sur la palette de la pièce).
     const paletteDeLaPiece = PALETTE_DE_LA_PIECE['../../assets/ville/piece.palette.json']?.palette;
-    this.renduDeLaPiece = new RenduDeLaPiece(paletteDeLaPiece ? { piece: lire('ville-piece', paletteDeLaPiece), chat: lire('ville-chat', paletteDeLaPiece) } : {}, palette.palette);
+    this.renduDeLaPiece = new RenduDeLaPiece(paletteDeLaPiece ? { piece: lire('ville-piece', paletteDeLaPiece), chat: lire('ville-chat', paletteDeLaPiece), chatYeuxFermes: lire('ville-chat-yeux-fermes', paletteDeLaPiece) } : {}, palette.palette);
 
     // Le clavier se lit par place de touche (AZERTY et QWERTY jouent pareil).
     const bas = (e: KeyboardEvent) => {
