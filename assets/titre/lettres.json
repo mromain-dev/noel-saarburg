@@ -1,0 +1,159 @@
+{
+  "largeur": 264,
+  "hauteur": 166,
+  "lettres": [
+    {
+      "lettre": "I",
+      "ligne": 0,
+      "x": 0,
+      "y": 0,
+      "largeur": 16,
+      "hauteur": 46,
+      "fichier": "lettre-00.png"
+    },
+    {
+      "lettre": "N",
+      "ligne": 0,
+      "x": 20,
+      "y": 0,
+      "largeur": 38,
+      "hauteur": 46,
+      "fichier": "lettre-01.png"
+    },
+    {
+      "lettre": "F",
+      "ligne": 0,
+      "x": 62,
+      "y": 0,
+      "largeur": 33,
+      "hauteur": 46,
+      "fichier": "lettre-02.png"
+    },
+    {
+      "lettre": "I",
+      "ligne": 0,
+      "x": 98,
+      "y": 0,
+      "largeur": 17,
+      "hauteur": 46,
+      "fichier": "lettre-03.png"
+    },
+    {
+      "lettre": "N",
+      "ligne": 0,
+      "x": 119,
+      "y": 0,
+      "largeur": 38,
+      "hauteur": 46,
+      "fichier": "lettre-04.png"
+    },
+    {
+      "lettre": "I",
+      "ligne": 0,
+      "x": 161,
+      "y": 0,
+      "largeur": 17,
+      "hauteur": 46,
+      "fichier": "lettre-05.png"
+    },
+    {
+      "lettre": "T",
+      "ligne": 0,
+      "x": 181,
+      "y": 0,
+      "largeur": 44,
+      "hauteur": 46,
+      "fichier": "lettre-06.png"
+    },
+    {
+      "lettre": "E",
+      "ligne": 0,
+      "x": 228,
+      "y": 0,
+      "largeur": 36,
+      "hauteur": 46,
+      "fichier": "lettre-07.png"
+    },
+    {
+      "lettre": "M",
+      "ligne": 1,
+      "x": 32,
+      "y": 57,
+      "largeur": 52,
+      "hauteur": 48,
+      "fichier": "lettre-08.png"
+    },
+    {
+      "lettre": "E",
+      "ligne": 1,
+      "x": 88,
+      "y": 57,
+      "largeur": 41,
+      "hauteur": 48,
+      "fichier": "lettre-09.png"
+    },
+    {
+      "lettre": "G",
+      "ligne": 1,
+      "x": 133,
+      "y": 57,
+      "largeur": 44,
+      "hauteur": 48,
+      "fichier": "lettre-10.png"
+    },
+    {
+      "lettre": "A",
+      "ligne": 1,
+      "x": 180,
+      "y": 57,
+      "largeur": 50,
+      "hauteur": 48,
+      "fichier": "lettre-11.png"
+    },
+    {
+      "lettre": "S",
+      "ligne": 2,
+      "x": 22,
+      "y": 117,
+      "largeur": 41,
+      "hauteur": 49,
+      "fichier": "lettre-12.png"
+    },
+    {
+      "lettre": "T",
+      "ligne": 2,
+      "x": 66,
+      "y": 117,
+      "largeur": 41,
+      "hauteur": 49,
+      "fichier": "lettre-13.png"
+    },
+    {
+      "lettre": "A",
+      "ligne": 2,
+      "x": 111,
+      "y": 117,
+      "largeur": 44,
+      "hauteur": 49,
+      "fichier": "lettre-14.png"
+    },
+    {
+      "lettre": "R",
+      "ligne": 2,
+      "x": 158,
+      "y": 117,
+      "largeur": 41,
+      "hauteur": 49,
+      "fichier": "lettre-15.png"
+    },
+    {
+      "lettre": "S",
+      "ligne": 2,
+      "x": 202,
+      "y": 117,
+      "largeur": 40,
+      "hauteur": 49,
+      "fichier": "lettre-16.png"
+    }
+  ]
+}
