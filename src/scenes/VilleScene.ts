@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { audio } from '../audio/audio';
+import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
 import { type ImageIndexee, indexer } from '../gfx/cycle';
@@ -16,6 +17,7 @@ import { RenduDuDialogue } from '../ville/renduDuDialogue';
 import { RenduDeLaPiece } from '../ville/renduDeLaPiece';
 import { POSES, type Pose } from '../ville/lutins';
 import { HABITANTS, type Habitant } from '../ville/carte';
+import { type Bascule, type Consigne, FONDUS, MORCEAUX, avancerLaBascule, basculeNeuve, ordreA, reprendreLaBascule, tempsDeLOrdre } from '../ville/musique';
 import palette from '../../assets/marche/marche.palette.json';
 import type { DonneesDuGuru } from './GuruScene';
 
@@ -29,6 +31,7 @@ const PALETTES_DES_GROS_PLANS = import.meta.glob<{ palette: string[] }>('../../a
  * Le premier niveau : la ville, la nuit (docs/ville.md). Pour l'instant, on s'y promène, case par case.
  * Toute la logique et toute l'image viennent de src/ville/ (testé) ; cet écran lit les commandes
  * (clavier, manette, doigt ou souris), avance la partie par pas fixes et joue les sons.
+ * La musique : « La ville, la nuit », et « La ville, danger » quand un ennemi attaque (src/ville/musique.ts, testé).
  */
 export class VilleScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
@@ -46,6 +49,10 @@ export class VilleScene extends Phaser.Scene {
   private toucherBref: Action | null = null;
   /** L'écran « Guru Meditation » est devant : la ville ne le relance pas. */
   private guruLance = false;
+  /** La musique : la nuit ou le danger, ou le silence (la défaite, la fin). */
+  private bascule: Bascule = basculeNeuve();
+  /** Le motif où la musique de la ville reprendra après la défaite. */
+  private ordreDeReprise = 0;
 
   constructor() {
     super('ville');
@@ -57,6 +64,8 @@ export class VilleScene extends Phaser.Scene {
     this.memoire = memoireNeuve();
     this.touches.clear();
     this.guruLance = false;
+    this.bascule = basculeNeuve();
+    this.ordreDeReprise = 0;
     audio.precharger();
 
     const canvas = document.createElement('canvas');
@@ -130,13 +139,41 @@ export class VilleScene extends Phaser.Scene {
       this.horloge = new PasFixe(PAS);
       if (this.etat.mode === 'defaite') reprendre(this.etat);
       this.guruLance = false;
+      // La nuit revient, au motif où la ville s'était tue.
+      this.suivreLaMusique(reprendreLaBascule(this.bascule));
     };
     this.events.on(Phaser.Scenes.Events.RESUME, reprise);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.RESUME, reprise));
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       this.toucherBref = actionDuToucher(this.etat.mode, Math.floor(p.x), Math.floor(p.y));
     });
+    // La nuit, en fondu enchaîné avec la musique d'avant (celle de la bouteille).
+    this.suivreLaMusique({ jouer: 'nuit', fondu: FONDUS.entree });
     this.dessiner();
+  }
+
+  /**
+   * Applique la consigne de musique du pas (src/ville/musique.ts). Sinon, vérifie que le morceau voulu joue :
+   * sans geste du joueur, le navigateur bloque le son, et la musique ne part qu'au premier appui.
+   * On passe d'un morceau à l'autre au début du motif où en est le premier : les deux ont les mêmes accords.
+   */
+  private suivreLaMusique(consigne: Consigne): void {
+    if (consigne && 'arreter' in consigne) {
+      this.ordreDeReprise = this.ordreDeLaVille() ?? this.ordreDeReprise;
+      musique.arreter(consigne.arreter);
+      return;
+    }
+    if (this.bascule.silence) return;
+    const nom = MORCEAUX[this.bascule.morceau];
+    if (musique.courant === nom) return;
+    const ordre = this.ordreDeLaVille() ?? this.ordreDeReprise;
+    musique.enchainer(nom, consigne?.fondu ?? FONDUS.entree, ordre, tempsDeLOrdre(ordre));
+  }
+
+  /** Le motif où en est la musique de la ville, si c'est elle qui joue ; null sinon. */
+  private ordreDeLaVille(): number | null {
+    const c = musique.courant;
+    return c === MORCEAUX.nuit || c === MORCEAUX.danger ? ordreA(musique.position()) : null;
   }
 
   /** L'action de la zone sous le premier doigt posé (ou la souris enfoncée), ou celle d'un toucher bref pas encore lu. */
@@ -165,7 +202,8 @@ export class VilleScene extends Phaser.Scene {
       return;
     }
     const actions = lireLesActions(this.memoire, this.touches, pollPads(), this.toucher());
-    for (const ev of avancer(this.etat, actions[0] ?? null)) {
+    const evenements = avancer(this.etat, actions[0] ?? null);
+    for (const ev of evenements) {
       if (ev === 'pas-dans-la-neige') audio.pasDansLaNeige();
       else if (ev === 'choc') audio.choc();
       else if (ev === 'prendre') audio.prendre();
@@ -191,8 +229,9 @@ export class VilleScene extends Phaser.Scene {
       else if (ev === 'entre') audio.porte();
       else if (ev === 'curseur' || ev === 'regarde') audio.tic();
       else if (ev === 'chat') audio.cloche(392, 0.3);
-      // « danger » et « calme » : la bascule entre les deux musiques de la ville, quand elles existeront (plan, partie 4).
     }
+    // « danger » et « calme » : la bascule entre les deux musiques ; « defaite » et « chat » : la ville se tait.
+    this.suivreLaMusique(avancerLaBascule(this.bascule, evenements));
   }
 
   /** La défaite : l'écran « Guru Meditation » passe devant, la ville attend derrière, en pause. Une seule fois par défaite. */
