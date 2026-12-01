@@ -76,6 +76,57 @@ export function reduire(img, tw, th, estFond = null) {
   return out;
 }
 
+/**
+ * Réduit par vote : chaque pixel d'arrivée prend la teinte qui gagne dans la zone qu'il recouvre, au lieu de leur moyenne.
+ * Une image de départ dessinée en gros pixels (Gemini, Canva) garde ainsi ses bords nets et ses couleurs franches :
+ * la moyenne, elle, mêle deux teintes voisines en une troisième, plus grise, qui n'était pas dans le dessin.
+ * Les teintes proches votent ensemble (16 niveaux par canal) ; le pixel rendu est la moyenne des gagnantes.
+ * À garder pour le pixel art : sur une photo ou une peinture douce, la moyenne reste plus juste.
+ * Idée reprise de Pixel Snapper (Sprite Fusion, licence MIT). Même fond et même sortie que `reduire`.
+ */
+export function reduireParVote(img, tw, th, estFond = null) {
+  const out = new Float64Array(tw * th * 3);
+  for (let ty = 0; ty < th; ty++) {
+    const ya = img.y0 + Math.floor((ty * img.h) / th);
+    const yb = Math.max(ya + 1, img.y0 + Math.floor(((ty + 1) * img.h) / th));
+    for (let tx = 0; tx < tw; tx++) {
+      const xa = img.x0 + Math.floor((tx * img.w) / tw);
+      const xb = Math.max(xa + 1, img.x0 + Math.floor(((tx + 1) * img.w) / tw));
+      const voix = new Map();
+      let n = 0;
+      let fond = 0;
+      for (let y = ya; y < yb; y++) {
+        for (let x = xa; x < xb; x++) {
+          const i = (y * img.width + x) * 4;
+          const [r, g, b] = [img.data[i], img.data[i + 1], img.data[i + 2]];
+          if (estFond && estFond(r, g, b)) {
+            fond++;
+            continue;
+          }
+          const cle = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
+          const v = voix.get(cle) ?? voix.set(cle, [0, 0, 0, 0]).get(cle);
+          v[0] += r;
+          v[1] += g;
+          v[2] += b;
+          v[3]++;
+          n++;
+        }
+      }
+      const o = (ty * tw + tx) * 3;
+      if (n === 0 || fond > n) {
+        out[o] = out[o + 1] = out[o + 2] = Number.NaN;
+        continue;
+      }
+      let gagnant = null;
+      for (const v of voix.values()) if (!gagnant || v[3] > gagnant[3]) gagnant = v;
+      out[o] = gagnant[0] / gagnant[3];
+      out[o + 1] = gagnant[1] / gagnant[3];
+      out[o + 2] = gagnant[2] / gagnant[3];
+    }
+  }
+  return out;
+}
+
 /** Le fond magenta que l'on demande à Gemini derrière un personnage ou au-dessus d'un décor. */
 export const estMagenta = (r, g, b) => r > 150 && b > 150 && g < 110 && Math.abs(r - b) < 90;
 

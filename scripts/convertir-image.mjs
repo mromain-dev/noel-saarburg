@@ -21,13 +21,15 @@
 //           --entiere 1  reprend toute l'image sans la recadrer : Canva rend parfois une page carrée, l'image étirée dedans ;
 //                        on la remet à 320 × 256 telle quelle, ce qui lui rend ses proportions.
 //           --eclat 1  les couleurs avivées (voir ECLAT, outils-images.mjs) : 0 les laisse telles quelles.
+//           --vote 1  chaque pixel prend la teinte qui gagne dans sa zone, au lieu de la moyenne : pour une image de départ
+//                     déjà dessinée en gros pixels (bords nets, couleurs franches). À comparer à l'œil avec la moyenne.
 //           --effacer "x,y,l,h"  efface une zone en la remplissant de pixels pris sur la même ligne,
 //                              juste à gauche et juste à droite (le côté le plus proche plus souvent) :
 //                              la texture (bruine, pierre, neige) continue sans bord net.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
-import { amiga, coupeMediane, estChaud, lireImage, raviverPixels, recadrer, reduire } from './outils-images.mjs';
+import { amiga, coupeMediane, estChaud, lireImage, raviverPixels, recadrer, reduire, reduireParVote } from './outils-images.mjs';
 
 function lireOptions(argv) {
   const opts = { total: 200, chaudes: 70, largeur: 320, hauteur: 256, fixes: '#eeeeff', eclat: 1 };
@@ -52,7 +54,7 @@ function main() {
   const source = lireImage(o.source);
   const img = o.entiere ? { ...source, x0: 0, y0: 0, w: source.width, h: source.height } : recadrer(source, o.largeur / o.hauteur);
   // Les couleurs avivées avant d'en choisir 200 : les moyennes de la réduction les ont ternies.
-  const px = raviverPixels(reduire(img, o.largeur, o.hauteur), o.eclat);
+  const px = raviverPixels((o.vote ? reduireParVote : reduire)(img, o.largeur, o.hauteur), o.eclat);
   const chauds = [];
   const froids = [];
   for (let i = 0; i < px.length; i += 3) {

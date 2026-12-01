@@ -19,6 +19,8 @@
 //   - brume : de 0 à 1, pour la noyer dans le bleu de la nuit (les plans lointains) ; les lumières résistent ;
 //   - plusProche : true, pour prendre le point du milieu de chaque bloc au lieu de la moyenne : un pixel art déjà dessiné
 //     sur une grille garde ses traits fins (l'anneau jaune des yeux du chat en peluche) ;
+//   - vote : true, pour prendre la teinte qui gagne dans chaque bloc au lieu de la moyenne : des bords nets et des couleurs
+//     franches pour une image de départ en gros pixels (entre la moyenne, plus douce, et plusProche, plus dur) ;
 //   - fondSombre : true, quand Canva a peint le fond d'un magenta plus sombre (#8c138f) que le magenta pur demandé ;
 //     ce violet sombre est alors coupé lui aussi (la planche des icônes de la ville) ;
 //   - eclat : de 0 à 1, la part de l'éclat (1 par défaut : des couleurs vives ; voir ECLAT dans outils-images.mjs) ;
@@ -30,7 +32,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { PNG } from 'pngjs';
-import { coupeMediane, dedoublonner, depuisHex, estChaud, estMagenta, lireImage, plusProche, raviverPixels, recadrer, reduire, versHex } from './outils-images.mjs';
+import { coupeMediane, dedoublonner, depuisHex, estChaud, estMagenta, lireImage, plusProche, raviverPixels, recadrer, reduire, reduireParVote, versHex } from './outils-images.mjs';
 
 const chemin = process.argv[2];
 if (!chemin) {
@@ -159,7 +161,7 @@ const couches = reglages.couches.map((c) => {
   // Avec la largeur et la hauteur imposées, on recadre au centre du sujet pour garder ses proportions.
   const recadree = c.largeur && c.hauteur ? recadrer({ width: cadre.w, height: cadre.h }, largeur / hauteur) : { x0: 0, y0: 0, w: cadre.w, h: cadre.h };
   const vue = { ...img, x0: cadre.x0 + recadree.x0, y0: cadre.y0 + recadree.y0, w: recadree.w, h: recadree.h };
-  const px = c.plusProche ? auPlusProche(vue, largeur, hauteur, fondDe(c)) : reduire(vue, largeur, hauteur, fondDe(c));
+  const px = c.plusProche ? auPlusProche(vue, largeur, hauteur, fondDe(c)) : (c.vote ? reduireParVote : reduire)(vue, largeur, hauteur, fondDe(c));
   // Les points nommés, en pixels de l'image de jeu (au dixième près).
   const points = {};
   for (const [nom, p] of Object.entries(c.points ?? {})) {
