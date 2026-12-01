@@ -62,6 +62,7 @@ On garde l'émotion du souvenir, pas les défauts.
 Réponses de Mathieu, le 28 novembre 2026, après le premier essai en ligne. Détail : [storyboard.md](storyboard.md).
 
 - **Couleurs.** L'intro manquait de couleurs vives pour un jeu de Noël. Nouvelle palette : la nuit bleu roi de Monkey Island, avec les violets et le turquoise de Day of the Tentacle.
+- **Éclat** (1er décembre 2026). Le but n'est pas d'imiter un rendu Amiga, mais de retrouver les couleurs éclatantes du souvenir d'enfant. La conversion des images ternissait un peu (ses moyennes tirent vers le gris). Toutes les images passent donc par l'éclat : les teintes ternes prennent de la couleur, les sombres descendent, les claires montent ; les gris, la neige et la peau bougent peu. Un seul réglage pour tout le jeu : `ECLAT`, dans `scripts/outils-images.mjs`.
 - **Rythme.** L'intro était trop courte. Elle passe à environ deux minutes, en six plans.
 - **Cycle de couleurs.** Oui : cascade, guirlandes, fenêtres qui s'allument, fumées, étoiles, forge, eau de la Sarre, givre illuminé.
 - **Copper.** Oui : ciel en dégradé, barres de couleur, reflets dans l'eau. La règle devient 32 couleurs au plus par ligne. Le 28 novembre 2026, passage à l'Amiga AGA (A1200) : 256 couleurs par ligne, 16 millions de teintes.

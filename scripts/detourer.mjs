@@ -4,7 +4,7 @@
 // à la position voulue de l'écran, et chaque pixel prend la couleur la plus proche de la palette.
 //
 // Usage :
-//   node scripts/detourer.mjs <image> <sortie sans extension> --palette x.palette.json --cadre "x,y,largeur" [--fond damier|magenta] [--zone "x,y,l,h"]
+//   node scripts/detourer.mjs <image> <sortie sans extension> --palette x.palette.json --cadre "x,y,largeur" [--fond damier|magenta] [--zone "x,y,l,h"] [--eclat 0]
 // --zone ne regarde qu'une partie de l'image source (une image d'une planche, par exemple).
 // --rampe "#665588,#9988dd,#cc9977,#eeeeff" : au lieu des couleurs les plus proches, chaque pixel prend
 //   une teinte de la rampe selon sa clarté (du plus sombre au plus clair) : à parts égales, ou selon
@@ -20,6 +20,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import jpeg from 'jpeg-js';
 import { PNG } from 'pngjs';
+import { raviver } from './outils-images.mjs';
 
 function options(argv) {
   const o = { fond: 'damier' };
@@ -125,6 +126,8 @@ function main() {
         png.data[d + 3] = 255;
         continue;
       }
+      // Les couleurs avivées, comme pour les décors (voir ECLAT, outils-images.mjs) ; --eclat 0 les laisse telles quelles.
+      [r, g, b] = raviver(r, g, b, Number(o.eclat ?? 1));
       let best = palette[0];
       let bestD = Infinity;
       for (const c of palette) {

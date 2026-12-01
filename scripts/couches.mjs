@@ -21,6 +21,7 @@
 //     sur une grille garde ses traits fins (l'anneau jaune des yeux du chat en peluche) ;
 //   - fondSombre : true, quand Canva a peint le fond d'un magenta plus sombre (#8c138f) que le magenta pur demandé ;
 //     ce violet sombre est alors coupé lui aussi (la planche des icônes de la ville) ;
+//   - eclat : de 0 à 1, la part de l'éclat (1 par défaut : des couleurs vives ; voir ECLAT dans outils-images.mjs) ;
 //   - points : { nom: [x, y] } en pixels de la source (le goulot d'une bouteille) ; le script les suit
 //     à travers la rotation, la découpe et la réduction, et les écrit dans le fichier `points`.
 // Avec `reprendre` (une palette déjà faite, celle de l'écran où vont les images), il ne calcule pas de palette.
@@ -29,7 +30,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { PNG } from 'pngjs';
-import { coupeMediane, dedoublonner, depuisHex, estChaud, estMagenta, lireImage, plusProche, recadrer, reduire, versHex } from './outils-images.mjs';
+import { coupeMediane, dedoublonner, depuisHex, estChaud, estMagenta, lireImage, plusProche, raviverPixels, recadrer, reduire, versHex } from './outils-images.mjs';
 
 const chemin = process.argv[2];
 if (!chemin) {
@@ -185,6 +186,8 @@ const couches = reglages.couches.map((c) => {
       for (let k = 0; k < 3; k++) px[i + k] = px[i + k] * (1 - f) + BRUME[k] * f;
     }
   }
+  // Les couleurs avivées (voir ECLAT, outils-images.mjs) ; « eclat » : 0 dans les réglages les laisse telles quelles.
+  raviverPixels(px, c.eclat ?? reglages.eclat ?? 1);
   return { ...c, largeur, hauteur, px, points };
 });
 

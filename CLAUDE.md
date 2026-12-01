@@ -20,6 +20,7 @@ Lire avant toute tâche : [docs/conception.md](docs/conception.md). Pour l'histo
 - Les images de départ (faites avec Gemini, ou avec Canva depuis le 28 novembre 2026) vont dans `assets/sources/` et n'y sont jamais retouchées. Avec Canva : générer l'image, puis la poser seule sur une page Canva et exporter cette page en PNG pour l'avoir en grand (le connecteur ne rend qu'une vignette) ; une page à la fois, sinon Canva invente d'autres images.
 - Si Canva bloque (pause de quota, image ratée) : donner à Mathieu, dans la réponse, le prompt prêt à copier pour Gemini, avec le nom du fichier où ranger l'image.
 - Conversion en image d'écran : `npm run images -- <source> <sortie sans extension>`. Elle écrit le PNG en 320 × 256 et sa palette (`.palette.json`). Garder au moins 8 couleurs chaudes (lumières) et le blanc `#eeeeff` (neige, givre).
+- Les couleurs doivent être éclatantes, comme dans le souvenir. Les trois scripts de conversion (`images`, `couches`, `detourer.mjs`) avivent les couleurs avant de choisir la palette : c'est l'éclat (`ECLAT`, `scripts/outils-images.mjs`, un seul réglage pour tout le jeu). `--eclat 0` (ou `"eclat": 0` dans un fichier de couches) le retire.
 - Les personnages et les éléments animés se dessinent à part, avec la palette de l'écran où ils apparaissent. Une image à détourer se demande sur fond magenta uni : Gemini peint sinon un faux damier, qui ne s'enlève que si le personnage est opaque (`scripts/detourer.mjs`).
 - Toutes les images d'un même écran partagent sa palette (`--palette` du script de conversion).
 

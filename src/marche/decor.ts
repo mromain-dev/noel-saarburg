@@ -104,7 +104,7 @@ export const CYCLES_DES_IMAGES: Partial<Record<NomDImage, Cycle[]>> = {
     {
       // La forge pulse dans la vitrine : des anneaux de lumière partent du foyer, la cloche reste dorée.
       rampe: ['#661122', '#883322', '#bb4422', '#dd7722', '#ffbb33', '#dd7722', '#bb4422', '#883322'],
-      couleurs: (r, g, b) => (r > 110 && r > b + 50 && g < 150 ? 1 + place(r, g, b, 4, 50, 200) : undefined),
+      couleurs: (r, g, b) => (r > 110 && r > b + 50 && g < 160 ? 1 + place(r, g, b, 4, 50, 200) : undefined),
       vitesse: 5,
       zone: (x, y) => dans({ x: 22, y: 97, w: 66, h: 40 }, x, y) && !dans({ x: 40, y: 102, w: 27, h: 27 }, x, y),
       decalage: (x, y) => -Math.floor(Math.hypot(x - 66, (y - 130) * 1.5) / 4),
