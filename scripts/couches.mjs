@@ -19,7 +19,7 @@
 //   - brume : de 0 à 1, pour la noyer dans le bleu de la nuit (les plans lointains) ; les lumières résistent ;
 //   - plusProche : true, pour prendre le point du milieu de chaque bloc au lieu de la moyenne : un pixel art déjà dessiné
 //     sur une grille garde ses traits fins (l'anneau jaune des yeux du chat en peluche) ;
-//   - vote : true, pour prendre la teinte qui gagne dans chaque bloc au lieu de la moyenne : des bords nets et des couleurs
+//   - vote : true (ou "vote": true en tête du fichier, pour toutes ses couches ; une couche le refuse par "vote": false), pour prendre la teinte qui gagne dans chaque bloc au lieu de la moyenne : des bords nets et des couleurs
 //     franches pour une image de départ en gros pixels (entre la moyenne, plus douce, et plusProche, plus dur) ;
 //   - fondSombre : true, quand Canva a peint le fond d'un magenta plus sombre (#8c138f) que le magenta pur demandé ;
 //     ce violet sombre est alors coupé lui aussi (la planche des icônes de la ville) ;
@@ -36,10 +36,24 @@ import { coupeMediane, dedoublonner, depuisHex, estChaud, estMagenta, lireImage,
 
 const chemin = process.argv[2];
 if (!chemin) {
-  console.error('Usage : node scripts/couches.mjs <réglages.json>');
+  console.error('Usage : node scripts/couches.mjs <réglages.json> [--seulement nom1,nom2]');
   process.exit(1);
 }
 const reglages = JSON.parse(readFileSync(chemin, 'utf8'));
+// --seulement nom1,nom2 : ne refait que ces images, sur la palette déjà écrite ; les autres images, la palette, les tailles
+// et les points des autres ne bougent pas. Pour reprendre un décor sans toucher aux personnages qui partagent sa palette.
+const iSeulement = process.argv.indexOf('--seulement');
+const seulement = iSeulement > 0 ? new Set(process.argv[iSeulement + 1].split(',')) : null;
+if (seulement) {
+  const inconnus = [...seulement].filter((n) => !reglages.couches.some((c) => c.nom === n));
+  if (inconnus.length) {
+    console.error(`Images inconnues dans ${chemin} : ${inconnus.join(', ')}`);
+    process.exit(1);
+  }
+  reglages.couches = reglages.couches.filter((c) => seulement.has(c.nom));
+  reglages.reprendre ??= reglages.palette;
+}
+const dejaEcrit = (fichier) => (seulement && fichier ? JSON.parse(readFileSync(fichier, 'utf8')) : {});
 const dossier = dirname(chemin);
 const BRUME = depuisHex(reglages.brume ?? '#141a4a');
 
@@ -161,7 +175,7 @@ const couches = reglages.couches.map((c) => {
   // Avec la largeur et la hauteur imposées, on recadre au centre du sujet pour garder ses proportions.
   const recadree = c.largeur && c.hauteur ? recadrer({ width: cadre.w, height: cadre.h }, largeur / hauteur) : { x0: 0, y0: 0, w: cadre.w, h: cadre.h };
   const vue = { ...img, x0: cadre.x0 + recadree.x0, y0: cadre.y0 + recadree.y0, w: recadree.w, h: recadree.h };
-  const px = c.plusProche ? auPlusProche(vue, largeur, hauteur, fondDe(c)) : (c.vote ? reduireParVote : reduire)(vue, largeur, hauteur, fondDe(c));
+  const px = c.plusProche ? auPlusProche(vue, largeur, hauteur, fondDe(c)) : ((c.vote ?? reglages.vote) ? reduireParVote : reduire)(vue, largeur, hauteur, fondDe(c));
   // Les points nommés, en pixels de l'image de jeu (au dixième près).
   const points = {};
   for (const [nom, p] of Object.entries(c.points ?? {})) {
@@ -212,7 +226,7 @@ function calculerPalette() {
 const palette = reglages.reprendre ? JSON.parse(readFileSync(reglages.reprendre, 'utf8')).palette.map(depuisHex) : calculerPalette();
 
 // 3. Chaque couche dans la palette, le fond transparent.
-const tailles = {};
+const tailles = dejaEcrit(reglages.tailles);
 for (const c of couches) {
   const png = new PNG({ width: c.largeur, height: c.hauteur });
   for (let i = 0, j = 0; i < c.px.length; i += 3, j += 4) {
@@ -241,7 +255,7 @@ else {
   console.log(`${reglages.palette} : ${hex.length} couleurs.`);
 }
 if (reglages.points) {
-  const points = Object.fromEntries(couches.filter((c) => c.points && Object.keys(c.points).length).map((c) => [c.nom, c.points]));
+  const points = { ...dejaEcrit(reglages.points), ...Object.fromEntries(couches.filter((c) => c.points && Object.keys(c.points).length).map((c) => [c.nom, c.points])) };
   writeFileSync(reglages.points, `${JSON.stringify(points, null, 2)}\n`);
   console.log(`${reglages.points} : les points de ${Object.keys(points).length} images.`);
 }

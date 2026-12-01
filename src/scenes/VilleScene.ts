@@ -1,3 +1,5 @@
+import type { Mode } from '../ville/etat';
+import { forceDuVent } from '../ville/neige';
 import * as Phaser from 'phaser';
 import { audio } from '../audio/audio';
 import { musique } from '../audio/music';
@@ -26,6 +28,9 @@ const PALETTE_DE_LA_PIECE = import.meta.glob<{ palette: string[] }>('../../asset
 
 /** Les palettes des gros plans des habitants : chacun a la sienne. */
 const PALETTES_DES_GROS_PLANS = import.meta.glob<{ palette: string[] }>('../../assets/ville/gros-plan-*.palette.json', { eager: true, import: 'default' });
+
+/** Le volume du vent selon ce que montre l'écran : dehors, en gros plan, derrière la fenêtre de la pièce. */
+const VOLUME_DU_VENT: Partial<Record<Mode, number>> = { marche: 1, lettre: 1, dialogue: 0.6, piece: 0.25 };
 
 /**
  * Le premier niveau : la ville, la nuit (docs/ville.md). Pour l'instant, on s'y promène, case par case.
@@ -130,7 +135,10 @@ export class VilleScene extends Phaser.Scene {
       window.removeEventListener('keyup', haut);
       window.removeEventListener('blur', perdu);
     };
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.enleverLesEcouteurs?.());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.enleverLesEcouteurs?.();
+      audio.arreterLeVent();
+    });
     this.toucherBref = null;
     // Après l'écran « Guru Meditation » : Peter reprend sur la place ; les touches enfoncées pendant la défaite sont oubliées.
     const reprise = () => {
@@ -188,7 +196,18 @@ export class VilleScene extends Phaser.Scene {
 
   update(_time: number, delta: number): void {
     this.horloge.avancer(delta / 1000, () => this.pas());
+    this.souffler();
     this.dessiner();
+  }
+
+  /**
+   * Le bruit du vent suit la rafale qui pousse la neige (src/ville/neige.ts) : dehors à plein, plus bas pendant qu'on parle,
+   * étouffé dans la pièce de l'enfant, et rien quand la ville se tait (la défaite, la fin).
+   */
+  private souffler(): void {
+    const volume = VOLUME_DU_VENT[this.etat.mode] ?? 0;
+    if (volume === 0 || this.guruLance) audio.arreterLeVent();
+    else audio.vent(forceDuVent((this.etat.pas + this.horloge.fraction) * PAS), volume);
   }
 
   private pas(): void {
@@ -239,6 +258,7 @@ export class VilleScene extends Phaser.Scene {
     if (this.guruLance) return;
     this.guruLance = true;
     const donnees: DonneesDuGuru = { defaites: this.etat.defaites, reprendre: 'ville' };
+    audio.arreterLeVent();
     this.scene.launch('guru', donnees);
     this.scene.pause();
   }

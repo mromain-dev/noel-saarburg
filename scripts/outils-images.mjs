@@ -80,7 +80,7 @@ export function reduire(img, tw, th, estFond = null) {
  * Réduit par vote : chaque pixel d'arrivée prend la teinte qui gagne dans la zone qu'il recouvre, au lieu de leur moyenne.
  * Une image de départ dessinée en gros pixels (Gemini, Canva) garde ainsi ses bords nets et ses couleurs franches :
  * la moyenne, elle, mêle deux teintes voisines en une troisième, plus grise, qui n'était pas dans le dessin.
- * Les teintes proches votent ensemble (16 niveaux par canal) ; le pixel rendu est la moyenne des gagnantes.
+ * Les teintes proches votent ensemble (8 niveaux par canal : avec 16, les aplats prenaient du grain) ; le pixel rendu est la moyenne des gagnantes.
  * À garder pour le pixel art : sur une photo ou une peinture douce, la moyenne reste plus juste.
  * Idée reprise de Pixel Snapper (Sprite Fusion, licence MIT). Même fond et même sortie que `reduire`.
  */
@@ -103,7 +103,7 @@ export function reduireParVote(img, tw, th, estFond = null) {
             fond++;
             continue;
           }
-          const cle = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
+          const cle = ((r >> 5) << 8) | ((g >> 5) << 4) | (b >> 5);
           const v = voix.get(cle) ?? voix.set(cle, [0, 0, 0, 0]).get(cle);
           v[0] += r;
           v[1] += g;
