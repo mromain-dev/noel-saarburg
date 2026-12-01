@@ -18,6 +18,8 @@ class Audio {
   private readonly tampons = new Map<string, AudioBuffer>();
   private readonly chargements = new Map<string, Promise<void>>();
   muet = false;
+  /** Le vent qui souffle en continu (la ville), ou null. */
+  private souffleDuVent: { source: AudioBufferSourceNode; grave: BiquadFilterNode; sifflet: BiquadFilterNode; gainDuSifflet: GainNode; gain: GainNode } | null = null;
 
   debloquer(): void {
     try {
@@ -191,6 +193,65 @@ class Audio {
     source.connect(filtre).connect(g).connect(out);
     source.start(t);
     source.stop(t + duree + 0.05);
+  }
+
+  /**
+   * Le vent, en continu : du bruit en boucle dans deux filtres, un grondement grave et un sifflement qui monte dans les rafales.
+   * À appeler à chaque image avec la force du vent (0 : l'air immobile ; 1 : la rafale) : le son la suit en douceur.
+   * `volume` : 1 dehors, moins derrière une fenêtre.
+   */
+  vent(force: number, volume = 1): void {
+    const s = this.sortie;
+    if (!s) return;
+    const { ctx, out } = s;
+    if (!this.souffleDuVent) {
+      const tampon = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate);
+      const d = tampon.getChannelData(0);
+      // Du bruit en 8 bits, à graine, comme les autres souffles.
+      let graine = 0x1986cafe;
+      for (let i = 0; i < d.length; i++) {
+        graine = (Math.imul(graine, 1664525) + 1013904223) >>> 0;
+        d[i] = ((graine >>> 24) - 128) / 128;
+      }
+      const source = ctx.createBufferSource();
+      source.buffer = tampon;
+      source.loop = true;
+      const grave = ctx.createBiquadFilter();
+      grave.type = 'lowpass';
+      grave.Q.value = 0.8;
+      const sifflet = ctx.createBiquadFilter();
+      sifflet.type = 'bandpass';
+      sifflet.Q.value = 7;
+      const gainDuSifflet = ctx.createGain();
+      gainDuSifflet.gain.value = 0;
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      source.connect(grave).connect(gain);
+      source.connect(sifflet).connect(gainDuSifflet).connect(gain);
+      gain.connect(out);
+      source.start();
+      this.souffleDuVent = { source, grave, sifflet, gainDuSifflet, gain };
+    }
+    const f = Math.min(1, Math.max(0, force));
+    const t = ctx.currentTime;
+    const v = this.souffleDuVent;
+    // Chaque réglage glisse vers sa valeur en un quart de seconde : aucune marche dans le son.
+    v.grave.frequency.setTargetAtTime(160 + 620 * f, t, 0.25);
+    v.sifflet.frequency.setTargetAtTime(520 + 780 * f * f, t, 0.25);
+    v.gainDuSifflet.gain.setTargetAtTime(0.9 * f * f, t, 0.25);
+    v.gain.gain.setTargetAtTime((0.025 + 0.13 * f) * volume, t, 0.25);
+  }
+
+  /** Le vent se tait, en fondu. */
+  arreterLeVent(fondu = 0.5): void {
+    const v = this.souffleDuVent;
+    const s = this.sortie;
+    this.souffleDuVent = null;
+    if (!v || !s) return;
+    const t = s.ctx.currentTime;
+    v.gain.gain.cancelScheduledValues(t);
+    v.gain.gain.setTargetAtTime(0, t, fondu / 4);
+    v.source.stop(t + fondu);
   }
 
   /** L'eau qui clapote contre le quai : une vague douce de bruit grave. */

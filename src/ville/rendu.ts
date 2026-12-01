@@ -7,6 +7,7 @@
  * Toutes les couleurs viennent de la palette de la marche, sauf le ciel : une teinte par ligne (copper).
  */
 
+import { NeigeDeLaVille } from './neige';
 import { H, PAS_PAR_SECONDE, W } from '../config';
 import { generateur } from '../core/hasard';
 import type { Rgb } from '../gfx/copper';
@@ -106,14 +107,6 @@ export function auFormat(texte: string): string {
   return texte.replace(/[’‘]/g, "'").replace(/[«»“”]/g, '"').toUpperCase().replace(/Œ/g, 'OE');
 }
 
-interface Flocon {
-  x: number;
-  y: number;
-  vitesse: number;
-  phase: number;
-  gros: boolean;
-}
-
 interface Etoile {
   x: number;
   y: number;
@@ -139,7 +132,10 @@ export class RenduDeLaVille {
   private readonly ciel: Rgb[];
   private readonly etoiles: Etoile[];
   private readonly teintesEtoiles: Rgb[];
-  private readonly flocons: Flocon[];
+  /** La neige, poussée par le vent de la ville (src/ville/neige.ts). */
+  private readonly neige = new NeigeDeLaVille();
+  /** Les teintes de la neige, de la plus lointaine à la plus proche : quatre registres de la palette. */
+  private readonly teintesDeLaNeige: Rgb[];
   /** Le lointain, tout autour : un registre par pixel (ou −1 : le ciel), au-dessus de l'horizon. */
   private readonly panorama: Int16Array;
   /** Le grand sapin de la place, avec ses boules qui scintillent (le cycle de la marche). */
@@ -198,7 +194,7 @@ export class RenduDeLaVille {
     this.teintesEtoiles = ['#eeeeff', '#ccddff', '#8899ff'].map((h) => this.teintes[registreProche(palette, h)]);
     const hasard = generateur(1986);
     this.etoiles = Array.from({ length: 90 }, () => ({ x: Math.floor(hasard() * TOUR_DU_CIEL), y: Math.floor(hasard() * (HORIZON - 12)), teinte: Math.floor(hasard() * 3) }));
-    this.flocons = Array.from({ length: 70 }, () => ({ x: hasard() * VUE.largeur, y: hasard() * VUE.hauteur, vitesse: 14 + hasard() * 22, phase: hasard() * 6.28, gros: hasard() < 0.25 }));
+    this.teintesDeLaNeige = ['#6c7cb8', '#9fb1e6', '#dfe8ff', '#eeeeff'].map((h) => this.teintes[registreProche(palette, h)]);
     this.panorama = this.fairePanorama();
     this.sapin = new EcranAnime(facades.texture('sapin').image, CYCLES_DES_IMAGES.sapin ?? []);
     this.teintesDuSapin = this.sapin.paletteEtendue.map(rgb);
@@ -293,6 +289,10 @@ export class RenduDeLaVille {
       }
     }
 
+    // La neige du fond : des points pâles au loin, que le sol et les maisons vont cacher.
+    const [loin, pale, claire, blanche] = this.teintesDeLaNeige;
+    for (const f of this.neige.vus(cam, t, 0)) poser(f.x, f.y, (f.x + f.y) & 1 ? loin : pale);
+
     // 2. Le sol : les pavés sous la neige, l'eau de la Sarre ; au fond, la nuit.
     for (let y = HORIZON; y < hauteur; y++) {
       for (let x = 0; x < largeur; x++) {
@@ -367,16 +367,24 @@ export class RenduDeLaVille {
     // Ce qui vole au-dessus d'une case non listée (celle de Peter) : devant tout le reste.
     for (const v of volants) if (!v.pose) this.poserDebout(cam, v.x, v.y, v.image, v.largeur, v.hauteur, poser);
 
-    // 4. La neige qui tombe, devant tout.
-    for (const f of this.flocons) {
-      const x = Math.floor((((f.x + Math.sin(t * 0.9 + f.phase) * 5) % largeur) + largeur) % largeur);
-      const y = Math.floor((f.y + t * f.vitesse) % hauteur);
-      poser(x, y, this.c.neige);
-      if (f.gros && x + 1 < largeur && y + 1 < hauteur) {
-        poser(x + 1, y, this.c.neige);
-        poser(x, y + 1, this.c.neige);
-        poser(x + 1, y + 1, this.c.neige);
+    // 4. La neige proche, devant tout : le vent la pousse, et elle file en traits dans la rafale.
+    const point = (x: number, y: number, c: Rgb) => {
+      if (x >= 0 && y >= 0 && x < largeur && y < hauteur) poser(x, y, c);
+    };
+    for (const f of this.neige.vus(cam, t, 1)) {
+      point(f.x, f.y, blanche);
+      if (f.trait) point(f.x - Math.sign(f.trait), f.y, pale);
+    }
+    for (const f of this.neige.vus(cam, t, 2)) {
+      const cote = Math.sign(f.trait);
+      for (let k = 1; k <= Math.abs(f.trait); k++) {
+        point(f.x - cote * k * 2, f.y - k + 1, claire);
+        point(f.x - cote * (k * 2 - 1), f.y - k + 1, claire);
       }
+      point(f.x, f.y, blanche);
+      point(f.x + 1, f.y, blanche);
+      point(f.x, f.y + 1, blanche);
+      point(f.x + 1, f.y + 1, claire);
     }
   }
 

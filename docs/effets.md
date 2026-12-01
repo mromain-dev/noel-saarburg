@@ -19,7 +19,7 @@ On imite l'Amiga AGA pour retrouver une sensation, pas pour passer un examen. Qu
 **Libre** (des habitudes, pas des lois) :
 
 - **Le nombre de choses à l'écran.** Un vrai Amiga peinait au-delà de quelques dizaines d'objets. Nous, non : trois cents flocons sont permis s'ils sont beaux.
-- **Images ou calcul.** Les décors et les personnages sont des images. Ce qui est petit et nombreux se calcule : c'étaient déjà des points et de petits « bobs » sur l'Amiga.
+- **Images ou calcul.** Les décors et les personnages sont des images. Le code a le droit de faire des images quand il s'y prête mieux (précisé par Mathieu le 1er décembre 2026) : les effets spéciaux, les flammes, l'eau qui coule, les effets de matière (givre, brume, reflets, braises), et ce qui est petit et nombreux. C'étaient déjà des points et de petits « bobs » sur l'Amiga.
 - **Les teintes d'un effet.** Les prendre dans la palette de l'écran quand c'est possible. Sinon, une rampe de quatre à huit teintes suffit : la ligne en garde 56 de libres.
 - **La lumière.** Voir plus bas : trois façons Amiga d'abord, une lueur calculée si elle reste dans le compte des couleurs.
 - **La façon de faire.** Si un effet est beau et tient les quatre règles, il est bon, même si aucun Amiga n'aurait pu le faire.
@@ -60,6 +60,8 @@ if (chute.fini) retirer(chute);     // tout est retombé
 ```
 
 Les outils communs : `hachage` et `bruit` (du hasard sans mémoire, toujours le même), `vent`, `poserTrame`, `teinteDeRampe`.
+
+**Premier effet posé dans le jeu** : la neige et le vent de la ville (`src/ville/neige.ts`). Le vent souffle par rafales et vient toujours de l'ouest : la neige change de sens quand Peter se tourne, et file en traits dans la rafale. Le bruit du vent (`audio.vent`) suit le même calcul : la rafale qu'on entend est celle qu'on voit. Cette neige se calcule d'après le temps seul, sans mémoire, car la vue se redessine entière à chaque image.
 
 **L'effet modèle** est la neige en profondeur (`src/gfx/neige.ts`) : trois plans, le vent, des flocons qui tiennent au sol puis fondent. Un nouvel effet part de celui-là. Elle ne remplace pas les neiges déjà en place (la fenêtre, le logo, l'écran de défaite), réglées pour leur écran.
 
