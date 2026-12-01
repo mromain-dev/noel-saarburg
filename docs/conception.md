@@ -70,6 +70,8 @@ Réponses de Mathieu, le 28 novembre 2026, après le premier essai en ligne. Dé
 - **Effets de démo** (plasma, étoiles en 3D, texte qui ondule) : non.
 - **Animation.** Le 28 novembre 2026, Mathieu avait demandé du vectoriel pour ce qui bouge dans les séquences (aplats, traits, pantins). Le 29 novembre, après la première séquence, il revient aux images : ce qui bouge est dessiné image par image, en poses tirées de planches, comme le porteur de la marche. Seule la lettre de l'enfant reste en vectoriel : l'écriture et les dessins qui se tracent au crayon (moteur : `src/vectoriel/`). Voir [bouteille.md](bouteille.md).
 
+- **Effets et façon Amiga** (1er décembre 2026). Mathieu demande d'imiter l'Amiga AGA sans trop se contraindre. Quatre règles restent fixes (résolution, 256 couleurs par ligne, pas de 1/50 de seconde, hasard à graine) ; le reste se juge à l'œil. Les petits effets (neige, pluie, étincelles) se calculent. Voir [effets.md](effets.md).
+
 ## Questions ouvertes
 
 Elles attendent une réponse de Mathieu. Une session qui en obtient une la reporte ici, puis la retire de la liste.

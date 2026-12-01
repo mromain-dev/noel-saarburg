@@ -1,0 +1,108 @@
+# Les effets et la façon Amiga
+
+Ce guide dit comment faire ce qui bouge par le calcul : neige, pluie, étincelles, fumée, brume, lueurs.
+Il dit aussi ce qui est fixe dans notre imitation de l'Amiga 1200, et ce qui reste libre.
+
+Écrit le 1er décembre 2026, après la lecture du site Sprite Fusion (Hugo Duprez) : deux articles, une scène animée faite par code, et une bibliothèque de 25 effets libres (licence MIT). Sources en bas de page.
+
+## Ce qui est fixe, ce qui est libre
+
+On imite l'Amiga AGA pour retrouver une sensation, pas pour passer un examen. Quatre règles tiennent tout ; le reste se juge à l'œil.
+
+**Fixe** (les tests le vérifient) :
+
+- 320 × 256, agrandi par un nombre entier ;
+- 256 couleurs au plus par ligne ;
+- la logique par pas de 1/50 de seconde ;
+- le hasard à graine.
+
+**Libre** (des habitudes, pas des lois) :
+
+- **Le nombre de choses à l'écran.** Un vrai Amiga peinait au-delà de quelques dizaines d'objets. Nous, non : trois cents flocons sont permis s'ils sont beaux.
+- **Images ou calcul.** Les décors et les personnages sont des images. Ce qui est petit et nombreux se calcule : c'étaient déjà des points et de petits « bobs » sur l'Amiga.
+- **Les teintes d'un effet.** Les prendre dans la palette de l'écran quand c'est possible. Sinon, une rampe de quatre à huit teintes suffit : la ligne en garde 56 de libres.
+- **La lumière.** Voir plus bas : trois façons Amiga d'abord, une lueur calculée si elle reste dans le compte des couleurs.
+- **La façon de faire.** Si un effet est beau et tient les quatre règles, il est bon, même si aucun Amiga n'aurait pu le faire.
+
+## Les huit habitudes d'un bon effet
+
+1. **Trois profondeurs.** Au fond, beaucoup de points lents et pâles. Au milieu, moins, plus vifs. Devant, quelques gros, rapides. L'œil lit la distance sans parallaxe.
+2. **Derrière et devant.** Un effet se dessine en deux couches. Le personnage se glisse entre les deux : la neige l'entoure au lieu de le recouvrir.
+3. **La trame, pas la transparence.** Ce qui fond ou s'efface passe par la trame de Bayer (`poserTrame`). Aucune teinte nouvelle n'entre dans la ligne.
+4. **Le sol est une fonction.** `sol(x)` rend la hauteur du sol à chaque colonne. Un flocon s'y pose, une goutte y éclate. Un toit, un rebord, un parapluie : c'est le même sol, plus haut.
+5. **Le vent respire.** Une valeur de base, plus un bruit lent (`vent`). Chaque grain ajoute son propre balancement. Rien ne tombe droit, rien ne tombe pareil.
+6. **Des rampes nommées.** Les teintes vont par familles, du sombre au clair : quatre bleus pour la neige, six oranges pour le feu. On choisit un rang dans la rampe, jamais une teinte au hasard.
+7. **Le fixe se peint une fois.** Ce qui ne bouge pas se calcule au départ. Chaque image ne redessine que ce qui change.
+8. **Pas de boucle visible.** Des rythmes qui ne tombent jamais ensemble (plusieurs sinus de périodes différentes) et des événements rares, tirés au hasard à graine : une étoile filante, une fenêtre qui s'éteint.
+
+Deux conseils de mouvement, pour les personnages comme pour les effets : **exagérer** un peu plus que ce qui semble juste, et **préparer** un geste par un petit élan contraire.
+
+## La lumière
+
+Une lueur en dégradé lisse, posée par-dessus l'image, crée des centaines de teintes : elle sort des 256 couleurs et ne ressemble plus à l'Amiga. À la place, dans cet ordre :
+
+1. **Le cycle de couleurs** : la fenêtre qui s'allume, le feu qui bat (`src/gfx/cycle.ts`).
+2. **Le copper** : un ciel, un reflet, une lueur qui monte ligne par ligne (`src/gfx/copper.ts`).
+3. **La rampe et la trame** : un halo en trois ou quatre anneaux d'une rampe chaude, aux bords tramés.
+4. **La teinte selon la lumière** : un grain qui passe près d'une lampe prend la teinte chaude de sa rampe. C'est ce qui fait croire à la lumière, bien plus qu'un halo.
+
+## Le contrat d'un effet
+
+Tous les effets ont la même forme (`src/gfx/effets.ts`) :
+
+```ts
+const chute = neige({ sol: (x) => hauteurDuSol(x), vent: 7 });
+chute.pas();                        // un pas de 1/50 de seconde
+chute.dessiner(poser, 'derriere');  // avant les personnages
+chute.dessiner(poser, 'devant');    // après eux
+chute.arreter();                    // ne produit plus rien
+if (chute.fini) retirer(chute);     // tout est retombé
+```
+
+Les outils communs : `hachage` et `bruit` (du hasard sans mémoire, toujours le même), `vent`, `poserTrame`, `teinteDeRampe`.
+
+**L'effet modèle** est la neige en profondeur (`src/gfx/neige.ts`) : trois plans, le vent, des flocons qui tiennent au sol puis fondent. Un nouvel effet part de celui-là. Elle ne remplace pas les neiges déjà en place (la fenêtre, le logo, l'écran de défaite), réglées pour leur écran.
+
+## La méthode : des brouillons, puis l'œil
+
+Un bon effet ne sort pas du premier coup. On ne règle pas un seul essai pendant des heures : on en compare plusieurs.
+
+1. Décrire l'effet en une phrase, avec l'ambiance voulue.
+2. Écrire **cinq à dix variantes franchement différentes** dans `scripts/brouillons.ts`.
+3. `npm run brouillons -- neige` : les variantes bougent côte à côte dans `essais/brouillons-neige.png` (à ouvrir dans un navigateur). Un personnage en ombre montre ce qui passe derrière et devant.
+4. Mathieu choisit à l'œil. On garde une direction, on jette le reste.
+5. On affine la variante gardée, un détail à la fois, jusqu'à ce que le mouvement soit juste.
+6. On la pose dans l'écran, on capture l'écran, on vérifie le compte des couleurs.
+
+La même méthode vaut pour une image : plusieurs versions côte à côte, **jugées à la taille du jeu**, à côté du reste de l'écran, jamais en grand et seules.
+
+## Pour les images : la réduction par vote
+
+Les images de Gemini et de Canva imitent le pixel art, mais leurs gros pixels ne tombent pas sur une grille. Notre conversion fait la moyenne de chaque bloc : deux teintes voisines donnent une troisième, plus grise. L'éclat rattrape la couleur, pas la netteté.
+
+Une autre réduction existe depuis le 1er décembre 2026 : **le vote**. Chaque pixel prend la teinte qui gagne dans son bloc.
+
+```sh
+npm run images -- assets/sources/x.jpg assets/ouverture/x --vote 1
+```
+
+Dans un fichier de couches : `"vote": true`.
+
+Essai sur deux images du jeu (la fenêtre, la maison bleue) : le vote donne des bords plus nets et plus de contraste, mais aussi plus de grain, et des traits fins parfois coupés. Ce n'est donc pas le réglage par défaut : on convertit des deux façons et on compare à l'œil. Trois réductions, de la plus douce à la plus dure : la moyenne, le vote, `plusProche` (couches seulement).
+
+Si une image a besoin de mieux, l'outil complet est libre : Pixel Snapper retrouve la grille cachée du dessin, puis fait voter chaque case. Il n'est pas installé ici.
+
+## Ce qu'on ne reprend pas
+
+- Le service payant de Sprite Fusion (images et animations par IA) : nos images viennent de Gemini et de Canva.
+- Le code de la scène animée de l'article : il n'a pas de licence. On en garde les idées.
+- `Math.random`, que cette scène emploie : notre hasard est à graine.
+- Les effets de combat de la bibliothèque (sang, tirs) : hors du ton du jeu.
+
+## Sources
+
+- La scène animée : <https://www.spritefusion.com/blog/opus-5-5-for-pixel-art-scenes>
+- La méthode des brouillons : <https://www.spritefusion.com/blog/how-to-make-good-pixel-art-effects-with-claude>
+- Trois règles pour un jeu soigné : <https://www.spritefusion.com/blog/how-to-make-a-polished-game-with-ai>
+- La bibliothèque d'effets (MIT) : <https://www.spritefusion.com/pixel-art-vfx>
+- Pixel Snapper (MIT) : <https://www.spritefusion.com/pixel-snapper/how-to-fix-ai-pixel-art>

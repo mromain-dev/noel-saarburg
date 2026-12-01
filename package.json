@@ -16,6 +16,7 @@
     "musique": "node --no-warnings scripts/exporter-musique.ts",
     "ecoute": "node --no-warnings scripts/ecouter.ts",
     "planche": "node --no-warnings scripts/planche-de-sons.ts",
+    "brouillons": "node --no-warnings scripts/brouillons.ts",
     "sons": "node scripts/preparer-sons.mjs",
     "bruitages": "node scripts/preparer-bruitages.mjs"
   },
