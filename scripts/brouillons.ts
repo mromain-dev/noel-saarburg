@@ -13,6 +13,7 @@ import { PNG } from 'pngjs';
 import type { Effet } from '../src/gfx/effets.ts';
 import { glyphPixels } from '../src/gfx/glyphs.ts';
 import { neige } from '../src/gfx/neige.ts';
+import { VARIANTES_DE_BRUME, brume, fondDeLaBrume } from './brouillons-brume.ts';
 
 type Rgb = readonly [number, number, number];
 
@@ -24,7 +25,8 @@ const COLONNES = 3;
 
 interface Variante {
   nom: string;
-  effet: () => Effet;
+  /** `lire` rend la teinte déjà posée dans la case : un voile en a besoin. */
+  effet: (lire: (x: number, y: number) => Rgb) => Effet;
 }
 
 const zone = { x: 0, y: 0, l: L, h: HAUT };
@@ -39,7 +41,12 @@ const BROUILLONS: Record<string, Variante[]> = {
     { nom: '5 SANS VENT', effet: () => neige({ zone, sol, vent: 0, souffle: 0 }) },
     { nom: '6 DORÉE', effet: () => neige({ zone, sol, rampe: ['#8a5a3c', '#d9a05a', '#ffe08e', '#fff7dc'] }) },
   ],
+  // La brume sur la Sarre : la trame partout, contre des bandes, une table de correspondance, des nappes (scripts/brouillons-brume.ts).
+  brume: VARIANTES_DE_BRUME.map((v) => ({ nom: v.nom, effet: (lire) => brume(v.facon, lire) })),
 };
+
+/** Le fond des cases, quand ce n'est pas la nuit en bandes. */
+const FONDS: Record<string, (x: number, y: number) => Rgb> = { brume: fondDeLaBrume };
 
 function options(argv: string[]) {
   const o = { nom: '', secondes: 5, zoom: 2 };
@@ -78,12 +85,21 @@ function ecrire(poser: (x: number, y: number, c: Rgb) => void, texte: string, x:
 function main() {
   const o = options(process.argv.slice(2));
   const variantes = BROUILLONS[o.nom];
-  const effets = variantes.map((v) => v.effet());
   const rangs = Math.ceil(variantes.length / COLONNES);
   const largeur = COLONNES * L;
   const hauteur = rangs * HAUT;
+  const rgba = new Uint8Array(largeur * hauteur * 4);
+  const leFond = FONDS[o.nom] ?? fond;
+  const effets = variantes.map((v, k) => {
+    const coin = ((Math.floor(k / COLONNES) * HAUT) * largeur + (k % COLONNES) * L) * 4;
+    return v.effet((x, y) => {
+      const i = coin + (y * largeur + x) * 4;
+      return [rgba[i], rgba[i + 1], rgba[i + 2]];
+    });
+  });
+  /** Le plus grand nombre de teintes sur une ligne de chaque case, avant son étiquette. */
+  const teintes = variantes.map(() => 0);
   const image = () => {
-    const rgba = new Uint8Array(largeur * hauteur * 4);
     effets.forEach((effet, k) => {
       const ox = (k % COLONNES) * L;
       const oy = Math.floor(k / COLONNES) * HAUT;
@@ -93,10 +109,18 @@ function main() {
         if (x < 0 || y < 0 || x >= L - 1 || y >= HAUT - 1) return;
         rgba.set([c[0], c[1], c[2], 255], ((oy + y) * largeur + ox + x) * 4);
       };
-      for (let y = 0; y < HAUT - 1; y++) for (let x = 0; x < L - 1; x++) poser(x, y, fond(x, y));
+      for (let y = 0; y < HAUT - 1; y++) for (let x = 0; x < L - 1; x++) poser(x, y, leFond(x, y));
       effet.dessiner(poser, 'derriere');
       for (let y = 60; y < HAUT; y++) for (let x = 90; x < 110; x++) if (dansLePersonnage(x, y)) poser(x, y, [7, 6, 13]);
       effet.dessiner(poser, 'devant');
+      for (let y = 0; y < HAUT - 1; y++) {
+        const vues = new Set<number>();
+        for (let x = 0; x < L - 1; x++) {
+          const i = ((oy + y) * largeur + ox + x) * 4;
+          vues.add((rgba[i] << 16) | (rgba[i + 1] << 8) | rgba[i + 2]);
+        }
+        teintes[k] = Math.max(teintes[k], vues.size);
+      }
       ecrire(poser, variantes[k].nom, 3, 1);
     });
     return agrandir(rgba, largeur, hauteur, o.zoom);
@@ -114,7 +138,7 @@ function main() {
   writeFileSync(`essais/brouillons-${o.nom}.png`, apng(images, l, h, PAS_PAR_IMAGE, 50));
   writeFileSync(`essais/brouillons-${o.nom}-image.png`, PNG.sync.write(Object.assign(new PNG({ width: l, height: h }), { data: images[images.length >> 1] })));
   console.log(`essais/brouillons-${o.nom}.png : ${variantes.length} variantes, ${o.secondes} s, à ouvrir dans un navigateur.`);
-  for (const v of variantes) console.log(`  ${v.nom}`);
+  variantes.forEach((v, k) => console.log(`  ${v.nom} : ${teintes[k]} teintes au plus sur une ligne`));
 }
 
 function agrandir(rgba: Uint8Array, w: number, h: number, zoom: number): Buffer {
