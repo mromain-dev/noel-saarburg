@@ -1,7 +1,7 @@
 /**
  * L'image de la ville, sans Phaser (les tests la dessinent aussi) : dans la vue, le ciel copper et ses étoiles,
  * le sol de pavés sous la neige et l'eau de la Sarre, les façades projetées en trapèzes au plus proche pixel,
- * le lointain noyé dans la nuit par tramage, la neige qui tombe ; autour, le cadre, la boussole, les six flèches,
+ * le lointain noyé dans le brouillard, par paliers, la neige qui tombe ; autour, le cadre, la boussole, les six flèches,
  * la vie, la case « en main », les huit cases de l'inventaire et le journal.
  *
  * Toutes les couleurs viennent de la palette de la marche, sauf le ciel : une teinte par ligne (copper).
@@ -10,7 +10,7 @@
 import { NeigeDeLaVille } from './neige';
 import { H, PAS_PAR_SECONDE, W } from '../config';
 import { generateur } from '../core/hasard';
-import type { Rgb } from '../gfx/copper';
+import { type Rgb, melanger } from '../gfx/copper';
 import { EcranAnime, TRANSPARENT } from '../gfx/cycle';
 import { glyphPixels } from '../gfx/glyphs';
 import { bayer, rgb } from '../gfx/palette';
@@ -33,13 +33,21 @@ import { positionDuCorbeau } from './ennemis';
 import { LARGEURS, type Pose, poseDeLaBoule, poseDuChien, poseDuCorbeau, poses } from './lutins';
 import { type Camera, FOCALE, HORIZON, Z_LOIN, Z_PRES, cameraDe, ligneDeHauteur, casesVues, colonneAEcran, ligneDuSol, solSous, surLaFace, versCamera } from './vue';
 
-/** La nuit gagne les faces et le sol à partir de cette profondeur ; à `Z_LOIN`, tout est nuit. */
+/** Le brouillard gagne les faces et le sol à partir de cette profondeur ; à `Z_LOIN`, tout est brouillard. */
 export const DEBUT_DU_LOINTAIN = 1.5;
 
-/** La part de nuit à la profondeur z : de 0 (près) à 1 (au fond). */
+/** La part de brouillard à la profondeur z : de 0 (près) à 1 (au fond). */
 export function lointain(z: number): number {
   return Math.min(1, Math.max(0, (z - DEBUT_DU_LOINTAIN) / (Z_LOIN - DEBUT_DU_LOINTAIN)));
 }
+
+/**
+ * Le brouillard se fond par paliers : chaque teinte se mêle à celle du brouillard en huit marches, au lieu d'être trouée
+ * par une trame. Peu de marches : la ligne garde ses 256 couleurs au plus.
+ */
+export const PALIERS_DU_BROUILLARD = 8;
+/** La teinte du brouillard : le bleu du bas du ciel, un peu éclairci par les lumières de la ville. */
+export const TEINTE_DU_BROUILLARD = '#2c3a78';
 
 /** Les couleurs de l'interface, prises dans la palette (les plus proches de ces teintes). */
 const TEINTES_INTERFACE = {
@@ -118,7 +126,7 @@ const TOUR_DU_CIEL = VUE.largeur * 4;
 
 /**
  * Le lointain, réduit au plus proche pixel : les collines et le château au nord, puis tout autour les toits de la vieille ville
- * (l'image et son miroir, huit fois). `nuit` : la part de pixels noyés dans la nuit, par tramage.
+ * (l'image et son miroir, huit fois). `nuit` : la part de brouillard qui les voile.
  */
 export const LOINTAIN = {
   collines: { largeur: 220, milieu: VUE.largeur / 2, bas: HORIZON + 18, nuit: 0.3 },
@@ -138,6 +146,10 @@ export class RenduDeLaVille {
   private readonly teintesDeLaNeige: Rgb[];
   /** Le lointain, tout autour : un registre par pixel (ou −1 : le ciel), au-dessus de l'horizon. */
   private readonly panorama: Int16Array;
+  /** Le brouillard, et les teintes déjà voilées : par jeu de teintes, par palier, par registre. */
+  private readonly brouillard: Rgb = rgb(TEINTE_DU_BROUILLARD);
+  private readonly voiles = new Map<readonly Rgb[], Rgb[][]>();
+  private readonly teintesDeLEau: Rgb[];
   /** Le grand sapin de la place, avec ses boules qui scintillent (le cycle de la marche). */
   private readonly sapin: EcranAnime;
   private readonly teintesDuSapin: Rgb[];
@@ -190,6 +202,7 @@ export class RenduDeLaVille {
     ) as Record<ObjetDeLaVille, Lutin>;
     this.teintes = palette.map(rgb);
     this.c = Object.fromEntries(Object.entries(TEINTES_INTERFACE).map(([k, hex]) => [k, this.teintes[registreProche(palette, hex)]])) as Record<keyof typeof TEINTES_INTERFACE, Rgb>;
+    this.teintesDeLEau = [this.c.eauClaire, this.c.eau, this.c.eauSombre];
     this.ciel = Array.from({ length: HORIZON }, (_, y) => couleurDuCiel((y / HORIZON) * 175, 1));
     this.teintesEtoiles = ['#eeeeff', '#ccddff', '#8899ff'].map((h) => this.teintes[registreProche(palette, h)]);
     const hasard = generateur(1986);
@@ -212,7 +225,7 @@ export class RenduDeLaVille {
           const reg = image.registres[v * image.largeur + Math.floor((i * image.largeur) / largeur)];
           if (reg === TRANSPARENT) continue;
           const x = (((x0 + i) % TOUR_DU_CIEL) + TOUR_DU_CIEL) % TOUR_DU_CIEL;
-          p[y * TOUR_DU_CIEL + x] = bayer(x, y) < nuit ? -2 : reg;
+          p[y * TOUR_DU_CIEL + x] = reg + 1000 * Math.round(nuit * PALIERS_DU_BROUILLARD);
         }
       }
     };
@@ -256,6 +269,22 @@ export class RenduDeLaVille {
     }
   }
 
+  /** La teinte d'un registre, voilée par le brouillard : `part` de 0 (nette) à 1 (tout brouillard), par paliers. */
+  private voile(teintes: readonly Rgb[], registre: number, part: number): Rgb {
+    const palier = Math.round(part * PALIERS_DU_BROUILLARD);
+    if (palier <= 0) return teintes[registre];
+    if (palier >= PALIERS_DU_BROUILLARD) return this.brouillard;
+    let jeu = this.voiles.get(teintes);
+    if (!jeu) this.voiles.set(teintes, (jeu = []));
+    const voilees = (jeu[palier] ??= []);
+    return (voilees[registre] ??= melanger(teintes[registre], this.brouillard, palier / PALIERS_DU_BROUILLARD));
+  }
+
+  /** La même chose pour une teinte de l'interface (l'eau), hors de la palette des images. */
+  private voileSur(c: Rgb, part: number): Rgb {
+    return this.voile(this.teintesDeLEau, this.teintesDeLEau.indexOf(c), part);
+  }
+
   // ---------- La vue ----------
 
   private dessinerLaVue(cam: Camera, etat: EtatDeLaVille, t: number, poser: (x: number, y: number, c: Rgb) => void): void {
@@ -285,7 +314,7 @@ export class RenduDeLaVille {
       for (let x = 0; x < largeur; x++) {
         const reg = this.panorama[y * TOUR_DU_CIEL + ((x + decalage) % TOUR_DU_CIEL)];
         if (reg === -1) continue;
-        poser(x, y, reg === -2 ? this.c.nuit : this.teintes[reg]);
+        poser(x, y, this.voile(this.teintes, reg % 1000, Math.floor(reg / 1000) / PALIERS_DU_BROUILLARD));
       }
     }
 
@@ -297,20 +326,21 @@ export class RenduDeLaVille {
     for (let y = HORIZON; y < hauteur; y++) {
       for (let x = 0; x < largeur; x++) {
         const p = solSous(cam, x, y);
-        if (!p || p.z >= Z_LOIN || bayer(x, y) < lointain(p.z)) {
-          poser(x, y, this.c.nuit);
+        if (!p || p.z >= Z_LOIN) {
+          poser(x, y, this.brouillard);
           continue;
         }
+        const voile = lointain(p.z);
         const cx = Math.floor(p.wx);
         const cy = Math.floor(p.wy);
         if (caseEn(cx, cy) === 'eau') {
           const vague = Math.sin(p.wx * 9 + t * 1.7 + Math.sin(p.wy * 5 + t)) + Math.sin(p.wy * 13 - t * 2.3);
-          poser(x, y, vague > 1.5 ? this.c.eauClaire : vague > 0.2 && bayer(x, y) < 0.5 ? this.c.eau : this.c.eauSombre);
+          poser(x, y, this.voileSur(vague > 1.5 ? this.c.eauClaire : vague > 0.2 && bayer(x, y) < 0.5 ? this.c.eau : this.c.eauSombre, voile));
           continue;
         }
         const u = Math.floor((p.wx - cx) * sol.largeur);
         const v = Math.floor((p.wy - cy) * sol.hauteur);
-        poser(x, y, this.teintes[sol.registres[v * sol.largeur + u]]);
+        poser(x, y, this.voile(this.teintes, sol.registres[v * sol.largeur + u], voile));
       }
     }
 
@@ -341,7 +371,7 @@ export class RenduDeLaVille {
             const v = Math.min(image.hauteur - 1, Math.floor(((y + 0.5 - haut) / (bas - haut)) * image.hauteur));
             const reg = image.registres[v * image.largeur + u];
             if (reg === TRANSPARENT) continue;
-            poser(x, y, bayer(x, y) < nuit ? this.c.nuit : this.teintes[reg]);
+            poser(x, y, this.voile(this.teintes, reg, nuit));
           }
         }
       }
@@ -433,7 +463,7 @@ export class RenduDeLaVille {
         const v = Math.min(image.hauteur - 1, Math.floor(((sy + 0.5 - (bas - h)) / h) * image.hauteur));
         const reg = image.registres[v * image.largeur + u];
         if (reg === TRANSPARENT) continue;
-        poser(sx, sy, bayer(sx, sy) < nuit ? this.c.nuit : this.teintes[reg]);
+        poser(sx, sy, this.voile(this.teintes, reg, nuit));
       }
     }
   }
@@ -457,7 +487,7 @@ export class RenduDeLaVille {
       for (let sy = y0; sy < y1; sy++) {
         const v = Math.min(hi - 1, Math.floor(((sy + 0.5 - (bas - h)) / h) * hi));
         if (this.sapin.image.registres[v * li + u] === TRANSPARENT) continue;
-        poser(sx, sy, bayer(sx, sy) < nuit ? this.c.nuit : this.teintesDuSapin[this.sapin.registre(u, v, t)]);
+        poser(sx, sy, this.voile(this.teintesDuSapin, this.sapin.registre(u, v, t), nuit));
       }
     }
   }

@@ -264,6 +264,27 @@ describe('l’image de la ville', () => {
     }
   }, LONG);
 
+  it('garde 256 couleurs au plus par ligne dans le brouillard, de toutes les cases et dans les quatre directions', () => {
+    let pire = 0;
+    for (const { x, y } of OU_MARCHER) {
+      for (const direction of DIRECTIONS) {
+        const sortie = new Uint8Array(W * H * 4);
+        rendu.dessiner({ ...etatDeDepart(), x, y, direction, pas: 1830 }, 0, sortie);
+        pire = Math.max(pire, maxCouleursParLigne(sortie, W, H));
+      }
+    }
+    console.log(`Brouillard : ${pire} couleurs au plus sur une ligne (${OU_MARCHER.length} cases).`);
+    expect(pire).toBeLessThanOrEqual(COULEURS_MAX);
+  }, LONG);
+
+  it('fond le lointain dans le brouillard sans trame : au fond d’une rue, des teintes mêlées, plus de pixels troués', () => {
+    const sortie = new Uint8Array(W * H * 4);
+    rendu.dessiner({ ...etatDeDepart(), pas: 1830 }, 0, sortie);
+    const dansLaPalette = new Set(palette);
+    const melees = [...toutesLesCouleurs(sortie, W, H)].filter((c) => !dansLaPalette.has(c));
+    expect(melees.length).toBeGreaterThan(20);
+  });
+
   it('reste juste pendant le glissement d’une case à l’autre', () => {
     const etat = etatDeDepart();
     avancer(etat, 'avancer');

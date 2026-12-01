@@ -28,7 +28,7 @@ On imite l'Amiga AGA pour retrouver une sensation, pas pour passer un examen. Qu
 
 1. **Trois profondeurs.** Au fond, beaucoup de points lents et pâles. Au milieu, moins, plus vifs. Devant, quelques gros, rapides. L'œil lit la distance sans parallaxe.
 2. **Derrière et devant.** Un effet se dessine en deux couches. Le personnage se glisse entre les deux : la neige l'entoure au lieu de le recouvrir.
-3. **La trame, pas la transparence.** Ce qui fond ou s'efface passe par la trame de Bayer (`poserTrame`). Aucune teinte nouvelle n'entre dans la ligne.
+3. **La trame, ou des paliers.** Ce qui fond ou s'efface passe par la trame de Bayer (`poserTrame`) : aucune teinte nouvelle n'entre dans la ligne. Sur une grande surface, la trame se voit trop : on mêle alors les teintes par paliers, comme le brouillard de la ville (huit marches vers la teinte du brouillard), et un test compte les couleurs de chaque ligne.
 4. **Le sol est une fonction.** `sol(x)` rend la hauteur du sol à chaque colonne. Un flocon s'y pose, une goutte y éclate. Un toit, un rebord, un parapluie : c'est le même sol, plus haut.
 5. **Le vent respire.** Une valeur de base, plus un bruit lent (`vent`). Chaque grain ajoute son propre balancement. Rien ne tombe droit, rien ne tombe pareil.
 6. **Des rampes nommées.** Les teintes vont par familles, du sombre au clair : quatre bleus pour la neige, six oranges pour le feu. On choisit un rang dans la rampe, jamais une teinte au hasard.
@@ -90,7 +90,7 @@ npm run images -- assets/sources/x.jpg assets/ouverture/x --vote 1
 
 Dans un fichier de couches : `"vote": true`.
 
-Essai sur deux images du jeu (la fenêtre, la maison bleue) : le vote donne des bords plus nets et plus de contraste, mais aussi plus de grain, et des traits fins parfois coupés. Ce n'est donc pas le réglage par défaut : on convertit des deux façons et on compare à l'œil. Trois réductions, de la plus douce à la plus dure : la moyenne, le vote, `plusProche` (couches seulement).
+Essai sur deux images du jeu (la fenêtre, la maison bleue) : le vote donne des bords plus nets et plus de contraste, mais aussi plus de grain, et des traits fins parfois coupés. Ce n'est donc pas le réglage par défaut : on convertit des deux façons et on compare à l'œil. Le même jour, le vote est passé de 16 à 8 niveaux par canal (moins de grain dans les aplats, des fenêtres plus propres), et Mathieu a fait reprendre par vote les décors de la marche et les façades de la ville. Trois réductions, de la plus douce à la plus dure : la moyenne, le vote, `plusProche` (couches seulement).
 
 Si une image a besoin de mieux, l'outil complet est libre : Pixel Snapper retrouve la grille cachée du dessin, puis fait voter chaque case. Il n'est pas installé ici.
 
