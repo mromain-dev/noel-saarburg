@@ -66,7 +66,7 @@ node scripts/lettres.mjs assets/sources/studio-logo-canva.png assets/titre --tex
 npm run musique    # réécrit les .mod de music/ après une retouche dans src/music/
 npm run ecoute -- music/x.mod   # rend un module comme le jeu, mesure ses bandes de fréquences, écrit ecoute/x.mp3 (à faire écouter)
 npm run ecoute -- music/sapin-de-saarburg.mod --intro   # l'intro comme dans le jeu : la musique, les cloches, et la musique qui baisse sous elles
-npm run brouillons -- neige   # les variantes d'un effet côte à côte, qui bougent, dans essais/ (à ouvrir dans un navigateur)
+npm run brouillons -- neige   # les variantes d'un effet côte à côte, qui bougent, dans essais/ (à ouvrir dans un navigateur) ; « brume » : les sept voiles comparés
 npm run planche -- st-01/HallBrass:melodie st-02/Snare7:frappe:A#2   # une planche de sons à faire écouter, un son à la fois
 npm run sons       # retélécharge les enregistrements et refait les échantillons de assets/sons/ (demande ffmpeg) ; « -- piano » : seulement ceux-là
 npm run bruitages  # retélécharge et refait les bruitages enregistrés de assets/bruitages/ (demande ffmpeg)
@@ -94,6 +94,6 @@ npm run bruitages  # retélécharge et refait les bruitages enregistrés de asse
 - `assets/disquettes/` : les sons des disquettes ST-01 à ST-05, fichiers d'origine (lus par `src/audio/mod/disquettes.ts`).
 - `assets/sotb/` : les instruments des musiques de Shadow of the Beast I et II, sons seuls (lus par `src/audio/mod/sotb.ts`).
 - `src/input/` : manettes et plein écran (repris de The End of All Stars) ; les commandes de jeu, clavier, manette et doigt ramenés à une liste d'actions (`actions.ts`, commun à tout le jeu).
-- `src/gfx/` : palette Amiga, tramage, police en pixels, copper (`copper.ts`), cycle de couleurs (`cycle.ts`), lutins (`lutin.ts` : les images qui bougent, posées par leurs points), le contrat et les outils des effets calculés (`effets.ts`) et l'effet modèle, la neige en profondeur (`neige.ts`).
+- `src/gfx/` : palette Amiga, tramage, police en pixels, copper (`copper.ts`), cycle de couleurs (`cycle.ts`), lutins (`lutin.ts` : les images qui bougent, posées par leurs points), le contrat et les outils des effets calculés (`effets.ts`) l'effet modèle, la neige en profondeur (`neige.ts`), et la brume, un voile sans damier (`brume.ts`).
 - `assets/sources/` : images de départ ; `assets/ouverture/`, `assets/marche/`, `assets/montee/`, `assets/bouteille/` et `assets/ville/` (les faces de la ville, les icônes des objets, les habitants en pied, le corbeau, le chien et la boule de neige, avec la palette de la marche ; les gros plans des habitants, ouverts et yeux fermés, chacun avec sa palette ; la pièce de l'enfant avec sa palette, et le chat en peluche sur la sienne) : images converties (`couches.json` : réglages des couches ; `assets/marche/tailles.json` : la taille de chaque image, d'où la rue se pose ; `assets/bouteille/*.points.json` : les points de chaque image, relevés à la conversion).
 - `docs/` : conception, histoire, ordre des écrans et écran titre, ouverture, storyboard de l'intro, séquence de la bouteille, séquence titre du studio, premier niveau (la ville), la défaite (Guru Meditation), guide pour composer, guide des effets et de la façon Amiga, prompts Gemini des images, publication.
