@@ -496,7 +496,7 @@ Pour la chambre d'où partent les niveaux ([hub.md](hub.md), [PLAN_HUB.md](../PL
 | Fichier | Sujet | Format | État |
 | --- | --- | --- | --- |
 | `hub-chambre-canva.png` | la chambre, vitres en magenta, sans jouet | 4:3 | faite avec Canva le 2 décembre 2026, au premier essai (2400 × 1800, page exportée en PNG) ; à juger par Mathieu |
-| `hub-parc-canva.png` | le parc sous la neige, de jour, ciel magenta | carré | fait avec Canva le 2 décembre 2026, au premier essai ; à juger par Mathieu |
+| `hub-parc-canva.png` | le parc sous la neige, de jour, ciel magenta | carré | fait avec Canva le 2 décembre 2026, au premier essai (2000 × 2000, page exportée en PNG) ; le ciel est un magenta un peu dégradé ; à juger par Mathieu |
 | `hub-jouets-canva.png` | le poste, le dinosaure, la navette, sur magenta | 2:1 | faite avec Canva le 2 décembre 2026, au premier essai ; Canva l'a posée sur une page carrée (2400 × 2400) et le fond est un violet uni, pas le magenta pur : le découpage prend la teinte du coin ; à juger par Mathieu |
 | `hub-chat-gemini.jpg`, `hub-chat-yeux-fermes-gemini.jpg` | le chat, tout neuf, yeux ouverts puis fermés | carré | à faire, avec Gemini et `chat-peluche.jpg` |
 | `hub-balancoire-gemini.jpg` | les deux sièges de la balançoire, trois poses | 2:1 | à faire (étape 4) |
