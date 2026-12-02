@@ -42,7 +42,7 @@ Durée : dix minutes environ, deux minutes par étape. Personne n'est blessé : 
 
 | Étape | Année | Le décor au loin | Sur la route | Ce qui la rend à part |
 | --- | --- | --- | --- | --- |
-| 1 | 2026 | La montagne, les sapins | Voitures d'aujourd'hui, phares blancs | On apprend à conduire. Météo douce. |
+| 1 | 2026 | La montagne, les sapins | Voitures d'aujourd'hui, phares blancs | On apprend à conduire. Météo douce. Peter roule dans la voiture de 2026 ; elle change à chaque étape (voir « Questions »). |
 | 2 | 2016 | La montagne, plus loin | Voitures des années 2010 | Premiers virages serrés. |
 | 3 | 2006 | Les collines, un village | Voitures des années 2000 | Première grosse neige. |
 | 4 | 1996 | Les collines, la vallée | Voitures des années 90, phares jaunes | Verglas, brouillard. |
@@ -153,7 +153,7 @@ Une exception voulue par Mathieu : la voiture de Peter reprend la forme de deux 
 ## Questions pour Mathieu
 
 - **D'où part la route ?** Proposé : de la montagne (Lure, les Vosges) vers Saarburg. Un col, un village, un pont à y mettre ?
-- **La voiture de Peter** : décidé le 2 décembre 2026, deux versions, d'après la Lotus Elise et d'après la Lotus Emira. Restent à trancher : leurs couleurs, et quand on passe de l'une à l'autre. Proposé : l'Emira, la plus récente, au départ en 2026 ; l'Elise à partir de 2006, quand l'année recule.
+- **La voiture de Peter** : décidé le 2 décembre 2026, deux versions, d'après la Lotus Elise et d'après la Lotus Emira. Puis, le même jour : une voiture par époque, une Lotus chaque fois. Proposé : l'Emira en 2026, l'Evora en 2016, l'Exige en 2006, l'Elise en 1996, l'Esprit Turbo en 1986. On change de voiture au point de contrôle, dans un éclat blanc. Restent à trancher : les couleurs.
 - **La voiture noire** : une grosse berline des années 80, sans marque. Un souvenir précis ?
 - **Le jour et la nuit** : un tour par étape (deux minutes), comme proposé ? Ou un seul tour pour toute la course ?
 - **La météo et l'histoire** : la dernière étape doit-elle finir sous la neige, quoi que tire le hasard ? Proposé : oui.

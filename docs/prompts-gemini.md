@@ -602,6 +602,26 @@ Gemini n'a pas suivi : les deux voitures tournent encore franchement, on voit le
 
 Ce qu'on en fait, proposé : trois crans par côté. Tout droit pour un virage doux ; ces poses-ci pour un virage franc ; celles de la première planche pour le dérapage. Si un cran doux manque à l'œil, le code peut pencher la pose droite d'un ou deux pixels, plutôt que de redemander une image.
 
+### N1c à N1e. Une voiture de Peter par époque
+
+Voulu par Mathieu le 2 décembre 2026 : la voiture de Peter change à chaque point de contrôle, et c'est chaque fois une Lotus de l'époque. Deux sont faites (l'Emira, l'Elise) ; trois restent à faire. Chacune avec la planche de l'Emira jointe : « même style pixel art en aplats, même angle de vue, même taille, mêmes trois poses ».
+
+| Année | Voiture | Fichier | État |
+| --- | --- | --- | --- |
+| 2026 | d'après l'Emira, bleue | `route-voiture-emira-gemini.jpg` | reçue |
+| 2016 | d'après l'Evora, orange | `route-voiture-evora-gemini.jpg` | à faire (N1c) |
+| 2006 | d'après l'Exige, verte | `route-voiture-exige-gemini.jpg` | à faire (N1d) |
+| 1996 | d'après l'Elise, jaune | `route-voiture-elise-gemini.jpg` | reçue |
+| 1986 | d'après l'Esprit Turbo, blanche | `route-voiture-esprit-gemini.jpg` | à faire (N1e) |
+
+Le prompt est celui de N1a, où la description devient :
+
+- **N1c** : « la même voiture de sport des années 2010, d'après la Lotus Evora : un coupé bas et large, un toit qui descend en douceur, deux feux arrière ronds de chaque côté, un petit becquet, une sortie d'échappement au milieu. Orange vif. »
+- **N1d** : « la même petite voiture de sport des années 2000, d'après la Lotus Exige : très basse et courte, un toit fermé avec une prise d'air dessus, un grand aileron arrière, quatre petits feux ronds, un diffuseur noir. Vert anglais, vif. »
+- **N1e** : « la même voiture de sport des années 80, d'après la Lotus Esprit Turbo : une forme en coin, toute en lignes droites et en arêtes, très basse et très large, une lunette arrière à persiennes noires, de larges feux arrière rectangulaires, un pare-chocs noir. Blanche. »
+
+Les couleurs sont un choix de Claude, pour que chaque époque se reconnaisse d'un coup d'œil. Les autres voitures de la route (N2, N3) restent sans marque.
+
 ### N2. Cinq voitures, de dos
 
 L'image N1 jointe : « même style, même angle de vue, même taille ».
