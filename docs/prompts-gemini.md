@@ -557,13 +557,13 @@ Pour la course du poste radio ([route.md](route.md), [PLAN_ROUTE.md](../PLAN_ROU
 
 | Ordre | Fichier | Sujet | Format | Taille dans le jeu | État |
 | --- | --- | --- | --- | --- | --- |
-| N1a | `route-voiture-elise-gemini.jpg` | la voiture de Peter, d'après la Lotus Elise, de dos, trois poses | 2:1 | environ 64 × 36 | à tester en premier |
-| N1b | `route-voiture-emira-gemini.jpg` | la même, d'après la Lotus Emira | 2:1 | environ 66 × 38 | à tester ensuite |
+| N1a | `route-voiture-elise-gemini.jpg` | la voiture de Peter, d'après la Lotus Elise, de dos, trois poses | 2:1 | environ 64 × 36 | reçue le 2 décembre 2026, au premier essai ; à juger par Mathieu |
+| N1b | `route-voiture-emira-gemini.jpg` | la même, d'après la Lotus Emira | 2:1 | environ 66 × 38 | reçue le 2 décembre 2026, au premier essai ; à juger par Mathieu |
 | N2 | `route-voitures-dos-gemini.jpg` | cinq voitures, une par époque, de dos | 21:9 | environ 56 × 36 | à faire |
 | N3 | `route-voitures-face-gemini.jpg` | les mêmes, de face | 21:9 | environ 56 × 36 | à faire |
-| N4 | `route-bord-gemini.jpg` | le bord de la route, six objets | 2:1 | de 16 à 96 de haut | à tester en premier |
+| N4 | `route-bord-gemini.jpg` | le bord de la route, six objets | 2:1 | de 16 à 96 de haut | reçue le 2 décembre 2026, au premier essai ; à juger par Mathieu |
 | N5 | `route-bord-epoques-gemini.jpg` | panneaux, lampadaires et abris de deux époques | 2:1 | de 24 à 64 de haut | à faire |
-| N6 | `route-montagne-gemini.jpg` | la montagne au loin | 21:9 | 640 × 80 | à tester en premier |
+| N6 | `route-montagne-gemini.jpg` | la montagne au loin | 21:9 | 640 × 80 | reçue le 2 décembre 2026, au premier essai ; à juger par Mathieu |
 | N7 | `route-collines-gemini.jpg` | les collines et un village au loin | 21:9 | 640 × 80 | à faire |
 | N8 | `route-vallee-gemini.jpg` | la vallée de la Sarre et Saarburg au loin | 21:9 | 640 × 80 | à faire |
 | N9 | `route-voiture-noire-gemini.jpg` | la voiture noire, de dos, deux poses | 2:1 | environ 60 × 38 | à faire |
@@ -582,6 +582,17 @@ Voulu par Mathieu le 2 décembre 2026 : une version d'après la Lotus Elise, une
 **N1b, d'après l'Emira.** L'image N1a jointe : « même angle de vue, même taille, mêmes trois poses ». Le même prompt, où la description devient : « la même petite voiture de sport d'aujourd'hui, d'après la Lotus Emira : basse et large, des hanches arrière musclées, de fins feux arrière en forme de C, un diffuseur noir, deux sorties d'échappement. Bleu vif. »
 
 À vérifier : de dos, pas de trois quarts ; les trois poses à la même taille ; aucun logo, aucune plaque lisible ; les deux voitures à la même échelle. Les couleurs sont un choix de Claude : Mathieu les change s'il veut.
+
+### Le premier essai (2 décembre 2026)
+
+Les quatre images sont sorties de Gemini du premier coup. Essai à la taille du jeu, de jour et de nuit : `node scripts/essai-route.mjs` écrit [route-essai.png](route-essai.png).
+
+- **Le style tient** : gros pixels nets, magenta uni, aucun texte. Les prompts se gardent tels quels.
+- **Les voitures** se lisent bien à 64 pixels de large, de jour comme de nuit. Les trois poses sont à la même taille.
+- **Les poses de virage tournent trop** : on voit tout le flanc et une roue avant. Bien pour un grand dérapage, trop pour un virage doux. À redemander, l'image jointe : « presque de dos, la voiture tourne à peine, on ne voit qu'un mince bord de son flanc ». On aurait alors cinq poses par voiture.
+- **L'Elise est tout en dégradés jaunes**, l'Emira en aplats bleus : deux mains différentes. Pour les accorder, joindre l'Emira à la demande de l'Elise.
+- **Le bord de la route** : les six objets sont sur la même ligne, rien n'est écrit sur le panneau. Le grand sapin tient à 110 pixels de haut comme à 20.
+- **La montagne** se lit à 80 pixels de haut. Ses deux bords ne se raccordent pas tout à fait : le jeu les fondra, ou la posera en miroir.
 
 ### N2. Cinq voitures, de dos
 
