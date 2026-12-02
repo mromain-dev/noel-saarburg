@@ -289,7 +289,7 @@ Pas de compliments généraux.
 
 ## La vue (`src/ville/vue.ts`)
 
-L'œil se tient au fond de la case de Peter, à hauteur d'homme (0,42 case). La face de la case de devant fait 180 pixels de large. Peter voit trois cases devant lui (jusqu'à la profondeur 4) et deux de chaque côté.
+L'œil se tient au fond de la case de Peter, à hauteur d'homme (0,42 case). La face de la case de devant fait 180 pixels de large. Peter voit six cases devant lui (jusqu'à la profondeur 7) et deux de chaque côté.
 Pour savoir ce qui se voit, un rayon part de l'œil dans chaque colonne de la vue et traverse les cases jusqu'à la première façade : une case cachée n'est jamais listée. `casesVues(camera)` rend les cases vues de la plus lointaine à la plus proche, avec leurs faces tournées vers l'œil ; `trapeze(face, hauteur)` donne le trapèze d'une face à l'écran.
 
 ## L'écran (`src/ville/interface.ts`, `src/ville/rendu.ts`)
