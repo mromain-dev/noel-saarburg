@@ -204,7 +204,7 @@ Toutes sur une seule palette, celle de la chambre : c'est la règle. Prompts : p
 | --- | --- | --- | --- |
 | La chambre | 320 × 224 | décor complet, vitres en magenta | sans jouet ni peluche ; fixe la palette |
 | Le parc | environ 96 × 80 | ciel magenta | dessiné de jour ; les heures par tables |
-| Le poste, le dinosaure, la navette | environ 18 × 24, 54 × 42, 64 × 28 | magenta | une planche, trois objets |
+| Le poste, le dinosaure, la navette | environ 26 × 18, 56 × 44, 64 × 44 | magenta | une planche, trois objets |
 | Les traces : micro décroché, dinosaure couché | mêmes tailles | magenta | une seconde planche |
 | Les sièges de la balançoire | environ 8 × 20 chacun | magenta | trois poses |
 | Le chat, tout neuf | 22 × 33 | magenta | d'après `chat-peluche.jpg`, yeux ouverts et fermés |
@@ -216,8 +216,8 @@ Chaque image a un remplacement dessiné par code, comme dans la ville : une éta
 
 ![L'ébauche de l'écran](hub-ebauche.png)
 
-La chambre a été faite avec Canva, sans photo jointe, au premier essai (`assets/sources/hub-chambre-canva.png`, prompt M1). Sur l'ébauche, elle est convertie à la taille du jeu ; le parc, le chat et les trois objets sont encore dessinés par code.
-**Elle n'est pas gardée d'office** : Mathieu la juge à l'œil.
+La chambre et la planche des trois objets ont été faites avec Canva, sans photo jointe, chacune au premier essai (`assets/sources/hub-chambre-canva.png`, prompt M1 ; `assets/sources/hub-jouets-canva.png`, prompt M3). Sur l'ébauche, elles sont réduites à la taille du jeu ; le parc et le chat sont encore dessinés par code.
+**Elles ne sont pas gardées d'office** : Mathieu les juge à l'œil.
 
 Pour la revoir :
 
@@ -232,11 +232,13 @@ Ce que l'ébauche apprend :
 
 - **La mise en page tient.** Les deux lits, la fenêtre au milieu, le coffre dessous, le tapis vide, l'armoire à droite, les deux affiches : tout y est.
 - **La fenêtre est plus étroite que sur la maquette**, et ouverte vers l'intérieur : les vitres vont de x 123 à 180 et de y 16 à 91. Le parc se voit dans environ 58 × 76 pixels. La balançoire doit être au milieu de cette vue.
-- **Le coffre est juste sous la fenêtre.** Le poste doit donc être petit (environ 18 × 24), sinon il cache le parc. Autre place possible : par terre, devant le coffre.
+- **Le coffre est juste sous la fenêtre.** Le poste doit donc être petit (environ 26 × 18), sinon il cache le parc. Autre place possible : par terre, devant le coffre.
+- **Le poste de Canva est couché**, plus large que haut ; celui de la photo est debout. À refaire avec Gemini et la photo si Mathieu veut le vrai.
+- **Le dinosaure et la navette se lisent bien** à 56 et 64 pixels de large. Sans photo, ils restent loin des vrais jouets : c'est voulu pour les droits, mais la photo jointe à Gemini les rapprochera du souvenir.
 - **Le papier peint est jaune et or**, pas rose et violet. C'est chaud et gai. Si Mathieu veut les violets de la conception, on le redemande.
 - **Les rectangles des huit choses** sont à relever sur l'image gardée.
 
-Le parc et la planche des trois objets n'ont pas pu être faits : Canva était en pause de quota. Leurs prompts sont prêts (M2 et M3).
+Sur l'ébauche, les objets sont réduits par une simple moyenne, sans palette : la vraie conversion (`npm run couches`, étape 3 du plan) sera plus nette.
 
 ### Les photos
 

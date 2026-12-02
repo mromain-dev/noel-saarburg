@@ -6,7 +6,8 @@
 //   docs/hub-zones.png      la même, avec les huit choses à toucher et leur numéro
 //   docs/hub-heures.png     la fenêtre aux quatre heures de l'aventure
 //   docs/hub-ebauche.png    l'ébauche de l'écran : l'image de la chambre faite avec Canva, convertie à la taille du jeu,
-//                           le parc et les objets encore dessinés par code. Seulement si la conversion existe :
+//                           les trois objets de la planche de Canva (assets/sources/hub-jouets-canva.png) s'ils existent,
+//                           le parc et le chat encore dessinés par code. Seulement si la conversion existe :
 //                           npm run images -- assets/sources/hub-chambre-canva.png essais/hub/chambre --hauteur 224 --total 200 --fixes "#eeeeff,#ff00ff"
 // Les rectangles de ZONES sont ceux de docs/hub.md : les changer ici, relancer, puis reporter dans le document.
 // Syntaxe TypeScript effaçable uniquement : Node exécute ce fichier.
@@ -385,9 +386,85 @@ heures.ecrire('docs/hub-heures.png');
 // ---------- L'ébauche : l'image de Canva, le parc et les objets par code ----------
 
 /** Où poser les objets sur l'image de Canva (relevé à l'œil ; à refaire sur l'image gardée). */
-const PLACES = { poste: [158, 84], dinosaure: [92, 150], navette: [150, 176], chat: [42, 152] } as const;
+const PLACES = { dinosaure: [92, 150], navette: [150, 176], chat: [42, 152] } as const;
 
 const CONVERSION = 'essais/hub/chambre.png';
+/** La planche des trois objets faite avec Canva (le poste, le dinosaure, la navette), sur fond uni. */
+const PLANCHE = 'assets/sources/hub-jouets-canva.png';
+/** La largeur de chaque objet dans le jeu, et le milieu de son bas sur l'image de la chambre. */
+const LARGEURS = [26, 56, 64] as const;
+const PIEDS = [[172, 108], [118, 198], [192, 206]] as const;
+
+interface Morceau {
+  png: { width: number; height: number; data: Uint8Array | Buffer };
+  x: number;
+  y: number;
+  l: number;
+  h: number;
+  fond: Rgb;
+  /** Pour une planche : le numéro de l'objet de chaque pixel, et celui de ce morceau. Un pixel d'un autre objet compte comme du fond. */
+  objets?: Int32Array;
+  numero?: number;
+}
+
+const couleurDuFond = (m: Morceau, x: number, y: number) => {
+  const o = (y * m.png.width + x) * 4;
+  return Math.abs(m.png.data[o] - m.fond[0]) + Math.abs(m.png.data[o + 1] - m.fond[1]) + Math.abs(m.png.data[o + 2] - m.fond[2]) < 110;
+};
+const estDuFond = (m: Morceau, x: number, y: number) => (m.objets ? m.objets[y * m.png.width + x] !== m.numero : couleurDuFond(m, x, y));
+
+/** Découpe la planche en objets : les trois plus grandes taches qui ne sont pas du fond, de gauche à droite. */
+function jouetsDeLaPlanche(png: PNG): Morceau[] {
+  const o0 = (4 * png.width + 4) * 4;
+  const tout: Morceau = { png, x: 0, y: 0, l: png.width, h: png.height, fond: [png.data[o0], png.data[o0 + 1], png.data[o0 + 2]] };
+  const objets = new Int32Array(png.width * png.height);
+  const taches: { numero: number; aire: number; x0: number; y0: number; x1: number; y1: number }[] = [];
+  const pile: number[] = [];
+  for (let depart = 0; depart < objets.length; depart++) {
+    if (objets[depart] || couleurDuFond(tout, depart % png.width, Math.floor(depart / png.width))) continue;
+    const t = { numero: taches.length + 1, aire: 0, x0: png.width, y0: png.height, x1: 0, y1: 0 };
+    objets[depart] = t.numero;
+    pile.push(depart);
+    while (pile.length) {
+      const n = pile.pop()!;
+      const [x, y] = [n % png.width, Math.floor(n / png.width)];
+      t.aire++;
+      [t.x0, t.y0, t.x1, t.y1] = [Math.min(t.x0, x), Math.min(t.y0, y), Math.max(t.x1, x), Math.max(t.y1, y)];
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const [i, j] = [x + dx, y + dy];
+        if (i < 0 || j < 0 || i >= png.width || j >= png.height || objets[j * png.width + i] || couleurDuFond(tout, i, j)) continue;
+        objets[j * png.width + i] = t.numero;
+        pile.push(j * png.width + i);
+      }
+    }
+    taches.push(t);
+  }
+  return taches
+    .sort((a, b) => b.aire - a.aire)
+    .slice(0, 3)
+    .sort((a, b) => a.x0 - b.x0)
+    .map((t) => ({ ...tout, x: t.x0, y: t.y0, l: t.x1 - t.x0 + 1, h: t.y1 - t.y0 + 1, objets, numero: t.numero }));
+}
+
+/** Réduit un morceau à la largeur voulue (la moyenne de chaque bloc, le fond ôté) et le pose par le milieu de son bas. */
+function poserReduit(im: Image, m: Morceau, largeur: number, px: number, py: number): void {
+  const e = m.l / largeur;
+  const hauteur = Math.round(m.h / e);
+  for (let j = 0; j < hauteur; j++)
+    for (let i = 0; i < largeur; i++) {
+      const somme = [0, 0, 0];
+      let [pleins, total] = [0, 0];
+      for (let y = Math.floor(m.y + j * e); y < Math.min(m.y + m.h, Math.max(Math.floor(m.y + j * e) + 1, Math.floor(m.y + (j + 1) * e))); y++)
+        for (let x = Math.floor(m.x + i * e); x < Math.min(m.x + m.l, Math.max(Math.floor(m.x + i * e) + 1, Math.floor(m.x + (i + 1) * e))); x++) {
+          total++;
+          if (estDuFond(m, x, y)) continue;
+          pleins++;
+          const o = (y * m.png.width + x) * 4;
+          for (let k = 0; k < 3; k++) somme[k] += m.png.data[o + k];
+        }
+      if (pleins * 2 > total) im.poser(px - Math.floor(largeur / 2) + i, py - hauteur + j, somme.map((v) => Math.round(v / pleins)) as unknown as Rgb);
+    }
+}
 if (existsSync(CONVERSION)) {
   const png = PNG.sync.read(readFileSync(CONVERSION));
   const ebauche = new Image(W, H);
@@ -409,19 +486,19 @@ if (existsSync(CONVERSION)) {
       const c: Rgb = estMagenta(x, y) ? [dehors.d[(y * W + x) * 3], dehors.d[(y * W + x) * 3 + 1], dehors.d[(y * W + x) * 3 + 2]] : [png.data[o], png.data[o + 1], png.data[o + 2]];
       ebauche.poser(x, y, c);
     }
-  // Le poste est plus petit que sur la maquette : le coffre de l'image est juste sous la fenêtre.
-  const grand = new Image(48, 40);
-  const VIDE: Rgb = [255, 0, 255];
-  grand.rect(0, 0, 48, 40, VIDE);
-  poste(grand, 0, 0);
-  const ECHELLE = 0.62;
-  for (let y = 0; y < 40 * ECHELLE; y++)
-    for (let x = 0; x < 48 * ECHELLE; x++) {
-      const o = (Math.floor(y / ECHELLE) * 48 + Math.floor(x / ECHELLE)) * 3;
-      if (grand.d[o] !== 255 || grand.d[o + 1] !== 0 || grand.d[o + 2] !== 255) ebauche.poser(PLACES.poste[0] + x, PLACES.poste[1] + y, [grand.d[o], grand.d[o + 1], grand.d[o + 2]]);
-    }
-  dinosaure(ebauche, ...PLACES.dinosaure);
-  navette(ebauche, ...PLACES.navette);
+  const planche = existsSync(PLANCHE) ? jouetsDeLaPlanche(PNG.sync.read(readFileSync(PLANCHE))) : [];
+  if (planche.length === 3) {
+    // Les trois objets de la planche de Canva, réduits à leur taille de jeu et posés par le milieu de leur bas.
+    planche.forEach((jouet, i) => poserReduit(ebauche, jouet, LARGEURS[i], ...PIEDS[i]));
+  } else {
+    // Sans la planche : les objets dessinés par code. Le poste est plus petit que sur la maquette (le coffre est juste sous la fenêtre).
+    const grand = new Image(48, 40);
+    grand.rect(0, 0, 48, 40, [255, 0, 255]);
+    poste(grand, 0, 0);
+    poserReduit(ebauche, { png: { width: 48, height: 40, data: Uint8Array.from({ length: 48 * 40 * 4 }, (_, n) => (n % 4 === 3 ? 255 : grand.d[Math.floor(n / 4) * 3 + (n % 4)])) }, x: 0, y: 0, l: 48, h: 40, fond: [255, 0, 255] }, 30, 172, 108);
+    dinosaure(ebauche, ...PLACES.dinosaure);
+    navette(ebauche, ...PLACES.navette);
+  }
   chat(ebauche, ...PLACES.chat);
   ebauche.rect(0, IMAGE.hauteur, W, H - IMAGE.hauteur, hex('#0a0820'));
   ebauche.rect(0, IMAGE.hauteur, W, 1, hex('#ffcc44'));

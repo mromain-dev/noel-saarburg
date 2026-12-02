@@ -497,7 +497,7 @@ Pour la chambre d'où partent les niveaux ([hub.md](hub.md), [PLAN_HUB.md](../PL
 | --- | --- | --- | --- |
 | `hub-chambre-canva.png` | la chambre, vitres en magenta, sans jouet | 4:3 | faite avec Canva le 2 décembre 2026, au premier essai (2400 × 1800, page exportée en PNG) ; à juger par Mathieu |
 | `hub-parc-gemini.jpg` | le parc sous la neige, de jour, ciel magenta | carré | à faire : Canva en pause de quota le 2 décembre 2026 |
-| `hub-jouets-gemini.jpg` | le poste, le dinosaure, la navette, sur magenta | 2:1 | à faire : Canva en pause de quota le 2 décembre 2026 |
+| `hub-jouets-canva.png` | le poste, le dinosaure, la navette, sur magenta | 2:1 | faite avec Canva le 2 décembre 2026, au premier essai ; le fond est un violet uni, pas le magenta pur ; à juger par Mathieu |
 | `hub-chat-gemini.jpg`, `hub-chat-yeux-fermes-gemini.jpg` | le chat, tout neuf, yeux ouverts puis fermés | carré | à faire, avec Gemini et `chat-peluche.jpg` |
 | `hub-balancoire-gemini.jpg` | les deux sièges de la balançoire, trois poses | 2:1 | à faire (étape 4) |
 | `hub-traces-gemini.jpg` | le micro décroché, le dinosaure couché | 2:1 | à faire (étape 5) |
@@ -527,7 +527,7 @@ Photos à joindre avec Gemini : le poste, le dinosaure, la navette.
 
 « Une planche de trois jouets des années 80, alignés sur une seule rangée, bien séparés, à la même échelle, vus de trois quarts : 1. un petit poste de radio pour enfant en plastique blanc, avec une poignée en haut, une façade bleue à grille de haut-parleur, un cadran, deux curseurs orange, et un micro bleu relié au poste par un fil noir en spirale ; 2. un grand dinosaure vert au long cou, debout sur ses quatre pattes, qui porte sur le dos une grosse capsule de métal argenté avec une bulle de verre au-dessus ; 3. une navette spatiale blanche aux ailes en delta, à la verrière sombre, avec des canons orange vif sur le dessus et le nez gris. Tout autour et entre eux : un aplat magenta pur #ff00ff, uni, sans aucune variation, sans ombre portée, sans sol, sans damier. Format paysage 2:1. »
 
-Dans le jeu, le poste fait environ 18 × 24 pixels, le dinosaure 54 × 42, la navette 64 × 28 : les formes doivent rester simples et les couleurs franches.
+Dans le jeu, le poste fait environ 26 pixels de large, le dinosaure 56, la navette 64 : les formes doivent rester simples et les couleurs franches. Canva a dessiné le poste couché ; pour le poste debout de la photo, ajouter « plus haut que large, debout » et joindre la photo.
 
 ### M4. Le chat, tout neuf
 
