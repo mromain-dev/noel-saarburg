@@ -457,15 +457,18 @@ function jouetsDeLaPlanche(png: PNG): Morceau[] {
 function parcDeCanva(im: Image, vitres: Rect, png: PNG): void {
   const o0 = (4 * png.width + 4) * 4;
   const m: Morceau = { png, x: 0, y: 0, l: png.width, h: png.height, fond: [png.data[o0], png.data[o0 + 1], png.data[o0 + 2]] };
-  const e = png.height / vitres.hauteur;
-  const largeur = Math.round(png.width / e);
-  const gauche = Math.round(vitres.x + vitres.largeur / 2 - largeur / 2);
+  // Les vitres sont étroites : on ne voit que le milieu du parc. À ZOOM 1, toute la hauteur de l'image tient dans les vitres.
+  const ZOOM = 1;
+  const e = png.height / vitres.hauteur / ZOOM;
+  const gauche = png.width / 2 - (vitres.largeur / 2) * e;
+  const haut = Math.min(png.height - vitres.hauteur * e, png.height * 0.6 - (vitres.hauteur / 2) * e);
   for (let j = 0; j < vitres.hauteur; j++)
-    for (let i = 0; i < largeur; i++) {
+    for (let i = 0; i < vitres.largeur; i++) {
       const somme = [0, 0, 0];
       let [pleins, total] = [0, 0];
-      for (let y = Math.floor(j * e); y < Math.min(png.height, Math.floor((j + 1) * e)); y += 2)
-        for (let x = Math.floor(i * e); x < Math.min(png.width, Math.floor((i + 1) * e)); x += 2) {
+      const pas = Math.max(1, Math.floor(e / 4));
+      for (let y = Math.floor(haut + j * e); y < Math.min(png.height, Math.max(Math.floor(haut + j * e) + 1, Math.floor(haut + (j + 1) * e))); y += pas)
+        for (let x = Math.floor(gauche + i * e); x < Math.min(png.width, Math.max(Math.floor(gauche + i * e) + 1, Math.floor(gauche + (i + 1) * e))); x += pas) {
           total++;
           if (couleurDuFond(m, x, y)) continue;
           pleins++;
@@ -474,9 +477,9 @@ function parcDeCanva(im: Image, vitres: Rect, png: PNG): void {
         }
       if (pleins * 2 <= total) continue;
       const [r, g, b] = somme.map((v) => v / pleins);
-      im.poser(gauche + i, vitres.y + j, [Math.round(r * 0.34 + 8), Math.round(g * 0.42 + 14), Math.round(b * 0.6 + 52)], vitres);
+      im.poser(vitres.x + i, vitres.y + j, [Math.round(r * 0.4 + 10), Math.round(g * 0.48 + 18), Math.round(b * 0.62 + 60)], vitres);
     }
-  for (let k = 0; k < 40; k++) im.poser(vitres.x + hasard(k + 200) * vitres.largeur, vitres.y + hasard(k + 300) * vitres.hauteur, hex('#eeeeff'), vitres);
+  for (let k = 0; k < 40; k++) im.poser(vitres.x + hasard(k * 7 + 13) * vitres.largeur, vitres.y + hasard(k * 13 + 101) * vitres.hauteur, hex('#eeeeff'), vitres);
 }
 
 /** Réduit un morceau à la largeur voulue (la moyenne de chaque bloc, le fond ôté) et le pose par le milieu de son bas. */

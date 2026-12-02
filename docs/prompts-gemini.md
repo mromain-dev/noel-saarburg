@@ -496,7 +496,7 @@ Pour la chambre d'où partent les niveaux ([hub.md](hub.md), [PLAN_HUB.md](../PL
 | Fichier | Sujet | Format | État |
 | --- | --- | --- | --- |
 | `hub-chambre-canva.png` | la chambre, vitres en magenta, sans jouet | 4:3 | faite avec Canva le 2 décembre 2026, au premier essai (2400 × 1800, page exportée en PNG) ; à juger par Mathieu |
-| `hub-parc-gemini.jpg` | le parc sous la neige, de jour, ciel magenta | carré | à faire : Canva en pause de quota le 2 décembre 2026 |
+| `hub-parc-canva.png` | le parc sous la neige, de jour, ciel magenta | carré | fait avec Canva le 2 décembre 2026, au premier essai ; à juger par Mathieu |
 | `hub-jouets-canva.png` | le poste, le dinosaure, la navette, sur magenta | 2:1 | faite avec Canva le 2 décembre 2026, au premier essai ; Canva l'a posée sur une page carrée (2400 × 2400) et le fond est un violet uni, pas le magenta pur : le découpage prend la teinte du coin ; à juger par Mathieu |
 | `hub-chat-gemini.jpg`, `hub-chat-yeux-fermes-gemini.jpg` | le chat, tout neuf, yeux ouverts puis fermés | carré | à faire, avec Gemini et `chat-peluche.jpg` |
 | `hub-balancoire-gemini.jpg` | les deux sièges de la balançoire, trois poses | 2:1 | à faire (étape 4) |
@@ -509,9 +509,11 @@ Bloc de style : « Pixel art 16 bits, comme un jeu d'aventure Amiga 1200 de 1993
 
 Avec « aucun personnage, aucun animal, aucune peluche, aucun jouet » dans le bloc de style.
 
-« Une chambre d'enfant de 1986, le soir de Noël, vue de face, chaude, joyeuse, bien rangée. Au fond, au milieu du mur, une grande fenêtre à deux battants, rideaux ouverts ; ses vitres sont un aplat magenta pur #ff00ff, uni. Sous la fenêtre, un coffre à jouets en bois, bas, le dessus vide et bien dégagé. À gauche, un lit d'enfant en bois le long du mur de gauche, avec une couette bleue à étoiles et un oreiller ; le milieu du lit est vide et bien dégagé. À droite, un second lit d'enfant, pareil, le long du mur de droite, avec une couette rouge. Tout à droite, au premier plan, contre le mur de droite, une grande armoire en bois à deux portes, fermée. Au sol, un parquet et un grand tapis rond au milieu, vide et bien dégagé. Papier peint des années 80 à petits motifs, une lampe de chevet allumée près de chaque lit, lumière dorée et chaude ; au mur, une affiche de fusée et une affiche de dinosaure, sans lettres ; une guirlande de Noël autour de la fenêtre. Format paysage 4:3. »
+« Une chambre d'enfant de 1986, le soir de Noël, vue de face, chaude, joyeuse, bien rangée. Au fond, au milieu du mur, une grande et large fenêtre à deux battants **fermés**, large d'un tiers de l'image, rideaux bien écartés ; ses vitres sont un aplat magenta pur #ff00ff, uni. Sous la fenêtre, un coffre à jouets en bois, bas, le dessus vide et bien dégagé. À gauche, un lit d'enfant en bois le long du mur de gauche, avec une couette bleue à étoiles et un oreiller ; le milieu du lit est vide et bien dégagé. À droite, un second lit d'enfant, pareil, le long du mur de droite, avec une couette rouge. Tout à droite, au premier plan, contre le mur de droite, une grande armoire en bois à deux portes, fermée. Au sol, un parquet et un grand tapis rond au milieu, vide et bien dégagé. Papier peint des années 80 à petits motifs, une lampe de chevet allumée près de chaque lit, lumière dorée et chaude ; au mur, une affiche de fusée et une affiche de dinosaure, sans lettres ; une guirlande de Noël autour de la fenêtre. Format paysage 4:3. »
 
 À vérifier sur l'image : la fenêtre est bien au milieu ; les vitres sont d'un seul magenta ; le dessus du coffre, le milieu du lit de gauche et le tapis sont vides ; l'armoire est à droite.
+
+Le premier essai (`hub-chambre-canva.png`) demandait « une grande fenêtre à deux battants, rideaux ouverts » : Canva l'a dessinée ouverte vers l'intérieur et étroite. On ne voit le parc que sur 32 pixels de large. D'où « large » et « fermés » dans le prompt ci-dessus.
 
 ### M2. Le parc
 
@@ -519,7 +521,7 @@ Avec « aucun personnage » dans le bloc de style. Photos à joindre avec Gemini
 
 « Un petit parc de jeux sous la neige, vu d'une fenêtre du premier étage, de face, par un matin d'hiver clair. Au milieu, une grande balançoire en rondins de bois : deux pieds en A, une poutre ; **sans ses sièges ni ses chaînes**. Autour, des arbres nus aux branches fines, quelques buissons, une clôture basse en piquets de bois, un banc. Au fond, de longs immeubles bas à un étage, crépi blanc, toit d'ardoise sombre avec des lucarnes, soubassement de grès rouge, fenêtres sombres ; une maison rose parmi eux. Un lampadaire éteint. Neige épaisse au sol, sur la poutre de la balançoire, les branches et les toits. Le ciel est un aplat magenta pur #ff00ff, uni, sans aucune variation. Format carré 1:1. »
 
-Le parc se dessine de jour, lampes éteintes : la nuit, l'aube et les lumières sont faites par le jeu (tables de correspondance, cycle de couleurs). Les sièges sont à part, pour qu'ils bougent (M5). Sur l'ébauche de la chambre, les vitres font environ 58 × 76 pixels : la balançoire doit être au milieu de l'image, et grande.
+Le parc se dessine de jour, lampes éteintes : la nuit, l'aube et les lumières sont faites par le jeu (tables de correspondance, cycle de couleurs). Les sièges sont à part, pour qu'ils bougent (M5). La balançoire doit être au milieu de l'image, et grande. Le prompt envoyé à Canva disait « Au milieu de l'image, grande, une balançoire ».
 
 ### M3. Les trois objets
 

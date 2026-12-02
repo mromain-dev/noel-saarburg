@@ -252,7 +252,7 @@ Prompts et état : partie M de [docs/prompts-gemini.md](docs/prompts-gemini.md).
 | Image | Étape | Taille à l'écran | Palette |
 | --- | --- | --- | --- |
 | La chambre, vitres en magenta, sans jouet (une ébauche existe : `assets/sources/hub-chambre-canva.png`) | 3 | 320 × 224 | elle la fixe |
-| Le parc, de jour, ciel magenta | 3 | environ 96 × 80 | celle de la chambre |
+| Le parc, de jour, ciel magenta (une ébauche existe : `assets/sources/hub-parc-canva.png`) | 3 | environ 96 × 80 | celle de la chambre |
 | Planche : le poste, le dinosaure, la navette (une ébauche existe : `assets/sources/hub-jouets-canva.png`) | 3 | environ 26 × 18, 56 × 44, 64 × 44 | celle de la chambre |
 | Le chat tout neuf, yeux ouverts et fermés | 3 | 22 × 33 | celle de la chambre |
 | Planche : les sièges de la balançoire, trois poses | 4 | environ 8 × 20 | celle de la chambre |
