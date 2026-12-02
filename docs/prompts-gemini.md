@@ -547,6 +547,87 @@ La photo `chat-peluche.jpg` jointe. Le prompt de L2, où « Il est vieux et usé
 
 « En gros plan, de face, un petit poste de radio pour enfant des années 80, en plastique blanc un peu jauni, posé sur un coffre de bois : une poignée en haut, une façade bleue, un cadran sombre à traits blancs avec une aiguille rouge, deux curseurs orange, une grande grille de haut-parleur à lames bleues. À droite, son micro bleu, tenu près de nous, relié par un fil noir en spirale. Derrière, flou de couleurs seulement par tramage : le bas d'une fenêtre, la nuit bleue, une guirlande de Noël. Lumière dorée d'une lampe. Format paysage 2:1. » Le cadran et l'aiguille seront animés par le jeu : ils doivent être nets et bien de face.
 
+## N. La route, niveau 2 (2 décembre 2026)
+
+Pour la course du poste radio ([route.md](route.md), [PLAN_ROUTE.md](../PLAN_ROUTE.md)). À tester dans Gemini, à la demande de Mathieu : rien n'est encore fait.
+
+**Tout se dessine de jour**, par temps clair, lampes et phares éteints : le jeu fait le soir, la nuit, l'aube et la météo (tables de teintes, cycle de couleurs, effets). Une seule palette pour tout le niveau (`npm run couches -- assets/route/couches.json`, à écrire à l'étape 7).
+
+**L'ordre.** D'abord les trois images d'essai (N1, N4, N6) : elles disent si le style tient. Les regarder à la taille du jeu, puis corriger les prompts ici. Les autres ensuite, avec l'image réussie jointe en modèle.
+
+| Ordre | Fichier | Sujet | Format | Taille dans le jeu | État |
+| --- | --- | --- | --- | --- | --- |
+| N1 | `route-voiture-peter-gemini.jpg` | la voiture de Peter, de dos, trois poses | 2:1 | environ 64 × 40 | à tester en premier |
+| N2 | `route-voitures-dos-gemini.jpg` | cinq voitures, une par époque, de dos | 21:9 | environ 56 × 36 | à faire |
+| N3 | `route-voitures-face-gemini.jpg` | les mêmes, de face | 21:9 | environ 56 × 36 | à faire |
+| N4 | `route-bord-gemini.jpg` | le bord de la route, six objets | 2:1 | de 16 à 96 de haut | à tester en premier |
+| N5 | `route-bord-epoques-gemini.jpg` | panneaux, lampadaires et abris de deux époques | 2:1 | de 24 à 64 de haut | à faire |
+| N6 | `route-montagne-gemini.jpg` | la montagne au loin | 21:9 | 640 × 80 | à tester en premier |
+| N7 | `route-collines-gemini.jpg` | les collines et un village au loin | 21:9 | 640 × 80 | à faire |
+| N8 | `route-vallee-gemini.jpg` | la vallée de la Sarre et Saarburg au loin | 21:9 | 640 × 80 | à faire |
+| N9 | `route-voiture-noire-gemini.jpg` | la voiture noire, de dos, deux poses | 2:1 | environ 60 × 38 | à faire |
+| N10 | `route-portique-gemini.jpg` | le portique du point de contrôle | 2:1 | 200 × 70 | à faire |
+
+Bloc de style : « Pixel art 16 bits, comme un jeu de course Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Plein jour d'hiver, lumière claire, neige. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune plaque lisible, aucune signature. »
+
+Fond des planches : « Tout autour et entre eux : un aplat magenta pur #ff00ff, uni, sans aucune variation, sans ombre portée, sans sol, sans damier. »
+
+### N1. La voiture de Peter
+
+« Une planche de trois poses de la même petite voiture de famille rouge, moderne, compacte, vue exactement de dos, d'un peu au-dessus, comme dans un jeu de course : on voit le coffre, la lunette arrière, le toit, les deux feux arrière et les deux roues arrière. Un peu de neige sur le toit. Les trois poses sont alignées sur une seule rangée, bien séparées, à la même taille, les roues sur la même ligne : 1. elle roule tout droit ; 2. elle tourne à gauche, la caisse penchée, on voit un peu son flanc gauche ; 3. elle tourne à droite, la caisse penchée, on voit un peu son flanc droit. Feux éteints. » Fond magenta, format 2:1.
+
+À vérifier : de dos, pas de trois quarts ; les trois à la même taille ; aucune plaque lisible. La couleur attend le choix de Mathieu ([route.md](route.md), « Questions »).
+
+### N2. Cinq voitures, de dos
+
+L'image N1 jointe : « même style, même angle de vue, même taille ».
+
+« Une planche de cinq voitures différentes, vues exactement de dos, d'un peu au-dessus, alignées sur une seule rangée, bien séparées, à la même échelle, les roues sur la même ligne, de la plus récente à la plus ancienne : 1. une voiture d'aujourd'hui, arrondie et haute, grise ; 2. une berline des années 2010, bleue ; 3. un monospace des années 2000, vert ; 4. une petite voiture des années 90, blanche, aux angles doux ; 5. une voiture carrée des années 80, beige, aux lignes droites, avec de petits feux rectangulaires. Feux éteints, un peu de neige sur les toits. » Fond magenta, format 21:9.
+
+### N3. Les mêmes, de face
+
+Les images N1 et N2 jointes. Le prompt de N2, où « vues exactement de dos » devient « vues exactement de face, on voit la calandre, le pare-brise et les deux phares », et « Feux éteints » devient « Phares éteints ».
+
+### N4. Le bord de la route
+
+« Une planche de six objets du bord d'une route de montagne en hiver, alignés sur une seule rangée, bien séparés, à la même échelle, vus de face, posés sur la même ligne de sol : 1. un grand sapin chargé de neige ; 2. un petit sapin chargé de neige ; 3. un piquet de bord de route rouge et blanc, qui dépasse de la neige ; 4. une congère, un gros tas de neige arrondi ; 5. un panneau de virage, un triangle rouge et blanc sur son poteau, sans aucun signe dedans ; 6. un chalet de bois au toit couvert de neige, volets fermés. » Fond magenta, format 2:1.
+
+À vérifier : les six sur la même ligne de sol ; rien d'écrit sur le panneau.
+
+### N5. Le bord de la route, deux époques
+
+L'image N4 jointe. « Une planche de six objets du bord d'une route, alignés sur une seule rangée, bien séparés, à la même échelle, vus de face, sur la même ligne de sol. Trois d'aujourd'hui : 1. un lampadaire moderne, fin, à lampe plate ; 2. un abri de bus en verre et en métal ; 3. un panneau rond bleu sur un poteau gris, sans aucun signe. Trois des années 80 : 4. un vieux lampadaire de béton à lampe ronde ; 5. un abri de bus en béton et en tôle ondulée ; 6. une borne kilométrique de pierre blanche à tête rouge, sans chiffre. Neige sur chacun. » Fond magenta, format 2:1.
+
+### N6. La montagne au loin
+
+« Un très large panorama de montagnes moyennes en hiver, vu de loin, de face : des sommets arrondis couverts de neige, des forêts de sapins sombres sur les pentes, quelques clairières blanches. Le bas de l'image est une forêt de sapins continue, d'un bord à l'autre. Aucune route, aucune maison. Le bord gauche et le bord droit de l'image se raccordent, pour que le panorama se répète sans couture. Le ciel est un aplat magenta pur #ff00ff, uni, sans aucune variation. Format très large 21:9. »
+
+À vérifier : le ciel d'un seul magenta ; les deux bords qui se raccordent (sinon, le jeu les fondra) ; la lecture à 80 pixels de haut.
+
+### N7. Les collines et le village
+
+L'image N6 jointe. « Un très large panorama de collines douces en hiver, vu de loin : des prés blancs, des haies, des bosquets nus, et au milieu un petit village aux toits couverts de neige autour d'un clocher. Le bas de l'image est une ligne de haies et de buissons enneigés, d'un bord à l'autre. Les deux bords se raccordent. Fenêtres sombres. » Ciel magenta, format 21:9.
+
+### N8. La vallée et Saarburg
+
+Les images N6 et `marche-chateau-gemini.jpg` jointes. « Un très large panorama d'une vallée en hiver, vu de loin : une rivière sombre entre des coteaux de vignes sous la neige, et au milieu une vieille petite ville d'Allemagne aux toits serrés, dominée par les ruines d'un château sur un éperon rocheux. Fenêtres sombres. » Ciel magenta, format 21:9. Elle ne se répète pas : c'est la fin du voyage.
+
+### N9. La voiture noire
+
+L'image N1 jointe : même angle, même taille. « Une planche de deux poses de la même grosse berline noire des années 80, longue et carrée, vitres sombres, vue exactement de dos, d'un peu au-dessus : 1. feux éteints ; 2. les deux feux arrière allumés, rouge vif. Elle est sombre et inquiétante, sans être effrayante. » Fond magenta, format 2:1.
+
+### N10. Le portique
+
+« Un portique de bois qui enjambe une route de montagne en hiver, vu de face : deux gros poteaux de rondins, une poutre en travers, une guirlande d'ampoules éteintes, de la neige sur la poutre, une cloche de bronze suspendue au milieu. Rien d'écrit. » Fond magenta, format 2:1. La cloche sonne quand on passe : c'est le bruit du voyage dans le temps.
+
+### Convertir une image d'essai
+
+En attendant `assets/route/couches.json` (étape 7 du plan), une image seule se convertit pour l'œil :
+
+```sh
+npm run images -- assets/sources/route-montagne-gemini.jpg essais/route/montagne --largeur 640 --hauteur 80 --total 120
+```
+
 ## Avant de m'envoyer les images
 
 Pour chaque image, vérifier :

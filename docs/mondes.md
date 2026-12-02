@@ -32,6 +32,8 @@ Chaque niveau dure dix à quinze minutes, comme la ville. Trois mondes courts et
 
 ## Niveau 2. La route (le poste radio) : retrouver
 
+Le design complet, avec le jour et la nuit et la météo au hasard voulus par Mathieu : [route.md](route.md). Son plan : [PLAN_ROUTE.md](../PLAN_ROUTE.md).
+
 **Type de jeu.** Une course contre la montre sur une route de nuit, avec des points de contrôle, la neige, le brouillard, le verglas.
 
 **Pourquoi ce jouet.** Le poste a un micro au bout d'un fil en spirale, comme la radio de bord d'un camion. Un enfant y joue au routier. Dans la chambre, il grésille : une voix d'enfant appelle. C'est le premier contact.
