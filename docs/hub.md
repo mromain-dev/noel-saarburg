@@ -231,12 +231,13 @@ Avec `--vote 1`, les bords sont plus nets et le grain plus fort : à comparer à
 Ce que l'ébauche apprend :
 
 - **La mise en page tient.** Les deux lits, la fenêtre au milieu, le coffre dessous, le tapis vide, l'armoire à droite, les deux affiches : tout y est.
-- **La fenêtre est trop étroite.** Elle est ouverte vers l'intérieur : entre les deux battants, on ne voit le parc que sur 32 pixels de large (les vitres vont de x 123 à 180 et de y 16 à 91). La balançoire y tient tout juste, et les résidences se devinent à peine. Or la fenêtre est l'horloge de l'aventure. **Conseil : redemander la chambre avec une fenêtre large et fermée** (deux battants fermés, environ un tiers de la largeur de l'image), comme sur la maquette. Le prompt M1 est corrigé dans ce sens.
+- **La fenêtre** (refaite le 2 décembre 2026, à la demande de Mathieu) : large et fermée, à deux battants. Les vitres vont de x 119 à 188 et de y 12 à 83 : le parc se voit dans 70 × 72 pixels, la balançoire au milieu, les résidences derrière. Le premier essai, à la fenêtre ouverte et étroite (32 pixels de parc), est gardé pour mémoire : `assets/sources/hub-chambre-canva-essai1.png`.
 - **Le parc est juste** : la balançoire sans ses sièges, les résidences blanches au toit d'ardoise, la maison rose, la clôture de piquets, le banc. Sur l'ébauche, il est assombri d'un seul calcul pour la nuit ; dans le jeu, ce sera une table dans la palette.
 - **Le coffre est juste sous la fenêtre.** Le poste doit donc être petit (environ 26 × 18), sinon il cache le parc. Autre place possible : par terre, devant le coffre.
 - **Le poste de Canva est couché**, plus large que haut ; celui de la photo est debout. À refaire avec Gemini et la photo si Mathieu veut le vrai.
 - **Le dinosaure et la navette se lisent bien** à 56 et 64 pixels de large. Sans photo, ils restent loin des vrais jouets : c'est voulu pour les droits, mais la photo jointe à Gemini les rapprochera du souvenir.
-- **Le papier peint est jaune et or**, pas rose et violet. C'est chaud et gai. Si Mathieu veut les violets de la conception, on le redemande.
+- **Le papier peint est crème, à petits motifs**, pas rose et violet. C'est chaud et gai. Si Mathieu veut les violets de la conception, on le redemande.
+- **Sur la seconde image**, l'affiche du dinosaure montre un dinosaure debout sur deux pattes, pas celui au long cou ; les couettes ont toutes deux des étoiles ; le tapis est aux couleurs de l'arc-en-ciel.
 - **Les rectangles des huit choses** sont à relever sur l'image gardée.
 
 Sur l'ébauche, les objets et le parc sont réduits par une simple moyenne, sans palette, et un liseré violet reste au bord des battants : la vraie conversion (`npm run couches`, étape 3 du plan) sera plus nette.

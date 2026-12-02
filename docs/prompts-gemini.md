@@ -495,7 +495,7 @@ Pour la chambre d'où partent les niveaux ([hub.md](hub.md), [PLAN_HUB.md](../PL
 
 | Fichier | Sujet | Format | État |
 | --- | --- | --- | --- |
-| `hub-chambre-canva.png` | la chambre, vitres en magenta, sans jouet | 4:3 | faite avec Canva le 2 décembre 2026, au premier essai (2400 × 1800, page exportée en PNG) ; à juger par Mathieu |
+| `hub-chambre-canva.png` | la chambre, vitres en magenta, sans jouet | 4:3 | faite avec Canva le 2 décembre 2026, au second essai : fenêtre large et fermée (2400 × 1800, page exportée en PNG) ; à juger par Mathieu |
 | `hub-parc-canva.png` | le parc sous la neige, de jour, ciel magenta | carré | fait avec Canva le 2 décembre 2026, au premier essai (2000 × 2000, page exportée en PNG) ; le ciel est un magenta un peu dégradé ; à juger par Mathieu |
 | `hub-jouets-canva.png` | le poste, le dinosaure, la navette, sur magenta | 2:1 | faite avec Canva le 2 décembre 2026, au premier essai ; Canva l'a posée sur une page carrée (2400 × 2400) et le fond est un violet uni, pas le magenta pur : le découpage prend la teinte du coin ; à juger par Mathieu |
 | `hub-chat-gemini.jpg`, `hub-chat-yeux-fermes-gemini.jpg` | le chat, tout neuf, yeux ouverts puis fermés | carré | à faire, avec Gemini et `chat-peluche.jpg` |
@@ -513,7 +513,7 @@ Avec « aucun personnage, aucun animal, aucune peluche, aucun jouet » dans le b
 
 À vérifier sur l'image : la fenêtre est bien au milieu ; les vitres sont d'un seul magenta ; le dessus du coffre, le milieu du lit de gauche et le tapis sont vides ; l'armoire est à droite.
 
-Le premier essai (`hub-chambre-canva.png`) demandait « une grande fenêtre à deux battants, rideaux ouverts » : Canva l'a dessinée ouverte vers l'intérieur et étroite. On ne voit le parc que sur 32 pixels de large. D'où « large » et « fermés » dans le prompt ci-dessus.
+Le premier essai (`hub-chambre-canva-essai1.png`) demandait « une grande fenêtre à deux battants, rideaux ouverts » : Canva l'a dessinée ouverte vers l'intérieur et étroite. On ne voyait le parc que sur 32 pixels de large. Le second (`hub-chambre-canva.png`, même jour, à la demande de Mathieu) ajoute « large », « fermés », « avec une fine croisée de bois » et « rideaux verts bien écartés de chaque côté, qui ne cachent pas les vitres » : le parc se voit dans 70 × 72 pixels.
 
 ### M2. Le parc
 
