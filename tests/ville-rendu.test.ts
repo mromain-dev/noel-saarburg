@@ -92,11 +92,11 @@ describe('la vue de la ville', () => {
     }
   });
 
-  it('voit trois cases devant et deux de chaque côté', () => {
+  it('voit six cases devant, jusque dans le brouillard, et deux de chaque côté', () => {
     // Sur la place, face à l'est : la rue haute s'ouvre loin devant.
     const vues = casesVues(cameraDe(7, 4, 'est'));
     const devant = vues.filter((c) => c.y === 4).map((c) => c.x);
-    expect(Math.max(...devant)).toBe(10);
+    expect(Math.max(...devant)).toBe(13);
     expect(Math.min(...vues.map((c) => c.y))).toBeGreaterThanOrEqual(4 - 2);
   });
 });
@@ -283,6 +283,18 @@ describe('l’image de la ville', () => {
     const dansLaPalette = new Set(palette);
     const melees = [...toutesLesCouleurs(sortie, W, H)].filter((c) => !dansLaPalette.has(c));
     expect(melees.length).toBeGreaterThan(20);
+  });
+
+  it('ne fait jamais disparaître une façade dans le brouillard : au fond de la rue de la fonderie, le mur garde ses teintes', () => {
+    // Peter au bas de la rue, face au nord : le mur du fond est à la limite de ce qu'il voit.
+    const sortie = new Uint8Array(W * H * 4);
+    rendu.dessiner({ ...etatDeDepart(), x: 5, y: 4, direction: 'nord', pas: 1830 }, 0, sortie);
+    const milieu = new Set<number>();
+    for (let y = VUE.y + 40; y < VUE.y + 64; y++) for (let x = VUE.x + 100; x < VUE.x + 124; x++) {
+      const o = (y * W + x) * 4;
+      milieu.add((sortie[o] << 16) | (sortie[o + 1] << 8) | sortie[o + 2]);
+    }
+    expect(milieu.size).toBeGreaterThan(6);
   });
 
   it('reste juste pendant le glissement d’une case à l’autre', () => {

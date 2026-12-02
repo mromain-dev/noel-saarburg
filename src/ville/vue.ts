@@ -3,7 +3,7 @@
  *
  * La ville est une grille de cases d'une unité de côté ; la case (x, y) couvre [x, x+1] × [y, y+1].
  * L'œil se tient au fond de la case de Peter, à hauteur d'homme : la face de la case de devant est à une unité,
- * Peter voit trois cases devant lui (jusqu'à `Z_LOIN`) et deux de chaque côté.
+ * Peter voit six cases devant lui (jusqu'à `Z_LOIN`) et deux de chaque côté.
  *
  * Coordonnées de la caméra : x vers la droite, z droit devant (la profondeur). À l'écran (en pixels de la vue) :
  * une profondeur z donne `FOCALE / z` pixels par unité, autour de la colonne `CENTRE_X` et de la ligne `HORIZON`.
@@ -27,8 +27,8 @@ export const HAUTEUR_OEIL = 0.42;
 export const RECUL_DE_L_OEIL = 0.5;
 /** Plus près que cela, on ne dessine pas. */
 export const Z_PRES = 0.1;
-/** Au-delà, la nuit : trois cases devant la case de Peter. */
-export const Z_LOIN = 4;
+/** Au-delà, plus rien : six cases devant la case de Peter. Le brouillard, lui, est au plus épais bien avant (rendu.ts). */
+export const Z_LOIN = 7;
 
 export interface Camera {
   /** L'œil, en coordonnées de la carte. */

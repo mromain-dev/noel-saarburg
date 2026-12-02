@@ -33,12 +33,16 @@ import { positionDuCorbeau } from './ennemis';
 import { LARGEURS, type Pose, poseDeLaBoule, poseDuChien, poseDuCorbeau, poses } from './lutins';
 import { type Camera, FOCALE, HORIZON, Z_LOIN, Z_PRES, cameraDe, ligneDeHauteur, casesVues, colonneAEcran, ligneDuSol, solSous, surLaFace, versCamera } from './vue';
 
-/** Le brouillard gagne les faces et le sol à partir de cette profondeur ; à `Z_LOIN`, tout est brouillard. */
+/**
+ * Le brouillard gagne les faces et le sol à partir de `DEBUT_DU_LOINTAIN` ; à `FIN_DU_LOINTAIN`, il est au plus épais.
+ * La vue porte plus loin (`Z_LOIN`) : le mur du fond d'une longue rue reste une ombre dans le brouillard, il ne disparaît pas.
+ */
+export const FIN_DU_LOINTAIN = 4.5;
 export const DEBUT_DU_LOINTAIN = 1.5;
 
 /** La part de brouillard à la profondeur z : de 0 (près) à 1 (au fond). */
 export function lointain(z: number): number {
-  return Math.min(1, Math.max(0, (z - DEBUT_DU_LOINTAIN) / (Z_LOIN - DEBUT_DU_LOINTAIN)));
+  return Math.min(1, Math.max(0, (z - DEBUT_DU_LOINTAIN) / (FIN_DU_LOINTAIN - DEBUT_DU_LOINTAIN)));
 }
 
 /**
@@ -46,6 +50,11 @@ export function lointain(z: number): number {
  * par une trame. Peu de marches : la ligne garde ses 256 couleurs au plus.
  */
 export const PALIERS_DU_BROUILLARD = 8;
+/**
+ * Le voile le plus épais sur une façade, un habitant ou le sapin : jamais tout à fait le brouillard, sinon le fond d'une rue
+ * devient un aplat et le décor disparaît. Seul le sol s'y perd, au ras de l'horizon.
+ */
+export const PLEIN_BROUILLARD = 0.7;
 /** La teinte du brouillard : le bleu du bas du ciel, un peu éclairci par les lumières de la ville. */
 export const TEINTE_DU_BROUILLARD = '#2c3a78';
 
@@ -330,7 +339,9 @@ export class RenduDeLaVille {
           poser(x, y, this.brouillard);
           continue;
         }
-        const voile = lointain(p.z);
+        // Le sol suit le voile des façades, puis se perd tout à fait dans le brouillard, au ras de l'horizon.
+        const l = lointain(p.z);
+        const voile = Math.max(PLEIN_BROUILLARD * l, (l - 0.8) * 5);
         const cx = Math.floor(p.wx);
         const cy = Math.floor(p.wy);
         if (caseEn(cx, cy) === 'eau') {
@@ -364,7 +375,7 @@ export class RenduDeLaVille {
           const haut = ligneDeHauteur(hauteurEnCases, p.z);
           const bas = ligneDuSol(p.z);
           const u = Math.min(image.largeur - 1, Math.max(0, Math.floor(p.u * image.largeur)));
-          const nuit = lointain(p.z);
+          const nuit = PLEIN_BROUILLARD * lointain(p.z);
           const y0 = Math.max(0, Math.ceil(haut - 0.5));
           const y1 = Math.min(hauteur, Math.ceil(bas - 0.5));
           for (let y = y0; y < y1; y++) {
@@ -452,7 +463,7 @@ export class RenduDeLaVille {
     const l = (FOCALE * largeurEnCases) / z;
     const h = (l * image.hauteur) / image.largeur;
     const bas = hauteurDuBas ? ligneDeHauteur(hauteurDuBas, z) : ligneDuSol(z);
-    const nuit = lointain(z);
+    const nuit = PLEIN_BROUILLARD * lointain(z);
     const x0 = Math.max(0, Math.ceil(milieu - l / 2 - 0.5));
     const x1 = Math.min(VUE.largeur, Math.ceil(milieu + l / 2 - 0.5));
     const y0 = Math.max(0, Math.ceil(bas - h - 0.5));
@@ -477,7 +488,7 @@ export class RenduDeLaVille {
     const l = (h * li) / hi;
     const milieu = colonneAEcran(x, z);
     const bas = ligneDuSol(z);
-    const nuit = lointain(z);
+    const nuit = PLEIN_BROUILLARD * lointain(z);
     const x0 = Math.max(0, Math.ceil(milieu - l / 2 - 0.5));
     const x1 = Math.min(VUE.largeur, Math.ceil(milieu + l / 2 - 0.5));
     const y0 = Math.max(0, Math.ceil(bas - h - 0.5));
