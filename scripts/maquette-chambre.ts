@@ -7,7 +7,8 @@
 //   docs/hub-heures.png     la fenêtre aux quatre heures de l'aventure
 //   docs/hub-ebauche.png    l'ébauche de l'écran : l'image de la chambre faite avec Canva, convertie à la taille du jeu,
 //                           les trois objets de la planche de Canva (assets/sources/hub-jouets-canva.png) s'ils existent,
-//                           le parc et le chat encore dessinés par code. Seulement si la conversion existe :
+//                           le parc de Canva (assets/sources/hub-parc-canva.png) s'il existe, sinon dessiné par code ;
+//                           le chat encore dessiné par code. Seulement si la conversion existe :
 //                           npm run images -- assets/sources/hub-chambre-canva.png essais/hub/chambre --hauteur 224 --total 200 --fixes "#eeeeff,#ff00ff"
 // Les rectangles de ZONES sont ceux de docs/hub.md : les changer ici, relancer, puis reporter dans le document.
 // Syntaxe TypeScript effaçable uniquement : Node exécute ce fichier.
@@ -391,6 +392,8 @@ const PLACES = { dinosaure: [92, 150], navette: [150, 176], chat: [42, 152] } as
 const CONVERSION = 'essais/hub/chambre.png';
 /** La planche des trois objets faite avec Canva (le poste, le dinosaure, la navette), sur fond uni. */
 const PLANCHE = 'assets/sources/hub-jouets-canva.png';
+/** Le parc fait avec Canva : de jour, le ciel d'une teinte unie. */
+const PARC = 'assets/sources/hub-parc-canva.png';
 /** La largeur de chaque objet dans le jeu, et le milieu de son bas sur l'image de la chambre. */
 const LARGEURS = [26, 56, 64] as const;
 const PIEDS = [[172, 108], [118, 198], [192, 206]] as const;
@@ -446,6 +449,36 @@ function jouetsDeLaPlanche(png: PNG): Morceau[] {
     .map((t) => ({ ...tout, x: t.x0, y: t.y0, l: t.x1 - t.x0 + 1, h: t.y1 - t.y0 + 1, objets, numero: t.numero }));
 }
 
+/**
+ * Le parc de Canva derrière les vitres, à l'heure 0 : l'image de jour, réduite à la hauteur des vitres et centrée,
+ * assombrie et bleuie d'un seul calcul (dans le jeu, ce sera une table de correspondance dans la palette) ;
+ * le ciel uni laisse voir le ciel copper déjà peint ; quelques flocons par-dessus.
+ */
+function parcDeCanva(im: Image, vitres: Rect, png: PNG): void {
+  const o0 = (4 * png.width + 4) * 4;
+  const m: Morceau = { png, x: 0, y: 0, l: png.width, h: png.height, fond: [png.data[o0], png.data[o0 + 1], png.data[o0 + 2]] };
+  const e = png.height / vitres.hauteur;
+  const largeur = Math.round(png.width / e);
+  const gauche = Math.round(vitres.x + vitres.largeur / 2 - largeur / 2);
+  for (let j = 0; j < vitres.hauteur; j++)
+    for (let i = 0; i < largeur; i++) {
+      const somme = [0, 0, 0];
+      let [pleins, total] = [0, 0];
+      for (let y = Math.floor(j * e); y < Math.min(png.height, Math.floor((j + 1) * e)); y += 2)
+        for (let x = Math.floor(i * e); x < Math.min(png.width, Math.floor((i + 1) * e)); x += 2) {
+          total++;
+          if (couleurDuFond(m, x, y)) continue;
+          pleins++;
+          const o = (y * png.width + x) * 4;
+          for (let k = 0; k < 3; k++) somme[k] += png.data[o + k];
+        }
+      if (pleins * 2 <= total) continue;
+      const [r, g, b] = somme.map((v) => v / pleins);
+      im.poser(gauche + i, vitres.y + j, [Math.round(r * 0.34 + 8), Math.round(g * 0.42 + 14), Math.round(b * 0.6 + 52)], vitres);
+    }
+  for (let k = 0; k < 40; k++) im.poser(vitres.x + hasard(k + 200) * vitres.largeur, vitres.y + hasard(k + 300) * vitres.hauteur, hex('#eeeeff'), vitres);
+}
+
 /** Réduit un morceau à la largeur voulue (la moyenne de chaque bloc, le fond ôté) et le pose par le milieu de son bas. */
 function poserReduit(im: Image, m: Morceau, largeur: number, px: number, py: number): void {
   const e = m.l / largeur;
@@ -480,6 +513,7 @@ if (existsSync(CONVERSION)) {
   const vitres: Rect = { x: Math.round((x0 + x1) / 2) - 48, y: y0, largeur: 96, hauteur: y1 - y0 + 1 };
   const dehors = new Image(W, H);
   parc(dehors, vitres, 0, 2);
+  if (existsSync(PARC)) parcDeCanva(dehors, { x: x0, y: y0, largeur: x1 - x0 + 1, hauteur: y1 - y0 + 1 }, PNG.sync.read(readFileSync(PARC)));
   for (let y = 0; y < png.height; y++)
     for (let x = 0; x < png.width; x++) {
       const o = (y * png.width + x) * 4;
