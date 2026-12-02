@@ -594,6 +594,14 @@ Les quatre images sont sorties de Gemini du premier coup. Essai à la taille du 
 - **Le bord de la route** : les six objets sont sur la même ligne, rien n'est écrit sur le panneau. Le grand sapin tient à 110 pixels de haut comme à 20.
 - **La montagne** se lit à 80 pixels de haut. Ses deux bords ne se raccordent pas tout à fait : le jeu les fondra, ou la posera en miroir.
 
+### Les poses de virage, second essai (2 décembre 2026)
+
+Demandées « presque de dos, la voiture tourne à peine, aucune roue avant », la planche de la voiture jointe. Reçues : `route-voiture-elise-virage-gemini.jpg`, `route-voiture-emira-virage-gemini.jpg`.
+
+Gemini n'a pas suivi : les deux voitures tournent encore franchement, on voit le flanc et la roue avant. Elles tournent un peu moins que celles de la première planche, surtout l'Emira. Le style et la taille sont bien repris.
+
+Ce qu'on en fait, proposé : trois crans par côté. Tout droit pour un virage doux ; ces poses-ci pour un virage franc ; celles de la première planche pour le dérapage. Si un cran doux manque à l'œil, le code peut pencher la pose droite d'un ou deux pixels, plutôt que de redemander une image.
+
 ### N2. Cinq voitures, de dos
 
 L'image N1 jointe : « même style, même angle de vue, même taille ».
