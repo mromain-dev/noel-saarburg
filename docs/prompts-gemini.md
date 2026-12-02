@@ -557,7 +557,8 @@ Pour la course du poste radio ([route.md](route.md), [PLAN_ROUTE.md](../PLAN_ROU
 
 | Ordre | Fichier | Sujet | Format | Taille dans le jeu | État |
 | --- | --- | --- | --- | --- | --- |
-| N1 | `route-voiture-peter-gemini.jpg` | la voiture de Peter, de dos, trois poses | 2:1 | environ 64 × 40 | à tester en premier |
+| N1a | `route-voiture-elise-gemini.jpg` | la voiture de Peter, d'après la Lotus Elise, de dos, trois poses | 2:1 | environ 64 × 36 | à tester en premier |
+| N1b | `route-voiture-emira-gemini.jpg` | la même, d'après la Lotus Emira | 2:1 | environ 66 × 38 | à tester ensuite |
 | N2 | `route-voitures-dos-gemini.jpg` | cinq voitures, une par époque, de dos | 21:9 | environ 56 × 36 | à faire |
 | N3 | `route-voitures-face-gemini.jpg` | les mêmes, de face | 21:9 | environ 56 × 36 | à faire |
 | N4 | `route-bord-gemini.jpg` | le bord de la route, six objets | 2:1 | de 16 à 96 de haut | à tester en premier |
@@ -572,11 +573,15 @@ Bloc de style : « Pixel art 16 bits, comme un jeu de course Amiga 1200 de 1993.
 
 Fond des planches : « Tout autour et entre eux : un aplat magenta pur #ff00ff, uni, sans aucune variation, sans ombre portée, sans sol, sans damier. »
 
-### N1. La voiture de Peter
+### N1. La voiture de Peter, deux versions
 
-« Une planche de trois poses de la même petite voiture de famille rouge, moderne, compacte, vue exactement de dos, d'un peu au-dessus, comme dans un jeu de course : on voit le coffre, la lunette arrière, le toit, les deux feux arrière et les deux roues arrière. Un peu de neige sur le toit. Les trois poses sont alignées sur une seule rangée, bien séparées, à la même taille, les roues sur la même ligne : 1. elle roule tout droit ; 2. elle tourne à gauche, la caisse penchée, on voit un peu son flanc gauche ; 3. elle tourne à droite, la caisse penchée, on voit un peu son flanc droit. Feux éteints. » Fond magenta, format 2:1.
+Voulu par Mathieu le 2 décembre 2026 : une version d'après la Lotus Elise, une d'après la Lotus Emira. Le nom ne sert qu'à Gemini, pour la forme ; il n'apparaît ni sur l'image ni dans le jeu (voir « Les droits », [route.md](route.md)). Fichiers : `route-voiture-elise-gemini.jpg` et `route-voiture-emira-gemini.jpg`.
 
-À vérifier : de dos, pas de trois quarts ; les trois à la même taille ; aucune plaque lisible. La couleur attend le choix de Mathieu ([route.md](route.md), « Questions »).
+**N1a, d'après l'Elise.** « Une planche de trois poses de la même petite voiture de sport des années 2000, d'après la Lotus Elise : très basse, courte, légère, deux places, des ailes arrière rondes, quatre petits feux arrière ronds, deux par côté, une lunette arrière minuscule, un petit aileron. Jaune vif. Sans aucun logo, sans écusson, sans nom, sans plaque lisible. Vue exactement de dos, d'un peu au-dessus, comme dans un jeu de course : on voit l'arrière, le toit et les deux roues arrière. Un peu de neige sur le toit. Les trois poses sont alignées sur une seule rangée, bien séparées, à la même taille, les roues sur la même ligne : 1. elle roule tout droit ; 2. elle tourne à gauche, la caisse penchée, on voit un peu son flanc gauche ; 3. elle tourne à droite, la caisse penchée, on voit un peu son flanc droit. Feux éteints. » Fond magenta, format 2:1.
+
+**N1b, d'après l'Emira.** L'image N1a jointe : « même angle de vue, même taille, mêmes trois poses ». Le même prompt, où la description devient : « la même petite voiture de sport d'aujourd'hui, d'après la Lotus Emira : basse et large, des hanches arrière musclées, de fins feux arrière en forme de C, un diffuseur noir, deux sorties d'échappement. Bleu vif. »
+
+À vérifier : de dos, pas de trois quarts ; les trois poses à la même taille ; aucun logo, aucune plaque lisible ; les deux voitures à la même échelle. Les couleurs sont un choix de Claude : Mathieu les change s'il veut.
 
 ### N2. Cinq voitures, de dos
 

@@ -136,7 +136,7 @@ Toutes sur une palette, celle de la route, dessinées **de jour** : les heures v
 | La montagne au loin, deux plans | 640 × 80 chacun |
 | Les collines et le village, deux plans | 640 × 80 |
 | La vallée et Saarburg au loin | 640 × 80 |
-| La voiture de Peter, de dos : droite, tourne à gauche, tourne à droite | environ 64 × 40 |
+| La voiture de Peter, de dos, en deux versions (d'après l'Elise, d'après l'Emira) : droite, tourne à gauche, tourne à droite | environ 64 × 38 |
 | Les voitures des cinq époques, de dos et de face | environ 56 × 36 au plus près |
 | La voiture noire, de dos | environ 60 × 38 |
 | Le bord de la route : sapins, panneaux, bornes, lampadaires, abri de bus, congère, maison | de 16 à 96 de haut |
@@ -148,11 +148,12 @@ Chaque image a un remplacement dessiné par code : le niveau se joue avant d'avo
 
 On reprend le genre : la course à points de contrôle, la météo. Aucun nom, circuit, image ou musique de Lotus.
 Les voitures évoquent une époque, pas un modèle : aucune marque, aucun logo, aucune plaque lisible.
+Une exception voulue par Mathieu : la voiture de Peter reprend la forme de deux vraies voitures de sport, l'Elise et l'Emira. C'est un clin d'œil au jeu évoqué. La forme d'une voiture est protégée : sans logo ni nom, dans un jeu offert et sans commerce, le risque est faible, mais il existe. À Mathieu de le garder en tête si le jeu est publié plus largement.
 
 ## Questions pour Mathieu
 
 - **D'où part la route ?** Proposé : de la montagne (Lure, les Vosges) vers Saarburg. Un col, un village, un pont à y mettre ?
-- **La voiture de Peter** : laquelle ? Une voiture de famille que vous avez connue ? Sa couleur ?
+- **La voiture de Peter** : décidé le 2 décembre 2026, deux versions, d'après la Lotus Elise et d'après la Lotus Emira. Restent à trancher : leurs couleurs, et quand on passe de l'une à l'autre. Proposé : l'Emira, la plus récente, au départ en 2026 ; l'Elise à partir de 2006, quand l'année recule.
 - **La voiture noire** : une grosse berline des années 80, sans marque. Un souvenir précis ?
 - **Le jour et la nuit** : un tour par étape (deux minutes), comme proposé ? Ou un seul tour pour toute la course ?
 - **La météo et l'histoire** : la dernière étape doit-elle finir sous la neige, quoi que tire le hasard ? Proposé : oui.
