@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { H, W } from '../src/config';
 import type { Rgb } from '../src/gfx/copper';
+import { type Brume, brume } from '../src/gfx/brume';
 import { bruit, hachage, poserTrame, teinteDeRampe, vent } from '../src/gfx/effets';
 import { RAMPE_DE_NEIGE, neige } from '../src/gfx/neige';
 import { rgb } from '../src/gfx/palette';
@@ -118,5 +119,92 @@ describe('la neige en profondeur', () => {
     for (let i = 0; i < 50 * 40 && !n.fini; i++) n.pas();
     expect(n.fini).toBe(true);
     expect(dessiner(n).derriere.length + dessiner(n).devant.length).toBe(0);
+  });
+});
+
+describe('la brume', () => {
+  /** Une petite palette de nuit, et une image qui en mêle les teintes. */
+  const palette: Rgb[] = ['#01024a', '#00143a', '#0a2a78', '#1c4fb0', '#33aadd', '#ffae3e', '#d0342c', '#eeeeff'].map(rgb);
+  const fond = () => {
+    const image = new Uint8Array(W * H * 4);
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) image.set([...palette[Math.floor(hachage(x * 7 + y * 131) * palette.length)], 255], (y * W + x) * 4);
+    return image;
+  };
+  const voilee = (b: Brume) => {
+    const image = fond();
+    b.voiler(image, 'derriere');
+    b.voiler(image, 'devant');
+    return image;
+  };
+  const teintes = (image: Uint8Array) => {
+    const vues = new Set<number>();
+    for (let i = 0; i < image.length; i += 4) vues.add((image[i] << 16) | (image[i + 1] << 8) | image[i + 2]);
+    return vues;
+  };
+  const nombre = (c: Rgb) => (c[0] << 16) | (c[1] << 8) | c[2];
+
+  it('voile le décor sans teinte nouvelle : la palette de l’écran et huit teintes réservées, pas une de plus', () => {
+    const b = brume({ palette });
+    expect(b.reserve.length).toBe(8);
+    const permises = new Set([...palette, ...b.reserve].map(nombre));
+    for (const t of [0, 3.7, 20]) {
+      b.aLInstant(t);
+      for (const c of teintes(voilee(b))) expect(permises.has(c)).toBe(true);
+    }
+  });
+
+  it('change l’image, la tire vers la teinte de la brume, et garde chaque pixel opaque', () => {
+    const b = brume({ palette, teinte: '#9fb1e6' });
+    const avant = fond();
+    const apres = voilee(b);
+    const ecart = (image: Uint8Array) => {
+      let somme = 0;
+      for (let i = 0; i < image.length; i += 4) somme += Math.abs(image[i] - 0x9f) + Math.abs(image[i + 1] - 0xb1) + Math.abs(image[i + 2] - 0xe6);
+      return somme;
+    };
+    expect(ecart(apres)).toBeLessThan(ecart(avant));
+    for (let i = 3; i < apres.length; i += 4) expect(apres[i]).toBe(255);
+  });
+
+  it('reste dans sa zone', () => {
+    const zone = { x: 40, y: 100, l: 200, h: 120 };
+    const avant = fond();
+    const apres = voilee(brume({ palette, zone }));
+    let changes = 0;
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 4;
+        if (apres[i] === avant[i] && apres[i + 1] === avant[i + 1] && apres[i + 2] === avant[i + 2]) continue;
+        changes++;
+        expect(x >= zone.x && x < zone.x + zone.l && y >= zone.y && y < zone.y + zone.h, `${x}, ${y}`).toBe(true);
+      }
+    expect(changes).toBeGreaterThan(1000);
+  });
+
+  it('rend la même image pour la même graine et le même temps ; cinquante pas font une seconde', () => {
+    const a = brume({ palette, graine: 4 });
+    const b = brume({ palette, graine: 4 });
+    a.aLInstant(1);
+    for (let i = 0; i < 50; i++) b.pas();
+    expect(voilee(b)).toEqual(voilee(a));
+    const autre = brume({ palette, graine: 5 });
+    autre.aLInstant(1);
+    expect(voilee(autre)).not.toEqual(voilee(a));
+    a.aLInstant(3);
+    expect(voilee(a)).not.toEqual(voilee(b));
+  });
+
+  it('se lève en deux secondes quand on l’arrête, puis ne touche plus à l’image', () => {
+    const b = brume({ palette });
+    b.arreter();
+    expect(b.fini).toBe(false);
+    for (let i = 0; i < 101; i++) b.pas();
+    expect(b.fini).toBe(true);
+    expect(voilee(b)).toEqual(fond());
+  });
+
+  it('sans banc ni nappe, ne voile rien', () => {
+    expect(voilee(brume({ palette, densite: 0, nappes: 0 }))).toEqual(fond());
   });
 });

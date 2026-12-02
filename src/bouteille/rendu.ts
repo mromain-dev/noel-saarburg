@@ -1,4 +1,5 @@
 import { H, W } from '../config';
+import { type Brume, brume } from '../gfx/brume';
 import { type Rgb, melanger } from '../gfx/copper';
 import type { EcranAnime } from '../gfx/cycle';
 import { glyphPixels } from '../gfx/glyphs';
@@ -33,6 +34,8 @@ import {
  * Seule la lettre est vectorielle (src/vectoriel/moteur.ts) : l'écriture, et les dessins qui se tracent au crayon.
  */
 
+/** La brume du gros plan : légère, pour que les reflets des lumières restent le sujet. */
+const BRUME_SUR_L_EAU = { densite: 0.8, nappes: 0.5 } as const;
 /** La première ligne d'eau du gros plan (au-dessus : le bord du quai enneigé). */
 export const EAU_HAUT = 25;
 /** Où flotte la bouteille (le milieu de son ventre), dans le gros plan. */
@@ -116,6 +119,8 @@ interface EtatDeLaMain {
 export class RenduDeLaBouteille {
   /** La palette de la rivière, avec les couleurs de ses cycles. */
   private readonly teintesRiviere: readonly Rgb[];
+  /** La brume sur l'eau du gros plan : des bancs derrière la bouteille, un banc et des nappes devant. */
+  private readonly brume: Brume;
   /** Où Peter plante son sapin, en pixels de la rue : là où il le pose, devant lui, dans l'image où il le tient. */
   private readonly sapinPlante: number;
 
@@ -125,6 +130,7 @@ export class RenduDeLaBouteille {
     readonly lutins: LutinsDeLaBouteille,
   ) {
     this.teintesRiviere = riviere.teintesDeBase;
+    this.brume = brume({ palette: this.teintesRiviere, zone: { x: 0, y: EAU_HAUT, l: W, h: H - EAU_HAUT }, ...BRUME_SUR_L_EAU });
     const pose = lutins['peter-pose'];
     this.sapinPlante = ARRET + Math.round(pose.points.sapin[0] - pose.points.pieds[0]);
   }
@@ -197,6 +203,8 @@ export class RenduDeLaBouteille {
 
   private planRiviere(tau: number, t: number, sortie: Uint8ClampedArray | Uint8Array, poser: Poser): void {
     this.dessinerRiviere(t, sortie);
+    this.brume.aLInstant(t);
+    this.brume.voiler(sortie, 'derriere');
     // La bouteille arrive de la droite, portée par le courant, ralentit devant nous et tangue.
     const x = Math.round(aCle([[0, 380], [6.2, FLOTTE.x + 14]], tau));
     const y = Math.round(FLOTTE.y + Math.sin(tau * 1.7) * 2);
@@ -213,6 +221,7 @@ export class RenduDeLaBouteille {
         poser(Math.round(ex), Math.round(ey) + k, NEIGE);
       }
     }
+    this.brume.voiler(sortie, 'devant');
     this.flocons(t, poser);
   }
 
@@ -283,6 +292,8 @@ export class RenduDeLaBouteille {
   private planMain(tau: number, t: number, sortie: Uint8ClampedArray | Uint8Array, poser: Poser): void {
     const T = TEMPS_MAIN;
     this.dessinerRiviere(t, sortie);
+    this.brume.aLInstant(t);
+    this.brume.voiler(sortie, 'derriere');
     const e = this.etatDeLaMain(tau);
     const surface = FLOTTE.y + 1;
 
@@ -320,6 +331,7 @@ export class RenduDeLaBouteille {
       const sousLaSurface: Poser = (px, py, c) => poser(px, py, py > surface ? this.teinteSousLEau(c) : c);
       poserLutin(this.lutins[e.main], sousLaSurface, 'prise', e.prise[0], e.prise[1], { prolongerEnHaut: true });
     }
+    this.brume.voiler(sortie, 'devant');
     this.flocons(t, poser);
   }
 

@@ -28,7 +28,7 @@ On imite l'Amiga AGA pour retrouver une sensation, pas pour passer un examen. Qu
 
 1. **Trois profondeurs.** Au fond, beaucoup de points lents et pâles. Au milieu, moins, plus vifs. Devant, quelques gros, rapides. L'œil lit la distance sans parallaxe.
 2. **Derrière et devant.** Un effet se dessine en deux couches. Le personnage se glisse entre les deux : la neige l'entoure au lieu de le recouvrir.
-3. **La trame, ou des paliers.** Ce qui fond ou s'efface passe par la trame de Bayer (`poserTrame`) : aucune teinte nouvelle n'entre dans la ligne. Sur une grande surface, la trame se voit trop : on mêle alors les teintes par paliers, comme le brouillard de la ville (huit marches vers la teinte du brouillard), et un test compte les couleurs de chaque ligne.
+3. **La trame, ou des paliers.** Ce qui est petit et qui fond ou s'efface passe par la trame de Bayer (`poserTrame`) : aucune teinte nouvelle n'entre dans la ligne. Sur une grande surface, la trame se voit trop. Deux façons alors : mêler les teintes par paliers, comme le brouillard de la ville (huit marches vers la teinte du brouillard), ou passer par une table de correspondance, comme la brume de la Sarre (voir « Les voiles », plus bas). Dans les deux cas, un test compte les couleurs de chaque ligne.
 4. **Le sol est une fonction.** `sol(x)` rend la hauteur du sol à chaque colonne. Un flocon s'y pose, une goutte y éclate. Un toit, un rebord, un parapluie : c'est le même sol, plus haut.
 5. **Le vent respire.** Une valeur de base, plus un bruit lent (`vent`). Chaque grain ajoute son propre balancement. Rien ne tombe droit, rien ne tombe pareil.
 6. **Des rampes nommées.** Les teintes vont par familles, du sombre au clair : quatre bleus pour la neige, six oranges pour le feu. On choisit un rang dans la rampe, jamais une teinte au hasard.
@@ -64,6 +64,29 @@ Les outils communs : `hachage` et `bruit` (du hasard sans mémoire, toujours le 
 **Premier effet posé dans le jeu** : la neige et le vent de la ville (`src/ville/neige.ts`). Le vent souffle par rafales et vient toujours de l'ouest : la neige change de sens quand Peter se tourne, et file en traits dans la rafale. Le bruit du vent (`audio.vent`) suit le même calcul : la rafale qu'on entend est celle qu'on voit. Cette neige se calcule d'après le temps seul, sans mémoire, car la vue se redessine entière à chaque image.
 
 **L'effet modèle** est la neige en profondeur (`src/gfx/neige.ts`) : trois plans, le vent, des flocons qui tiennent au sol puis fondent. Un nouvel effet part de celui-là. Elle ne remplace pas les neiges déjà en place (la fenêtre, le logo, l'écran de défaite), réglées pour leur écran.
+
+## Les voiles : la table, pas le damier
+
+Depuis le 1er décembre 2026. Un grand voile (brume, fumée, fondu) posé en trame fait un damier sur toute sa surface. À la place :
+
+1. **Des paliers plats.** L'épaisseur du voile est coupée en trois paliers francs. La trame ne joue que sur leur bord, sur un liseré fin.
+2. **Une table de correspondance.** Chaque teinte de l'écran a sa teinte voilée : la plus proche parmi la palette de l'écran et quelques teintes réservées au voile (huit pour la brume). Le décor se voit à travers, et aucune autre teinte n'entre dans la ligne.
+3. **Une crête claire.** Un pixel de lumière là où un palier dense touche un voile plus fin.
+
+Le modèle est la brume (`src/gfx/brume.ts`), posée sur la Sarre dans la séquence de la bouteille :
+
+```ts
+const voile = brume({ palette: teintesDeLEcran, zone: eau, densite: 0.8, nappes: 0.5 });
+voile.aLInstant(t);                // ou voile.pas(), un pas de 1/50 de seconde
+voile.voiler(image, 'derriere');   // avant les personnages
+voile.voiler(image, 'devant');     // après eux
+```
+
+Un voile lit l'image déjà dessinée : il prend donc l'image de l'écran, pas un `poser`. Il se refait un pas sur deux, une couche à la fois : la brume est lente, et le calcul reste léger (environ 2,5 ms par image).
+
+Elle a été choisie parmi sept brouillons (`npm run brouillons -- brume`) : la trame partout, des bandes pleines, la table seule, la table au bord tramé, la table et ses huit teintes (gardée), les nappes (gardées, en petite dose), et le vrai mélange, hors règle, en repère. Sur une ligne : 67 teintes pour la variante gardée, 158 pour le vrai mélange.
+
+La forme du banc est reprise du brouillard de pixelfx (<https://github.com/patch-gg/pixelfx>, MIT), lui-même adapté de Sprite Fusion.
 
 ## La méthode : des brouillons, puis l'œil
 
