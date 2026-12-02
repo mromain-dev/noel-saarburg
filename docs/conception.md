@@ -28,6 +28,7 @@ Précisé par Mathieu le 28 novembre 2026. À respecter dans chaque image et cha
 
 Chaque jeu de l'enfance donne un type de niveau. Le voyage dans le temps, emprunté aux Voyageurs du Temps, relie les mondes et justifie de changer de genre.
 Trois mondes courts et réussis valent mieux que sept bancals : l'histoire décidera lesquels garder.
+Proposition du 2 décembre 2026, qui attend l'avis de Mathieu : trois niveaux et un épilogue, un type de jeu chacun, justifié par le scénario ([mondes.md](mondes.md)). On y part d'une chambre d'enfant ([hub.md](hub.md)).
 
 | Jeu évoqué | Type de niveau | Lieu | Héros sollicité | Commandes idéales |
 | --- | --- | --- | --- | --- |
@@ -50,7 +51,7 @@ Trois mondes courts et réussis valent mieux que sept bancals : l'histoire déci
 - L'écran « Insérez la disquette 2 » comme passage d'un monde à l'autre.
 - Le « Guru Meditation » rouge clignotant comme écran de défaite.
 - Des mots de passe de niveau, façon Lotus, qui sont des blagues entre frères.
-- Un menu « juke-box » pour réécouter les musiques, façon Turrican 2.
+- Un menu « juke-box » pour réécouter les musiques, façon Turrican 2. Proposé le 2 décembre 2026 : le cadran du poste radio de la chambre ([hub.md](hub.md)).
 
 ## Ce que la nostalgie embellit (à ne pas reproduire)
 
@@ -77,7 +78,7 @@ Réponses de Mathieu, le 28 novembre 2026, après le premier essai en ligne. Dé
 Elles attendent une réponse de Mathieu. Une session qui en obtient une la reporte ici, puis la retire de la liste.
 Les questions de l'histoire (la lettre, le premier indice, la fin) sont dans [histoire.md](histoire.md).
 
-- **Souvenirs.** Un premier, donné le 29 novembre 2026 : Minou, le chat en peluche du frère de Mathieu quand il était petit (`assets/sources/chat-peluche.jpg`). Il attend Peter dans la pièce de l'enfant. Il en faut d'autres : cinq à dix souvenirs précis : la chambre, la manette ou le joystick, un jeu qu'on se disputait, une phrase de famille, un Noël en particulier. Ils passent avant toute autre idée.
+- **Souvenirs.** Un premier, donné le 29 novembre 2026 : Minou, le chat en peluche du frère de Mathieu quand il était petit (`assets/sources/chat-peluche.jpg`). Il attend Peter dans la pièce de l'enfant. D'autres, donnés le 2 décembre 2026 avec six photos : la chambre aux deux lits, sa fenêtre sur le parc et la balançoire, la résidence au milieu des autres, l'armoire, le petit poste radio à micro, la navette spatiale blanche, le dinosaure qui porte une capsule ([hub.md](hub.md)). Il en faut d'autres : cinq à dix souvenirs précis : la chambre, la manette ou le joystick, un jeu qu'on se disputait, une phrase de famille, un Noël en particulier. Ils passent avant toute autre idée.
 - **Mathieu dans le jeu ?** Apparaît-il, comme le guide qui aide Peter à se souvenir ?
 - **La musique.** Avis à l'écoute de « Sapin de Saarburg », quatrième version (29 novembre 2026) : elle suit maintenant l'intro plan par plan, puis tourne sous l'écran titre (`music/README.md`). L'écouter avec les cloches : `npm run ecoute -- music/sapin-de-saarburg.mod --intro` ; le prompt pour Gemini est dans [ouverture.md](ouverture.md). Première écoute par Gemini le 29 novembre 2026, puis huit corrections (journal de [composer.md](composer.md)). À réécouter surtout : la boîte à musique (glockenspiel de ST-02, maintenant une octave plus haut et sans filtre), le passage en sol majeur à minuit, la musique sous les cloches (le prompt de l'écoute suivante est dans [ouverture.md](ouverture.md)). La mélodie de « O Tannenbaum » a été relue note par note, de mémoire, contre la version la plus chantée : reste à le confirmer à l'oreille. Juger aussi le tempo et la couleur visée, celle de David Whittaker et Tim Wright.
 - **Dune ou Dune II ?** Lequel Pierre a-t-il joué ? Le premier mêle aventure et gestion, le second est un jeu de stratégie en temps réel. La réponse change le type de niveau. Reste aussi à trancher le lieu (voir le tableau des mondes).

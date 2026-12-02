@@ -207,7 +207,7 @@ En haut, l'image de la pièce (320 × 224, sa palette à elle) ; derrière les b
 
 ### La sortie
 
-Le noir venu, la ville passe la main au « hub » (`src/scenes/HubScene.ts`) : un écran noir, la neige, « À suivre » qui apparaît en or. Après trois secondes, un appui ramène à l'écran titre. La chambre d'enfant d'où partent les mondes le remplacera.
+Le noir venu, la ville passe la main au « hub » (`src/scenes/HubScene.ts`) : un écran noir, la neige, « À suivre » qui apparaît en or. Après trois secondes, un appui ramène à l'écran titre. La chambre d'enfant d'où partent les mondes le remplacera : son design est dans [hub.md](hub.md).
 
 Après la lettre de la bouteille, le jeu part maintenant dans la ville (`BouteilleScene`), au lieu de revenir à l'écran titre.
 
@@ -336,7 +336,7 @@ Toutes avec la palette de la marche (`assets/marche/marche.palette.json`). Quell
 ## À faire
 
 - La porte de la cour, une fois ouverte, se dessine encore fermée : la franchir fait entrer tout de suite dans la pièce.
-- Le « hub » n'est qu'un écran d'attente : la chambre d'enfant reste à concevoir.
+- Le « hub » n'est qu'un écran d'attente : la chambre d'enfant est conçue ([hub.md](hub.md)) et son plan est écrit ([PLAN_HUB.md](../PLAN_HUB.md)) ; elle reste à programmer.
 - Faire écouter les deux musiques de la ville (les prompts sont plus haut, « Écouter »), puis l'avis de Mathieu.
 - La pièce de l'enfant garde la musique de la nuit : une musique à elle, plus intime, serait à essayer.
 - Les corbeaux et le chien n'ont qu'une pose par état : une animation de plus (battements d'ailes, queue qui remue) viendrait d'autres planches.

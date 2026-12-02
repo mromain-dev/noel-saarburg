@@ -11,7 +11,7 @@ Mis en ordre le 29 novembre 2026, à la demande de Mathieu. L'écran titre s'ins
 | 3. L'écran titre (`MenuScene`) | jusqu'au choix | La même fenêtre, le titre écrit, et le menu. | Selon le choix |
 | 4. La séquence de la bouteille (`BouteilleScene`) | 2 min environ | L'introduction avant le premier niveau. Voir [bouteille.md](bouteille.md). | Le premier niveau |
 | 5. Le premier niveau (`VilleScene`, la ville, [ville.md](ville.md)) | dix à quinze minutes | Du quai au chat en peluche, dans la pièce de l'enfant. | Le « hub » |
-| 6. Le « hub » (`HubScene`) | jusqu'à un appui | Noir, la neige, « À suivre », en attendant la chambre d'enfant. | L'écran titre |
+| 6. Le « hub » (`HubScene`) | jusqu'à un appui | Noir, la neige, « À suivre », en attendant la chambre d'enfant ([hub.md](hub.md), conçue le 2 décembre 2026). | L'écran titre |
 
 **Les appuis.**
 
@@ -89,5 +89,6 @@ L'idée d'un écran « Insère la disquette 2 » entre deux mondes ([conception.
 ## À trancher
 
 
-- **Le juke-box** (menu pour réécouter les musiques, façon Turrican 2, prévu dans [conception.md](conception.md)) : sa place est sur cet écran. Pas fait : il n'y a que deux musiques.
+- **Le juke-box** (menu pour réécouter les musiques, façon Turrican 2, prévu dans [conception.md](conception.md)) : sa place est sur cet écran. Pas fait : il n'y a que deux musiques. Autre place proposée le 2 décembre 2026 : le poste radio de la chambre ([hub.md](hub.md)).
+- **CONTINUER** : prévu avec la partie gardée, à l'étape 7 du plan de la chambre ([PLAN_HUB.md](../PLAN_HUB.md)).
 - **À l'œil** : la lisibilité du menu sur téléphone, le rouge du choix en cours.

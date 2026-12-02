@@ -27,8 +27,8 @@ Peter, c'est Pierre en anglais. Le lien est là ; le jeu ne le dit jamais.
 1. **L'intro** (faite, voir [ouverture.md](ouverture.md)). Le soir de Noël, Peter porte un sapin dans Saarburg. À une fenêtre, l'enfant le regarde. Douze coups de minuit.
 2. **La bouteille** (faite, voir [bouteille.md](bouteille.md)). Peter est en voyage : il est venu voir Saarburg. Le soir même, son sapin encore sur l'épaule, il voit une bouteille qui flotte dans la Sarre. Il pose son sapin dans la neige et descend au bord de l'eau la chercher.
 3. **La lettre** (faite). Un enfant appelle au secours. La date est curieuse : 25 décembre 1986. Des dessins d'enfant accompagnent le texte. Texte complet : [bouteille.md](bouteille.md).
-4. **Le premier indice** (fait : le premier niveau, voir [ville.md](ville.md)). La lettre mène Peter à un premier indice : la grande maison, devant la cascade. C'est celle de la fenêtre de l'intro (décidé le 29 novembre 2026). Dans la pièce où l'enfant était retenu, un vieux chat en peluche : Peter le touche et se retrouve dans une chambre d'enfant, le point de départ vers les mondes (à concevoir ; en attendant, « À suivre »). Plan du niveau : [PLAN_LEVEL_1.md](../PLAN_LEVEL_1.md).
-5. **L'enquête.** Peter reconstitue ce qui est arrivé. Le fil le fait voyager d'une époque à l'autre, d'un monde à l'autre.
+4. **Le premier indice** (fait : le premier niveau, voir [ville.md](ville.md)). La lettre mène Peter à un premier indice : la grande maison, devant la cascade. C'est celle de la fenêtre de l'intro (décidé le 29 novembre 2026). Dans la pièce où l'enfant était retenu, un vieux chat en peluche : Peter le touche et se retrouve dans une chambre d'enfant, le point de départ vers les mondes. La pièce est un portail : la chambre est ailleurs, dans le monde de l'enfant et le passé (précisé par Mathieu le 2 décembre 2026). Elle est conçue ([hub.md](hub.md)), pas encore programmée : en attendant, « À suivre ». Plan du niveau : [PLAN_LEVEL_1.md](../PLAN_LEVEL_1.md).
+5. **La mission** (dictée par Mathieu le 2 décembre 2026). Peter voyage à travers le temps, et les façons de jouer. Il doit retrouver l'enfant, le protéger, puis le libérer. Dans la chambre, deux jouets et un petit poste radio mènent aux niveaux. Un type de jeu par niveau, proposé par Claude : [mondes.md](mondes.md).
 6. **La fin.** À écrire.
 
 ## Ce qui colle déjà avec l'intro
@@ -55,6 +55,7 @@ Elles attendent une réponse de Mathieu. Une session qui en obtient une la repor
 - **Les méchants.** Qui sont-ils ? Pourquoi ont-ils enlevé l'enfant ?
 - **Le grand-père.** Le retrouve-t-on ? Où est son chalet (les Vosges, près de Lure) ?
 - **Le sapin.** Pour qui Peter porte-t-il un sapin, lui qui est en voyage ?
-- **Le voyage.** Comment Peter passe-t-il d'une époque à l'autre ? L'idée de départ : une cloche de la fonderie qui sonne (voir « Décors réels » dans [conception.md](conception.md)).
+- **Le voyage.** Décidé le 2 décembre 2026 : le chat en peluche mène à la chambre ; de là, les jouets et le poste mènent aux niveaux. Reste à trancher : la cloche de la fonderie (voir « Décors réels » dans [conception.md](conception.md)) sonne-t-elle à chaque passage, comme le propose [hub.md](hub.md) ?
 - **L'enfant se joue-t-il ?** La conception prévoit deux héros à jouer, l'enfant et l'adulte. L'enfant devient-il jouable, et quand ? Par exemple, de son côté du temps, en 1986.
-- **La fin.** Peter retrouve-t-il l'enfant ? Rien ne doit expliquer le thème : le joueur fait le lien.
+- **La fin.** Peter retrouve-t-il l'enfant ? Rien ne doit expliquer le thème : le joueur fait le lien. Une piste pour le lieu et la façon de jouer : le parc, à deux ([mondes.md](mondes.md), niveau 5).
+- **La chambre et le chalet.** La lettre parle d'un chalet et d'un grand-père ; la chambre est dans une résidence. Les questions de la chambre sont à la fin de [hub.md](hub.md).

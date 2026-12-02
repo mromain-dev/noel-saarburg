@@ -1,0 +1,270 @@
+# La chambre (le « hub »)
+
+Le lieu d'où partent les niveaux. Demandé par Mathieu le 2 décembre 2026, avec six photos pour le contexte.
+Ce document est le **design**. Le plan de programmation, étape par étape : [PLAN_HUB.md](../PLAN_HUB.md). Les niveaux et leur type de jeu : [mondes.md](mondes.md).
+
+Rien n'est encore programmé : l'écran actuel reste « À suivre » (`src/scenes/HubScene.ts`).
+
+## Ce que Mathieu a dicté (décidé)
+
+- **Une chambre d'enfant.** Deux lits d'enfant, un à gauche, un à droite. Entre eux, une fenêtre.
+- **La fenêtre** donne sur un parc avec une balançoire. C'est une résidence au milieu d'autres.
+- **Dans la chambre** : le chat en peluche ; un petit poste radio pour enfant, avec son micro ; une armoire contre un mur, du côté du lit de droite ; deux jouets.
+- **Les deux jouets et le poste mènent aux niveaux du jeu.**
+- **La mission** : voyager à travers le temps (et les façons de jouer), retrouver l'enfant, le protéger, puis le libérer.
+- **Tout se passe en hiver.**
+- **On se transporte vraiment ailleurs.** La pièce du premier niveau est une sorte de portail vers le monde de l'enfant et le passé. La chambre n'est pas dans la grande maison de Saarburg.
+
+Tout le reste de ce document est **proposé par Claude** et attend l'avis de Mathieu. Les questions sont à la fin.
+
+## Le lieu, d'après les photos
+
+Les six photos ne sont pas dans le dépôt (voir « Les photos », plus bas). Ce qu'elles montrent :
+
+1. **La résidence.** Un long bâtiment d'un étage, crépi blanc cassé. Toit d'ardoise sombre, une petite lucarne, des fenêtres de toit. Fenêtres à encadrement clair, volets roulants. Soubassement et tour de porte en grès rouge. Une porte grise à chevrons. Une allée de pavés, de l'herbe, un banc, un grand buisson nu. Soleil d'hiver, ciel bleu, ombres longues des arbres sur la façade.
+2. **Le parc.** Vu à travers des arbres nus, derrière une clôture de piquets de bois. Une grande balançoire en rondins, deux sièges. Un toboggan, une cabane. Des feuilles mortes, du givre. Au fond, d'autres résidences blanches, une maison rose. Le soleil bas passe entre les branches.
+3. **La balançoire, de près.** Deux pieds en A, une poutre, deux sièges au bout de leurs chaînes. Du bois verdi par la mousse. Des buissons nus, un banc, la clôture.
+4. **Le poste radio.** Plastique blanc, une poignée en haut. Façade bleue, grille de haut-parleur à lames. Un cadran (FM et grandes ondes), deux curseurs orange. Un micro bleu au bout d'un fil noir en spirale.
+5. **La navette.** Blanche, ailes en delta, verrière sombre, nez gris. Des canons et des missiles orange vif.
+6. **Le dinosaure.** Vert, au long cou. Il porte sur le dos une grosse capsule d'argent, une bulle de verre au-dessus, de petites tuyères. Deux bonshommes à côté.
+
+Dans le jeu : la chambre est à l'étage de la résidence. On est en 1986, sous la neige. Le trampoline de la photo est d'aujourd'hui : on ne le garde pas.
+
+## Le passage
+
+À la fin de la ville, Peter touche le vieux chat en peluche ([ville.md](ville.md)). L'éclat, le blanc, le noir. Puis :
+
+1. Un coup de cloche, au loin. La cloche est le bruit du voyage dans le temps, dans tout le jeu ([conception.md](conception.md)).
+2. La chambre sort du blanc, en tramage, de la fenêtre vers les bords (trois secondes).
+3. Le chat est posé sur le lit de gauche. Il est **tout neuf** : le poil propre, les deux oreilles droites. Dans la pièce de la ville, il était vieux et usé. C'est ainsi qu'on sait qu'on a changé d'époque. Aucun texte ne le dit.
+4. Le journal écrit deux lignes. Le poste grésille : il appelle.
+
+Le chat est la porte entre les deux époques. Le toucher dans la chambre ramène au présent (à l'écran titre). La partie est gardée.
+
+**On ne voit pas Peter.** La chambre est vue par ses yeux, comme la ville et la pièce. Le curseur est sa main. On ne sait donc pas s'il y est grand ou petit.
+
+## L'écran
+
+![La maquette de la chambre](hub-maquette.png)
+
+La maquette est dessinée par code (`node --no-warnings scripts/maquette-chambre.ts`). Elle montre la mise en page, pas le dessin final : les images viendront de Canva ou de Gemini. Une première image existe déjà : voir « L'ébauche », plus bas.
+
+Comme la pièce de la ville : l'image occupe le haut de l'écran (320 × 224). En bas, une bande de deux lignes pour le journal.
+
+![Les huit choses à toucher](hub-zones.png)
+
+Huit choses à toucher, de gauche à droite. C'est l'ordre du curseur, et des touches 1 à 8. Les rectangles sont ceux de la maquette : ils seront relevés à nouveau sur l'image finale.
+
+| N° | Chose | Rectangle (x, y, largeur, hauteur) | Rôle |
+| --- | --- | --- | --- |
+| 1 | Le lit de gauche | 4, 108, 106, 92 | À regarder. Le chat est dessus. |
+| 2 | Le chat en peluche | 48, 128, 28, 38 | Le retour au présent : quitter, partie gardée. |
+| 3 | Le dinosaure | 96, 158, 58, 46 | Porte du niveau 3, la plaine. |
+| 4 | Le poste radio | 142, 96, 40, 40 | Porte du niveau 2, la route. Et la voix de l'enfant. |
+| 5 | La fenêtre | 112, 20, 96, 80 | À regarder : le parc, l'heure. À la fin, porte du parc. |
+| 6 | La navette | 162, 172, 68, 34 | Porte du niveau 4, l'évasion. |
+| 7 | Le lit de droite | 206, 108, 56, 84 | À regarder. |
+| 8 | L'armoire | 262, 6, 58, 202 | Fermée. Voir « Questions ». |
+
+Quand deux rectangles se recouvrent, l'objet passe avant le meuble : le chat avant le lit, la navette avant le lit de droite.
+
+**Le décor** : papier peint des années 80, parquet, un tapis rond. Deux lampes de chevet allumées, lumière dorée. Sous la fenêtre, un coffre à jouets : le poste est posé dessus. Une guirlande de Noël autour de la fenêtre. Au mur, deux affiches sans lettres : une fusée, un dinosaure. Elles annoncent les jouets.
+
+**Les couleurs** : la chambre est chaude et vive, à l'inverse de la pièce froide et bleue de la ville. Roses et violets au mur, turquoise des rideaux, bleu et rouge des couettes, or des lampes. Dehors, la nuit bleu roi. C'est la palette voulue par la conception.
+
+## Les portes
+
+Trois objets mènent à un niveau : le poste, le dinosaure, la navette. Chacun est dans l'un de ces trois états :
+
+| État | À l'écran | Quand on le touche |
+| --- | --- | --- |
+| **Endormi** | L'objet est là, immobile. | Une ligne dans le journal. On ne part pas. |
+| **Éveillé** | Il appelle : le poste grésille et son cadran s'allume ; le jouet brille, par une rampe de trois teintes chaudes et la trame. | On part pour son niveau. |
+| **Fait** | Il est calme. Une trace du voyage reste dans la chambre (plus bas). | On peut rejouer le niveau. |
+
+**L'ordre est imposé**, parce que la mission a un ordre : retrouver, protéger, puis libérer.
+
+| Avancement | Éveillé | La fenêtre |
+| --- | --- | --- |
+| À l'arrivée | le poste | la nuit de Noël, il neige |
+| La route faite | le dinosaure | la nuit claire, la lune |
+| La plaine faite | la navette | l'aube |
+| L'évasion faite | la fenêtre | le matin de Noël |
+
+Un niveau fait reste ouvert. On n'a jamais plus d'une chose nouvelle à choisir : la chambre guide sans un mot.
+
+**Les traces.** Chaque niveau fini laisse une chose dans la chambre, sans texte :
+
+- après la route : le micro est décroché, posé sur le coffre ;
+- après la plaine : le dinosaure est couché, il dort ;
+- après l'évasion : la navette est sur le rebord de la fenêtre, le nez vers le parc.
+
+## La fenêtre et les quatre heures
+
+![La fenêtre aux quatre heures](hub-heures.png)
+
+La fenêtre est l'horloge de l'aventure. Les niveaux 2, 3 et 4 racontent une seule nuit ([mondes.md](mondes.md)) : la fenêtre la suit.
+
+| Heure | Le ciel (copper, une teinte par ligne) | Le parc |
+| --- | --- | --- |
+| 0. La nuit de Noël | bleu roi | Il neige. Le lampadaire est allumé. Des fenêtres s'allument et s'éteignent dans les résidences. |
+| 1. La nuit claire | bleu nuit profond, la lune, des étoiles | La neige a cessé. Tout est blanc et net. |
+| 2. L'aube | violet, rose, orange | Les fenêtres sont éteintes. Le lampadaire s'éteint. |
+| 3. Le matin de Noël | bleu clair | Le soleil bas passe entre les branches, comme sur la photo. Des ombres longues sur la neige. |
+
+**Comment.** Une seule image du parc, dessinée de jour. Le ciel est fait par le copper. Les trois autres heures sont des tables de correspondance : chaque teinte de la palette a sa teinte de nuit, de nuit claire, d'aube. Aucune teinte hors palette n'entre dans la ligne. C'est la méthode des voiles ([effets.md](effets.md)).
+
+**La balançoire** a deux sièges. Ils bougent un peu dans le vent, chacun à son rythme. Au matin de Noël, l'un des deux se balance plus fort que l'autre, comme si quelqu'un venait d'en descendre.
+
+## Ce qui bouge
+
+Selon les règles de [effets.md](effets.md) : des brouillons d'abord, puis l'œil.
+
+| Quoi | Comment |
+| --- | --- |
+| La neige derrière la vitre | `src/gfx/neige.ts`, découpée par la fenêtre. Elle tient sur le rebord, sur la poutre de la balançoire et sur la clôture (`sol(x)`). |
+| Les sièges de la balançoire | Un lutin, trois poses (au repos, penché d'un côté, de l'autre). |
+| Les fenêtres des résidences, le lampadaire | Cycle de couleurs (`src/gfx/cycle.ts`). |
+| La guirlande autour de la fenêtre | Cycle de couleurs, quatre teintes qui tournent. |
+| Les deux lampes de chevet | Un halo qui tremble d'un cran, comme la bougie de la pièce. |
+| Le cadran du poste | Il s'allume par cycle. Éveillé, son aiguille tremble. |
+| Le chat | Il cligne des yeux, comme dans la pièce. |
+| Un objet éveillé | Une rampe de trois teintes chaudes, au bord tramé, qui bat lentement. |
+| Rare, tiré au hasard à graine | Une étoile filante à la fenêtre. Un siège qui bouge sans vent. Un petit bruit dans l'armoire. |
+
+## Le poste, de près
+
+Toucher le poste ouvre un gros plan (320 × 160, comme les gros plans des habitants). En bas, le texte.
+
+- **La voix de l'enfant.** Elle s'écrit lettre à lettre, avec le moteur des dialogues (`src/jeu/dialogue.ts`). Peter répond dans le micro. L'enfant dit « tu ». Il n'a pas de nom : le cartouche dit « La voix ».
+- **À l'arrivée**, la voix est hachée par le grésillement : des mots manquent, remplacés par des points. Après la route, elle est nette.
+- **Elle donne la mission**, à sa façon d'enfant, et dit quel jouet essayer ensuite. C'est l'aide du jeu.
+- **Partir** : la dernière réponse, « Tourner le bouton », lance le niveau de la route.
+- **Le juke-box** (proposé) : le cadran du poste permet de réécouter les musiques déjà entendues. La conception prévoit un juke-box ; [ecran-titre.md](ecran-titre.md) ne savait pas où le mettre. Un poste radio est sa place.
+
+Aucune lettre sur le poste : ni marque, ni « FM ». Le cadran est fait de traits.
+
+## Partir, revenir
+
+**Partir.** On touche un objet éveillé. Il grandit en trois paliers et l'éclat blanc gagne l'écran, comme pour le chat. Un coup de cloche. Puis l'écran « Insère la disquette 2 » (3 pour la plaine, 4 pour l'évasion), prévu par la conception. Un appui, et le niveau commence.
+
+**Tant qu'un niveau n'existe pas** : après la disquette, l'écran « À suivre » d'aujourd'hui, puis retour dans la chambre. Rien n'est marqué comme fait.
+
+**Revenir.** Du niveau fini : le noir, un coup de cloche, la chambre à l'heure suivante. L'objet suivant s'éveille après deux secondes, avec un petit son.
+
+**La défaite** dans un niveau : l'écran « Guru Meditation », puis reprise dans le niveau. On ne perd jamais dans la chambre.
+
+## La partie gardée
+
+L'avancement tient en peu de chose : les niveaux faits (`src/jeu/progression.ts`). Il est gardé dans le navigateur.
+L'écran titre gagne alors le choix CONTINUER, qui mène droit à la chambre. JOUER repart de la bouteille.
+Plus tard, un mot de passe par niveau, façon Lotus, pourra dire la même chose : la conception les veut en blagues entre frères. Ils sont à écrire par Mathieu.
+
+## Les commandes
+
+Les mêmes que dans la pièce de la ville (`src/input/actions.ts`).
+
+| | Choisir | Toucher |
+| --- | --- | --- |
+| Clavier | flèches gauche et droite (ou Q et D, A et E) | Espace, Entrée ; 1 à 8 directement |
+| Manette | croix ou stick | bouton du bas |
+| Souris, doigt | | toucher la chose |
+
+Le curseur : quatre coins dorés qui clignotent, comme dans la pièce. À l'arrivée, il est sur le poste.
+
+## Les textes
+
+Le jeu dit « tu ». Aucun prénom, aucune marque. Une ligne fait 53 lettres au plus.
+
+| Moment | Ligne du journal |
+| --- | --- |
+| L'arrivée | « Une chambre. Deux lits. Dehors, il neige sur le parc. » |
+| L'arrivée, ensuite | « Sur le coffre, un petit poste grésille. » |
+| Le lit de gauche | « Un petit lit. La couette est encore tiède. » |
+| Le lit de droite | « Un autre lit, tout pareil. Il est fait au carré. » |
+| Le chat | « Le chat en peluche. Il a l'air tout neuf. » |
+| Le chat, une seconde fois | « Tu le prends dans tes bras. » (puis le retour) |
+| La fenêtre, la nuit | « Un parc sous la neige. Une balançoire, deux sièges. » |
+| La fenêtre, le matin | « Le soleil se lève sur le parc. La fenêtre s'ouvre. » |
+| Le dinosaure endormi | « Un dinosaure. Sur son dos, une cabine vide. » |
+| La navette endormie | « Une navette blanche. Personne aux commandes. » |
+| L'armoire | « Une grande armoire. Elle est fermée à clé. » |
+| Un objet s'éveille | « Quelque chose a bougé sur le tapis. » |
+
+## Le son
+
+- **La musique** : un morceau nouveau, `music/la-chambre.mod`, composé par code. Une boîte à musique, douce, en majeur : le glockenspiel de ST-02, déjà jugé ([composer.md](composer.md)), sur une basse ronde. Elle reprend en berceuse quelques notes du thème du jeu. À lire avant : [composer.md](composer.md).
+- **Les bruitages**, calculés (`src/audio/audio.ts`) : le grésillement du poste (plus fort quand le curseur est dessus), le vent derrière la vitre, étouffé (`audio.vent` existe), le grincement de la balançoire, le petit son d'un objet qui s'éveille. La cloche du passage existe déjà (`assets/bruitages/`).
+
+## Les images
+
+Toutes sur une seule palette, celle de la chambre : c'est la règle. Prompts : partie M de [prompts-gemini.md](prompts-gemini.md).
+
+| Image | Taille dans le jeu | Fond | Remarque |
+| --- | --- | --- | --- |
+| La chambre | 320 × 224 | décor complet, vitres en magenta | sans jouet ni peluche ; fixe la palette |
+| Le parc | environ 96 × 80 | ciel magenta | dessiné de jour ; les heures par tables |
+| Le poste, le dinosaure, la navette | environ 18 × 24, 54 × 42, 64 × 28 | magenta | une planche, trois objets |
+| Les traces : micro décroché, dinosaure couché | mêmes tailles | magenta | une seconde planche |
+| Les sièges de la balançoire | environ 8 × 20 chacun | magenta | trois poses |
+| Le chat, tout neuf | 22 × 33 | magenta | d'après `chat-peluche.jpg`, yeux ouverts et fermés |
+| Le poste en gros plan | 320 × 160 | décor complet | sa palette à lui |
+
+Chaque image a un remplacement dessiné par code, comme dans la ville : une étape n'attend jamais une image.
+
+### L'ébauche du 2 décembre 2026
+
+![L'ébauche de l'écran](hub-ebauche.png)
+
+La chambre a été faite avec Canva, sans photo jointe, au premier essai (`assets/sources/hub-chambre-canva.png`, prompt M1). Sur l'ébauche, elle est convertie à la taille du jeu ; le parc, le chat et les trois objets sont encore dessinés par code.
+**Elle n'est pas gardée d'office** : Mathieu la juge à l'œil.
+
+Pour la revoir :
+
+```sh
+npm run images -- assets/sources/hub-chambre-canva.png essais/hub/chambre --hauteur 224 --total 200 --fixes "#eeeeff,#ff00ff"
+node --no-warnings scripts/maquette-chambre.ts   # écrit docs/hub-ebauche.png
+```
+
+Avec `--vote 1`, les bords sont plus nets et le grain plus fort : à comparer à l'œil ([effets.md](effets.md)).
+
+Ce que l'ébauche apprend :
+
+- **La mise en page tient.** Les deux lits, la fenêtre au milieu, le coffre dessous, le tapis vide, l'armoire à droite, les deux affiches : tout y est.
+- **La fenêtre est plus étroite que sur la maquette**, et ouverte vers l'intérieur : les vitres vont de x 123 à 180 et de y 16 à 91. Le parc se voit dans environ 58 × 76 pixels. La balançoire doit être au milieu de cette vue.
+- **Le coffre est juste sous la fenêtre.** Le poste doit donc être petit (environ 18 × 24), sinon il cache le parc. Autre place possible : par terre, devant le coffre.
+- **Le papier peint est jaune et or**, pas rose et violet. C'est chaud et gai. Si Mathieu veut les violets de la conception, on le redemande.
+- **Les rectangles des huit choses** sont à relever sur l'image gardée.
+
+Le parc et la planche des trois objets n'ont pas pu être faits : Canva était en pause de quota. Leurs prompts sont prêts (M2 et M3).
+
+### Les photos
+
+Les six photos de Mathieu ne sont pas dans le dépôt : il est public. Trois viennent de petites annonces ou d'autres sites (le poste, la navette, le dinosaure) : elles ne sont pas à nous. Les trois autres montrent la résidence et son parc.
+Pour refaire une image avec Gemini, Mathieu joint la photo qu'il a gardée : le prompt dit laquelle.
+
+## Les droits
+
+Le poste, la navette et le dinosaure sont de vrais jouets, de vraies marques. On fait comme pour les jeux : on reprend le souvenir, pas la marque.
+
+- Aucun nom de marque dans le jeu, ni sur les images, ni dans les textes. Aucun logo, aucune lettre, aucun drapeau.
+- Les images sont redessinées, pas décalquées : une navette blanche aux canons orange, un dinosaure vert qui porte une capsule, un poste blanc et bleu.
+- Ils se reconnaissent à l'œil, comme le chat. C'est assez pour deux frères.
+
+## Questions pour Mathieu
+
+Une réponse se reporte plus haut, puis se retire de la liste.
+
+- **L'ordre** : imposé (le poste, puis le dinosaure, puis la navette), comme proposé ? Ou les deux jouets au choix après le poste ?
+- **L'armoire** : pour l'instant, elle est fermée à clé et ne sert à rien. Trois pistes : elle reste un simple meuble ; elle s'ouvre à la fin sur un niveau en réserve (la glisse sur les étangs gelés) ; elle range les souvenirs rapportés des niveaux (musiques, mots de passe).
+- **Les deux lits** : à qui sont-ils ? Le jeu ne le dira pas, mais le dessin peut le montrer (une couette, un objet posé). Cela touche la question « Mathieu dans le jeu ? » ([conception.md](conception.md)).
+- **La chambre et le chalet** : la lettre dit que l'enfant vivait dans un chalet avec son grand-père. La chambre est dans une résidence. Proposé : la chambre est le monde de l'enfant, hors de l'histoire de la lettre ; on ne l'explique pas.
+- **Où est la résidence ?** Son nom doit-il se deviner quelque part (une vue, un détail), ou rester secret ?
+- **Tes trois photos** (la résidence, le parc, la balançoire) : veux-tu les mettre dans `assets/sources/`, comme celle du chat ? Le dépôt est public.
+- **D'autres souvenirs de cette chambre** : une couette, une affiche, un tapis, une lampe, un bruit. Ils passent avant mes idées.
+- **L'heure à l'arrivée** : la nuit de Noël, sous la neige, lampes allumées. Ou le jour ?
+- **Voit-on Peter ?** Proposé : non, comme dans la ville.
+
+## À faire
+
+Tout : voir [PLAN_HUB.md](../PLAN_HUB.md).

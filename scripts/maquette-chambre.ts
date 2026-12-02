@@ -1,0 +1,432 @@
+// La maquette de la chambre (le « hub »), dessinée par code : pour juger la mise en page avant de commander les images.
+// Voir docs/hub.md. Usage :
+//   node --no-warnings scripts/maquette-chambre.ts
+// Écrit, agrandis trois fois :
+//   docs/hub-maquette.png   la chambre à l'arrivée (la nuit de Noël), avec la bande du journal
+//   docs/hub-zones.png      la même, avec les huit choses à toucher et leur numéro
+//   docs/hub-heures.png     la fenêtre aux quatre heures de l'aventure
+//   docs/hub-ebauche.png    l'ébauche de l'écran : l'image de la chambre faite avec Canva, convertie à la taille du jeu,
+//                           le parc et les objets encore dessinés par code. Seulement si la conversion existe :
+//                           npm run images -- assets/sources/hub-chambre-canva.png essais/hub/chambre --hauteur 224 --total 200 --fixes "#eeeeff,#ff00ff"
+// Les rectangles de ZONES sont ceux de docs/hub.md : les changer ici, relancer, puis reporter dans le document.
+// Syntaxe TypeScript effaçable uniquement : Node exécute ce fichier.
+
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { PNG } from 'pngjs';
+import { glyphPixels } from '../src/gfx/glyphs.ts';
+
+type Rgb = readonly [number, number, number];
+interface Rect {
+  x: number;
+  y: number;
+  largeur: number;
+  hauteur: number;
+}
+
+const W = 320;
+const H = 256;
+const ZOOM = 3;
+
+/** L'image de la chambre occupe le haut de l'écran ; dessous, la bande du journal (comme la pièce de la ville). */
+const IMAGE: Rect = { x: 0, y: 0, largeur: 320, hauteur: 224 };
+const FENETRE: Rect = { x: 112, y: 20, largeur: 96, hauteur: 80 };
+
+/** Les huit choses à toucher, de gauche à droite : l'ordre du curseur, et des touches 1 à 8. */
+const ZONES: readonly { nom: string; rect: Rect }[] = [
+  { nom: 'lit de gauche', rect: { x: 4, y: 108, largeur: 106, hauteur: 92 } },
+  { nom: 'chat', rect: { x: 48, y: 128, largeur: 28, hauteur: 38 } },
+  { nom: 'dinosaure', rect: { x: 96, y: 158, largeur: 58, hauteur: 46 } },
+  { nom: 'poste', rect: { x: 142, y: 96, largeur: 40, hauteur: 40 } },
+  { nom: 'fenêtre', rect: FENETRE },
+  { nom: 'navette', rect: { x: 162, y: 172, largeur: 68, hauteur: 34 } },
+  { nom: 'lit de droite', rect: { x: 206, y: 108, largeur: 56, hauteur: 84 } },
+  { nom: 'armoire', rect: { x: 262, y: 6, largeur: 58, hauteur: 202 } },
+];
+
+const hex = (h: string): Rgb => {
+  const n = Number.parseInt(h.replace('#', ''), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+const mel = (a: Rgb, b: Rgb, u: number): Rgb => [0, 1, 2].map((k) => Math.round(a[k] + (b[k] - a[k]) * u)) as unknown as Rgb;
+
+class Image {
+  readonly d: Uint8Array;
+  readonly l: number;
+  readonly h: number;
+  constructor(l: number, h: number) {
+    this.l = l;
+    this.h = h;
+    this.d = new Uint8Array(l * h * 3);
+  }
+  poser(x: number, y: number, c: Rgb, cadre?: Rect): void {
+    x = Math.floor(x);
+    y = Math.floor(y);
+    if (x < 0 || y < 0 || x >= this.l || y >= this.h) return;
+    if (cadre && (x < cadre.x || y < cadre.y || x >= cadre.x + cadre.largeur || y >= cadre.y + cadre.hauteur)) return;
+    this.d.set(c, (y * this.l + x) * 3);
+  }
+  rect(x: number, y: number, l: number, h: number, c: Rgb, cadre?: Rect): void {
+    for (let j = y; j < y + h; j++) for (let i = x; i < x + l; i++) this.poser(i, j, c, cadre);
+  }
+  contour(r: Rect, c: Rgb): void {
+    for (let i = r.x; i < r.x + r.largeur; i++) {
+      this.poser(i, r.y, c);
+      this.poser(i, r.y + r.hauteur - 1, c);
+    }
+    for (let j = r.y; j < r.y + r.hauteur; j++) {
+      this.poser(r.x, j, c);
+      this.poser(r.x + r.largeur - 1, j, c);
+    }
+  }
+  /** Un polygone plein (les points dans l'ordre). */
+  poly(points: readonly (readonly [number, number])[], c: Rgb | ((x: number, y: number) => Rgb), cadre?: Rect): void {
+    const ys = points.map((p) => p[1]);
+    for (let y = Math.floor(Math.min(...ys)); y <= Math.ceil(Math.max(...ys)); y++) {
+      const xs: number[] = [];
+      points.forEach((a, i) => {
+        const b = points[(i + 1) % points.length];
+        if ((a[1] <= y && b[1] > y) || (b[1] <= y && a[1] > y)) xs.push(a[0] + ((y - a[1]) * (b[0] - a[0])) / (b[1] - a[1]));
+      });
+      xs.sort((p, q) => p - q);
+      for (let k = 0; k + 1 < xs.length; k += 2) for (let x = Math.round(xs[k]); x < Math.round(xs[k + 1]); x++) this.poser(x, y, typeof c === 'function' ? c(x, y) : c, cadre);
+    }
+  }
+  ellipse(cx: number, cy: number, rx: number, ry: number, c: Rgb | ((x: number, y: number) => Rgb), cadre?: Rect): void {
+    for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) if ((x * x) / (rx * rx) + (y * y) / (ry * ry) <= 1) this.poser(cx + x, cy + y, typeof c === 'function' ? c(cx + x, cy + y) : c, cadre);
+  }
+  ligne(x0: number, y0: number, x1: number, y1: number, c: Rgb, cadre?: Rect, epais = 1): void {
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+    for (let k = 0; k <= n; k++) for (let e = 0; e < epais; e++) this.poser(x0 + ((x1 - x0) * k) / n + e, y0 + ((y1 - y0) * k) / n, c, cadre);
+  }
+  /** Écrit en police du jeu : en majuscules, comme le journal de la ville. */
+  texte(t: string, x: number, y: number, c: Rgb, ombre: Rgb | null = [8, 6, 20]): void {
+    [...t.replace(/[’‘]/g, "'").toUpperCase()].forEach((ch, i) => {
+      for (const [gx, gy] of glyphPixels(ch)) {
+        if (ombre) this.poser(x + i * 6 + gx + 1, y + gy + 1, ombre);
+        this.poser(x + i * 6 + gx, y + gy, c);
+      }
+    });
+  }
+  ecrire(chemin: string, zoom = ZOOM): void {
+    const png = new PNG({ width: this.l * zoom, height: this.h * zoom });
+    for (let y = 0; y < png.height; y++)
+      for (let x = 0; x < png.width; x++) {
+        const o = (Math.floor(y / zoom) * this.l + Math.floor(x / zoom)) * 3;
+        png.data.set([this.d[o], this.d[o + 1], this.d[o + 2], 255], (y * png.width + x) * 4);
+      }
+    writeFileSync(chemin, PNG.sync.write(png));
+    console.log(`${chemin} : ${png.width} × ${png.height}`);
+  }
+}
+
+const hasard = (n: number) => ((Math.imul(n + 1, 2654435761) >>> 0) % 10000) / 10000;
+
+// ---------- La fenêtre : le parc, à l'une des quatre heures ----------
+
+/** Les quatre heures de la fenêtre : le ciel copper (du haut vers le bas), la neige au sol, ce qui est allumé. */
+const HEURES = [
+  { nom: '0 NUIT DE NOËL', ciel: ['#0a0c3a', '#1c2a8a', '#3a4ab8'], sol: '#8a9ae0', ombre: '#5a6ac0', mur: '#b0b8e8', toit: '#1a1c4a', arbre: '#10143a', allume: true, neige: true, astre: null },
+  { nom: '1 NUIT CLAIRE', ciel: ['#04061e', '#101a66', '#2a3aa0'], sol: '#a0b0f0', ombre: '#6070c8', mur: '#c0c8f0', toit: '#141640', arbre: '#0a0c2a', allume: true, neige: false, astre: 'lune' },
+  { nom: '2 AUBE', ciel: ['#3a2a8a', '#c85aa8', '#ffb070'], sol: '#e8c8f0', ombre: '#b090d8', mur: '#f0d8e8', toit: '#3a2a5a', arbre: '#2a1a4a', allume: false, neige: false, astre: null },
+  { nom: '3 MATIN DE NOËL', ciel: ['#3a8af0', '#8ac8ff', '#e8f4ff'], sol: '#eeeeff', ombre: '#a8c0f0', mur: '#ffffff', toit: '#4a4a6a', arbre: '#4a3a3a', allume: false, neige: false, astre: 'soleil' },
+] as const;
+
+function parc(im: Image, f: Rect, heure: number, balance = 0): void {
+  const h = HEURES[heure];
+  const ciel = h.ciel.map(hex);
+  const horizon = f.y + Math.round(f.hauteur * 0.62);
+  // Le ciel copper : une teinte par ligne.
+  for (let y = f.y; y < f.y + f.hauteur; y++) {
+    const u = Math.min(1, (y - f.y) / (horizon - f.y));
+    const c = u < 0.5 ? mel(ciel[0], ciel[1], u * 2) : mel(ciel[1], ciel[2], (u - 0.5) * 2);
+    im.rect(f.x, y, f.largeur, 1, c);
+  }
+  if (heure < 2) for (let k = 0; k < 18; k++) im.poser(f.x + hasard(k) * f.largeur, f.y + hasard(k + 50) * (horizon - f.y - 14), hex('#eeeeff'), f);
+  if (h.astre === 'lune') im.ellipse(f.x + 74, f.y + 14, 5, 5, hex('#f4f0d0'), f);
+  if (h.astre === 'soleil') {
+    const [sx, sy] = [f.x + 44, horizon - 12];
+    for (let k = 0; k < 8; k++) im.ligne(sx, sy, sx + Math.cos((k * Math.PI) / 4) * 13, sy + Math.sin((k * Math.PI) / 4) * 13, hex('#fff4b0'), f);
+    im.ellipse(sx, sy, 4, 4, hex('#ffffff'), f);
+  }
+  // Les autres résidences : longues, blanches, toit d'ardoise, soubassement de grès rouge. Une maison rose.
+  const residence = (x: number, l: number, mur: Rgb) => {
+    im.poly([[x - 2, horizon - 16], [x + 6, horizon - 25], [x + l - 6, horizon - 25], [x + l + 2, horizon - 16]], hex(h.toit), f);
+    if (heure !== 3) im.rect(x + 5, horizon - 26, l - 10, 2, hex(h.sol), f);
+    im.rect(x, horizon - 16, l, 16, mur, f);
+    im.rect(x, horizon - 2, l, 2, hex('#8a3a2a'), f);
+    for (let k = 0; k * 9 + 4 < l - 4; k++) im.rect(x + 4 + k * 9, horizon - 12, 4, 5, h.allume && hasard(x + k) < 0.6 ? hex('#ffcc44') : hex(h.toit), f);
+  };
+  residence(f.x - 6, 42, hex(h.mur));
+  residence(f.x + 44, 22, mel(hex(h.mur), hex('#f070a0'), 0.55));
+  residence(f.x + 72, 40, hex(h.mur));
+  // Le sol sous la neige, et les ombres longues du matin.
+  im.rect(f.x, horizon, f.largeur, f.y + f.hauteur - horizon, hex(h.sol), f);
+  for (let y = horizon; y < f.y + f.hauteur; y++) for (let x = f.x; x < f.x + f.largeur; x++) if ((x + y * 3) % 11 === 0) im.poser(x, y, hex(h.ombre), f);
+  // Les arbres nus.
+  const arbre = (x: number, haut: number) => {
+    im.ligne(x, horizon + 6, x, horizon + 6 - haut, hex(h.arbre), f, 2);
+    for (let k = 0; k < 7; k++) {
+      const y = horizon + 6 - haut * (0.35 + k * 0.09);
+      const d = (k % 2 ? 1 : -1) * (5 + hasard(x + k) * 9);
+      im.ligne(x, y, x + d, y - 6 - hasard(x * 3 + k) * 6, hex(h.arbre), f);
+    }
+  };
+  arbre(f.x + 10, 44);
+  arbre(f.x + 86, 40);
+  arbre(f.x + 30, 30);
+  if (heure === 3) for (const x of [10, 30, 86]) im.ligne(f.x + x, horizon + 6, f.x + x + 26, f.y + f.hauteur, hex(h.ombre), f, 2);
+  // Le lampadaire.
+  im.ligne(f.x + 70, horizon + 8, f.x + 70, horizon - 14, hex(h.arbre), f);
+  im.rect(f.x + 69, horizon - 17, 3, 3, h.allume ? hex('#ffe066') : hex(h.toit), f);
+  if (h.allume) for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, 1], [1, 1]] as const) im.poser(f.x + 70 + dx, horizon - 16 + dy, hex('#ffcc44'), f);
+  // La balançoire : deux pieds en A, la poutre, deux sièges au bout de leurs chaînes.
+  const bois = heure === 3 ? hex('#a08040') : mel(hex('#a08040'), hex(h.arbre), 0.5);
+  const [bx, by] = [f.x + 36, horizon + 18];
+  im.ligne(bx, by, bx + 5, by - 26, bois, f, 2);
+  im.ligne(bx + 10, by, bx + 5, by - 26, bois, f, 2);
+  im.ligne(bx + 30, by + 2, bx + 33, by - 25, bois, f, 2);
+  im.ligne(bx + 38, by + 2, bx + 33, by - 25, bois, f, 2);
+  im.ligne(bx + 5, by - 26, bx + 34, by - 25, bois, f, 2);
+  if (heure !== 3) im.ligne(bx + 5, by - 27, bx + 34, by - 26, hex('#eeeeff'), f);
+  for (const [k, sens] of [[12, 1], [24, -0.6]] as const) {
+    const d = Math.round(balance * sens);
+    im.ligne(bx + k, by - 25, bx + k + d, by - 8, hex(h.arbre), f);
+    im.ligne(bx + k + 4, by - 25, bx + k + 4 + d, by - 8, hex(h.arbre), f);
+    im.rect(bx + k - 1 + d, by - 8, 7, 2, hex('#2a2a3a'), f);
+  }
+  // La clôture de piquets, au premier plan.
+  for (let x = f.x; x < f.x + f.largeur; x += 4) im.rect(x, f.y + f.hauteur - 9, 2, 9, mel(hex('#9a9a5a'), hex(h.arbre), heure === 3 ? 0 : 0.5), f);
+  im.rect(f.x, f.y + f.hauteur - 6, f.largeur, 1, mel(hex('#7a7a4a'), hex(h.arbre), heure === 3 ? 0 : 0.5), f);
+  if (h.neige) for (let k = 0; k < 46; k++) im.poser(f.x + hasard(k + 200) * f.largeur, f.y + hasard(k + 300) * f.hauteur, hex('#eeeeff'), f);
+}
+
+// ---------- La chambre ----------
+
+function chambre(heure: number): Image {
+  const im = new Image(W, H);
+  const papier = hex('#b05a8a');
+  const papier2 = hex('#c8709a');
+  const sombre = hex('#5a2a6a');
+  const murDeCote = hex('#8a4478');
+  const parquet = hex('#b8703a');
+  const parquet2 = hex('#8a4a22');
+  const bois = hex('#7a4420');
+  const boisClair = hex('#c08040');
+  // Le plafond, le mur du fond (papier peint à petits motifs), les murs de côté, le parquet.
+  im.rect(0, 0, W, IMAGE.hauteur, sombre);
+  im.poly([[0, 0], [36, 10], [284, 10], [320, 0]], hex('#3a1c50'));
+  im.poly([[36, 10], [284, 10], [284, 150], [36, 150]], (x, y) => ((x % 8 === 2 && y % 8 === 2) || (x % 8 === 6 && y % 8 === 6) ? papier2 : papier));
+  im.poly([[0, 0], [36, 10], [36, 150], [0, 192]], (x, y) => ((x + y * 2) % 9 === 0 ? papier : murDeCote));
+  im.poly([[320, 0], [284, 10], [284, 150], [320, 192]], (x, y) => ((x - y * 2 + 900) % 9 === 0 ? papier : murDeCote));
+  im.poly([[36, 150], [284, 150], [320, 192], [320, 224], [0, 224], [0, 192]], (x, y) => ((y - 150) % 12 === 0 || (x + Math.floor((y - 150) / 12) * 23) % 46 === 0 ? parquet2 : parquet));
+  im.rect(36, 146, 248, 4, hex('#e8d8c0'));
+  // Deux affiches : une fusée, un dinosaure. Elles annoncent les jouets.
+  im.rect(58, 34, 34, 44, hex('#101a66'));
+  im.poly([[75, 40], [81, 56], [81, 68], [69, 68], [69, 56]], hex('#eeeeff'));
+  im.poly([[69, 68], [81, 68], [75, 76]], hex('#ff8822'));
+  im.rect(226, 34, 40, 34, hex('#2a8a5a'));
+  im.ellipse(242, 56, 9, 5, hex('#0a4a2a'));
+  im.ligne(249, 54, 256, 42, hex('#0a4a2a'), undefined, 3);
+  // La fenêtre : le parc derrière, le cadre, la croisée, le rebord, la guirlande, les rideaux.
+  parc(im, FENETRE, heure, 2);
+  const f = FENETRE;
+  im.contour({ x: f.x - 3, y: f.y - 3, largeur: f.largeur + 6, hauteur: f.hauteur + 6 }, hex('#ffffff'));
+  im.contour({ x: f.x - 2, y: f.y - 2, largeur: f.largeur + 4, hauteur: f.hauteur + 4 }, hex('#e8e8f8'));
+  im.contour({ x: f.x - 1, y: f.y - 1, largeur: f.largeur + 2, hauteur: f.hauteur + 2 }, hex('#b8b8d8'));
+  im.rect(f.x + f.largeur / 2 - 1, f.y, 3, f.hauteur, hex('#e8e8f8'));
+  im.rect(f.x, f.y + 26, f.largeur, 2, hex('#e8e8f8'));
+  im.rect(f.x - 6, f.y + f.hauteur + 3, f.largeur + 12, 4, hex('#ffffff'));
+  for (let k = 0; k < 22; k++) {
+    const u = k / 21;
+    const [gx, gy] = [f.x - 5 + u * (f.largeur + 10), f.y - 8 + Math.sin(u * Math.PI * 4) * 2];
+    im.poser(gx, gy, hex('#1a7a3a'));
+    im.rect(gx, gy + 1, 2, 2, hex(['#ff3344', '#ffcc22', '#33ddcc', '#ff66cc'][k % 4]));
+  }
+  im.poly([[f.x - 16, f.y - 6], [f.x - 4, f.y - 6], [f.x - 6, f.y + f.hauteur + 8], [f.x - 20, f.y + f.hauteur + 8]], (x) => (x % 3 ? hex('#22b8b0') : hex('#178a88')));
+  im.poly([[f.x + f.largeur + 4, f.y - 6], [f.x + f.largeur + 16, f.y - 6], [f.x + f.largeur + 20, f.y + f.hauteur + 8], [f.x + f.largeur + 6, f.y + f.hauteur + 8]], (x) => (x % 3 ? hex('#22b8b0') : hex('#178a88')));
+  // Le coffre à jouets sous la fenêtre, et le poste posé dessus.
+  im.rect(126, 134, 68, 24, bois);
+  im.rect(126, 134, 68, 4, boisClair);
+  im.rect(158, 142, 4, 5, hex('#ffcc22'));
+  poste(im, 146, 96);
+  // Le lit de gauche (couette bleue à étoiles) et sa lampe de chevet.
+  im.rect(40, 108, 60, 42, bois);
+  im.rect(40, 108, 60, 3, boisClair);
+  im.poly([[40, 132], [102, 132], [112, 198], [2, 198]], (x, y) => ((x * 7 + y * 13) % 37 === 0 ? hex('#ffe066') : hex('#2a4ad0')));
+  im.poly([[2, 198], [112, 198], [112, 208], [2, 208]], bois);
+  im.poly([[44, 124], [98, 124], [100, 138], [42, 138]], hex('#eeeeff'));
+  lampe(im, 28, 118);
+  // Le lit de droite (couette rouge), à demi caché par l'armoire.
+  im.rect(214, 108, 60, 42, bois);
+  im.rect(214, 108, 60, 3, boisClair);
+  im.poly([[212, 132], [274, 132], [300, 192], [204, 192]], (x, y) => ((x * 5 + y * 11) % 31 === 0 ? hex('#ffb0a0') : hex('#d82a3a')));
+  im.poly([[204, 192], [300, 192], [300, 202], [204, 202]], bois);
+  im.poly([[218, 124], [270, 124], [272, 138], [216, 138]], hex('#eeeeff'));
+  lampe(im, 206, 118);
+  // L'armoire, contre le mur de droite, au premier plan.
+  im.poly([[264, 8], [320, 0], [320, 214], [264, 204]], hex('#6a3618'));
+  im.poly([[268, 16], [291, 13], [291, 198], [268, 196]], bois);
+  im.poly([[294, 13], [318, 9], [318, 204], [294, 199]], bois);
+  im.rect(288, 104, 2, 8, hex('#ffcc22'));
+  im.rect(295, 104, 2, 8, hex('#ffcc22'));
+  // Le tapis rond, et les deux jouets.
+  im.ellipse(162, 188, 74, 24, (x, y) => (((x - 162) ** 2 / 74 ** 2 + (y - 188) ** 2 / 24 ** 2 > 0.72) ? hex('#ffcc22') : hex('#1aa0a0')));
+  dinosaure(im, 98, 160);
+  navette(im, 164, 176);
+  chat(im, 62, 166);
+  // La bande du journal.
+  im.rect(0, IMAGE.hauteur, W, H - IMAGE.hauteur, hex('#0a0820'));
+  im.rect(0, IMAGE.hauteur, W, 1, hex('#ffcc44'));
+  return im;
+}
+
+function lampe(im: Image, x: number, y: number): void {
+  im.rect(x - 7, y + 14, 14, 18, hex('#7a4420'));
+  im.rect(x - 1, y + 6, 2, 8, hex('#ffcc22'));
+  im.poly([[x - 4, y - 4], [x + 4, y - 4], [x + 7, y + 6], [x - 7, y + 6]], hex('#fff0a0'));
+  for (let k = 0; k < 40; k++) im.poser(x - 14 + hasard(k + x) * 28, y - 12 + hasard(k + x + 99) * 26, hex('#ffcc66'));
+  im.poly([[x - 4, y - 4], [x + 4, y - 4], [x + 7, y + 6], [x - 7, y + 6]], hex('#fff0a0'));
+}
+
+/** Le poste : plastique blanc, poignée, façade bleue, cadran, deux curseurs orange, micro bleu au bout d'un fil en spirale. */
+function poste(im: Image, x: number, y: number): void {
+  im.rect(x, y, 28, 38, hex('#eeeeff'));
+  im.rect(x + 4, y + 3, 20, 6, hex('#b05a8a'));
+  im.rect(x + 3, y + 12, 22, 23, hex('#1e73be'));
+  im.rect(x + 5, y + 14, 18, 5, hex('#0a0820'));
+  im.rect(x + 13, y + 14, 1, 5, hex('#ff3344'));
+  im.rect(x + 6, y + 11, 4, 3, hex('#ff8822'));
+  im.rect(x + 17, y + 11, 4, 3, hex('#ff8822'));
+  for (let k = 0; k < 6; k++) im.rect(x + 5, y + 21 + k * 2, 18, 1, hex('#66b0ee'));
+  for (let k = 0; k < 9; k++) im.poser(x + 28 + k, y + 30 + (k % 2) * 2 + Math.floor(k / 3), hex('#0a0820'));
+  im.poly([[x + 37, y + 28], [x + 41, y + 28], [x + 40, y + 38], [x + 38, y + 38]], hex('#1e73be'));
+  im.rect(x + 36, y + 25, 6, 4, hex('#888899'));
+}
+
+/** Le dinosaure : vert, long cou, une capsule d'argent sur le dos, sa bulle de verre. */
+function dinosaure(im: Image, x: number, y: number): void {
+  const vert = hex('#2a9a5a');
+  const vertSombre = hex('#17603a');
+  im.ligne(x + 2, y + 34, x + 16, y + 24, vertSombre, undefined, 3);
+  im.ellipse(x + 26, y + 26, 16, 9, vert);
+  for (const px of [14, 20, 32, 38]) im.rect(x + px, y + 30, 5, 13, px % 4 ? vertSombre : vert);
+  im.ligne(x + 38, y + 22, x + 48, y + 4, vert, undefined, 5);
+  im.ellipse(x + 52, y + 4, 5, 3, vert);
+  im.poser(x + 53, y + 3, hex('#ffe066'));
+  im.ellipse(x + 24, y + 17, 15, 8, hex('#c8c8d8'));
+  im.ellipse(x + 24, y + 15, 13, 5, hex('#eeeeff'));
+  im.rect(x + 14, y + 17, 1, 6, hex('#888899'));
+  im.rect(x + 24, y + 18, 1, 6, hex('#888899'));
+  im.rect(x + 34, y + 17, 1, 6, hex('#888899'));
+  im.ligne(x + 12, y + 12, x + 8, y + 2, hex('#1e73be'));
+  im.ellipse(x + 8, y + 1, 3, 4, hex('#88ccee'));
+}
+
+/** La navette : blanche, ailes en delta, verrière sombre, canon orange sur le dos, nez gris. */
+function navette(im: Image, x: number, y: number): void {
+  im.poly([[x + 2, y + 16], [x + 30, y + 14], [x + 22, y + 27], [x, y + 28]], hex('#d8d8e8'));
+  im.poly([[x + 6, y + 8], [x + 40, y + 6], [x + 62, y + 18], [x + 40, y + 22], [x + 6, y + 22]], hex('#ffffff'));
+  im.poly([[x + 52, y + 13], [x + 64, y + 19], [x + 52, y + 20]], hex('#888899'));
+  im.poly([[x + 30, y + 8], [x + 42, y + 8], [x + 52, y + 14], [x + 30, y + 14]], hex('#141640'));
+  im.rect(x + 2, y + 8, 6, 14, hex('#22335a'));
+  im.rect(x + 14, y + 3, 14, 4, hex('#ff5522'));
+  im.rect(x + 26, y + 4, 18, 2, hex('#ff5522'));
+  im.ellipse(x + 16, y + 17, 3, 3, hex('#ff5522'));
+  im.rect(x + 30, y + 18, 18, 2, hex('#1e73be'));
+}
+
+/** Le chat en peluche : gris anthracite, plastron clair, grands yeux jaunes, la queue dressée. Ici, tout neuf. */
+function chat(im: Image, x: number, y: number): void {
+  const gris = hex('#4a4a5a');
+  const clair = hex('#b0b0c0');
+  im.rect(x + 8, y - 26, 4, 18, gris);
+  im.ellipse(x, y - 9, 9, 8, gris);
+  im.ellipse(x - 3, y - 22, 8, 7, gris);
+  im.poly([[x - 11, y - 26], [x - 9, y - 34], [x - 5, y - 28]], gris);
+  im.poly([[x + 5, y - 26], [x + 3, y - 34], [x - 1, y - 28]], gris);
+  im.ellipse(x - 3, y - 12, 4, 6, clair);
+  im.rect(x - 4, y - 21, 3, 4, clair);
+  im.rect(x - 8, y - 24, 3, 3, hex('#ffe066'));
+  im.rect(x - 1, y - 24, 3, 3, hex('#ffe066'));
+  im.poser(x - 7, y - 23, hex('#0a0a10'));
+  im.poser(x, y - 23, hex('#0a0a10'));
+  im.rect(x - 8, y - 3, 5, 3, clair);
+  im.rect(x + 2, y - 3, 5, 3, clair);
+}
+
+// ---------- Les trois images ----------
+
+const maquette = chambre(0);
+maquette.texte('Une chambre. Deux lits. Dehors, il neige sur le parc.', 1, IMAGE.hauteur + 5, hex('#eeeeff'));
+maquette.texte('Sur le coffre, un petit poste grésille.', 1, IMAGE.hauteur + 18, hex('#ffcc44'));
+maquette.ecrire('docs/hub-maquette.png');
+
+const zones = chambre(0);
+ZONES.forEach((z, i) => {
+  zones.contour(z.rect, hex('#ffff00'));
+  zones.rect(z.rect.x, z.rect.y, 9, 11, hex('#ffff00'));
+  zones.texte(String(i + 1), z.rect.x + 2, z.rect.y + 2, hex('#0a0820'), null);
+});
+zones.texte('1 LIT  2 CHAT  3 DINOSAURE  4 POSTE', 1, IMAGE.hauteur + 5, hex('#ffff00'));
+zones.texte('5 FENÊTRE  6 NAVETTE  7 LIT  8 ARMOIRE', 1, IMAGE.hauteur + 18, hex('#ffff00'));
+zones.ecrire('docs/hub-zones.png');
+
+const marge = 8;
+const heures = new Image(marge + HEURES.length * (FENETRE.largeur + marge), FENETRE.hauteur + 2 * marge + 14);
+heures.rect(0, 0, heures.l, heures.h, hex('#0a0820'));
+HEURES.forEach((h, k) => {
+  const cadre = { x: marge + k * (FENETRE.largeur + marge), y: marge, largeur: FENETRE.largeur, hauteur: FENETRE.hauteur };
+  parc(heures, cadre, k, [2, 0, -2, 4][k]);
+  heures.contour({ x: cadre.x - 1, y: cadre.y - 1, largeur: cadre.largeur + 2, hauteur: cadre.hauteur + 2 }, hex('#e8e8f8'));
+  heures.texte(h.nom.slice(0, 16), cadre.x, cadre.y + cadre.hauteur + 5, hex('#ffcc44'));
+});
+heures.ecrire('docs/hub-heures.png');
+
+// ---------- L'ébauche : l'image de Canva, le parc et les objets par code ----------
+
+/** Où poser les objets sur l'image de Canva (relevé à l'œil ; à refaire sur l'image gardée). */
+const PLACES = { poste: [158, 84], dinosaure: [92, 150], navette: [150, 176], chat: [42, 152] } as const;
+
+const CONVERSION = 'essais/hub/chambre.png';
+if (existsSync(CONVERSION)) {
+  const png = PNG.sync.read(readFileSync(CONVERSION));
+  const ebauche = new Image(W, H);
+  const estMagenta = (x: number, y: number) => {
+    const o = (y * png.width + x) * 4;
+    return png.data[o] > 180 && png.data[o + 2] > 180 && png.data[o + 1] < 110;
+  };
+  // Le cadre des vitres : la boîte qui entoure tout le magenta.
+  let [x0, y0, x1, y1] = [W, H, 0, 0];
+  for (let y = 0; y < png.height; y++)
+    for (let x = 0; x < png.width; x++)
+      if (estMagenta(x, y)) [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
+  const vitres: Rect = { x: Math.round((x0 + x1) / 2) - 48, y: y0, largeur: 96, hauteur: y1 - y0 + 1 };
+  const dehors = new Image(W, H);
+  parc(dehors, vitres, 0, 2);
+  for (let y = 0; y < png.height; y++)
+    for (let x = 0; x < png.width; x++) {
+      const o = (y * png.width + x) * 4;
+      const c: Rgb = estMagenta(x, y) ? [dehors.d[(y * W + x) * 3], dehors.d[(y * W + x) * 3 + 1], dehors.d[(y * W + x) * 3 + 2]] : [png.data[o], png.data[o + 1], png.data[o + 2]];
+      ebauche.poser(x, y, c);
+    }
+  // Le poste est plus petit que sur la maquette : le coffre de l'image est juste sous la fenêtre.
+  const grand = new Image(48, 40);
+  const VIDE: Rgb = [255, 0, 255];
+  grand.rect(0, 0, 48, 40, VIDE);
+  poste(grand, 0, 0);
+  const ECHELLE = 0.62;
+  for (let y = 0; y < 40 * ECHELLE; y++)
+    for (let x = 0; x < 48 * ECHELLE; x++) {
+      const o = (Math.floor(y / ECHELLE) * 48 + Math.floor(x / ECHELLE)) * 3;
+      if (grand.d[o] !== 255 || grand.d[o + 1] !== 0 || grand.d[o + 2] !== 255) ebauche.poser(PLACES.poste[0] + x, PLACES.poste[1] + y, [grand.d[o], grand.d[o + 1], grand.d[o + 2]]);
+    }
+  dinosaure(ebauche, ...PLACES.dinosaure);
+  navette(ebauche, ...PLACES.navette);
+  chat(ebauche, ...PLACES.chat);
+  ebauche.rect(0, IMAGE.hauteur, W, H - IMAGE.hauteur, hex('#0a0820'));
+  ebauche.rect(0, IMAGE.hauteur, W, 1, hex('#ffcc44'));
+  ebauche.texte('Une chambre. Deux lits. Dehors, il neige sur le parc.', 1, IMAGE.hauteur + 5, hex('#eeeeff'));
+  ebauche.texte('Sur le coffre, un petit poste grésille.', 1, IMAGE.hauteur + 18, hex('#ffcc44'));
+  console.log(`vitres : x ${x0} à ${x1}, y ${y0} à ${y1}`);
+  ebauche.ecrire('docs/hub-ebauche.png');
+} else console.log(`pas d'ébauche : ${CONVERSION} manque (voir en tête de ce fichier)`);
