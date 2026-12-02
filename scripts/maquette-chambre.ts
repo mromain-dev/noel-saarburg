@@ -5,6 +5,8 @@
 //   docs/hub-maquette.png   la chambre à l'arrivée (la nuit de Noël), avec la bande du journal
 //   docs/hub-zones.png      la même, avec les huit choses à toucher et leur numéro
 //   docs/hub-heures.png     la fenêtre aux quatre heures de l'aventure
+//   essais/hub/ebauche-animee.png  la même ébauche qui bouge (PNG animé de 10 Mo, hors du dépôt, à ouvrir dans un navigateur) : le chat cligne des yeux
+//                           et penche la tête, la neige tombe, les sièges se balancent, la guirlande clignote, les jouets vivent.
 //   docs/hub-ebauche.png    l'ébauche de l'écran : l'image de la chambre faite avec Canva, convertie à la taille du jeu,
 //                           les trois objets de la planche de Canva (assets/sources/hub-jouets-canva.png) s'ils existent,
 //                           le parc de Canva (assets/sources/hub-parc-canva.png) s'il existe, sinon dessiné par code ;
@@ -14,8 +16,10 @@
 // Syntaxe TypeScript effaçable uniquement : Node exécute ce fichier.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { crc32 } from 'node:zlib';
 import { PNG } from 'pngjs';
 import { glyphPixels } from '../src/gfx/glyphs.ts';
+import { bayer } from '../src/gfx/palette.ts';
 
 type Rgb = readonly [number, number, number];
 interface Rect {
@@ -396,7 +400,14 @@ const PLANCHE = 'assets/sources/hub-jouets-canva.png';
 const PARC = 'assets/sources/hub-parc-canva.png';
 /** La largeur de chaque objet dans le jeu, et le milieu de son bas sur l'image de la chambre. */
 const LARGEURS = [26, 56, 64] as const;
-const PIEDS = [[172, 108], [118, 198], [192, 206]] as const;
+const PIEDS = [[172, 100], [118, 198], [192, 206]] as const;
+/** La planche du chat tout neuf faite avec Canva : quatre poses (yeux ouverts, fermés, tête penchée, queue de l'autre côté). */
+const CHAT = 'assets/sources/hub-chat-canva.png';
+const HAUTEUR_DU_CHAT = 34;
+/** Le chat se pose par son coin bas gauche, sur le lit de gauche. */
+const PLACE_DU_CHAT = [34, 138] as const;
+/** Les crochets des deux sièges sur l'image du parc (x, y), leur nombre de balancements par boucle, leur phase. */
+const SIEGES = [[770, 890, 2, 0], [1125, 890, 3, 1.7]] as const;
 
 interface Morceau {
   png: { width: number; height: number; data: Uint8Array | Buffer };
@@ -417,7 +428,7 @@ const couleurDuFond = (m: Morceau, x: number, y: number) => {
 const estDuFond = (m: Morceau, x: number, y: number) => (m.objets ? m.objets[y * m.png.width + x] !== m.numero : couleurDuFond(m, x, y));
 
 /** Découpe la planche en objets : les trois plus grandes taches qui ne sont pas du fond, de gauche à droite. */
-function jouetsDeLaPlanche(png: PNG): Morceau[] {
+function jouetsDeLaPlanche(png: PNG, combien = 3): Morceau[] {
   const o0 = (4 * png.width + 4) * 4;
   const tout: Morceau = { png, x: 0, y: 0, l: png.width, h: png.height, fond: [png.data[o0], png.data[o0 + 1], png.data[o0 + 2]] };
   const objets = new Int32Array(png.width * png.height);
@@ -444,33 +455,33 @@ function jouetsDeLaPlanche(png: PNG): Morceau[] {
   }
   return taches
     .sort((a, b) => b.aire - a.aire)
-    .slice(0, 3)
+    .slice(0, combien)
     .sort((a, b) => a.x0 - b.x0)
     .map((t) => ({ ...tout, x: t.x0, y: t.y0, l: t.x1 - t.x0 + 1, h: t.y1 - t.y0 + 1, objets, numero: t.numero }));
 }
 
+/** Où un point de l'image du parc tombe à l'écran. */
+type VersLEcran = (sx: number, sy: number) => [number, number];
+
 /**
  * Le parc de Canva derrière les vitres, à l'heure 0 : l'image de jour, réduite à la hauteur des vitres et centrée,
  * assombrie et bleuie d'un seul calcul (dans le jeu, ce sera une table de correspondance dans la palette) ;
- * le ciel uni laisse voir le ciel copper déjà peint ; quelques flocons par-dessus.
+ * le ciel uni laisse voir le ciel copper déjà peint.
  */
-function parcDeCanva(im: Image, vitres: Rect, png: PNG): void {
+function parcDeCanva(im: Image, vitres: Rect, png: PNG): VersLEcran {
   const o0 = (4 * png.width + 4) * 4;
   const m: Morceau = { png, x: 0, y: 0, l: png.width, h: png.height, fond: [png.data[o0], png.data[o0 + 1], png.data[o0 + 2]] };
-  // Les vitres sont étroites : on ne voit que le milieu du parc. À ZOOM 1, toute la hauteur de l'image tient dans les vitres.
-  const ZOOM = 1;
-  const e = png.height / vitres.hauteur / ZOOM;
+  const e = png.height / vitres.hauteur;
   const gauche = png.width / 2 - (vitres.largeur / 2) * e;
-  const haut = Math.min(png.height - vitres.hauteur * e, png.height * 0.6 - (vitres.hauteur / 2) * e);
   for (let j = 0; j < vitres.hauteur; j++)
     for (let i = 0; i < vitres.largeur; i++) {
       const somme = [0, 0, 0];
       let [pleins, total] = [0, 0];
       const pas = Math.max(1, Math.floor(e / 4));
-      for (let y = Math.floor(haut + j * e); y < Math.min(png.height, Math.max(Math.floor(haut + j * e) + 1, Math.floor(haut + (j + 1) * e))); y += pas)
+      for (let y = Math.floor(j * e); y < Math.min(png.height, Math.max(Math.floor(j * e) + 1, Math.floor((j + 1) * e))); y += pas)
         for (let x = Math.floor(gauche + i * e); x < Math.min(png.width, Math.max(Math.floor(gauche + i * e) + 1, Math.floor(gauche + (i + 1) * e))); x += pas) {
           total++;
-          if (couleurDuFond(m, x, y)) continue;
+          if (x < 0 || couleurDuFond(m, x, y)) continue;
           pleins++;
           const o = (y * png.width + x) * 4;
           for (let k = 0; k < 3; k++) somme[k] += png.data[o + k];
@@ -479,15 +490,22 @@ function parcDeCanva(im: Image, vitres: Rect, png: PNG): void {
       const [r, g, b] = somme.map((v) => v / pleins);
       im.poser(vitres.x + i, vitres.y + j, [Math.round(r * 0.4 + 10), Math.round(g * 0.48 + 18), Math.round(b * 0.62 + 60)], vitres);
     }
-  for (let k = 0; k < 40; k++) im.poser(vitres.x + hasard(k * 7 + 13) * vitres.largeur, vitres.y + hasard(k * 13 + 101) * vitres.hauteur, hex('#eeeeff'), vitres);
+  return (sx, sy) => [vitres.x + (sx - gauche) / e, vitres.y + sy / e];
 }
 
-/** Réduit un morceau à la largeur voulue (la moyenne de chaque bloc, le fond ôté) et le pose par le milieu de son bas. */
-function poserReduit(im: Image, m: Morceau, largeur: number, px: number, py: number): void {
-  const e = m.l / largeur;
-  const hauteur = Math.round(m.h / e);
-  for (let j = 0; j < hauteur; j++)
-    for (let i = 0; i < largeur; i++) {
+/** Un lutin de l'ébauche : une image réduite à sa taille de jeu, le fond ôté (alpha 0). */
+interface Lutin {
+  l: number;
+  h: number;
+  d: Uint8Array;
+}
+
+/** Réduit un morceau (la moyenne de chaque bloc, le fond ôté) : `e` pixels de la source pour un pixel du jeu. */
+function reduire(m: Morceau, e: number): Lutin {
+  const [l, h] = [Math.round(m.l / e), Math.round(m.h / e)];
+  const d = new Uint8Array(l * h * 4);
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < l; i++) {
       const somme = [0, 0, 0];
       let [pleins, total] = [0, 0];
       for (let y = Math.floor(m.y + j * e); y < Math.min(m.y + m.h, Math.max(Math.floor(m.y + j * e) + 1, Math.floor(m.y + (j + 1) * e))); y++)
@@ -498,12 +516,73 @@ function poserReduit(im: Image, m: Morceau, largeur: number, px: number, py: num
           const o = (y * m.png.width + x) * 4;
           for (let k = 0; k < 3; k++) somme[k] += m.png.data[o + k];
         }
-      if (pleins * 2 > total) im.poser(px - Math.floor(largeur / 2) + i, py - hauteur + j, somme.map((v) => Math.round(v / pleins)) as unknown as Rgb);
+      if (pleins * 2 > total) d.set([...somme.map((v) => Math.round(v / pleins)), 255], (j * l + i) * 4);
     }
+  return { l, h, d };
 }
+
+/** Pose un lutin par son coin bas gauche. `decalage(j)` déplace une ligne (la tête qui se penche, le poste qui tremble). */
+function poserLutin(im: Image, lu: Lutin, gauche: number, bas: number, decalage: (j: number) => readonly [number, number] = () => [0, 0]): void {
+  for (let j = 0; j < lu.h; j++) {
+    const [dx, dy] = decalage(j);
+    for (let i = 0; i < lu.l; i++) {
+      const o = (j * lu.l + i) * 4;
+      if (lu.d[o + 3]) im.poser(gauche + i + dx, bas - lu.h + j + dy, [lu.d[o], lu.d[o + 1], lu.d[o + 2]]);
+    }
+  }
+}
+
+/** Assemble des images RGBA en un PNG animé (APNG), qui tourne en boucle. Repris de scripts/brouillons.ts. */
+function apng(images: Buffer[], width: number, height: number, num: number, den: number): Buffer {
+  const morceau = (type: string, data: Buffer) => {
+    const corps = Buffer.concat([Buffer.from(type, 'latin1'), data]);
+    const out = Buffer.alloc(corps.length + 8);
+    out.writeUInt32BE(data.length, 0);
+    corps.copy(out, 4);
+    out.writeUInt32BE(crc32(corps) >>> 0, corps.length + 4);
+    return out;
+  };
+  const morceaux = (png: Buffer, type: string) => {
+    const out: Buffer[] = [];
+    for (let q = 8; q < png.length; ) {
+      const n = png.readUInt32BE(q);
+      if (png.toString('latin1', q + 4, q + 8) === type) out.push(png.subarray(q + 8, q + 8 + n));
+      q += n + 12;
+    }
+    return out;
+  };
+  const u32 = (...v: number[]) => {
+    const b = Buffer.alloc(v.length * 4);
+    v.forEach((x, i) => b.writeUInt32BE(x, i * 4));
+    return b;
+  };
+  const parts: Buffer[] = [Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])];
+  let suite = 0;
+  images.forEach((data, i) => {
+    const png = PNG.sync.write(Object.assign(new PNG({ width, height }), { data }));
+    if (i === 0) parts.push(morceau('IHDR', morceaux(png, 'IHDR')[0]), morceau('acTL', u32(images.length, 0)));
+    const duree = Buffer.alloc(6);
+    duree.writeUInt16BE(num, 0);
+    duree.writeUInt16BE(den, 2);
+    parts.push(morceau('fcTL', Buffer.concat([u32(suite++, width, height, 0, 0), duree])));
+    for (const idat of morceaux(png, 'IDAT')) parts.push(i === 0 ? morceau('IDAT', idat) : morceau('fdAT', Buffer.concat([u32(suite++), idat])));
+  });
+  parts.push(morceau('IEND', Buffer.alloc(0)));
+  return Buffer.concat(parts);
+}
+
+/** La boucle de l'ébauche animée : six secondes, en pas fixes de 1/50 de seconde. */
+const BOUCLE = 300;
+/** Le chat : quelle pose à quel pas. 0 les yeux ouverts, 1 fermés (le clignement, sept pas), 2 la tête penchée, 3 la queue de l'autre côté. */
+function poseDuChat(t: number): number {
+  if ((t >= 40 && t < 47) || (t >= 205 && t < 212)) return 1;
+  if (t >= 100 && t < 160) return 2;
+  if (t >= 240 && t < 275) return 3;
+  return 0;
+}
+
 if (existsSync(CONVERSION)) {
   const png = PNG.sync.read(readFileSync(CONVERSION));
-  const ebauche = new Image(W, H);
   const estMagenta = (x: number, y: number) => {
     const o = (y * png.width + x) * 4;
     return png.data[o] > 180 && png.data[o + 2] > 180 && png.data[o + 1] < 110;
@@ -513,34 +592,105 @@ if (existsSync(CONVERSION)) {
   for (let y = 0; y < png.height; y++)
     for (let x = 0; x < png.width; x++)
       if (estMagenta(x, y)) [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
-  const vitres: Rect = { x: Math.round((x0 + x1) / 2) - 48, y: y0, largeur: 96, hauteur: y1 - y0 + 1 };
+  const vitres: Rect = { x: x0, y: y0, largeur: x1 - x0 + 1, hauteur: y1 - y0 + 1 };
   const dehors = new Image(W, H);
-  parc(dehors, vitres, 0, 2);
-  if (existsSync(PARC)) parcDeCanva(dehors, { x: x0, y: y0, largeur: x1 - x0 + 1, hauteur: y1 - y0 + 1 }, PNG.sync.read(readFileSync(PARC)));
+  parc(dehors, { x: Math.round((x0 + x1) / 2) - 48, y: y0, largeur: 96, hauteur: vitres.hauteur }, 0, 2);
+  const versLEcran = existsSync(PARC) ? parcDeCanva(dehors, vitres, PNG.sync.read(readFileSync(PARC))) : null;
+  // Le fond fixe : la chambre, et le parc derrière ses vitres. Les ampoules de la guirlande : les rouges vifs autour de la fenêtre.
+  const fond = new Image(W, H);
+  const ampoules: [number, number][] = [];
   for (let y = 0; y < png.height; y++)
     for (let x = 0; x < png.width; x++) {
       const o = (y * png.width + x) * 4;
-      const c: Rgb = estMagenta(x, y) ? [dehors.d[(y * W + x) * 3], dehors.d[(y * W + x) * 3 + 1], dehors.d[(y * W + x) * 3 + 2]] : [png.data[o], png.data[o + 1], png.data[o + 2]];
-      ebauche.poser(x, y, c);
+      const [r, g, b] = [png.data[o], png.data[o + 1], png.data[o + 2]];
+      fond.poser(x, y, estMagenta(x, y) ? [dehors.d[(y * W + x) * 3], dehors.d[(y * W + x) * 3 + 1], dehors.d[(y * W + x) * 3 + 2]] : [r, g, b]);
+      if (r > 170 && g < 80 && b < 80 && y < y1 + 30 && x > x0 - 30 && x < x1 + 30 && !(y > y1 + 3 && x > x0 - 6 && x < x1 + 6)) ampoules.push([x, y]);
     }
   const planche = existsSync(PLANCHE) ? jouetsDeLaPlanche(PNG.sync.read(readFileSync(PLANCHE))) : [];
-  if (planche.length === 3) {
-    // Les trois objets de la planche de Canva, réduits à leur taille de jeu et posés par le milieu de leur bas.
-    planche.forEach((jouet, i) => poserReduit(ebauche, jouet, LARGEURS[i], ...PIEDS[i]));
-  } else {
-    // Sans la planche : les objets dessinés par code. Le poste est plus petit que sur la maquette (le coffre est juste sous la fenêtre).
-    const grand = new Image(48, 40);
-    grand.rect(0, 0, 48, 40, [255, 0, 255]);
-    poste(grand, 0, 0);
-    poserReduit(ebauche, { png: { width: 48, height: 40, data: Uint8Array.from({ length: 48 * 40 * 4 }, (_, n) => (n % 4 === 3 ? 255 : grand.d[Math.floor(n / 4) * 3 + (n % 4)])) }, x: 0, y: 0, l: 48, h: 40, fond: [255, 0, 255] }, 30, 172, 108);
-    dinosaure(ebauche, ...PLACES.dinosaure);
-    navette(ebauche, ...PLACES.navette);
+  const jouets = planche.length === 3 ? planche.map((m, i) => reduire(m, m.l / LARGEURS[i])) : null;
+  const posesDuChat = existsSync(CHAT) ? jouetsDeLaPlanche(PNG.sync.read(readFileSync(CHAT)), 4) : [];
+  const chats = posesDuChat.length === 4 ? posesDuChat.map((m) => reduire(m, posesDuChat[0].h / HAUTEUR_DU_CHAT)) : null;
+
+  /** Une image de l'ébauche, au pas t. */
+  const image = (t: number): Image => {
+    const im = new Image(W, H);
+    im.d.set(fond.d);
+    const surLaVitre = (x: number, y: number, c: Rgb) => {
+      if (x >= 0 && y >= 0 && x < W && y < png.height && estMagenta(Math.floor(x), Math.floor(y))) im.poser(x, y, c);
+    };
+    // Les deux sièges de la balançoire, chacun à son rythme (dessinés par code, en attendant leur planche).
+    if (versLEcran)
+      SIEGES.forEach(([sx, sy, periode, phase]) => {
+        const angle = 0.16 * Math.sin((t / BOUCLE) * 2 * Math.PI * periode + phase);
+        const [hx, hy] = versLEcran(sx, sy);
+        const longueur = versLEcran(0, sy + 290)[1] - hy;
+        const [bx, by] = [hx + Math.sin(angle) * longueur, hy + Math.cos(angle) * longueur];
+        for (let k = 0; k <= longueur; k++) surLaVitre(hx + ((bx - hx) * k) / longueur, hy + ((by - hy) * k) / longueur, [70, 80, 130]);
+        for (let i = -2; i <= 2; i++) surLaVitre(bx + i, by, [30, 30, 60]);
+        for (let i = -2; i <= 2; i++) surLaVitre(bx + i, by - 1, hex('#eeeeff'));
+      });
+    // La neige : trois plans, du plus lent au plus vif ; chaque flocon se balance à son rythme.
+    for (let k = 0; k < 70; k++) {
+      const plan = k % 3;
+      const tours = 1 + plan;
+      const y = vitres.y + ((hasard(k * 13 + 101) + (t / BOUCLE) * tours) % 1) * vitres.hauteur;
+      const x = vitres.x + hasard(k * 7 + 13) * vitres.largeur + Math.sin((t / BOUCLE) * 2 * Math.PI * (1 + (k % 2)) + k) * (1 + plan);
+      surLaVitre(x, y, plan === 0 ? [150, 160, 220] : hex('#eeeeff'));
+      if (plan === 2) surLaVitre(x + 1, y, hex('#eeeeff'));
+    }
+    // La guirlande : chaque ampoule passe d'une teinte à l'autre, comme un cycle de couleurs.
+    for (const [x, y] of ampoules) {
+      const groupe = Math.floor(hasard(Math.floor(x / 5) * 31 + Math.floor(y / 5)) * 4);
+      const rang = (groupe + Math.floor(t / 25)) % 4;
+      if (rang) im.poser(x, y, hex(['#ff3344', '#ffcc22', '#33ddcc', '#ff66cc'][rang]));
+    }
+    if (jouets) {
+      const [radio, dino, vaisseau] = jouets;
+      // Le poste, éveillé : il tremble d'un pixel quand il grésille, et lance trois petites ondes dorées.
+      const gresille = t % 50 < 12 && t % 4 < 2 ? 1 : 0;
+      poserLutin(im, radio, PIEDS[0][0] - Math.floor(radio.l / 2), PIEDS[0][1], () => [gresille, 0]);
+      const [ox, oy] = [PIEDS[0][0] - 4, PIEDS[0][1] - radio.h - 2];
+      for (let onde = 0; onde < 3; onde++) {
+        const age = (t + onde * 17) % 50;
+        const rayon = 3 + age / 5;
+        if (age > 40) continue;
+        for (let a = -1.9; a <= -1.2; a += 0.08) if (age < 26 || bayer(Math.floor(ox + Math.cos(a) * rayon), Math.floor(oy + Math.sin(a) * rayon)) > 0.5) im.poser(ox + Math.cos(a) * rayon, oy + Math.sin(a) * rayon, hex(age < 14 ? '#ffe066' : '#ffcc22'));
+      }
+      // Le dinosaure : sa tête et son cou se balancent d'un pixel, comme s'il respirait.
+      const souffle = Math.sin((t / BOUCLE) * 2 * Math.PI * 2) > 0.3 ? 1 : 0;
+      poserLutin(im, dino, PIEDS[1][0] - Math.floor(dino.l / 2), PIEDS[1][1], (j) => [0, j < dino.h * 0.45 ? -souffle : 0]);
+      // La navette : elle flotte d'un pixel au-dessus du tapis, et un feu rouge clignote sur son nez.
+      const vol = Math.sin((t / BOUCLE) * 2 * Math.PI * 3) > 0 ? -1 : 0;
+      poserLutin(im, vaisseau, PIEDS[2][0] - Math.floor(vaisseau.l / 2), PIEDS[2][1], () => [0, vol]);
+      if (t % 50 < 10) im.rect(PIEDS[2][0] - Math.floor(vaisseau.l / 2) + 3, PIEDS[2][1] - 8 + vol, 2, 2, hex('#ff3344'));
+    } else {
+      dinosaure(im, ...PLACES.dinosaure);
+      navette(im, ...PLACES.navette);
+    }
+    if (chats) poserLutin(im, chats[poseDuChat(t)], PLACE_DU_CHAT[0], PLACE_DU_CHAT[1]);
+    else chat(im, ...PLACES.chat);
+    im.rect(0, IMAGE.hauteur, W, H - IMAGE.hauteur, hex('#0a0820'));
+    im.rect(0, IMAGE.hauteur, W, 1, hex('#ffcc44'));
+    im.texte('Une chambre. Deux lits. Dehors, il neige sur le parc.', 1, IMAGE.hauteur + 5, hex('#eeeeff'));
+    im.texte('Sur le coffre, un petit poste grésille.'.slice(0, Math.max(0, t - 20)), 1, IMAGE.hauteur + 18, hex('#ffcc44'));
+    return im;
+  };
+  console.log(`vitres : x ${x0} à ${x1}, y ${y0} à ${y1} ; ${ampoules.length} pixels d'ampoules ; chat : ${chats ? 'planche' : 'par code'}`);
+  image(BOUCLE - 1).ecrire('docs/hub-ebauche.png');
+  // L'ébauche animée : dix images par seconde, agrandie deux fois. À ouvrir dans un navigateur.
+  const ZOOM_ANIME = 2;
+  const images: Buffer[] = [];
+  for (let t = 0; t < BOUCLE; t += 5) {
+    const im = image(t);
+    const rgba = Buffer.alloc(W * ZOOM_ANIME * H * ZOOM_ANIME * 4);
+    for (let y = 0; y < H * ZOOM_ANIME; y++)
+      for (let x = 0; x < W * ZOOM_ANIME; x++) {
+        const o = (Math.floor(y / ZOOM_ANIME) * W + Math.floor(x / ZOOM_ANIME)) * 3;
+        rgba.set([im.d[o], im.d[o + 1], im.d[o + 2], 255], (y * W * ZOOM_ANIME + x) * 4);
+      }
+    images.push(rgba);
   }
-  chat(ebauche, ...PLACES.chat);
-  ebauche.rect(0, IMAGE.hauteur, W, H - IMAGE.hauteur, hex('#0a0820'));
-  ebauche.rect(0, IMAGE.hauteur, W, 1, hex('#ffcc44'));
-  ebauche.texte('Une chambre. Deux lits. Dehors, il neige sur le parc.', 1, IMAGE.hauteur + 5, hex('#eeeeff'));
-  ebauche.texte('Sur le coffre, un petit poste grésille.', 1, IMAGE.hauteur + 18, hex('#ffcc44'));
-  console.log(`vitres : x ${x0} à ${x1}, y ${y0} à ${y1}`);
-  ebauche.ecrire('docs/hub-ebauche.png');
+  const anime = apng(images, W * ZOOM_ANIME, H * ZOOM_ANIME, 1, 10);
+  writeFileSync('essais/hub/ebauche-animee.png', anime);
+  console.log(`essais/hub/ebauche-animee.png : ${images.length} images, ${Math.round(anime.length / 1024)} Ko, à ouvrir dans un navigateur`);
 } else console.log(`pas d'ébauche : ${CONVERSION} manque (voir en tête de ce fichier)`);
