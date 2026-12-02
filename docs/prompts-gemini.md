@@ -612,13 +612,13 @@ Voulu par Mathieu le 2 décembre 2026 : la voiture de Peter change à chaque poi
 | 2016 | d'après l'Evora, orange | `route-voiture-evora-gemini.jpg` | à faire (N1c) |
 | 2006 | d'après l'Exige, verte | `route-voiture-exige-gemini.jpg` | à faire (N1d) |
 | 1996 | d'après l'Elise, jaune | `route-voiture-elise-gemini.jpg` | reçue |
-| 1986 | d'après l'Esprit Turbo, blanche | `route-voiture-esprit-gemini.jpg` | à faire (N1e) |
+| 1986 | d'après l'Esprit Turbo, rouge (choisi par Mathieu) | `route-voiture-esprit-gemini.jpg` | à faire (N1e) |
 
 Le prompt est celui de N1a, où la description devient :
 
 - **N1c** : « la même voiture de sport des années 2010, d'après la Lotus Evora : un coupé bas et large, un toit qui descend en douceur, deux feux arrière ronds de chaque côté, un petit becquet, une sortie d'échappement au milieu. Orange vif. »
 - **N1d** : « la même petite voiture de sport des années 2000, d'après la Lotus Exige : très basse et courte, un toit fermé avec une prise d'air dessus, un grand aileron arrière, quatre petits feux ronds, un diffuseur noir. Vert anglais, vif. »
-- **N1e** : « la même voiture de sport des années 80, d'après la Lotus Esprit Turbo : une forme en coin, toute en lignes droites et en arêtes, très basse et très large, une lunette arrière à persiennes noires, de larges feux arrière rectangulaires, un pare-chocs noir. Blanche. »
+- **N1e** : « la même voiture de sport des années 80, d'après la Lotus Esprit Turbo : une forme en coin, toute en lignes droites et en arêtes, très basse et très large, une lunette arrière à persiennes noires, de larges feux arrière rectangulaires, un pare-chocs noir. Rouge vif. »
 
 Les couleurs sont un choix de Claude, pour que chaque époque se reconnaisse d'un coup d'œil. Les autres voitures de la route (N2, N3) restent sans marque.
 
