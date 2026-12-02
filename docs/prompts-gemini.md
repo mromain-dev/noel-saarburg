@@ -487,6 +487,64 @@ Pour l'étape 6 du premier niveau ([ville.md](ville.md)). Faites avec Gemini par
 
 La photo `chat-peluche.jpg` jointe. « Le chat en peluche de la photo jointe, fidèle à la photo : pelage gris anthracite, plastron, museau et bout des pattes gris clair, grands yeux jaunes, queue dressée. Il est vieux et usé, aimé pendant des années : le poil un peu râpé, une couture recousue, une oreille un peu de travers. Il est assis, de face, et regarde droit vers nous. Il est seul, en entier, de la pointe des oreilles au bout de la queue. Tout autour : un aplat magenta pur #ff00ff, uni, sans aucune variation, sans ombre portée, sans sol, sans damier. Format carré 1:1. »
 
+## M. La chambre, le « hub » (2 décembre 2026)
+
+Pour la chambre d'où partent les niveaux ([hub.md](hub.md), [PLAN_HUB.md](../PLAN_HUB.md)). Toutes ces images partagent la palette de la chambre (`npm run couches -- assets/hub/couches.json`, à écrire à l'étape 3), sauf le gros plan du poste.
+
+**Les photos de Mathieu** (la résidence, le parc, la balançoire, le poste, la navette, le dinosaure) ne sont pas dans le dépôt. Avec Gemini, joindre celle que le prompt nomme, avec la consigne « reprendre la forme et les couleurs, pas la marque ».
+
+| Fichier | Sujet | Format | État |
+| --- | --- | --- | --- |
+| `hub-chambre-canva.png` | la chambre, vitres en magenta, sans jouet | 4:3 | faite avec Canva le 2 décembre 2026, au premier essai (2400 × 1800, page exportée en PNG) ; à juger par Mathieu |
+| `hub-parc-gemini.jpg` | le parc sous la neige, de jour, ciel magenta | carré | à faire : Canva en pause de quota le 2 décembre 2026 |
+| `hub-jouets-gemini.jpg` | le poste, le dinosaure, la navette, sur magenta | 2:1 | à faire : Canva en pause de quota le 2 décembre 2026 |
+| `hub-chat-gemini.jpg`, `hub-chat-yeux-fermes-gemini.jpg` | le chat, tout neuf, yeux ouverts puis fermés | carré | à faire, avec Gemini et `chat-peluche.jpg` |
+| `hub-balancoire-gemini.jpg` | les deux sièges de la balançoire, trois poses | 2:1 | à faire (étape 4) |
+| `hub-traces-gemini.jpg` | le micro décroché, le dinosaure couché | 2:1 | à faire (étape 5) |
+| `hub-poste-gemini.jpg` | le poste en gros plan | 2:1 | à faire (étape 6) |
+
+Bloc de style : « Pixel art 16 bits, comme un jeu d'aventure Amiga 1200 de 1993, façon Monkey Island 2 et Day of the Tentacle. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Aucun texte, aucune lettre, aucun logo, aucune marque, aucune signature. »
+
+### M1. La chambre
+
+Avec « aucun personnage, aucun animal, aucune peluche, aucun jouet » dans le bloc de style.
+
+« Une chambre d'enfant de 1986, le soir de Noël, vue de face, chaude, joyeuse, bien rangée. Au fond, au milieu du mur, une grande fenêtre à deux battants, rideaux ouverts ; ses vitres sont un aplat magenta pur #ff00ff, uni. Sous la fenêtre, un coffre à jouets en bois, bas, le dessus vide et bien dégagé. À gauche, un lit d'enfant en bois le long du mur de gauche, avec une couette bleue à étoiles et un oreiller ; le milieu du lit est vide et bien dégagé. À droite, un second lit d'enfant, pareil, le long du mur de droite, avec une couette rouge. Tout à droite, au premier plan, contre le mur de droite, une grande armoire en bois à deux portes, fermée. Au sol, un parquet et un grand tapis rond au milieu, vide et bien dégagé. Papier peint des années 80 à petits motifs, une lampe de chevet allumée près de chaque lit, lumière dorée et chaude ; au mur, une affiche de fusée et une affiche de dinosaure, sans lettres ; une guirlande de Noël autour de la fenêtre. Format paysage 4:3. »
+
+À vérifier sur l'image : la fenêtre est bien au milieu ; les vitres sont d'un seul magenta ; le dessus du coffre, le milieu du lit de gauche et le tapis sont vides ; l'armoire est à droite.
+
+### M2. Le parc
+
+Avec « aucun personnage » dans le bloc de style. Photos à joindre avec Gemini : le parc et la balançoire.
+
+« Un petit parc de jeux sous la neige, vu d'une fenêtre du premier étage, de face, par un matin d'hiver clair. Au milieu, une grande balançoire en rondins de bois : deux pieds en A, une poutre ; **sans ses sièges ni ses chaînes**. Autour, des arbres nus aux branches fines, quelques buissons, une clôture basse en piquets de bois, un banc. Au fond, de longs immeubles bas à un étage, crépi blanc, toit d'ardoise sombre avec des lucarnes, soubassement de grès rouge, fenêtres sombres ; une maison rose parmi eux. Un lampadaire éteint. Neige épaisse au sol, sur la poutre de la balançoire, les branches et les toits. Le ciel est un aplat magenta pur #ff00ff, uni, sans aucune variation. Format carré 1:1. »
+
+Le parc se dessine de jour, lampes éteintes : la nuit, l'aube et les lumières sont faites par le jeu (tables de correspondance, cycle de couleurs). Les sièges sont à part, pour qu'ils bougent (M5). Sur l'ébauche de la chambre, les vitres font environ 58 × 76 pixels : la balançoire doit être au milieu de l'image, et grande.
+
+### M3. Les trois objets
+
+Photos à joindre avec Gemini : le poste, le dinosaure, la navette.
+
+« Une planche de trois jouets des années 80, alignés sur une seule rangée, bien séparés, à la même échelle, vus de trois quarts : 1. un petit poste de radio pour enfant en plastique blanc, avec une poignée en haut, une façade bleue à grille de haut-parleur, un cadran, deux curseurs orange, et un micro bleu relié au poste par un fil noir en spirale ; 2. un grand dinosaure vert au long cou, debout sur ses quatre pattes, qui porte sur le dos une grosse capsule de métal argenté avec une bulle de verre au-dessus ; 3. une navette spatiale blanche aux ailes en delta, à la verrière sombre, avec des canons orange vif sur le dessus et le nez gris. Tout autour et entre eux : un aplat magenta pur #ff00ff, uni, sans aucune variation, sans ombre portée, sans sol, sans damier. Format paysage 2:1. »
+
+Dans le jeu, le poste fait environ 18 × 24 pixels, le dinosaure 54 × 42, la navette 64 × 28 : les formes doivent rester simples et les couleurs franches.
+
+### M4. Le chat, tout neuf
+
+La photo `chat-peluche.jpg` jointe. Le prompt de L2, où « Il est vieux et usé, aimé pendant des années : le poil un peu râpé, une couture recousue, une oreille un peu de travers » devient : « Il est tout neuf : le poil propre et gonflé, les deux oreilles bien droites, les yeux brillants. » Même pose, même cadrage que L2 : assis, de face. Puis le même, les yeux fermés (J5).
+
+### M5. Les sièges de la balançoire
+
+« Trois images côte à côte, bien séparées, à la même échelle, du même siège de balançoire vu de face : une planche de bois sombre suspendue à deux chaînes de métal, un peu de neige dessus. 1. au repos, les chaînes droites ; 2. penché vers la gauche ; 3. penché vers la droite. » Fond magenta, format 2:1.
+
+### M6. Les traces
+
+« Une planche de deux jouets des années 80, bien séparés, à la même échelle que la planche jointe : 1. le même petit poste de radio, son micro bleu décroché et posé devant lui, le fil en spirale détendu ; 2. le même dinosaure vert à la capsule argentée, couché sur le ventre, le cou posé au sol, les yeux fermés. » La planche M3 jointe. Fond magenta, format 2:1.
+
+### M7. Le poste en gros plan
+
+« En gros plan, de face, un petit poste de radio pour enfant des années 80, en plastique blanc un peu jauni, posé sur un coffre de bois : une poignée en haut, une façade bleue, un cadran sombre à traits blancs avec une aiguille rouge, deux curseurs orange, une grande grille de haut-parleur à lames bleues. À droite, son micro bleu, tenu près de nous, relié par un fil noir en spirale. Derrière, flou de couleurs seulement par tramage : le bas d'une fenêtre, la nuit bleue, une guirlande de Noël. Lumière dorée d'une lampe. Format paysage 2:1. » Le cadran et l'aiguille seront animés par le jeu : ils doivent être nets et bien de face.
+
 ## Avant de m'envoyer les images
 
 Pour chaque image, vérifier :
