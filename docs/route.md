@@ -88,7 +88,9 @@ Demandée par Mathieu le 3 décembre 2026 : la nuit par simple teinte ne convain
 
 **Ce qui prend la lumière :** la route, la neige du bas-côté, les lutins (un sapin s'allume quand le faisceau l'atteint), et les flocons, qui brillent en traversant le faisceau. C'est ce dernier point qui fait le plus croire à la lumière.
 
-**À régler avec Mathieu**, sur des brouillons : la forme du faisceau, sa portée, sa teinte (blanche en 2026, jaune en 1986), le nombre de paliers.
+**Les deux cônes** (réglés le 3 décembre 2026, à la demande de Mathieu) : chacun part d'un coin avant de la voiture, s'écarte de l'autre et s'ouvre vers l'horizon. Ils suivent à moitié le virage. Ils sont dessinés à l'écran, pas calculés au sol : en vraie perspective, ils donnaient deux colonnes étroites où l'on ne lisait pas des phares. Leurs réglages sont en tête de l'essai (`CONE`).
+
+**À régler avec Mathieu**, sur des brouillons : la portée des cônes, sa teinte (blanche en 2026, jaune en 1986), le nombre de paliers.
 - **Ce que la nuit change au jeu** : on voit moins loin. Les voitures se voient d'abord à leurs feux.
 
 ## La météo

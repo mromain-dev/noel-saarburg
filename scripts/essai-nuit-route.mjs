@@ -2,6 +2,8 @@
 // Usage : node scripts/essai-nuit-route.mjs
 //   docs/route-nuit.png           à gauche, la nuit par simple teinte (l'ancien essai) ; à droite, la nuit éclairée par le code
 //   essais/route/nuit-animee.png  la nuit éclairée qui bouge (PNG animé, hors du dépôt, à ouvrir dans un navigateur)
+// Pour un téléphone, en faire une vidéo :
+//   ffmpeg -i essais/route/nuit-animee.png -vf "scale=iw*1.5:ih*1.5:flags=neighbor,format=yuv420p" essais/route/nuit-animee.mp4
 // La route est faite à la va-vite : c'est la lumière qu'on juge. Elle est calculée pixel par pixel, puis ramenée à
 // six paliers plats, au liseré tramé : pas de dégradé lisse, peu de teintes par ligne (le script les compte).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -10,6 +12,12 @@ import jpeg from 'jpeg-js';
 import { PNG } from 'pngjs';
 
 const W = 320, H = 256, HZ = 110, BAS = 232;
+/**
+ * Les deux cônes des phares, en pixels d'écran. `y` : la ligne où ils naissent (l'avant de la voiture) ; `ecart` : la place de chaque phare,
+ * de part et d'autre du milieu ; `divergence` : ce dont l'axe s'écarte par ligne ; `col` et `ouverture` : la demi-largeur du cône à sa naissance,
+ * et ce qu'il gagne par ligne ; `longueur` : sa portée, en lignes ; `suit` : la part du virage que les cônes suivent (0 : tout droit).
+ */
+const CONE = { y: 200, ecart: 17, divergence: 0.42, col: 4, ouverture: 0.34, longueur: 82, suit: 0.5 };
 /** Le nombre de paliers de lumière, de la nuit au plein phare. */
 const PALIERS = 6;
 /** Les teintes de jour sont ramenées à 32 niveaux par canal : dans le jeu, ce sera la palette du niveau. */
@@ -75,15 +83,21 @@ function image(t, eclaire) {
   const virage = Math.sin(s * 0.7) * 70;
   const centre = (k) => 160 + Math.pow(1 - k, 2) * virage;
   const largeur = (k) => 150 * k + 4;
-  /** La lumière des phares de Peter au sol : deux faisceaux qui s'ouvrent et faiblissent avec la distance. */
+  /**
+   * La lumière des phares de Peter : deux cônes dessinés à l'écran, comme on les voit dans la nuit. Chacun part d'un coin avant
+   * de la voiture, s'écarte un peu de l'autre, s'ouvre en montant vers l'horizon et faiblit. Son bord est net, son axe plus fort.
+   * (Un cône calculé au sol, en vraie perspective, donne deux colonnes étroites : juste, mais on n'y lit pas des phares.)
+   */
   const phares = (x, y) => {
-    const k = (y - HZ + 1) / (BAS - HZ);
-    if (k <= 0 || k > 0.86) return 0;
-    const d = 0.86 - k;
-    const milieu = 160 + (centre(k) - 160) * 0.35;
-    const ouverture = 30 + d * 70;
-    const forme = Math.max(Math.exp(-(((x - milieu - 13 * (1 - d)) / ouverture) ** 2)), Math.exp(-(((x - milieu + 13 * (1 - d)) / ouverture) ** 2)));
-    return Math.max(0, 1.25 - d * 1.35) * forme;
+    const dy = CONE.y - y;
+    if (dy <= 0 || dy > CONE.longueur) return 0;
+    const penche = (centre((y - HZ + 1) / (BAS - HZ)) - 160) * CONE.suit;
+    let somme = 0;
+    for (const sens of [-1, 1]) {
+      const u = Math.abs(x - (160 + sens * (CONE.ecart + dy * CONE.divergence) + penche)) / (CONE.col + dy * CONE.ouverture);
+      if (u < 1) somme += Math.min(1, (1 - u) * 3) * (0.55 + 0.45 * (1 - u));
+    }
+    return Math.min(1, somme) * (1 - dy / CONE.longueur) ** 0.8;
   };
   /** La voiture d'en face : elle vient du fond, sur la voie de gauche ; ses phares éclairent la neige autour d'elle. */
   const tour = (s * 0.22) % 1;
