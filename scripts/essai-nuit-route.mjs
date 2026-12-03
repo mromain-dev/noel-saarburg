@@ -4,7 +4,8 @@
 //   essais/route/nuit-animee.png  la nuit éclairée qui bouge (PNG animé, hors du dépôt, à ouvrir dans un navigateur)
 // Pour un téléphone, en faire une vidéo :
 //   ffmpeg -i essais/route/nuit-animee.png -vf "scale=iw*1.5:ih*1.5:flags=neighbor,format=yuv420p" essais/route/nuit-animee.mp4
-// La route est faite à la va-vite : c'est la lumière qu'on juge. Elle est calculée pixel par pixel, puis ramenée à
+// Tout est placé en mètres et projeté : la route, le bord, la neige, les faisceaux (vus de dessus, comme deux cônes qui partent
+// des phares). La lumière est calculée pixel par pixel, puis ramenée à
 // six paliers plats, au liseré tramé : pas de dégradé lisse, peu de teintes par ligne (le script les compte).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { crc32 } from 'node:zlib';
@@ -13,11 +14,18 @@ import { PNG } from 'pngjs';
 
 const W = 320, H = 256, HZ = 110, BAS = 232;
 /**
- * Les deux cônes des phares, en pixels d'écran. `y` : la ligne où ils naissent (l'avant de la voiture) ; `ecart` : la place de chaque phare,
- * de part et d'autre du milieu ; `divergence` : ce dont l'axe s'écarte par ligne ; `col` et `ouverture` : la demi-largeur du cône à sa naissance,
- * et ce qu'il gagne par ligne ; `longueur` : sa portée, en lignes ; `suit` : la part du virage que les cônes suivent (0 : tout droit).
+ * La caméra, en mètres : elle est à 2,85 m du sol, derrière la voiture. Un point à X mètres de côté, Y de haut et Z devant
+ * tombe à l'écran en (160 + F × X / Z, HZ + F × (CAMERA − Y) / Z). La route fait 7 m de large.
  */
-const CONE = { y: 200, ecart: 17, divergence: 0.42, col: 4, ouverture: 0.34, longueur: 82, suit: 0.5 };
+const F = 200, CAMERA = 2.85, DEMI_ROUTE = 3.5, VITESSE = 30;
+/** L'arrière de la voiture de Peter est à 4,9 m de la caméra ; ses phares sont posés juste devant son toit, tel qu'on le voit à l'écran, à 0,62 m de part et d'autre du milieu. */
+const PHARES = { z: 6.9, ecart: 0.62 };
+/**
+ * Un faisceau, vu de dessus : il part du phare, étroit, et s'ouvre (`angle` : sa demi-ouverture, en tangente) ; les deux axes
+ * s'écartent à peine (`divergence`) ; il monte en force sur les premiers mètres (`pied`), puis faiblit avec la distance (`portee` :
+ * la distance où il a perdu la moitié de sa force).
+ */
+const FAISCEAU = { angle: 0.2, divergence: 0.05, pied: 0.7, portee: 26, force: 0.95 };
 /** Le nombre de paliers de lumière, de la nuit au plein phare. */
 const PALIERS = 6;
 /** Les teintes de jour sont ramenées à 32 niveaux par canal : dans le jeu, ce sera la palette du niveau. */
@@ -72,46 +80,41 @@ const lutinDuBord = (n, haut) => (TAILLES[`${n}-${haut}`] ??= B(n, haut));
 /** La teinte de nuit d'une teinte de jour : sombre et bleue. */
 const nuit = (r, g, b) => [r * 0.2 + 4, g * 0.25 + 8, b * 0.42 + 26];
 
+/** La lumière d'une paire de phares sur un point du sol, vu de dessus. `sens` : 1 s'ils éclairent vers le fond, −1 vers nous. */
+function faisceaux(X, Z, x0, z0, sens) {
+  const d = (Z - z0) * sens;
+  if (d < 0.2) return 0;
+  let somme = 0;
+  for (const cote of [-1, 1]) {
+    const a = (X - x0 - cote * (PHARES.ecart + d * FAISCEAU.divergence)) / d / FAISCEAU.angle;
+    somme += Math.exp(-a * a);
+  }
+  return Math.min(1, somme * FAISCEAU.force * Math.min(1, d / FAISCEAU.pied) / (1 + (d / FAISCEAU.portee) ** 2));
+}
+
+/** Les hauteurs vraies des six objets du bord, en mètres : grand sapin, petit sapin, piquet, congère, panneau, chalet. */
+const HAUTEURS = [9, 3, 1.2, 1.5, 2.6, 5];
+
 /**
  * Une image de la course, au pas t (1/50 de seconde). `eclaire` : la lumière calculée ; sinon, la simple teinte de nuit.
- * On peint d'abord la scène en teintes de jour, avec pour chaque pixel la lumière qu'il reçoit (de 0 à 1) ;
- * à la fin, chaque pixel va de sa teinte de nuit à sa teinte éclairée, par six paliers mêlés en trame.
+ * Tout est placé en mètres, puis projeté : la route, les objets du bord, la voiture d'en face, les flocons. Ils avancent donc
+ * tous à la même vitesse, celle de la voiture. On peint la scène en teintes de jour, avec pour chaque pixel la lumière qu'il
+ * reçoit (de 0 à 1) ; à la fin, chaque pixel va de sa teinte de nuit à sa teinte éclairée, par six paliers.
  */
 function image(t, eclaire) {
   const jour = new Float32Array(W * H * 3), lum = new Float32Array(W * H), feu = new Uint8Array(W * H * 3), aFeu = new Uint8Array(W * H);
-  const s = t / 50;
-  const virage = Math.sin(s * 0.7) * 70;
-  const centre = (k) => 160 + Math.pow(1 - k, 2) * virage;
-  const largeur = (k) => 150 * k + 4;
-  /**
-   * La lumière des phares de Peter : deux cônes dessinés à l'écran, comme on les voit dans la nuit. Chacun part d'un coin avant
-   * de la voiture, s'écarte un peu de l'autre, s'ouvre en montant vers l'horizon et faiblit. Son bord est net, son axe plus fort.
-   * (Un cône calculé au sol, en vraie perspective, donne deux colonnes étroites : juste, mais on n'y lit pas des phares.)
-   */
-  const phares = (x, y) => {
-    const dy = CONE.y - y;
-    if (dy <= 0 || dy > CONE.longueur) return 0;
-    const penche = (centre((y - HZ + 1) / (BAS - HZ)) - 160) * CONE.suit;
-    let somme = 0;
-    for (const sens of [-1, 1]) {
-      const u = Math.abs(x - (160 + sens * (CONE.ecart + dy * CONE.divergence) + penche)) / (CONE.col + dy * CONE.ouverture);
-      if (u < 1) somme += Math.min(1, (1 - u) * 3) * (0.55 + 0.45 * (1 - u));
-    }
-    return Math.min(1, somme) * (1 - dy / CONE.longueur) ** 0.8;
-  };
-  /** La voiture d'en face : elle vient du fond, sur la voie de gauche ; ses phares éclairent la neige autour d'elle. */
-  const tour = (s * 0.22) % 1;
-  const kFace = 0.03 + tour * tour * 1.1;
-  const xFace = centre(kFace) - largeur(kFace) * 0.45, yFace = HZ + kFace * (BAS - HZ);
-  const enFace = (x, y) => {
-    if (kFace > 1) return 0;
-    const r = 6 + kFace * 70;
-    const d2 = ((x - xFace) / r) ** 2 + ((y - yFace - r * 0.25) / (r * 0.45)) ** 2;
-    return y >= HZ ? Math.exp(-d2) * 0.9 : 0;
-  };
+  const s = t / 50, avance = s * VITESSE;
+  /** Le virage : la route s'écarte du droit chemin comme le carré de la distance. */
+  const courbure = Math.sin(s * 0.7) * 0.0035;
+  const milieu = (Z) => courbure * (Z - 4.9) ** 2;
+  const ecranX = (X, Z) => 160 + (F * X) / Z, ecranY = (Y, Z) => HZ + (F * (CAMERA - Y)) / Z;
+  // La voiture d'en face : sur la voie de gauche, elle vient vers nous deux fois plus vite que le décor.
+  const zFace = 150 - ((s * VITESSE * 1.9) % 190), xFace = milieu(zFace) - 1.75;
+  /** Toute la lumière que reçoit un point du sol. */
+  const auSol = (X, Z) => Math.min(1, faisceaux(X, Z, 0, PHARES.z, 1) + (zFace > 4 ? faisceaux(X, Z, xFace, zFace, -1) : 0));
   const poser = (x, y, c, l) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= BAS) return; jour.set([net(c[0]), net(c[1]), net(c[2])], (y * W + x) * 3); lum[y * W + x] = l; aFeu[y * W + x] = 0; };
   const allumer = (x, y, c) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= BAS) return; feu.set(c, (y * W + x) * 3); aFeu[y * W + x] = 1; };
-  /** Un halo autour d'une lampe : de la lumière ajoutée, que la trame mettra en paliers. */
+  /** Un halo autour d'une lampe : de la lumière ajoutée, que les paliers découperont. */
   const halo = (cx, cy, rayon, force) => { for (let y = Math.floor(cy - rayon); y <= cy + rayon; y++) for (let x = Math.floor(cx - rayon); x <= cx + rayon; x++) { if (x < 0 || y < 0 || x >= W || y >= BAS) continue; const d = Math.hypot(x - cx, y - cy) / rayon; if (d < 1) lum[y * W + x] = Math.min(1, lum[y * W + x] + force * (1 - d) ** 2); } };
 
   // Le ciel, la lune et son halo, les étoiles qui scintillent.
@@ -119,52 +122,57 @@ function image(t, eclaire) {
   for (let k = 0; k < 60; k++) { const x = hasard(k) * W, y = hasard(k + 99) * (HZ - 50); if (Math.sin(s * (1 + hasard(k + 7) * 3) + k) > -0.6) allumer(x, y, k % 5 ? [200, 210, 255] : [255, 255, 255]); }
   for (let y = -9; y <= 9; y++) for (let x = -9; x <= 9; x++) if (x * x + y * y <= 81) allumer(250 + x, 30 + y, (x + 3) ** 2 + (y + 2) ** 2 < 30 ? [226, 226, 200] : [255, 250, 222]);
   halo(250, 30, 34, 0.55);
-  // La montagne : la lune éclaire un peu ses neiges.
-  const e = mont.height / 80, glisse = 60 + virage * 0.6;
+  // La montagne : elle glisse avec le virage ; la lune éclaire un peu ses neiges.
+  const e = mont.height / 80, glisse = 60 + courbure * 9000;
   for (let j = 0; j < 80; j++) for (let i = 0; i < W; i++) {
     const sx = Math.floor((((i + glisse) * e) % mont.width + mont.width) % mont.width), sy = Math.floor(j * e);
     if (estFond(mont, sx, sy)) continue;
     const o = (sy * mont.width + sx) * 4; const c = [mont.data[o], mont.data[o + 1], mont.data[o + 2]];
     poser(i, HZ - 80 + j + 6, c, c[0] > 200 ? 0.2 : 0);
   }
-  // La route, ligne par ligne : ses bandes défilent ; les phares l'éclairent.
+  // La route, ligne par ligne : chaque ligne d'écran est à une distance ; ses bandes font trois mètres.
   for (let y = HZ; y < BAS; y++) {
-    const k = (y - HZ + 1) / (BAS - HZ), z = 1 / k, larg = largeur(k), cx = centre(k), bande = Math.floor(z * 6 + s * 9) % 2;
+    const Z = (F * CAMERA) / (y - HZ + 0.5), bande = Math.floor((Z + avance) / 3) % 2, cx = milieu(Z);
     for (let x = 0; x < W; x++) {
-      const d = Math.abs(x - cx);
+      const X = ((x - 160) * Z) / F, d = Math.abs(X - cx);
       let c = bande ? [236, 240, 255] : [214, 224, 250];
-      if (d < larg) c = bande ? [96, 100, 120] : [108, 112, 132];
-      if (d < larg && d > larg * 0.9) c = [238, 238, 255];
-      if (d < larg * 0.03 && bande) c = [255, 255, 255];
-      poser(x, y, c, Math.min(1, phares(x, y) + enFace(x, y)));
+      if (d < DEMI_ROUTE) c = bande ? [96, 100, 120] : [108, 112, 132];
+      if (d < DEMI_ROUTE && d > DEMI_ROUTE - 0.3) c = [238, 238, 255];
+      if (d < 0.1 && Math.floor((Z + avance) / 6) % 2) c = [255, 255, 255];
+      poser(x, y, c, auSol(X, Z));
     }
   }
   /** Un lutin prend la lumière du sol à son pied, un peu moins vers le haut. */
-  const lutin = (sp, px, py, propre) => { const lp = Math.min(1, phares(px, py) + enFace(px, py)); for (let j = 0; j < sp.h; j++) for (let i = 0; i < sp.l; i++) { const o = (j * sp.l + i) * 4; if (sp.d[o + 3]) poser(px - (sp.l >> 1) + i, py - sp.h + j, [sp.d[o], sp.d[o + 1], sp.d[o + 2]], propre ?? lp * (0.55 + 0.45 * (j / sp.h))); } };
-  // Le bord de la route : les objets viennent vers nous, du fond jusqu'au bas de l'écran.
-  const objets = [[0, 1.25, 1], [4, -1.3, 0.6], [2, 1.12, 0.3], [0, -1.5, 0.8], [3, 1.4, 0.15], [1, -1.25, 0.45], [5, -2.6, 0.05], [2, -1.12, 0.9]];
-  const vus = objets.map(([n, cote, phase]) => { const u = (phase + s * 0.35) % 1; return { n, cote, k: 0.04 + u * u * 1.15 }; }).sort((a, b) => a.k - b.k);
-  for (const o of vus) {
-    const y = HZ + o.k * (BAS - HZ); if (y > BAS + 60) continue;
-    const haut = Math.max(3, Math.round([150, 60, 44, 40, 70, 60][o.n] * o.k));
-    lutin(lutinDuBord(o.n, Math.min(150, haut)), centre(Math.min(1, o.k)) + o.cote * largeur(o.k), y);
+  const lutin = (sp, px, py, l) => { for (let j = 0; j < sp.h; j++) for (let i = 0; i < sp.l; i++) { const o = (j * sp.l + i) * 4; if (sp.d[o + 3]) poser(px - (sp.l >> 1) + i, py - sp.h + j, [sp.d[o], sp.d[o + 1], sp.d[o + 2]], l * (0.5 + 0.5 * (j / sp.h))); } };
+  // Le bord de la route : un objet tous les douze mètres, de chaque côté, du plus lointain au plus proche.
+  const PAS_DU_BORD = 12, rang0 = Math.floor(avance / PAS_DU_BORD);
+  for (let r = rang0 + 14; r > rang0; r--) for (const cote of [-1, 1]) {
+    const Z = r * PAS_DU_BORD - avance + 5, tirage = hasard(r * 2 + (cote > 0 ? 1 : 0));
+    if (Z < 5.2 || tirage < 0.25) continue;
+    const n = [0, 0, 1, 2, 2, 3, 4, 0][Math.floor(tirage * 8)], recul = n === 2 ? 0.6 : n === 4 ? 1.4 : 3 + hasard(r + 50) * 6;
+    const X = milieu(Z) + cote * (DEMI_ROUTE + recul), haut = Math.round((F * HAUTEURS[n]) / Z);
+    if (haut < 2 || haut > 400) continue;
+    lutin(lutinDuBord(n, haut), ecranX(X, Z), ecranY(0, Z), auSol(X, Z));
   }
-  // La voiture d'en face : deux phares, de plus en plus gros, et leur halo.
-  if (kFace < 1) {
-    const r = Math.max(1, kFace * 5), ecart = 3 + kFace * 26;
-    for (const dx of [-ecart / 2, ecart / 2]) { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r) allumer(xFace + dx + x, yFace - 4 - kFace * 12 + y, [255, 246, 200]); halo(xFace + dx, yFace - 4 - kFace * 12, 5 + kFace * 26, 0.9); }
+  // La voiture d'en face : une ombre, deux phares et leur halo.
+  if (zFace > 5) {
+    const r = Math.max(0.8, (F * 0.11) / zFace), y = ecranY(0.65, zFace);
+    for (let j = 0; j < (F * 1.3) / zFace; j++) for (let i = -(F * 0.9) / zFace; i < (F * 0.9) / zFace; i++) poser(ecranX(xFace, zFace) + i, ecranY(0, zFace) - j, [40, 44, 60], 0);
+    for (const cote of [-1, 1]) { const x = ecranX(xFace + cote * PHARES.ecart, zFace); for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r) allumer(x + i, y + j, [255, 246, 200]); halo(x, y, 3 + (F * 0.5) / zFace, 0.9); }
   }
   // La voiture de Peter : la lune l'éclaire à peine ; ses feux arrière sont rouges et bavent un peu sur la route.
   const px = 160, py = 226;
-  lutin(VOITURE, px, py, 0.18);
+  lutin(VOITURE, px, py, 0.2);
   for (let j = 0; j < VOITURE.h; j++) for (let i = 0; i < VOITURE.l; i++) { const o = (j * VOITURE.l + i) * 4; if (VOITURE.d[o + 3] && VOITURE.d[o] > 90 && VOITURE.d[o + 1] < 60 && VOITURE.d[o + 2] < 60) allumer(px - 32 + i, py - VOITURE.h + j, [255, 40, 40]); }
   const rouge = [];
-  for (const dx of [-22, 22]) for (let y = -9; y <= 9; y++) for (let x = -12; x <= 12; x++) { const d = Math.hypot(x / 12, y / 9); if (d < 1) rouge.push([px + dx + x, py - 15 + y, (1 - d) ** 2 * 0.9]); }
-  // La neige : elle vient vers nous depuis le point de fuite ; dans le faisceau, elle s'allume.
+  for (const dx of [-22, 22]) for (let y = -7; y <= 7; y++) for (let x = -10; x <= 10; x++) { const d = Math.hypot(x / 10, y / 7); if (d < 1) rouge.push([px + dx + x, py - 15 + y, (1 - d) ** 2 * 0.8]); }
+  // La neige : de vrais flocons dans l'espace. La voiture fonce dedans ; ceux qui traversent un faisceau s'allument.
   const flocons = [];
-  for (let k = 0; k < 150; k++) {
-    const u = (hasard(k) + s * (0.5 + hasard(k + 300) * 0.5)) % 1, angle = hasard(k + 500) * Math.PI * 2, portee = 20 + u * u * 260;
-    flocons.push([centre(0.05) + Math.cos(angle) * portee * 1.3, HZ - 8 + Math.sin(angle) * portee * 0.8 + u * 30, u]);
+  for (let k = 0; k < 420; k++) {
+    const Z = 5 + (((hasard(k) * 90 - avance) % 90) + 90) % 90, Y = (((hasard(k + 400) * 7 - s * 1.6) % 7) + 7) % 7;
+    const X = milieu(Z) + (hasard(k + 800) - 0.5) * 44 + Math.sin(s * 1.3 + k) * 0.3;
+    const l = Y < 2.2 ? auSol(X, Z) * (1 - Y / 3) : 0;
+    flocons.push([ecranX(X, Z), ecranY(Y, Z), Z, l]);
   }
 
   // L'image finale.
@@ -180,7 +188,7 @@ function image(t, eclaire) {
   }
   if (eclaire) {
     for (const [x, y, f] of rouge) { if (x < 0 || y < 0 || x >= W || y >= BAS || aFeu[(y | 0) * W + (x | 0)]) continue; if (f > bayer(x, y) * 0.9) { const o = ((y | 0) * W + (x | 0)) * 3; out[o] = Math.min(255, out[o] + 110); out[o + 1] *= 0.7; out[o + 2] *= 0.7; } }
-    for (const [x, y, u] of flocons) { if (x < 0 || y < 0 || x >= W - 1 || y >= BAS) continue; const l = y >= HZ ? phares(x, y) + enFace(x, y) : phares(x, HZ + (HZ - y) * 0.6 + 8) * 0.8; const c = l > 0.3 ? [255, 252, 236] : l > 0.1 ? [170, 180, 230] : [70, 84, 150]; out.set(c, ((y | 0) * W + (x | 0)) * 3); if (u > 0.6) out.set(c, ((y | 0) * W + (x | 0) + 1) * 3); }
+    for (const [x, y, Z, l] of flocons) { if (x < 0 || y < 0 || x >= W - 1 || y >= BAS - 1) continue; const c = l > 0.3 ? [255, 252, 236] : l > 0.08 ? [170, 180, 230] : [70, 84, 150]; const o = ((y | 0) * W + (x | 0)) * 3; out.set(c, o); if (Z < 25) out.set(c, o + 3); if (Z < 11) { out.set(c, o + W * 3); out.set(c, o + W * 3 + 3); } }
   }
   for (let i = BAS * W; i < H * W; i++) out.set([10, 8, 32], i * 3);
   return out;
