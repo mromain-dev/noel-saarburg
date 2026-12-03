@@ -66,7 +66,29 @@ Une horloge du ciel tourne pendant la course. Elle ne s'arrête jamais et ne dé
 - **Un tour du ciel dure une étape** (deux minutes). Chaque étape commence à une heure tirée au hasard, sauf la dernière.
 - **La dernière étape** commence l'après-midi et finit à la nuit tombée : c'est le soir du 24 décembre. Imposé, pour l'histoire.
 - **Comment.** Le ciel est une liste copper, une teinte par ligne, mêlée entre quatre ciels. Le décor et les lutins sont dessinés de jour ; une table par heure donne à chaque teinte sa teinte du soir, de la nuit, de l'aube. C'est la méthode du « soir qui tombe » de la marche (`teintesDuSoir`, `src/marche/decor.ts`), poussée à quatre heures.
-- **Les phares** : la nuit, les lignes de la route proches de la voiture prennent la table du soir au lieu de celle de la nuit, en trois paliers. Pas de halo en dégradé.
+- **Les phares et les lampes** : voir « La lumière calculée », juste dessous.
+
+### La lumière calculée
+
+Demandée par Mathieu le 3 décembre 2026 : la nuit par simple teinte ne convainc pas. La lumière est donc calculée par le code, image par image. C'est permis : les effets de lumière font partie de ce que le code a le droit de dessiner ([effets.md](effets.md)).
+
+![La nuit par teinte, puis la nuit éclairée](route-nuit.png)
+
+À gauche, l'ancienne nuit. À droite, l'essai : `node scripts/essai-nuit-route.mjs` (il écrit aussi une version qui bouge dans `essais/route/`).
+
+**Le principe.** La scène se peint en teintes de jour. Chaque pixel reçoit une quantité de lumière, de 0 à 1. À la fin, il va de sa teinte de nuit à sa teinte éclairée, par **six paliers plats** ; la trame ne joue que sur le liseré entre deux paliers. Pas de dégradé lisse : l'essai tient 213 teintes au plus sur une ligne.
+
+**Ce qui éclaire :**
+
+- les phares de Peter : deux faisceaux qui s'ouvrent et faiblissent avec la distance, et qui suivent la voiture dans les virages ;
+- les voitures d'en face : deux points qui grossissent, leur halo, et la neige qu'ils éclairent autour d'eux ;
+- les feux arrière : rouges, ils bavent un peu sur la route ;
+- la lune et son halo ; elle éclaire à peine les neiges de la montagne ;
+- plus tard : les lampadaires, les fenêtres des chalets, le portique, les éclairs de la cloche.
+
+**Ce qui prend la lumière :** la route, la neige du bas-côté, les lutins (un sapin s'allume quand le faisceau l'atteint), et les flocons, qui brillent en traversant le faisceau. C'est ce dernier point qui fait le plus croire à la lumière.
+
+**À régler avec Mathieu**, sur des brouillons : la forme du faisceau, sa portée, sa teinte (blanche en 2026, jaune en 1986), le nombre de paliers.
 - **Ce que la nuit change au jeu** : on voit moins loin. Les voitures se voient d'abord à leurs feux.
 
 ## La météo

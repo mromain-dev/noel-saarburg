@@ -39,12 +39,14 @@ Deux conseils de mouvement, pour les personnages comme pour les effets : **exag�
 
 ## La lumière
 
-Une lueur en dégradé lisse, posée par-dessus l'image, crée des centaines de teintes : elle sort des 256 couleurs et ne ressemble plus à l'Amiga. À la place, dans cet ordre :
+Une lueur en dégradé lisse, posée par-dessus l'image, crée des centaines de teintes : elle sort des 256 couleurs et ne ressemble plus à l'Amiga. À la place, dans cet ordre (et, depuis le 3 décembre 2026, une cinquième façon : la lumière calculée par paliers, plus bas) :
 
 1. **Le cycle de couleurs** : la fenêtre qui s'allume, le feu qui bat (`src/gfx/cycle.ts`).
 2. **Le copper** : un ciel, un reflet, une lueur qui monte ligne par ligne (`src/gfx/copper.ts`).
 3. **La rampe et la trame** : un halo en trois ou quatre anneaux d'une rampe chaude, aux bords tramés.
 4. **La teinte selon la lumière** : un grain qui passe près d'une lampe prend la teinte chaude de sa rampe. C'est ce qui fait croire à la lumière, bien plus qu'un halo.
+
+5. **La lumière calculée, par paliers** (voulue par Mathieu le 3 décembre 2026, pour la nuit de la route). Le code calcule la lumière reçue par chaque pixel, puis la ramène à six paliers plats ; la trame ne joue que sur le liseré entre deux paliers. Le mouvement est fluide, et la ligne garde peu de teintes. L'essai : `node scripts/essai-nuit-route.mjs` ; le détail : [route.md](route.md).
 
 ## Le contrat d'un effet
 

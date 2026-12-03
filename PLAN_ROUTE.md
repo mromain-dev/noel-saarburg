@@ -175,7 +175,8 @@ Critères :
 | Fichier | Contenu |
 | --- | --- |
 | `src/route/ciel.ts` | Les quatre ciels, `ciel(heure)`, `tableDeLHeure`, les étoiles, la lune, le soleil. |
-| `src/route/rendu.ts` | Tout passe par la table de l'heure ; les phares en trois paliers ; les feux des voitures. |
+| `src/route/lumiere.ts` | La lumière calculée (demandée par Mathieu le 3 décembre 2026) : pour chaque pixel, la lumière reçue des phares, des voitures d'en face, des feux, de la lune ; six paliers plats au liseré tramé. Le modèle : `scripts/essai-nuit-route.mjs`. |
+| `src/route/rendu.ts` | Tout passe par la table de l'heure, puis par la lumière ; les lutins et les flocons prennent la lumière du sol à leur pied. |
 | `scripts/brouillons.ts` | `npm run brouillons -- ciel` : les quatre heures côte à côte, et trois façons de faire les phares. |
 | `tests/route-ciel.test.ts` | Les critères. |
 
@@ -183,7 +184,8 @@ Critères :
 
 - Un tour complet ramène au même ciel ; deux heures voisines ne diffèrent que d'un palier.
 - 256 couleurs au plus par ligne à seize heures du tour.
-- La nuit, la route est plus claire devant la voiture qu'au loin.
+- La nuit, la route est plus claire devant la voiture qu'au loin ; un flocon dans le faisceau est plus clair qu'un flocon dehors.
+- La lumière ne crée aucun dégradé lisse : six paliers au plus, comptés par un test.
 - L'étape 5 finit toujours de nuit.
 - À l'œil : Mathieu choisit les quatre ciels et les phares sur les brouillons.
 
