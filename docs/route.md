@@ -92,6 +92,8 @@ Demandée par Mathieu le 3 décembre 2026 : la nuit par simple teinte ne convain
 
 **Tout l'essai est en mètres** : la route, les objets du bord, la voiture d'en face, les flocons. Ils avancent donc tous à la même vitesse, celle de la voiture. Les premiers essais, posés à l'œil, ne faisaient pas vrai : c'est la remarque de Mathieu. La session qui programmera la route doit garder cette règle : une seule caméra, une seule projection, pour tout ce qui est à l'écran.
 
+**Les particules** (retravaillées le 3 décembre 2026) : la neige sur trois plans, chaque flocon avec son poids au vent et son balancement ; tout près, les flocons deviennent des traits ; derrière les roues arrière, une gerbe de poudreuse, rosie par les feux ; sur la chaussée, les traces de pneus. Le détail et l'exemple qui a servi : [effets.md](effets.md).
+
 **À régler avec Mathieu**, sur des brouillons : la portée des faisceaux, sa teinte (blanche en 2026, jaune en 1986), le nombre de paliers.
 - **Ce que la nuit change au jeu** : on voit moins loin. Les voitures se voient d'abord à leurs feux.
 

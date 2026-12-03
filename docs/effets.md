@@ -119,6 +119,29 @@ Essai sur deux images du jeu (la fenêtre, la maison bleue) : le vote donne des 
 
 Si une image a besoin de mieux, l'outil complet est libre : Pixel Snapper retrouve la grille cachée du dessin, puis fait voter chaque case. Il n'est pas installé ici.
 
+## Un exemple lu le 3 décembre 2026 : une neige en trois couches
+
+Mathieu a trouvé une page de démonstration : une neige en pixel art, sur un canevas, avec des réglages. Ce qu'on en retient, et ce qu'on laisse.
+
+**Ce qui est bon, et qu'on a repris dans l'essai de la route** (`scripts/essai-nuit-route.mjs`) :
+
+- **Trois couches qui ne se ressemblent pas** : au fond, un point pâle et lent ; au milieu, un carré de deux pixels ; devant, une forme plus grosse et plus vive. Chaque couche a sa teinte, sa vitesse, sa taille.
+- **Un poids par couche** : le vent pousse peu les flocons du fond, beaucoup ceux de devant (0,35, 0,7 et 1,15 dans l'exemple). C'est simple et ça donne de la profondeur.
+- **Un balancement propre à chaque flocon** : son ampleur et son rythme sont tirés une fois.
+- **Une rafale faite de plusieurs rythmes** qui ne tombent jamais ensemble.
+
+**Ce qui est bon, et qu'on a déjà** (`src/gfx/neige.ts`) : les trois plans, le vent qui respire, la neige qui tient au sol.
+
+**Ce qui serait à prendre plus tard** : la neige qui s'entasse colonne par colonne, puis glisse vers la colonne voisine quand elle la dépasse de plus d'un pixel. Des congères se forment toutes seules. À essayer sur le rebord de la fenêtre de la chambre, ou au bord de la route.
+
+**Ce qu'on laisse** :
+
+- `Math.random` et le temps réel de l'écran : notre hasard est à graine, notre temps va par pas de 1/50 de seconde. Sinon, une partie ne se rejoue pas.
+- Les halos à demi transparents de la lune : ils sortent du compte des couleurs. Nos lueurs vont par paliers.
+- Le code lui-même : la page n'a pas de licence. On en garde les idées, on réécrit.
+
+**Ce que la route ajoute** : les flocons sont placés dans l'espace, en mètres ; tout près, ils deviennent des traits, tant la voiture va vite ; ils s'allument dans les faisceaux. Derrière les roues, une gerbe de poudreuse ; sur la chaussée, les traces de pneus des autres.
+
 ## Ce qu'on ne reprend pas
 
 - Le service payant de Sprite Fusion (images et animations par IA) : nos images viennent de Gemini et de Canva.

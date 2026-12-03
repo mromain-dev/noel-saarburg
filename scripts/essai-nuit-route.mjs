@@ -142,6 +142,15 @@ function image(t, eclaire) {
       poser(x, y, c, auSol(X, Z));
     }
   }
+  // Les traces de pneus : sur la route enneigée, deux sillons sombres devant nous, là où les autres ont roulé.
+  for (let y = HZ + 2; y < BAS; y++) {
+    const Z = (F * CAMERA) / (y - HZ + 0.5);
+    for (const X0 of [-0.75, 0.75, -2.5, -4.0 + 3.0]) {
+      const x = Math.round(ecranX(milieu(Z) + X0 + (X0 < -1 ? -0.2 : 0), Z)), l = Math.max(1, Math.round((F * 0.22) / Z));
+      for (let i = 0; i < l; i++) { const o = (y * W + x + i) * 3; if (x + i >= 0 && x + i < W && !aFeu[y * W + x + i] && jour[o] < 140) { jour[o] = Math.max(0, jour[o] - 24); jour[o + 1] = Math.max(0, jour[o + 1] - 24); jour[o + 2] = Math.max(0, jour[o + 2] - 24); } }
+    }
+  }
+
   /** Un lutin prend la lumière du sol à son pied, un peu moins vers le haut. */
   const lutin = (sp, px, py, l) => { for (let j = 0; j < sp.h; j++) for (let i = 0; i < sp.l; i++) { const o = (j * sp.l + i) * 4; if (sp.d[o + 3]) poser(px - (sp.l >> 1) + i, py - sp.h + j, [sp.d[o], sp.d[o + 1], sp.d[o + 2]], l * (0.5 + 0.5 * (j / sp.h))); } };
   // Le bord de la route : un objet tous les douze mètres, de chaque côté, du plus lointain au plus proche.
@@ -166,15 +175,28 @@ function image(t, eclaire) {
   for (let j = 0; j < VOITURE.h; j++) for (let i = 0; i < VOITURE.l; i++) { const o = (j * VOITURE.l + i) * 4; if (VOITURE.d[o + 3] && VOITURE.d[o] > 90 && VOITURE.d[o + 1] < 60 && VOITURE.d[o + 2] < 60) allumer(px - 32 + i, py - VOITURE.h + j, [255, 40, 40]); }
   const rouge = [];
   for (const dx of [-22, 22]) for (let y = -7; y <= 7; y++) for (let x = -10; x <= 10; x++) { const d = Math.hypot(x / 10, y / 7); if (d < 1) rouge.push([px + dx + x, py - 15 + y, (1 - d) ** 2 * 0.8]); }
-  // La neige : de vrais flocons dans l'espace. La voiture fonce dedans ; ceux qui traversent un faisceau s'allument.
+  // La neige : de vrais flocons dans l'espace, sur trois plans. Chaque flocon a son poids (ce que le vent lui fait),
+  // son balancement (ampleur et rythme) et sa chute. La voiture fonce dedans ; ceux qui traversent un faisceau s'allument.
+  const rafale = (q) => 2.2 * Math.sin(q * 0.45) + 1.4 * Math.sin(q * 1.13 + 2) + 0.8 * Math.sin(q * 2.9 + 5);
+  const flocon = (k, q) => {
+    const poids = [0.35, 0.7, 1.15][k % 3], chute = 1.1 + hasard(k + 1200) * 1.4;
+    const Z = 5 + (((hasard(k) * 90 - q * VITESSE) % 90) + 90) % 90, Y = (((hasard(k + 400) * 7 - q * chute) % 7) + 7) % 7;
+    const X = milieu(Z) + (hasard(k + 800) - 0.5) * 50 + rafale(q) * poids + Math.sin(q * (0.8 + hasard(k + 1600) * 1.6) + k) * (0.15 + hasard(k + 2000) * 0.35);
+    return [X, Y, Z];
+  };
   const flocons = [];
-  for (let k = 0; k < 420; k++) {
-    const Z = 5 + (((hasard(k) * 90 - avance) % 90) + 90) % 90, Y = (((hasard(k + 400) * 7 - s * 1.6) % 7) + 7) % 7;
-    const X = milieu(Z) + (hasard(k + 800) - 0.5) * 44 + Math.sin(s * 1.3 + k) * 0.3;
-    const l = Y < 2.2 ? auSol(X, Z) * (1 - Y / 3) : 0;
-    flocons.push([ecranX(X, Z), ecranY(Y, Z), Z, l]);
+  for (let k = 0; k < 520; k++) {
+    const [X, Y, Z] = flocon(k, s), [Xa, Ya, Za] = flocon(k, s - 0.03);
+    const l = Y < 2.4 ? auSol(X, Z) * (1 - Y / 3.2) : 0;
+    flocons.push({ x: ecranX(X, Z), y: ecranY(Y, Z), xa: Za > Z ? ecranX(Xa, Za) : ecranX(X, Z), ya: Za > Z ? ecranY(Ya, Za) : ecranY(Y, Z), Z, l });
   }
-
+  // La poudreuse : chaque roue arrière soulève une gerbe de neige, qui s'ouvre, retombe et s'efface (en trame).
+  const gerbe = [];
+  for (const cote of [-1, 1]) for (let k = 0; k < 46; k++) {
+    const age = (s * (1.6 + hasard(k + 60) * 0.8) + hasard(k * 2 + (cote > 0 ? 1 : 0))) % 1;
+    const elan = 0.4 + hasard(k + 90), haut = 10 + hasard(k + 130) * 16;
+    gerbe.push({ x: px + cote * (24 + elan * 22 * age) + Math.sin(k) * 2, y: py - 3 - haut * age + 30 * age * age, age, gros: hasard(k + 170) > 0.6 });
+  }
   // L'image finale.
   const out = new Uint8Array(W * H * 3);
   for (let y = 0; y < BAS; y++) for (let x = 0; x < W; x++) {
@@ -188,7 +210,21 @@ function image(t, eclaire) {
   }
   if (eclaire) {
     for (const [x, y, f] of rouge) { if (x < 0 || y < 0 || x >= W || y >= BAS || aFeu[(y | 0) * W + (x | 0)]) continue; if (f > bayer(x, y) * 0.9) { const o = ((y | 0) * W + (x | 0)) * 3; out[o] = Math.min(255, out[o] + 110); out[o + 1] *= 0.7; out[o + 2] *= 0.7; } }
-    for (const [x, y, Z, l] of flocons) { if (x < 0 || y < 0 || x >= W - 1 || y >= BAS - 1) continue; const c = l > 0.3 ? [255, 252, 236] : l > 0.08 ? [170, 180, 230] : [70, 84, 150]; const o = ((y | 0) * W + (x | 0)) * 3; out.set(c, o); if (Z < 25) out.set(c, o + 3); if (Z < 11) { out.set(c, o + W * 3); out.set(c, o + W * 3 + 3); } }
+    // Les flocons : au loin, un point pâle ; au milieu, un carré de deux pixels ; tout près, un trait, tant ils vont vite.
+    const RAMPE = [[70, 84, 150], [124, 140, 206], [196, 208, 244], [255, 252, 236]];
+    const point = (x, y, c) => { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < W && y < BAS) out.set(c, (y * W + x) * 3); };
+    for (const f of flocons) {
+      const c = RAMPE[Math.min(3, (f.Z < 30 ? 1 : 0) + (f.l > 0.08 ? 1 : 0) + (f.l > 0.3 ? 1 : 0))];
+      if (f.Z > 34) point(f.x, f.y, c);
+      else if (f.Z > 13) { point(f.x, f.y, c); point(f.x + 1, f.y, c); if (f.Z < 22) { point(f.x, f.y + 1, c); point(f.x + 1, f.y + 1, c); } }
+      else { const n = Math.max(2, Math.min(14, Math.round(Math.hypot(f.x - f.xa, f.y - f.ya)))); for (let q = 0; q <= n; q++) { point(f.xa + ((f.x - f.xa) * q) / n, f.ya + ((f.y - f.ya) * q) / n, c); point(f.xa + ((f.x - f.xa) * q) / n + 1, f.ya + ((f.y - f.ya) * q) / n, c); } }
+    }
+    // La poudreuse derrière les roues : blanche, puis bleue, puis trouée par la trame ; rosie par les feux arrière.
+    for (const g of gerbe) {
+      if (g.age > bayer(g.x | 0, g.y | 0) * 0.5 + 0.5) continue;
+      const c = g.age < 0.25 ? [236, 200, 214] : g.age < 0.6 ? [170, 180, 226] : [104, 118, 180];
+      point(g.x, g.y, c); if (g.gros) { point(g.x + 1, g.y, c); point(g.x, g.y + 1, c); }
+    }
   }
   for (let i = BAS * W; i < H * W; i++) out.set([10, 8, 32], i * 3);
   return out;
