@@ -76,7 +76,7 @@ Demandée par Mathieu le 3 décembre 2026 : la nuit par simple teinte ne convain
 
 À gauche, l'ancienne nuit. À droite, l'essai : `node scripts/essai-nuit-route.mjs` (il écrit aussi une version qui bouge dans `essais/route/`).
 
-**Le principe.** La scène se peint en teintes de jour. Chaque pixel reçoit une quantité de lumière, de 0 à 1. À la fin, il va de sa teinte de nuit à sa teinte éclairée, par **six paliers plats** ; la trame ne joue que sur le liseré entre deux paliers. Pas de dégradé lisse : l'essai tient 213 teintes au plus sur une ligne.
+**Le principe.** La scène se peint en teintes de jour. Chaque pixel reçoit une quantité de lumière, de 0 à 1. À la fin, il va de sa teinte de nuit à sa teinte éclairée, par **six paliers plats** ; la trame ne joue que sur le liseré entre deux paliers. Pas de dégradé lisse : l'essai tient 213 teintes au plus sur une ligne. Depuis le 4 décembre 2026, les effets calculés n'ont plus de limite de couleurs : un dégradé lisse est permis. Les paliers deviennent un choix, à comparer au lisse sur les brouillons.
 
 **Ce qui éclaire :**
 
@@ -94,7 +94,7 @@ Demandée par Mathieu le 3 décembre 2026 : la nuit par simple teinte ne convain
 
 **Les particules** (retravaillées le 3 décembre 2026) : la neige sur trois plans, chaque flocon avec son poids au vent et son balancement ; tout près, les flocons deviennent des traits ; derrière les roues arrière, une gerbe de poudreuse, rosie par les feux ; sur la chaussée, les traces de pneus. Le détail et l'exemple qui a servi : [effets.md](effets.md).
 
-**À régler avec Mathieu**, sur des brouillons : la portée des faisceaux, sa teinte (blanche en 2026, jaune en 1986), le nombre de paliers.
+**À régler avec Mathieu**, sur des brouillons : la portée des faisceaux, sa teinte (blanche en 2026, jaune en 1986), le nombre de paliers, ou le lisse.
 - **Ce que la nuit change au jeu** : on voit moins loin. Les voitures se voient d'abord à leurs feux.
 
 ## La météo

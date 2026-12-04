@@ -12,7 +12,7 @@ On imite l'Amiga AGA pour retrouver une sensation, pas pour passer un examen. Qu
 **Fixe** (les tests le vérifient) :
 
 - 320 × 256, agrandi par un nombre entier ;
-- 256 couleurs au plus par ligne ;
+- 256 couleurs au plus par ligne pour le pixel art (les effets calculés n'ont pas de limite, depuis le 4 décembre 2026) ;
 - la logique par pas de 1/50 de seconde ;
 - le hasard à graine.
 
@@ -20,15 +20,15 @@ On imite l'Amiga AGA pour retrouver une sensation, pas pour passer un examen. Qu
 
 - **Le nombre de choses à l'écran.** Un vrai Amiga peinait au-delà de quelques dizaines d'objets. Nous, non : trois cents flocons sont permis s'ils sont beaux.
 - **Images ou calcul.** Les décors et les personnages sont des images. Le code a le droit de faire des images quand il s'y prête mieux (précisé par Mathieu le 1er décembre 2026) : les effets spéciaux, les flammes, l'eau qui coule, les effets de matière (givre, brume, reflets, braises), et ce qui est petit et nombreux. C'étaient déjà des points et de petits « bobs » sur l'Amiga.
-- **Les teintes d'un effet.** Les prendre dans la palette de l'écran quand c'est possible. Sinon, une rampe de quatre à huit teintes suffit : la ligne en garde 56 de libres.
-- **La lumière.** Voir plus bas : trois façons Amiga d'abord, une lueur calculée si elle reste dans le compte des couleurs.
+- **Les teintes d'un effet.** Depuis le 4 décembre 2026, un effet calculé prend les teintes qu'il veut, sans compte : un vrai dégradé, une vraie transparence, comme le mode HAM8 de l'AGA. Prendre la palette de l'écran ou une rampe de quatre à huit teintes reste un style, souvent plus Amiga : on compare sur les brouillons.
+- **La lumière.** Voir plus bas : les façons Amiga, et la lumière calculée, libre de couleurs depuis le 4 décembre 2026.
 - **La façon de faire.** Si un effet est beau et tient les quatre règles, il est bon, même si aucun Amiga n'aurait pu le faire.
 
 ## Les huit habitudes d'un bon effet
 
 1. **Trois profondeurs.** Au fond, beaucoup de points lents et pâles. Au milieu, moins, plus vifs. Devant, quelques gros, rapides. L'œil lit la distance sans parallaxe.
 2. **Derrière et devant.** Un effet se dessine en deux couches. Le personnage se glisse entre les deux : la neige l'entoure au lieu de le recouvrir.
-3. **La trame, ou des paliers.** Ce qui est petit et qui fond ou s'efface passe par la trame de Bayer (`poserTrame`) : aucune teinte nouvelle n'entre dans la ligne. Sur une grande surface, la trame se voit trop. Deux façons alors : mêler les teintes par paliers, comme le brouillard de la ville (huit marches vers la teinte du brouillard), ou passer par une table de correspondance, comme la brume de la Sarre (voir « Les voiles », plus bas). Dans les deux cas, un test compte les couleurs de chaque ligne.
+3. **La trame, des paliers, ou le vrai mélange.** Trois façons de faire fondre ou s'effacer une chose. La trame de Bayer (`poserTrame`) n'ajoute aucune teinte, mais elle se voit sur une grande surface. Les paliers mêlent les teintes par marches, comme le brouillard de la ville (huit marches vers la teinte du brouillard), ou par une table de correspondance, comme la brume de la Sarre (voir « Les voiles », plus bas). Le vrai mélange (transparence, dégradé lisse) est permis depuis le 4 décembre 2026, sans compte de couleurs. Ce n'est plus une règle, c'est un style : on compare les trois sur les brouillons.
 4. **Le sol est une fonction.** `sol(x)` rend la hauteur du sol à chaque colonne. Un flocon s'y pose, une goutte y éclate. Un toit, un rebord, un parapluie : c'est le même sol, plus haut.
 5. **Le vent respire.** Une valeur de base, plus un bruit lent (`vent`). Chaque grain ajoute son propre balancement. Rien ne tombe droit, rien ne tombe pareil.
 6. **Des rampes nommées.** Les teintes vont par familles, du sombre au clair : quatre bleus pour la neige, six oranges pour le feu. On choisit un rang dans la rampe, jamais une teinte au hasard.
@@ -39,7 +39,7 @@ Deux conseils de mouvement, pour les personnages comme pour les effets : **exag�
 
 ## La lumière
 
-Une lueur en dégradé lisse, posée par-dessus l'image, crée des centaines de teintes : elle sort des 256 couleurs et ne ressemble plus à l'Amiga. À la place, dans cet ordre (et, depuis le 3 décembre 2026, une cinquième façon : la lumière calculée par paliers, plus bas) :
+Depuis le 4 décembre 2026, une lumière calculée n'a plus de limite de couleurs : un dégradé lisse, une lueur, un relief éclairé par une lampe qui bouge sont permis. Avant, une lueur lisse sortait des 256 couleurs : le jeu a donc d'abord pris les façons Amiga ci-dessous. Elles restent bonnes, souvent plus belles en pixel art. On les compare toujours au dégradé lisse, sur les brouillons :
 
 1. **Le cycle de couleurs** : la fenêtre qui s'allume, le feu qui bat (`src/gfx/cycle.ts`).
 2. **Le copper** : un ciel, un reflet, une lueur qui monte ligne par ligne (`src/gfx/copper.ts`).
@@ -47,6 +47,8 @@ Une lueur en dégradé lisse, posée par-dessus l'image, crée des centaines de 
 4. **La teinte selon la lumière** : un grain qui passe près d'une lampe prend la teinte chaude de sa rampe. C'est ce qui fait croire à la lumière, bien plus qu'un halo.
 
 5. **La lumière calculée, par paliers** (voulue par Mathieu le 3 décembre 2026, pour la nuit de la route). Le code calcule la lumière reçue par chaque pixel, puis la ramène à six paliers plats ; la trame ne joue que sur le liseré entre deux paliers. Le mouvement est fluide, et la ligne garde peu de teintes. L'essai : `node scripts/essai-nuit-route.mjs` ; le détail : [route.md](route.md).
+
+6. **La lumière qui simule le relief** (4 décembre 2026, pas encore essayée). Chaque pixel du décor reçoit une petite flèche : la direction vers laquelle sa surface regarde (la *normal map*). Elle se tire d'une carte des hauteurs, une image en gris où le blanc avance. Plus la flèche pointe vers la lampe, plus le pixel s'éclaire : quand la lampe bouge, le relief apparaît. Le calcul se fait sur le processeur, dans le tampon de l'écran, comme le reste : il se teste sans carte graphique. La carte des hauteurs ne passe pas par la conversion des images (ni éclat ni palette). Pour un personnage animé, un dôme tiré de sa silhouette sert à toutes les poses.
 
 ## Le contrat d'un effet
 
@@ -99,7 +101,7 @@ Un bon effet ne sort pas du premier coup. On ne règle pas un seul essai pendant
 3. `npm run brouillons -- neige` : les variantes bougent côte à côte dans `essais/brouillons-neige.png` (à ouvrir dans un navigateur). Un personnage en ombre montre ce qui passe derrière et devant.
 4. Mathieu choisit à l'œil. On garde une direction, on jette le reste.
 5. On affine la variante gardée, un détail à la fois, jusqu'à ce que le mouvement soit juste.
-6. On la pose dans l'écran, on capture l'écran, on vérifie le compte des couleurs.
+6. On la pose dans l'écran, on capture l'écran, on vérifie le compte des couleurs du pixel art.
 
 La même méthode vaut pour une image : plusieurs versions côte à côte, **jugées à la taille du jeu**, à côté du reste de l'écran, jamais en grand et seules.
 
@@ -137,7 +139,7 @@ Mathieu a trouvé une page de démonstration : une neige en pixel art, sur un ca
 **Ce qu'on laisse** :
 
 - `Math.random` et le temps réel de l'écran : notre hasard est à graine, notre temps va par pas de 1/50 de seconde. Sinon, une partie ne se rejoue pas.
-- Les halos à demi transparents de la lune : ils sortent du compte des couleurs. Nos lueurs vont par paliers.
+- Les halos à demi transparents de la lune : ils sortaient du compte des couleurs. Permis depuis le 4 décembre 2026 ; à comparer aux lueurs par paliers.
 - Le code lui-même : la page n'a pas de licence. On en garde les idées, on réécrit.
 
 **Ce que la route ajoute** : les flocons sont placés dans l'espace, en mètres ; tout près, ils deviennent des traits, tant la voiture va vite ; ils s'allument dans les faisceaux. Derrière les roues, une gerbe de poudreuse ; sur la chaussée, les traces de pneus des autres.

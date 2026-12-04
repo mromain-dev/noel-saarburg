@@ -7,8 +7,11 @@ export const PAS_PAR_SECONDE = 50;
 export const PAS = 1 / PAS_PAR_SECONDE;
 
 /**
- * Au plus 256 couleurs par ligne d'écran, comme sur l'Amiga 1200 (jeu de puces AGA) : 256 registres,
- * pris dans 16,8 millions de teintes (8 bits par canal). Le copper peut changer un registre d'une ligne à l'autre.
+ * Le pixel art (décors, personnages, objets) : au plus 256 couleurs par ligne d'écran, comme sur l'Amiga 1200
+ * (jeu de puces AGA) : 256 registres, pris dans 16,8 millions de teintes (8 bits par canal).
+ * Le copper peut changer un registre d'une ligne à l'autre.
+ * Les effets calculés par le code (lumière, brume, neige…) n'ont pas de limite depuis le 4 décembre 2026,
+ * comme le mode HAM8 de l'AGA : un écran qui en a compte son pixel art sans eux.
  */
 export const COULEURS_MAX = 256;
 

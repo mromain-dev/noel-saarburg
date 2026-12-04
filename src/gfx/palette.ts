@@ -1,6 +1,7 @@
 /**
  * Couleurs, à la manière de l'Amiga 1200 (jeu de puces AGA) : 8 bits par canal, soit 16,8 millions de teintes,
- * dont 256 au plus sur une ligne d'écran (voir COULEURS_MAX dans src/config.ts).
+ * dont 256 au plus sur une ligne d'écran pour le pixel art (voir COULEURS_MAX dans src/config.ts).
+ * Les effets calculés n'ont pas de limite de couleurs depuis le 4 décembre 2026.
  * L'intro est d'abord partie sur l'Amiga de base (OCS, 4 096 teintes, 32 couleurs) ; elle est passée à l'AGA
  * le 28 novembre 2026, à la demande de Mathieu.
  */

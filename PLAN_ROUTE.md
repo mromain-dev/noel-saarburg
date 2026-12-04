@@ -13,7 +13,7 @@ Les règles qui ne se discutent pas :
 2. **La logique sans Phaser**, dans `src/route/`, testée. L'écran Phaser (`src/scenes/RouteScene.ts`) reste mince.
 3. **Le pas fixe** : tout avance par pas de 1/50 de seconde. Aucun temps réel, aucun `Math.random`, aucun `Date` dans `src/route/`.
 4. **Le hasard à graine** : `generateur(graine)` (`src/core/hasard.ts`). La même graine et les mêmes commandes donnent la même course, au pas près. Un test le vérifie à chaque étape.
-5. **320 × 256, 256 couleurs au plus par ligne** : un test (`tests/couleurs.ts`) le compte, à chaque heure et par chaque temps.
+5. **320 × 256, 256 couleurs au plus par ligne pour le pixel art** : un test (`tests/couleurs.ts`) le compte, à chaque heure et par chaque temps. Les effets calculés (la lumière, la neige, le brouillard) n'ont pas de limite depuis le 4 décembre 2026 : le test compte l'image sans eux.
 6. **Une image manquante ne bloque rien** : chaque image a un remplacement dessiné par code.
 7. Après chaque changement : `npm run typecheck`, `npm test`, `npm run build`, puis une capture regardée à l'œil (`?test#route`).
 8. Tout en français : code, commentaires, tests, commits. Phrases courtes.
@@ -185,7 +185,7 @@ Critères :
 - Un tour complet ramène au même ciel ; deux heures voisines ne diffèrent que d'un palier.
 - 256 couleurs au plus par ligne à seize heures du tour.
 - La nuit, la route est plus claire devant la voiture qu'au loin ; un flocon dans le faisceau est plus clair qu'un flocon dehors.
-- La lumière ne crée aucun dégradé lisse : six paliers au plus, comptés par un test.
+- La lumière, par paliers ou lisse, selon le choix de Mathieu sur les brouillons (les effets n'ont plus de limite de couleurs depuis le 4 décembre 2026).
 - L'étape 5 finit toujours de nuit.
 - À l'œil : Mathieu choisit les quatre ciels et les phares sur les brouillons.
 
@@ -208,7 +208,7 @@ Critères :
 - Chaque changement est annoncé cinq secondes avant et dure trois secondes.
 - Sur le verglas, la voiture met plus de temps à changer de côté ; par grosse neige, la pointe baisse.
 - Le pilote de test finit chaque étape, par chaque temps, sur vingt graines.
-- 256 couleurs au plus par ligne, par chaque temps, à chaque heure.
+- Le pixel art garde 256 couleurs au plus par ligne, par chaque temps, à chaque heure (les effets de la météo n'ont pas de limite).
 
 ### Étape 5 : les voitures, les années, les points de contrôle
 

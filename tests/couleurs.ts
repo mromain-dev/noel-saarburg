@@ -1,4 +1,6 @@
-// Outils des tests : compter les couleurs d'une image d'écran, ligne par ligne (règle des 32 couleurs avec le copper).
+// Outils des tests : compter les couleurs d'une image d'écran, ligne par ligne.
+// La règle (4 décembre 2026) : le pixel art, 256 couleurs au plus par ligne (COULEURS_MAX) ;
+// les effets calculés n'ont pas de limite. Un écran dont les effets dépassent compte son pixel art sans eux.
 // Les couleurs sont comptées en nombres (0xrrggbb) : bien plus rapide que des textes, pour des dizaines d'images par test.
 
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
