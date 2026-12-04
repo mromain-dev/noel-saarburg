@@ -50,6 +50,8 @@ Depuis le 4 décembre 2026, une lumière calculée n'a plus de limite de couleur
 
 6. **La lumière qui simule le relief** (4 décembre 2026, pas encore essayée). Chaque pixel du décor reçoit une petite flèche : la direction vers laquelle sa surface regarde (la *normal map*). Elle se tire d'une carte des hauteurs, une image en gris où le blanc avance. Plus la flèche pointe vers la lampe, plus le pixel s'éclaire : quand la lampe bouge, le relief apparaît. Le calcul se fait sur le processeur, dans le tampon de l'écran, comme le reste : il se teste sans carte graphique. La carte des hauteurs ne passe pas par la conversion des images (ni éclat ni palette). Pour un personnage animé, un dôme tiré de sa silhouette sert à toutes les poses.
 
+   Les brouillons (4 décembre 2026) : `npm run brouillons -- lumiere` (`scripts/brouillons-lumiere.ts`). La grande maison, le mur de la ruelle et le veilleur, la nuit ; une lanterne passe en huit devant eux. Neuf façons : lisse, paliers, trame, le bump des démos, reflets, ombres du relief, sans relief (le repère), la lune et la lanterne du veilleur, halo. Le relief vient de la clarté de l'image ; une carte des hauteurs faite par Gemini reste à essayer. Ce qui brille seul (fenêtres, lanternes) garde sa couleur. L'image animée pèse environ 47 Mo ; une vidéo se fait avec `ffmpeg -i essais/brouillons-lumiere.png -pix_fmt yuv420p essais/brouillons-lumiere.mp4`. Mathieu choisit à l'œil.
+
 ## Le contrat d'un effet
 
 Tous les effets ont la même forme (`src/gfx/effets.ts`) :

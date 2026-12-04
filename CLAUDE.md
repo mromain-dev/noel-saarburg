@@ -70,7 +70,7 @@ node --no-warnings scripts/maquette-chambre.ts   # redessine la maquette de la c
 npm run musique    # réécrit les .mod de music/ après une retouche dans src/music/
 npm run ecoute -- music/x.mod   # rend un module comme le jeu, mesure ses bandes de fréquences, écrit ecoute/x.mp3 (à faire écouter)
 npm run ecoute -- music/sapin-de-saarburg.mod --intro   # l'intro comme dans le jeu : la musique, les cloches, et la musique qui baisse sous elles
-npm run brouillons -- neige   # les variantes d'un effet côte à côte, qui bougent, dans essais/ (à ouvrir dans un navigateur) ; « brume » : les sept voiles comparés
+npm run brouillons -- neige   # les variantes d'un effet côte à côte, qui bougent, dans essais/ (à ouvrir dans un navigateur) ; « brume » : les sept voiles comparés ; « lumiere » : la façade de la ville sous une lanterne, neuf façons d'éclairer
 npm run planche -- st-01/HallBrass:melodie st-02/Snare7:frappe:A#2   # une planche de sons à faire écouter, un son à la fois
 npm run sons       # retélécharge les enregistrements et refait les échantillons de assets/sons/ (demande ffmpeg) ; « -- piano » : seulement ceux-là
 npm run bruitages  # retélécharge et refait les bruitages enregistrés de assets/bruitages/ (demande ffmpeg)

@@ -2,6 +2,7 @@
 // Usage :
 //   npm run brouillons -- neige            écrit essais/brouillons-neige.png (animé) et essais/brouillons-neige-image.png (fixe)
 //   npm run brouillons -- neige --secondes 8 --zoom 3
+//   npm run brouillons -- lumiere          la façade de la ville éclairée par une lanterne, neuf façons (scripts/brouillons-lumiere.ts)
 // L'image animée (APNG) s'ouvre dans un navigateur. L'image fixe montre le milieu de la séquence.
 // Chaque case montre un fond de nuit, un sol, et un personnage en ombre : on voit ce qui passe derrière lui et devant lui.
 // Pour essayer un nouvel effet : ajouter une entrée à BROUILLONS, avec cinq à dix variantes franchement différentes.
@@ -14,6 +15,7 @@ import type { Effet } from '../src/gfx/effets.ts';
 import { glyphPixels } from '../src/gfx/glyphs.ts';
 import { neige } from '../src/gfx/neige.ts';
 import { VARIANTES_DE_BRUME, brume, fondDeLaBrume } from './brouillons-brume.ts';
+import { CASE_DE_LA_LUMIERE, VARIANTES_DE_LUMIERE, lumiere } from './brouillons-lumiere.ts';
 
 type Rgb = readonly [number, number, number];
 
@@ -43,7 +45,12 @@ const BROUILLONS: Record<string, Variante[]> = {
   ],
   // La brume sur la Sarre : la trame partout, contre des bandes, une table de correspondance, des nappes (scripts/brouillons-brume.ts).
   brume: VARIANTES_DE_BRUME.map((v) => ({ nom: v.nom, effet: (lire) => brume(v.facon, lire) })),
+  // La lumière qui simule le relief : la façade de la ville, une lanterne qui passe (scripts/brouillons-lumiere.ts).
+  lumiere: VARIANTES_DE_LUMIERE.map((v) => ({ nom: v.nom, effet: () => lumiere(v.facon) })),
 };
+
+/** La taille des cases, quand ce n'est pas un demi-écran ; `personnage: false` : la variante dessine sa propre scène. */
+const CASES: Record<string, { l: number; h: number; personnage: boolean }> = { lumiere: CASE_DE_LA_LUMIERE };
 
 /** Le fond des cases, quand ce n'est pas la nuit en bandes. */
 const FONDS: Record<string, (x: number, y: number) => Rgb> = { brume: fondDeLaBrume };
@@ -85,13 +92,14 @@ function ecrire(poser: (x: number, y: number, c: Rgb) => void, texte: string, x:
 function main() {
   const o = options(process.argv.slice(2));
   const variantes = BROUILLONS[o.nom];
+  const { l: cl, h: ch, personnage } = CASES[o.nom] ?? { l: L, h: HAUT, personnage: true };
   const rangs = Math.ceil(variantes.length / COLONNES);
-  const largeur = COLONNES * L;
-  const hauteur = rangs * HAUT;
+  const largeur = COLONNES * cl;
+  const hauteur = rangs * ch;
   const rgba = new Uint8Array(largeur * hauteur * 4);
   const leFond = FONDS[o.nom] ?? fond;
   const effets = variantes.map((v, k) => {
-    const coin = ((Math.floor(k / COLONNES) * HAUT) * largeur + (k % COLONNES) * L) * 4;
+    const coin = ((Math.floor(k / COLONNES) * ch) * largeur + (k % COLONNES) * cl) * 4;
     return v.effet((x, y) => {
       const i = coin + (y * largeur + x) * 4;
       return [rgba[i], rgba[i + 1], rgba[i + 2]];
@@ -101,21 +109,21 @@ function main() {
   const teintes = variantes.map(() => 0);
   const image = () => {
     effets.forEach((effet, k) => {
-      const ox = (k % COLONNES) * L;
-      const oy = Math.floor(k / COLONNES) * HAUT;
+      const ox = (k % COLONNES) * cl;
+      const oy = Math.floor(k / COLONNES) * ch;
       const poser = (x: number, y: number, c: Rgb) => {
         x = Math.round(x);
         y = Math.round(y);
-        if (x < 0 || y < 0 || x >= L - 1 || y >= HAUT - 1) return;
+        if (x < 0 || y < 0 || x >= cl - 1 || y >= ch - 1) return;
         rgba.set([c[0], c[1], c[2], 255], ((oy + y) * largeur + ox + x) * 4);
       };
-      for (let y = 0; y < HAUT - 1; y++) for (let x = 0; x < L - 1; x++) poser(x, y, leFond(x, y));
+      if (personnage) for (let y = 0; y < ch - 1; y++) for (let x = 0; x < cl - 1; x++) poser(x, y, leFond(x, y));
       effet.dessiner(poser, 'derriere');
-      for (let y = 60; y < HAUT; y++) for (let x = 90; x < 110; x++) if (dansLePersonnage(x, y)) poser(x, y, [7, 6, 13]);
+      if (personnage) for (let y = 60; y < HAUT; y++) for (let x = 90; x < 110; x++) if (dansLePersonnage(x, y)) poser(x, y, [7, 6, 13]);
       effet.dessiner(poser, 'devant');
-      for (let y = 0; y < HAUT - 1; y++) {
+      for (let y = 0; y < ch - 1; y++) {
         const vues = new Set<number>();
-        for (let x = 0; x < L - 1; x++) {
+        for (let x = 0; x < cl - 1; x++) {
           const i = ((oy + y) * largeur + ox + x) * 4;
           vues.add((rgba[i] << 16) | (rgba[i + 1] << 8) | rgba[i + 2]);
         }
