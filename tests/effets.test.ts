@@ -5,6 +5,7 @@ import { type Brume, brume } from '../src/gfx/brume';
 import { bruit, hachage, poserTrame, teinteDeRampe, vent } from '../src/gfx/effets';
 import { RAMPE_DE_NEIGE, neige } from '../src/gfx/neige';
 import { rgb } from '../src/gfx/palette';
+import { LONG } from './couleurs';
 
 const BLANC: Rgb = [238, 238, 255];
 
@@ -87,16 +88,19 @@ describe('la neige en profondeur', () => {
     const sol = (x: number) => 200 + Math.round(Math.sin(x * 0.1) * 4);
     const n = neige({ sol });
     let poses = 0;
+    // Le plus bas des flocons par rapport au sol : un seul expect à la fin (un expect par flocon et par pas était lent).
+    let pire = Number.NEGATIVE_INFINITY;
     for (let i = 0; i < 1500; i++) {
       n.pas();
       for (const f of n.flocons()) {
-        expect(f.y).toBeLessThan(sol(f.x) + 6);
+        pire = Math.max(pire, f.y - sol(f.x));
         if (f.pose) poses++;
       }
     }
+    expect(pire).toBeLessThan(6);
     expect(poses).toBeGreaterThan(0);
     expect(n.flocons().every((f) => f.x >= -40 && f.x <= W + 40 && f.y <= H)).toBe(true);
-  });
+  }, LONG);
 
   it('sans « tient », aucun flocon ne reste au sol', () => {
     const n = neige({ sol: 100, tient: false });
