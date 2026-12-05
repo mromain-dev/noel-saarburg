@@ -685,7 +685,7 @@ Premier essai sur le mur de ruelle : c'est la face la plus grande sous la lanter
 | `ville-mur-ruelle-relief-gemini.jpg` | `ville-mur-ruelle-canva.png` | 2:3, 756 × 1134 | reçue, dans le jeu |
 | `marche-maison-colombages-relief-gemini.jpg` | `marche-maison-colombages-canva.jpg` | portrait, 1800 × 2571 | reçue, dans le jeu |
 | `marche-maison-ocre-relief-gemini.jpg` | `marche-maison-ocre-canva.jpg` | 2:3, 1600 × 2400 | reçue, dans le jeu |
-| `marche-maison-bleue-relief-gemini.png` | `marche-maison-bleue-canva.jpg` | portrait, 1800 × 2329 | à demander |
+| `marche-maison-bleue-relief-gemini.jpg` | `marche-maison-bleue-canva.jpg` | portrait, 1800 × 2329 | reçue, dans le jeu |
 | `marche-boulangerie-relief-gemini.png` | `marche-boulangerie-canva.jpg` | portrait, 1800 × 2329 | à demander |
 | `marche-fonderie-relief-gemini.png` | `marche-fonderie-canva.jpg` | 4:3 paysage, 2400 × 1800 | à demander |
 | `facade-relief-gemini.png` | `facade-canva.jpg` | 9:16, 1080 × 1920 | à demander |
@@ -742,6 +742,8 @@ Ce que le code doit encore faire, quand les images arriveront :
 La maison à colombages (O2) est arrivée le 5 décembre 2026, au premier essai : un JPEG de 718 × 1024, aux proportions de la maison (0,2 % d'écart), sans trait noir. Les poutres, les fenêtres, la porte et la neige tombent sur celles de la maison. Seule différence : des vitres en petits carreaux là où la maison a de grands carreaux, sans effet à la taille du jeu.
 
 La maison ocre (O3) est arrivée le même jour, elle aussi au premier essai : 687 × 1024, aux proportions de la maison (0,2 % d'écart). L'oriel, la guirlande, les fenêtres et la porte tombent juste. Dans le jeu, l'enduit perd les taches sombres que la clarté y mettait.
+
+La maison bleue (O4) aussi, au premier essai : 791 × 1024, aux proportions exactes de la maison. Les marches du pignon, les volets, la vitrine de jouets et la porte tombent juste. Dans le jeu, le crépi se lisse et les bandeaux de pierre deviennent réguliers. Elle n'a pas de version miroir.
 
 **Les maisons des rues (les plus vues)**
 

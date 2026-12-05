@@ -276,12 +276,10 @@ describe('la lumière de la ville (src/ville/lumiere.ts)', () => {
     expect(enColonne((i) => n.nx[i], tuyau + 1)).toBeGreaterThan(0.3);
   });
 
-  it.each(['maison-colombages', 'maison-ocre'] as const)('lit le relief dessiné de %s : les vitres allumées en retrait, et le même relief dans le miroir', (maison) => {
+  it.each(['maison-colombages', 'maison-ocre', 'maison-bleue'] as const)('lit le relief dessiné de %s : les vitres allumées en retrait, et le même relief dans le miroir', (maison) => {
     const carte = reliefs[maison]!;
-    const miroir = reliefs[`${maison}-miroir`]!;
     expect(carte).toBeDefined();
     expect(facades.texture(maison).normales).toBeDefined();
-    expect(facades.texture(`${maison}-miroir`).normales).toBeDefined();
     expect(facades.reliefsIgnores).toEqual([]);
     // Les vitres jaunes vif (pas l'enduit ocre) sont le plus clair de l'image : la clarté les mettait en avant ; le relief dessiné les enfonce.
     const image = images[maison]!;
@@ -302,7 +300,11 @@ describe('la lumière de la ville (src/ville/lumiere.ts)', () => {
     }
     expect(nVitres).toBeGreaterThan(100);
     expect(vitres / nVitres).toBeLessThan(toutes / n - 0.1);
-    // La maison retournée a la carte retournée.
+    // La maison retournée, quand elle existe, a la carte retournée.
+    const retournee = `${maison}-miroir`;
+    if (!(IMAGES_DE_LA_MARCHE as readonly string[]).includes(retournee)) return;
+    expect(facades.texture(retournee as NomDImage).normales).toBeDefined();
+    const miroir = reliefs[retournee as NomDImage]!;
     const L = carte.largeur;
     for (const [x, y] of [[10, 60], [40, 100], [80, 150]]) expect(miroir.hauteurs[y * L + L - 1 - x]).toBe(carte.hauteurs[y * L + x]);
   });

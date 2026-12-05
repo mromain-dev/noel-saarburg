@@ -59,6 +59,7 @@
       "nom": "maison-bleue",
       "vote": true,
       "source": "assets/sources/marche-maison-bleue-canva.jpg",
+      "relief": "assets/sources/marche-maison-bleue-relief-gemini.jpg",
       "rogner": true,
       "hauteur": 178
     },
