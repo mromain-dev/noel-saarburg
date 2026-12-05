@@ -21,6 +21,7 @@ import { bayer, rgb } from '../gfx/palette';
 import { CYCLES_DES_IMAGES, couleurDuCiel } from '../marche/decor';
 import { DIRECTIONS, type Direction, PAS_DE, caseEn } from './carte';
 import { brilleSeul, normalesDe, normalesDuRelief, renvoieUnReflet } from '../gfx/lumiere';
+import { RELIEF_ETEINT, type ReglagesDuRelief, creux, neigeDesRebords, neigeTombee, parallaxe } from '../gfx/relief';
 import { BRILLE, CartesDeLumiere, DEBOUT, FACE, LAMPES_FIXES, LUNE, NUIT, REFLET, SOL, TamponDeLumiere, eclairer } from './lumiere';
 import { avanceeDuPas } from './deplacement';
 import { type EtatDeLaVille, VIE_MAX } from './etat';
@@ -37,7 +38,7 @@ import { CASE_DU_CHIEN } from './carte';
 import { ECLAIR } from './combat';
 import { positionDuCorbeau } from './ennemis';
 import { LARGEURS, type Pose, poseDeLaBoule, poseDuChien, poseDuCorbeau, poses } from './lutins';
-import { type Camera, FOCALE, HORIZON, Z_LOIN, Z_PRES, cameraDe, ligneDeHauteur, casesVues, colonneAEcran, ligneDuSol, solSous, surLaFace, versCamera } from './vue';
+import { type Camera, CENTRE_X, FOCALE, HORIZON, Z_LOIN, Z_PRES, cameraDe, ligneDeHauteur, casesVues, colonneAEcran, ligneDuSol, solSous, surLaFace, versCamera } from './vue';
 
 /**
  * Le brouillard gagne les faces et le sol à partir de `DEBUT_DU_LOINTAIN` ; à `FIN_DU_LOINTAIN`, il est au plus épais.
@@ -66,6 +67,9 @@ export const TEINTE_DU_BROUILLARD = '#2c3a78';
 
 /** Le relief du sol, plus doux que celui des murs : les pavés sous la neige ne doivent pas grésiller. */
 const RELIEF_DU_SOL = 2;
+
+/** La neige qui tient sur les rebords (banc du relief) : le blanc de la neige du jeu. */
+const NEIGE_DES_REBORDS: Rgb = rgb('#eeeeff');
 
 /** La part de brouillard, arrondie à son palier. */
 function auPalier(part: number): number {
@@ -193,6 +197,8 @@ export class RenduDeLaVille {
   /** La lumière de la nuit : les ombres calculées une fois, et le tampon de la vue ; null sans lumière. */
   private readonly cartes: CartesDeLumiere | null;
   private readonly tampon = new TamponDeLumiere();
+  /** Le banc du relief (src/gfx/relief.ts) : tout éteint dans le jeu ; l'adresse « ?banc#ville » ouvre ses interrupteurs. */
+  reglagesDuRelief: ReglagesDuRelief = { ...RELIEF_ETEINT };
   /** Ce que fait chaque teinte sous la lumière : elle brille seule, elle renvoie un reflet (par jeu de teintes). */
   private readonly drapeauxDesTeintes = new Map<readonly Rgb[], Uint8Array>();
   /** Le lointain la nuit : chaque teinte assombrie par la nuit et la lune, sauf ce qui brille seul. */
@@ -354,6 +360,10 @@ export class RenduDeLaVille {
     };
     const texturesDuSol = this.facades.texture('sol');
     const sol = texturesDuSol.image;
+    // Le banc du relief : ce qui est allumé, les creux du sol, la neige tombée sur les rebords.
+    const R = this.reglagesDuRelief;
+    const creuxDuSol = this.cartes && R.creux && texturesDuSol.relief ? creux(texturesDuSol.relief, R.profondeur) : null;
+    const tombee = neigeTombee(R, t);
     // La nuit, rien n'est posé tout de suite : le tampon garde chaque pixel, puis la lumière l'éclaire une fois (src/ville/lumiere.ts).
     const tampon = this.cartes ? this.tampon : null;
     tampon?.commencer();
@@ -412,7 +422,8 @@ export class RenduDeLaVille {
           // Le sol : u vers l'est, v vers le sud, et sa flèche regarde le ciel.
           const n = texturesDuSol.relief ? normalesDuRelief(texturesDuSol.relief, RELIEF_DU_SOL) : normalesDe(sol, RELIEF_DU_SOL);
           const j = v * sol.largeur + u;
-          tampon.surface(x, y, SOL, this.teintes[reg], p.z, n.nx[j], n.ny[j], n.nz[j], auPalier(voile), drapeaux[reg]);
+          const i = tampon.surface(x, y, SOL, this.teintes[reg], p.z, n.nx[j], n.ny[j], n.nz[j], auPalier(voile), drapeaux[reg]);
+          if (creuxDuSol) tampon.creux[i] = creuxDuSol[j];
         } else poser(x, y, this.voile(this.teintes, reg, voile));
       }
     }
@@ -428,17 +439,35 @@ export class RenduDeLaVille {
     for (const cv of casesVues(cam)) {
       if (!sapinPose && cv.profondeur < zSapin) poserLeSapin();
       for (const face of cv.faces) {
-        const { image, hauteurEnCases, normales: dessinees } = this.facades.face(face.x, face.y, face.cote);
+        const { image, hauteurEnCases, normales: dessinees, relief: carte } = this.facades.face(face.x, face.y, face.cote);
         // La face regarde vers n ; son image va de gauche à droite le long de (n.dy, −n.dx), et de haut en bas.
         const n = PAS_DE[face.cote];
         // Le relief dessiné de la face, s'il y en a un ; sinon, celui que donne la clarté de l'image.
         const normales = tampon ? (dessinees ?? normalesDe(image)) : null;
+        // Le banc du relief (src/gfx/relief.ts) : seulement la nuit, sur les faces qui ont une carte de relief dessinée.
+        const carteVue = tampon && carte ? carte : null;
+        const numero = carteVue ? tampon!.numeroDuRelief(carteVue) : -1;
+        const cote = DIRECTIONS.indexOf(face.cote);
+        const occ = carteVue && R.creux ? creux(carteVue, R.profondeur) : null;
+        const seuils = carteVue && R.neige ? neigeDesRebords(carteVue, R.profondeur) : null;
+        const avecParallaxe = carteVue !== null && R.parallaxe;
+        const L = image.largeur;
         const indice = this.cartes ? this.cartes.indiceDeLaFace(face.x, face.y, face.cote) : -1;
         const debut = Math.max(0, Math.ceil(face.gauche - 0.5));
         const fin = Math.min(largeur, Math.ceil(face.droite - 0.5));
         for (let x = debut; x < fin; x++) {
           const p = surLaFace(face, x);
           if (!p || p.z >= Z_LOIN) continue;
+          // La parallaxe : le regard vers ce point de la face, le long de l'image (vt) et vers le fond du mur (vn), en cases.
+          let vt = 0;
+          let vn = 0;
+          if (avecParallaxe) {
+            const k = (x + 0.5 - CENTRE_X) / FOCALE;
+            const ox = p.z * (cam.fx + k * cam.rx);
+            const oy = p.z * (cam.fy + k * cam.ry);
+            vn = -(ox * n.dx + oy * n.dy);
+            vt = ox * n.dy - oy * n.dx;
+          }
           const haut = ligneDeHauteur(hauteurEnCases, p.z);
           const bas = ligneDuSol(p.z);
           const u = Math.min(image.largeur - 1, Math.max(0, Math.floor(p.u * image.largeur)));
@@ -446,18 +475,45 @@ export class RenduDeLaVille {
           const y0 = Math.max(0, Math.ceil(haut - 0.5));
           const y1 = Math.min(hauteur, Math.ceil(bas - 0.5));
           for (let y = y0; y < y1; y++) {
-            const v = Math.min(image.hauteur - 1, Math.floor(((y + 0.5 - haut) / (bas - haut)) * image.hauteur));
-            const j = v * image.largeur + u;
-            const reg = image.registres[j];
+            const fv = ((y + 0.5 - haut) / (bas - haut)) * image.hauteur;
+            const v = Math.min(image.hauteur - 1, Math.floor(fv));
+            const j0 = v * L + u;
+            let j = j0;
+            if (avecParallaxe && vn > 1e-6) {
+              // En pixels de l'image par pixel d'enfoncement (l'image a autant de pixels par case en largeur et en hauteur).
+              const vd = ((y + 0.5 - HORIZON) * p.z) / FOCALE;
+              const au = Math.max(-3, Math.min(3, vt / vn));
+              const av = Math.max(-3, Math.min(3, vd / vn));
+              j = parallaxe(carteVue!, p.u * L, fv, au, av, R.profondeur);
+            }
+            let reg = image.registres[j];
+            // Glissé hors du dessin (au-dessus d'un toit) : le pixel d'origine.
+            if (reg === TRANSPARENT && j !== j0) {
+              j = j0;
+              reg = image.registres[j];
+            }
             if (reg === TRANSPARENT) continue;
             if (tampon && normales) {
-              const tx = normales.nx[j];
-              const ty = normales.ny[j];
-              const tz = normales.nz[j];
-              const i = tampon.surface(x, y, FACE, this.teintes[reg], p.z, n.dx * tz + n.dy * tx, n.dy * tz - n.dx * tx, -ty, auPalier(nuit), drapeaux[reg]);
+              let i: number;
+              if (seuils !== null && tombee >= seuils[j]) {
+                // La neige qui tient : blanche, son dessus tourné vers le ciel, et qui scintille.
+                i = tampon.surface(x, y, FACE, NEIGE_DES_REBORDS, p.z, n.dx * 0.8, n.dy * 0.8, 0.6, auPalier(nuit), REFLET);
+              } else {
+                const tx = normales.nx[j];
+                const ty = normales.ny[j];
+                const tz = normales.nz[j];
+                i = tampon.surface(x, y, FACE, this.teintes[reg], p.z, n.dx * tz + n.dy * tx, n.dy * tz - n.dx * tx, -ty, auPalier(nuit), drapeaux[reg]);
+              }
               tampon.ref[i] = indice;
               tampon.u[i] = p.u;
               tampon.v[i] = (y + 0.5 - haut) / (bas - haut);
+              if (carteVue) {
+                tampon.carte[i] = numero;
+                tampon.tx[i] = j % L;
+                tampon.ty[i] = (j / L) | 0;
+                tampon.cote[i] = cote;
+                if (occ) tampon.creux[i] = occ[j];
+              }
             } else poser(x, y, this.voile(this.teintes, reg, nuit));
           }
         }
@@ -484,7 +540,7 @@ export class RenduDeLaVille {
     // Ce qui vole au-dessus d'une case non listée (celle de Peter) : devant tout le reste.
     for (const v of volants) if (!v.pose) this.poserDebout(cam, v.x, v.y, v.image, v.largeur, v.hauteur, poser);
     // La nuit : la lumière éclaire chaque pixel du tampon, et le pose.
-    if (tampon && this.cartes) eclairer(tampon, this.cartes, cam, t, this.brouillard, sortie, W, VUE.x, VUE.y);
+    if (tampon && this.cartes) eclairer(tampon, this.cartes, cam, t, this.brouillard, sortie, W, VUE.x, VUE.y, undefined, R);
 
     // 4. La neige proche, devant tout : le vent la pousse, et elle file en traits dans la rafale.
     const point = (x: number, y: number, c: Rgb) => {

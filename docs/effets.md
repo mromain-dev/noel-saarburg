@@ -62,6 +62,14 @@ Depuis le 4 décembre 2026, une lumière calculée n'a plus de limite de couleur
 
    **Après l'essai (le même soir)** : l'éclairage brûlait les images près des lanternes. Deux règles, à garder pour tous les écrans éclairés : la lumière se plie au-dessus d'un seuil et ne dépasse jamais la couleur du dessin (`adoucir`) ; ce qui brille seul a un petit halo, un anneau de quatre pixels au plus qui ne voile pas le dessin des fenêtres (`HALO`). Une image peut aussi avoir une carte de relief dessinée (en gris, faite avec Gemini à partir de l'image) : la lumière la lit à la place de la clarté (`normalesDuRelief`). Premier essai : le mur de ruelle, puis toutes les maisons des rues, la fonderie, la grande maison et le sol.
 
+7. **Le relief au-delà de la lumière** (5 décembre 2026, à l'essai). La carte de relief dessinée sert à quatre autres effets, tous dans `src/gfx/relief.ts`, tous éteints dans le jeu tant que Mathieu n'a pas choisi :
+   - **les creux** : le fond des joints, des fenêtres et des portes reçoit moins de lumière (une *occlusion ambiante* : la part du ciel qu'un pixel voit, calculée une fois par carte) ;
+   - **la parallaxe** : en marchant, ce qui est en retrait glisse derrière ce qui avance ; une vitre s'enfonce derrière son volet quand la face est vue de biais (la *parallax mapping* des cartes graphiques, en trois pas) ;
+   - **la neige qui tient** : la neige s'entasse sur ce qui avance et se tourne vers le ciel (appuis, linteaux, poutres, corniches), en tas de quatre pixels au plus, qui montent en deux minutes ; pas derrière une vitrine (le rebord doit être au niveau du mur ou en avant) ;
+   - **les ombres du relief** : ce qui avance cache la lanterne et les lampes à ce qui est derrière (un rayon suivi dans la carte, pixel par pixel). La lanterne de Peter étant près de l'œil, elles se voient surtout sous les lampes fixes.
+
+   Pour juger : le banc du relief, dans le vrai jeu, à l'adresse terminée par `?banc#ville`. Un panneau allume chaque effet, règle la profondeur, la force des creux et la neige tombée, affiche le temps de l'image et copie les réglages pour les renvoyer. Coût mesuré (Chromium sans fenêtre, la moyenne de quatre places) : 9,2 ms sans rien, 9,3 avec les creux, 10,7 avec la parallaxe, 9,4 avec la neige, 11,3 avec les ombres, 13,4 avec les quatre.
+
 ## Le contrat d'un effet
 
 Tous les effets ont la même forme (`src/gfx/effets.ts`) :

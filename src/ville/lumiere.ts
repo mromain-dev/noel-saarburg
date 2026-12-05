@@ -15,7 +15,8 @@
 
 import type { Rgb } from '../gfx/copper';
 import { bruit } from '../gfx/effets';
-import { CHOIX_DE_LA_LUMIERE, HALO, adoucir, affaiblissement, eclat, enPaliers } from '../gfx/lumiere';
+import { CHOIX_DE_LA_LUMIERE, type CarteDeRelief, HALO, adoucir, affaiblissement, eclat, enPaliers } from '../gfx/lumiere';
+import { RELIEF_ETEINT, type ReglagesDuRelief, ombreDuRelief } from '../gfx/relief';
 import { DIRECTIONS, type Direction, HAUTEUR, type Habitant, LARGEUR, PAS_DE, PLACES_DES_HABITANTS, caseEn } from './carte';
 import type { Facades } from './facades';
 import { VUE } from './interface';
@@ -299,11 +300,28 @@ export class TamponDeLumiere {
   /** Le halo de ce qui brille seul (sa part, de 0 à 1, par pixel), et le tampon d'une passe du flou. */
   readonly halo = new Float32Array(VUE.largeur * VUE.hauteur);
   readonly passe = new Float32Array(VUE.largeur * VUE.hauteur);
+  /** Le banc du relief (src/gfx/relief.ts) : la part de ciel cachée au pixel par les creux de son image, de 0 à 1. */
+  readonly creux = new Float32Array(VUE.largeur * VUE.hauteur);
+  /** La carte de relief du pixel (son numéro dans `reliefs`, ou −1), sa place sur elle, et le côté où regarde sa face. */
+  readonly carte = new Int16Array(VUE.largeur * VUE.hauteur);
+  readonly tx = new Int16Array(VUE.largeur * VUE.hauteur);
+  readonly ty = new Int16Array(VUE.largeur * VUE.hauteur);
+  readonly cote = new Uint8Array(VUE.largeur * VUE.hauteur);
+  /** Les cartes de relief des faces de cet écran. */
+  reliefs: CarteDeRelief[] = [];
   private debouts: Debout[] = [];
 
   /** Un nouvel écran : les images debout de l'écran d'avant sont oubliées. */
   commencer(): void {
     this.debouts = [];
+    this.reliefs = [];
+  }
+
+  /** Le numéro de la carte de relief dans cet écran (ajoutée à la première demande). */
+  numeroDuRelief(carte: CarteDeRelief): number {
+    let k = this.reliefs.indexOf(carte);
+    if (k < 0) k = this.reliefs.push(carte) - 1;
+    return k;
   }
 
   /** Un pixel fini : il garde cette couleur. */
@@ -329,6 +347,8 @@ export class TamponDeLumiere {
     this.voile[i] = voile;
     this.drapeaux[i] = drapeaux;
     this.porteur[i] = -1;
+    this.creux[i] = 0;
+    this.carte[i] = -1;
     return i;
   }
 
@@ -528,8 +548,24 @@ export function eclairer(
   ox: number,
   oy: number,
   allumees: Readonly<Allumees> = TOUT_ALLUME,
+  relief: Readonly<ReglagesDuRelief> = RELIEF_ETEINT,
 ): void {
   const { largeur, hauteur, base, sorte, drapeaux, z: tz, nx: tnx, ny: tny, nz: tnz, voile: tvoile, porteur } = tampon;
+  // Le banc du relief : les creux, les ombres du relief (src/gfx/relief.ts).
+  const { creux: tcreux, carte: tcarte, tx: ttx, ty: tty, cote: tcote, reliefs } = tampon;
+  const avecCreux = relief.creux;
+  const forceDesCreux = relief.forceDesCreux;
+  const avecOmbres = relief.ombres;
+  const profondeur = relief.profondeur;
+  /** La part de la lampe en (lx, ly, lh) que le relief de son image cache au pixel i, au point (wx, wy, wh) de sa face. */
+  const ombre = (i: number, wx: number, wy: number, wh: number, lx: number, ly: number, lh: number) => {
+    const n = PAS_DE[DIRECTIONS[tcote[i]]];
+    const dx = lx - wx;
+    const dy = ly - wy;
+    const devant = dx * n.dx + dy * n.dy;
+    if (devant <= 1e-4) return 0;
+    return ombreDuRelief(reliefs[tcarte[i]], ttx[i], tty[i], (dx * n.dy - dy * n.dx) / devant, (wh - lh) / devant, profondeur);
+  };
   const lp = lanterneDePeter(cam, t);
   const LP = LANTERNE_DE_PETER;
   const [pr, pg, pb] = LP.couleur;
@@ -616,6 +652,11 @@ export function eclairer(
           const dz = lp.h - wh;
           if (dx * dx + dy * dy + dz * dz < rayonDePeter2) {
             recevoir(nx, ny, nz, dx, dy, dz, LP.rayon, vx, vy, vz, brillance, reflets);
+            if (recu.s > 0 && avecOmbres && tcarte[i] >= 0) {
+              const cache = 1 - ombre(i, wx, wy, wh, lp.x, lp.y, lp.h);
+              recu.s *= cache;
+              recu.reflet *= cache;
+            }
             if (recu.s > 0) {
               let s = recu.s * forceDePeter;
               if (paliers) s = enPaliers(s, x, y);
@@ -653,6 +694,7 @@ export function eclairer(
             if (vue <= 0) continue;
             recevoir(nx, ny, nz, lx - wx, ly - wy, lampe.h - wh, lampe.rayon, vx, vy, vz, brillance, reflets);
             if (recu.s <= 0) continue;
+            if (avecOmbres && tcarte[i] >= 0) vue *= 1 - ombre(i, wx, wy, wh, lx, ly, lampe.h);
             let s = recu.s * vacilles[j] * vue;
             if (paliers) s = enPaliers(s, x, y);
             lr += s * lampe.couleur[0];
@@ -660,6 +702,13 @@ export function eclairer(
             lb += s * lampe.couleur[2];
             reflet += recu.reflet * vue * 0.7;
           }
+        }
+        // Les creux : le fond d'un joint ou d'une fenêtre reçoit moins de toutes les lumières.
+        if (avecCreux) {
+          const c = 1 - forceDesCreux * tcreux[i];
+          lr *= c;
+          lg *= c;
+          lb *= c;
         }
         // La lumière pliée : jamais plus claire que le dessin (`adoucir`, src/gfx/lumiere.ts, écrit ici en ligne : c'est chaque pixel).
         // Lue dans une table : trois divisions par pixel coûtaient une milliseconde par image.

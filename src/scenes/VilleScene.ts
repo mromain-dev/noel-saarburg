@@ -16,6 +16,7 @@ import { Facades, IMAGES_DE_LA_MARCHE, IMAGES_DE_LA_VILLE, type NomDImage } from
 import { actionDuToucher } from '../ville/interface';
 import { OBJETS, type ObjetDeLaVille, imageDeLIcone } from '../ville/objets';
 import { RenduDeLaVille } from '../ville/rendu';
+import { ouvrirLeBancDuRelief } from './bancDuRelief';
 import { RenduDuDialogue } from '../ville/renduDuDialogue';
 import { RenduDeLaPiece } from '../ville/renduDeLaPiece';
 import { POSES, type Pose } from '../ville/lutins';
@@ -53,6 +54,8 @@ export class VilleScene extends Phaser.Scene {
   private enleverLesEcouteurs: (() => void) | null = null;
   /** Un toucher très bref (posé et relevé entre deux pas fixes) : gardé jusqu'au pas suivant. */
   private toucherBref: Action | null = null;
+  /** Le temps moyen de calcul d'une image de la ville, en millisecondes. */
+  private tempsDeLImage = 0;
   /** L'écran « Guru Meditation » est devant : la ville ne le relance pas. */
   private guruLance = false;
   /** La musique : la nuit ou le danger, ou le silence (la défaite, la fin). */
@@ -127,6 +130,11 @@ export class VilleScene extends Phaser.Scene {
     for (const pose of POSES) lutins[pose] = lire(`ville-${pose}`);
     this.rendu = new RenduDeLaVille(new Facades(images, palette.palette, reliefs), palette.palette, { icones, enPied, lutins });
     this.renduDuDialogue = new RenduDuDialogue(grosPlans, palette.palette, yeuxFermes);
+    // Le banc du relief, seulement avec l'adresse « ?banc » : des interrupteurs par-dessus la ville (src/scenes/bancDuRelief.ts).
+    if (new URLSearchParams(window.location.search).has('banc')) {
+      const fermer = ouvrirLeBancDuRelief(this.rendu.reglagesDuRelief, () => this.tempsDeLImage, window.location.search);
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, fermer);
+    }
     // La pièce de l'enfant (sa palette à elle) et le chat en peluche (sur la palette de la pièce).
     const paletteDeLaPiece = PALETTE_DE_LA_PIECE['../../assets/ville/piece.palette.json']?.palette;
     this.renduDeLaPiece = new RenduDeLaPiece(paletteDeLaPiece ? { piece: lire('ville-piece', paletteDeLaPiece), chat: lire('ville-chat', paletteDeLaPiece), chatYeuxFermes: lire('ville-chat-yeux-fermes', paletteDeLaPiece) } : {}, palette.palette);
@@ -277,7 +285,12 @@ export class VilleScene extends Phaser.Scene {
   private dessiner(): void {
     if (this.etat.mode === 'dialogue') this.renduDuDialogue.dessiner(this.etat, this.pixels.data);
     else if (this.etat.mode === 'piece' || this.etat.mode === 'fini') this.renduDeLaPiece.dessiner(this.etat, this.pixels.data);
-    else this.rendu.dessiner(this.etat, this.horloge.fraction, this.pixels.data);
+    else {
+      const t0 = performance.now();
+      this.rendu.dessiner(this.etat, this.horloge.fraction, this.pixels.data);
+      // Le temps de calcul de l'image, moyenné (le banc du relief l'affiche).
+      this.tempsDeLImage = this.tempsDeLImage * 0.95 + (performance.now() - t0) * 0.05;
+    }
     this.ctx.putImageData(this.pixels, 0, 0);
     this.surcouche.refresh();
   }
