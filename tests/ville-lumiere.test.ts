@@ -276,7 +276,7 @@ describe('la lumière de la ville (src/ville/lumiere.ts)', () => {
     expect(enColonne((i) => n.nx[i], tuyau + 1)).toBeGreaterThan(0.3);
   });
 
-  it.each(['maison-colombages', 'maison-ocre', 'maison-bleue'] as const)('lit le relief dessiné de %s : les vitres allumées en retrait, et le même relief dans le miroir', (maison) => {
+  it.each(['maison-colombages', 'maison-ocre', 'maison-bleue', 'boulangerie'] as const)('lit le relief dessiné de %s : les vitres allumées en retrait, et le même relief dans le miroir', (maison) => {
     const carte = reliefs[maison]!;
     expect(carte).toBeDefined();
     expect(facades.texture(maison).normales).toBeDefined();

@@ -67,6 +67,7 @@
       "nom": "boulangerie",
       "vote": true,
       "source": "assets/sources/marche-boulangerie-canva.jpg",
+      "relief": "assets/sources/marche-boulangerie-relief-gemini.jpg",
       "rogner": true,
       "hauteur": 158
     },
@@ -99,6 +100,7 @@
       "nom": "boulangerie-miroir",
       "vote": true,
       "source": "assets/sources/marche-boulangerie-canva.jpg",
+      "relief": "assets/sources/marche-boulangerie-relief-gemini.jpg",
       "rogner": true,
       "hauteur": 158,
       "miroir": true
