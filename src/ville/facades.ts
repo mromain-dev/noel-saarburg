@@ -8,6 +8,7 @@
  */
 
 import { type ImageIndexee, TRANSPARENT } from '../gfx/cycle';
+import { type CarteDeRelief, type Normales, colonnesDuRelief, normalesDuRelief } from '../gfx/lumiere';
 import { bayer, rgb } from '../gfx/palette';
 import { DIRECTIONS, type Direction, HAUTEUR, LARGEUR, type Lieu, PAS_DE, caseEn, lieuEn } from './carte';
 import { faceEntre } from './vue';
@@ -217,14 +218,8 @@ export function hautDuMur(image: ImageIndexee): number {
   return hauteur;
 }
 
-/**
- * Une façade bouchée : deux maisons voisines se touchent, sans fente où l'on verrait le décor derrière elles.
- * Les maisons de la marche ne sont pleines qu'au bord du toit ; leurs murs sont plus étroits.
- * On recadre donc l'image sur la largeur du mur (les colonnes pleines dans le bas de l'image),
- * puis chaque pixel vide sous le haut du mur prend la couleur du pixel plein le plus proche sur sa ligne.
- * Le toit, au-dessus, garde sa découpe sur le ciel.
- */
-export function boucher(image: ImageIndexee): ImageIndexee {
+/** Les colonnes du mur d'une façade : la première, et leur nombre (les colonnes pleines dans le bas de l'image). */
+export function colonnesDuMur(image: ImageIndexee): [number, number] {
   const { largeur, hauteur, registres } = image;
   const bas = Math.floor(hauteur * 0.6);
   const pleine = (x: number) => {
@@ -237,7 +232,20 @@ export function boucher(image: ImageIndexee): ImageIndexee {
   let droite = largeur - 1;
   while (droite > gauche && !pleine(droite)) droite--;
   if (droite - gauche < largeur / 2) [gauche, droite] = [0, largeur - 1];
-  const l = droite - gauche + 1;
+  return [gauche, droite - gauche + 1];
+}
+
+/**
+ * Une façade bouchée : deux maisons voisines se touchent, sans fente où l'on verrait le décor derrière elles.
+ * Les maisons de la marche ne sont pleines qu'au bord du toit ; leurs murs sont plus étroits.
+ * On recadre donc l'image sur la largeur du mur (les colonnes pleines dans le bas de l'image),
+ * puis chaque pixel vide sous le haut du mur prend la couleur du pixel plein le plus proche sur sa ligne.
+ * Le toit, au-dessus, garde sa découpe sur le ciel.
+ */
+export function boucher(image: ImageIndexee): ImageIndexee {
+  const { largeur, hauteur, registres } = image;
+  const [gauche, l] = colonnesDuMur(image);
+  const droite = gauche + l - 1;
   const sortie = new Uint8Array(l * hauteur);
   for (let y = 0; y < hauteur; y++) sortie.set(registres.subarray(y * largeur + gauche, y * largeur + droite + 1), y * l);
   const recadree: ImageIndexee = { largeur: l, hauteur, registres: sortie, palette: image.palette };
@@ -271,6 +279,8 @@ export function boucher(image: ImageIndexee): ImageIndexee {
 export interface Texture {
   readonly image: ImageIndexee;
   readonly hauteurEnCases: number;
+  /** Les normales de son relief dessiné (assets/ville/relief/), s'il y en a un ; sinon la lumière les tire de la clarté. */
+  readonly normales?: Normales;
 }
 
 export class Facades {
@@ -278,14 +288,19 @@ export class Facades {
   private readonly faces = new Map<string, Texture>();
   /** Les images remplacées par un dessin (faute d'image). */
   readonly remplacees: NomDImage[] = [];
+  /** Les cartes de relief laissées de côté : pas à la taille de leur image, ou l'image manque. */
+  readonly reliefsIgnores: NomDImage[] = [];
 
   /**
    * `images` : les images lues (maisons de la marche, images de la ville), toutes sur `palette`.
    * Celles de la ville qui manquent sont dessinées par code. Les façades des cases opaques sont bouchées (`boucher`).
+   * `reliefs` : les cartes de relief dessinées (assets/ville/relief/), recadrées comme leur image ; une carte qui n'a pas
+   * la taille de son image est laissée de côté (`reliefsIgnores`), la lumière tire alors le relief de la clarté.
    */
   constructor(
     images: Partial<Record<NomDImage, ImageIndexee>>,
     readonly palette: readonly string[],
+    reliefs: Partial<Record<NomDImage, CarteDeRelief>> = {},
   ) {
     for (const nom of IMAGES_DE_LA_MARCHE) {
       const lue = images[nom];
@@ -299,8 +314,16 @@ export class Facades {
         image = remplacement(nom, palette);
         this.remplacees.push(nom);
       }
-      if (PLEINES.has(nom)) image = boucher(image);
-      this.textures.set(nom, { image, hauteurEnCases: image.hauteur / image.largeur });
+      let carte = reliefs[nom];
+      if (carte && (!images[nom] || carte.largeur !== image.largeur || carte.hauteur !== image.hauteur)) {
+        this.reliefsIgnores.push(nom);
+        carte = undefined;
+      }
+      if (PLEINES.has(nom)) {
+        if (carte) carte = colonnesDuRelief(carte, ...colonnesDuMur(image));
+        image = boucher(image);
+      }
+      this.textures.set(nom, { image, hauteurEnCases: image.hauteur / image.largeur, normales: carte ? normalesDuRelief(carte) : undefined });
     }
     for (let y = 0; y < HAUTEUR; y++) {
       for (let x = 0; x < LARGEUR; x++) {

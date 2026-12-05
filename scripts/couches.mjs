@@ -26,10 +26,13 @@
 //   - eclat : de 0 à 1, la part de l'éclat (1 par défaut : des couleurs vives ; voir ECLAT dans outils-images.mjs) ;
 //   - points : { nom: [x, y] } en pixels de la source (le goulot d'une bouteille) ; le script les suit
 //     à travers la rotation, la découpe et la réduction, et les écrit dans le fichier `points`.
+//   - relief : la carte de relief de la source (une image en gris, clair = qui avance, sur le même fond magenta ;
+//     voir docs/prompts-gemini.md, partie O). Calée sur la source par le contour du magenta, découpée et réduite comme elle,
+//     écrite en gris dans `relief/<nom>.png` à côté de l'image. La lumière y lit la vraie hauteur de chaque point.
 // Avec `reprendre` (une palette déjà faite, celle de l'écran où vont les images), il ne calcule pas de palette.
 // Il écrit aussi, si `tailles` est donné, la taille de chaque image (le jeu s'en sert pour poser la rue).
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { PNG } from 'pngjs';
 import { coupeMediane, dedoublonner, depuisHex, estChaud, estMagenta, lireImage, plusProche, raviverPixels, recadrer, reduire, reduireParVote, versHex } from './outils-images.mjs';
@@ -76,6 +79,32 @@ function auPlusProche(img, tw, th, estFond) {
     }
   }
   return out;
+}
+
+/**
+ * La carte de relief d'une couche, découpée et réduite comme elle : le cadre du sujet de la source (`cadre`, après rognage)
+ * et celui de la carte se répondent ; la partie prise (`vue`) s'y reporte à l'échelle. Rend un gris par pixel (NaN : le fond).
+ */
+function reliefDe(c, cadre, vue, largeur, hauteur) {
+  if (c.zone || c.rotation || c.miroir) throw new Error(`${c.nom} : le relief ne suit pas encore une zone, une rotation ni un miroir.`);
+  const carte = lire(c.relief);
+  const cr = c.rogner ? cadreDuSujet(carte, 0, 0, carte.width, carte.height, fondDe(c)) : { x0: 0, y0: 0, w: carte.width, h: carte.height };
+  const ecart = Math.abs(cr.w / cr.h / (cadre.w / cadre.h) - 1);
+  if (ecart > 0.02) console.warn(`${c.nom} : le relief n'a pas les proportions de l'image (${Math.round(ecart * 100)} % d'écart) : vérifier le calage.`);
+  const kx = cr.w / cadre.w;
+  const ky = cr.h / cadre.h;
+  const vueDuRelief = {
+    ...carte,
+    x0: Math.round(cr.x0 + (vue.x0 - cadre.x0) * kx),
+    y0: Math.round(cr.y0 + (vue.y0 - cadre.y0) * ky),
+    w: Math.round(vue.w * kx),
+    h: Math.round(vue.h * ky),
+  };
+  // La moyenne, pas le vote : une hauteur se moyenne sans mentir.
+  const rgb = reduire(vueDuRelief, largeur, hauteur, fondDe(c));
+  const gris = new Float64Array(largeur * hauteur);
+  for (let i = 0; i < gris.length; i++) gris[i] = 0.3 * rgb[i * 3] + 0.59 * rgb[i * 3 + 1] + 0.11 * rgb[i * 3 + 2];
+  return gris;
 }
 
 const sources = new Map();
@@ -204,7 +233,7 @@ const couches = reglages.couches.map((c) => {
   }
   // Les couleurs avivées (voir ECLAT, outils-images.mjs) ; « eclat » : 0 dans les réglages les laisse telles quelles.
   raviverPixels(px, c.eclat ?? reglages.eclat ?? 1);
-  return { ...c, largeur, hauteur, px, points };
+  return { ...c, largeur, hauteur, px, points, gris: c.relief ? reliefDe(c, cadre, vue, largeur, hauteur) : null };
 });
 
 // 2. Une palette pour toutes : couleurs imposées, puis froides et chaudes à part (sinon la nuit prend tout).
@@ -242,6 +271,20 @@ for (const c of couches) {
   writeFileSync(sortie, PNG.sync.write(png));
   tailles[c.nom] = [c.largeur, c.hauteur];
   console.log(`${sortie} : ${c.largeur} × ${c.hauteur}`);
+  if (c.gris) {
+    // Le relief en gris ; transparent là où l'image l'est.
+    const carte = new PNG({ width: c.largeur, height: c.hauteur });
+    for (let i = 0; i < c.gris.length; i++) {
+      const vide = Number.isNaN(c.px[i * 3]) || Number.isNaN(c.gris[i]);
+      const g = vide ? 0 : Math.round(c.gris[i]);
+      carte.data[i * 4] = carte.data[i * 4 + 1] = carte.data[i * 4 + 2] = g;
+      carte.data[i * 4 + 3] = vide ? 0 : 255;
+    }
+    mkdirSync(join(dossier, 'relief'), { recursive: true });
+    const chemin = join(dossier, 'relief', `${c.nom}.png`);
+    writeFileSync(chemin, PNG.sync.write(carte));
+    console.log(`${chemin} : son relief`);
+  }
 }
 
 const hex = palette.map(versHex);

@@ -5,6 +5,7 @@
       "nom": "mur-ruelle",
       "vote": true,
       "source": "assets/sources/ville-mur-ruelle-canva.png",
+      "relief": "assets/sources/ville-mur-ruelle-relief-gemini.jpg",
       "rogner": true,
       "largeur": 96
     },

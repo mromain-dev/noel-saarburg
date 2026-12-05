@@ -3,6 +3,7 @@ import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import { H, W } from '../src/config';
 import { type ImageIndexee, indexer } from '../src/gfx/cycle';
+import { type CarteDeRelief, carteDeRelief } from '../src/gfx/lumiere';
 import { etatDeDepart } from '../src/ville/etat';
 import { Facades, IMAGES_DE_LA_MARCHE, IMAGES_DE_LA_VILLE, type NomDImage } from '../src/ville/facades';
 import { RenduDeLaVille } from '../src/ville/rendu';
@@ -19,7 +20,14 @@ const lire = (chemin: string): ImageIndexee => {
 const images: Partial<Record<NomDImage, ImageIndexee>> = {};
 for (const nom of IMAGES_DE_LA_MARCHE) images[nom] = lire(`../assets/marche/${nom}.png`);
 for (const nom of IMAGES_DE_LA_VILLE) if (existsSync(new URL(`../assets/ville/${nom}.png`, import.meta.url))) images[nom] = lire(`../assets/ville/${nom}.png`);
-const facades = new Facades(images, palette);
+const reliefs: Partial<Record<NomDImage, CarteDeRelief>> = {};
+for (const nom of IMAGES_DE_LA_VILLE) {
+  const url = new URL(`../assets/ville/relief/${nom}.png`, import.meta.url);
+  if (!existsSync(url)) continue;
+  const png = PNG.sync.read(readFileSync(url));
+  reliefs[nom] = carteDeRelief(png.data, png.width, png.height);
+}
+const facades = new Facades(images, palette, reliefs);
 
 describe('la vitesse de la lumière de la ville', () => {
   it('reste légère : l’écran éclairé coûte moins de trois fois l’écran sans lumière', () => {

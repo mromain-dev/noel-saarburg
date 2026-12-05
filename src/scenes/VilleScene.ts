@@ -6,6 +6,7 @@ import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
 import { type ImageIndexee, indexer } from '../gfx/cycle';
+import { type CarteDeRelief, carteDeRelief } from '../gfx/lumiere';
 import { type Action, lireLesActions, memoireNeuve } from '../input/actions';
 import { pollPads, rumble } from '../input/gamepad';
 import { avancer } from '../ville/deplacement';
@@ -84,7 +85,7 @@ export class VilleScene extends Phaser.Scene {
 
     // Les maisons de la marche et les images de la ville, lues une fois et indexées sur la palette de la marche.
     const images: Partial<Record<NomDImage, ImageIndexee>> = {};
-    const lire = (cle: string, sa: readonly string[] = palette.palette): ImageIndexee | undefined => {
+    const pixelsDe = (cle: string): ImageData | undefined => {
       if (!this.textures.exists(cle)) return undefined;
       const source = this.textures.get(cle).getSourceImage() as HTMLImageElement;
       const tampon = document.createElement('canvas');
@@ -92,10 +93,20 @@ export class VilleScene extends Phaser.Scene {
       tampon.height = source.height;
       const tctx = tampon.getContext('2d', { willReadFrequently: true })!;
       tctx.drawImage(source, 0, 0);
-      return indexer(tctx.getImageData(0, 0, source.width, source.height).data, source.width, source.height, sa, false);
+      return tctx.getImageData(0, 0, source.width, source.height);
+    };
+    const lire = (cle: string, sa: readonly string[] = palette.palette): ImageIndexee | undefined => {
+      const p = pixelsDe(cle);
+      return p && indexer(p.data, p.width, p.height, sa, false);
     };
     for (const nom of IMAGES_DE_LA_MARCHE) images[nom] = lire(`marche-${nom}`);
     for (const nom of IMAGES_DE_LA_VILLE) images[nom] = lire(`ville-${nom}`);
+    // Les cartes de relief dessinées (assets/ville/relief/), pour la lumière.
+    const reliefs: Partial<Record<NomDImage, CarteDeRelief>> = {};
+    for (const nom of IMAGES_DE_LA_VILLE) {
+      const p = pixelsDe(`ville-relief-${nom}`);
+      if (p) reliefs[nom] = carteDeRelief(p.data, p.width, p.height);
+    }
     // Les icônes des objets (celles qui manquent sont dessinées par code).
     const icones: Partial<Record<ObjetDeLaVille, ImageIndexee>> = {};
     for (const objet of OBJETS) icones[objet] = lire(`ville-${imageDeLIcone(objet)}`);
@@ -114,7 +125,7 @@ export class VilleScene extends Phaser.Scene {
     // Les poses du corbeau, du chien et de la boule de neige (celles qui manquent sont dessinées par code).
     const lutins: Partial<Record<Pose, ImageIndexee>> = {};
     for (const pose of POSES) lutins[pose] = lire(`ville-${pose}`);
-    this.rendu = new RenduDeLaVille(new Facades(images, palette.palette), palette.palette, { icones, enPied, lutins });
+    this.rendu = new RenduDeLaVille(new Facades(images, palette.palette, reliefs), palette.palette, { icones, enPied, lutins });
     this.renduDuDialogue = new RenduDuDialogue(grosPlans, palette.palette, yeuxFermes);
     // La pièce de l'enfant (sa palette à elle) et le chat en peluche (sur la palette de la pièce).
     const paletteDeLaPiece = PALETTE_DE_LA_PIECE['../../assets/ville/piece.palette.json']?.palette;

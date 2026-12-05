@@ -3,7 +3,7 @@ import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import { COULEURS_MAX, H, W } from '../src/config';
 import { type ImageIndexee, TRANSPARENT, indexer } from '../src/gfx/cycle';
-import { CHOIX_DE_LA_LUMIERE, GENOU, LUMIERE_MAX, PALIERS, adoucir, brilleSeul, eclat, enPaliers, normalesDe, renvoieUnReflet } from '../src/gfx/lumiere';
+import { CHOIX_DE_LA_LUMIERE, type CarteDeRelief, GENOU, LUMIERE_MAX, PALIERS, adoucir, brilleSeul, carteDeRelief, clarte, colonnesDuRelief, eclat, enPaliers, normalesDe, normalesDuRelief, renvoieUnReflet } from '../src/gfx/lumiere';
 import { rgb } from '../src/gfx/palette';
 import { DIRECTIONS } from '../src/ville/carte';
 import { type EtatDeLaVille, etatDeDepart } from '../src/ville/etat';
@@ -22,7 +22,15 @@ const lire = (chemin: string): ImageIndexee => {
 const images: Partial<Record<NomDImage, ImageIndexee>> = {};
 for (const nom of IMAGES_DE_LA_MARCHE) images[nom] = lire(`../assets/marche/${nom}.png`);
 for (const nom of IMAGES_DE_LA_VILLE) if (existsSync(new URL(`../assets/ville/${nom}.png`, import.meta.url))) images[nom] = lire(`../assets/ville/${nom}.png`);
-const facades = new Facades(images, palette);
+/** Les cartes de relief dessinées (assets/ville/relief/), comme dans le jeu. */
+const reliefs: Partial<Record<NomDImage, CarteDeRelief>> = {};
+for (const nom of IMAGES_DE_LA_VILLE) {
+  const url = new URL(`../assets/ville/relief/${nom}.png`, import.meta.url);
+  if (!existsSync(url)) continue;
+  const png = PNG.sync.read(readFileSync(url));
+  reliefs[nom] = carteDeRelief(png.data, png.width, png.height);
+}
+const facades = new Facades(images, palette, reliefs);
 const allume = new RenduDeLaVille(facades, palette);
 const eteint = new RenduDeLaVille(facades, palette, {}, { lumiere: false });
 
@@ -106,6 +114,29 @@ describe('les outils de la lumière (src/gfx/lumiere.ts)', () => {
     }
     // La montée reste douce au genou : pas de cassure.
     expect(adoucir(GENOU + 0.001) - GENOU).toBeCloseTo(0.001, 4);
+  });
+
+  it('tire les normales d’une carte de relief dessinée : une bosse regarde vers l’extérieur', () => {
+    // Une bosse ronde au milieu d'une carte plate de 9 × 9.
+    const rgba = new Uint8Array(9 * 9 * 4);
+    for (let y = 0; y < 9; y++)
+      for (let x = 0; x < 9; x++) {
+        const d = Math.hypot(x - 4, y - 4);
+        rgba[(y * 9 + x) * 4] = Math.round(Math.max(0, 1 - d / 4) * 255);
+        rgba[(y * 9 + x) * 4 + 3] = 255;
+      }
+    const carte = carteDeRelief(rgba, 9, 9);
+    const n = normalesDuRelief(carte);
+    expect(n.nx[4 * 9 + 2]).toBeLessThan(-0.2);
+    expect(n.nx[4 * 9 + 6]).toBeGreaterThan(0.2);
+    expect(n.ny[2 * 9 + 4]).toBeLessThan(-0.2);
+    expect(Math.abs(n.nx[4 * 9 + 4])).toBeLessThan(0.05);
+    // Gardées : le même calcul ne se refait pas.
+    expect(normalesDuRelief(carte)).toBe(n);
+    // Recadrée sur des colonnes, comme une façade sur son mur.
+    const coupee = colonnesDuRelief(carte, 2, 5);
+    expect(coupee.largeur).toBe(5);
+    expect(coupee.hauteurs[4 * 5 + 2]).toBe(carte.hauteurs[4 * 9 + 4]);
   });
 
   it('garde le choix de Mathieu', () => {
@@ -210,6 +241,45 @@ describe('la lumière de la ville (src/ville/lumiere.ts)', () => {
     expect(rouge(avec, 100, 108)).toBe(rouge(sans, 100, 108));
     // Le croisillon, au milieu de la fenêtre, garde presque son dessin : le halo est un anneau autour, pas un voile dessus.
     expect(rouge(avec, 99, 101) - rouge(sans, 99, 101)).toBeLessThan(rouge(avec, 95, 100) - rouge(sans, 95, 100));
+  });
+
+  it('lit le relief dessiné du mur de ruelle : le tuyau avance, au lieu de rester au niveau du mur', () => {
+    const carte = reliefs['mur-ruelle'];
+    expect(carte).toBeDefined();
+    const image = images['mur-ruelle']!;
+    expect([carte!.largeur, carte!.hauteur]).toEqual([image.largeur, image.hauteur]);
+    expect(facades.reliefsIgnores).toEqual([]);
+    expect(facades.texture('mur-ruelle').normales).toBeDefined();
+    // Sur une bande du milieu du mur, la colonne la plus haute est celle du tuyau.
+    const L = carte!.largeur;
+    const enColonne = (f: (i: number) => number, x: number) => {
+      let s = 0;
+      for (let y = 40; y < 80; y++) s += f(y * L + x);
+      return s / 40;
+    };
+    const hauteur = (x: number) => enColonne((i) => carte!.hauteurs[i], x);
+    let tuyau = 10;
+    for (let x = 10; x < 32; x++) if (hauteur(x) > hauteur(tuyau)) tuyau = x;
+    let mur = 0;
+    for (let x = 40; x < 80; x++) mur += hauteur(x) / 40;
+    expect(hauteur(tuyau)).toBeGreaterThan(mur + 0.25);
+    // La clarté, elle, le laissait presque au niveau du mur : le tuyau est bleu sombre, avec un reflet clair.
+    const clartes = image.palette.map((hex) => clarte(rgb(hex)));
+    const clair = (x: number) => enColonne((i) => clartes[image.registres[i]], x);
+    let clarteDuMur = 0;
+    for (let x = 40; x < 80; x++) clarteDuMur += clair(x) / 40;
+    expect((clair(tuyau - 1) + clair(tuyau) + clair(tuyau + 1)) / 3).toBeLessThan(clarteDuMur + 0.1);
+    // Le relief dessiné le fait rond et en avant : son flanc gauche regarde à gauche, son flanc droit à droite.
+    const n = normalesDuRelief(carte!);
+    expect(enColonne((i) => n.nx[i], tuyau - 2)).toBeLessThan(-0.3);
+    expect(enColonne((i) => n.nx[i], tuyau + 1)).toBeGreaterThan(0.3);
+  });
+
+  it('laisse de côté une carte de relief qui n’a pas la taille de son image', () => {
+    const fausse = carteDeRelief(new Uint8Array(10 * 10 * 4), 10, 10);
+    const avecFausse = new Facades(images, palette, { 'mur-ruelle': fausse });
+    expect(avecFausse.reliefsIgnores).toEqual(['mur-ruelle']);
+    expect(avecFausse.texture('mur-ruelle').normales).toBeUndefined();
   });
 
   it('assombrit la ville la nuit, sauf les fenêtres allumées', () => {

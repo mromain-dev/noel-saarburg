@@ -44,35 +44,35 @@ export interface Normales {
   readonly nz: Float32Array;
 }
 
-/** Les normales déjà calculées, par force de relief, puis par image. */
-const NORMALES = new Map<number, WeakMap<ImageIndexee, Normales>>();
+/** Les normales déjà calculées, par force de relief, puis par image (ou par carte de relief). */
+const NORMALES = new Map<number, WeakMap<object, Normales>>();
+
+/** Les normales gardées pour cet objet et cette force, ou celles que `calculer` donne, gardées à leur tour. */
+function gardees(cle: object, relief: number, calculer: () => Normales): Normales {
+  let parObjet = NORMALES.get(relief);
+  if (!parObjet) NORMALES.set(relief, (parObjet = new WeakMap()));
+  let normales = parObjet.get(cle);
+  if (!normales) parObjet.set(cle, (normales = calculer()));
+  return normales;
+}
 
 /**
- * Les normales d'une image, tirées de sa clarté : un flou de 3 × 3 (le relief suit les formes, pas chaque pixel),
- * puis la pente entre les voisins. Un pixel vide ne compte pas : le bord d'un objet ne plonge pas dans le vide.
- * Calculées une fois par image, puis gardées.
+ * Les normales tirées d'une hauteur par pixel (de 0 à 1 ; `pleins[i]` à 0 : un pixel vide) : un flou de 3 × 3 (le relief suit
+ * les formes, pas chaque pixel), puis la pente entre les voisins. Un pixel vide ne compte pas : le bord d'un objet ne plonge pas dans le vide.
  */
-export function normalesDe(image: ImageIndexee, relief = RELIEF): Normales {
-  let parImage = NORMALES.get(relief);
-  if (!parImage) NORMALES.set(relief, (parImage = new WeakMap()));
-  const gardees = parImage.get(image);
-  if (gardees) return gardees;
-  const { largeur: L, hauteur: H, registres } = image;
-  const clartes = image.palette.map((hex) => clarte(rgb(hex)));
-  const brute = new Float32Array(L * H);
-  for (let i = 0; i < L * H; i++) brute[i] = registres[i] === VIDE ? 0 : clartes[registres[i]];
+function normalesDesHauteurs(brute: Float32Array, pleins: Uint8Array, L: number, H: number, relief: number): Normales {
   const hauteur = new Float32Array(L * H);
   for (let y = 0; y < H; y++)
     for (let x = 0; x < L; x++) {
       const i = y * L + x;
-      if (registres[i] === VIDE) continue;
+      if (!pleins[i]) continue;
       let somme = 0;
       let n = 0;
       for (let dy = -1; dy <= 1; dy++)
         for (let dx = -1; dx <= 1; dx++) {
           const xx = x + dx;
           const yy = y + dy;
-          if (xx < 0 || yy < 0 || xx >= L || yy >= H || registres[yy * L + xx] === VIDE) continue;
+          if (xx < 0 || yy < 0 || xx >= L || yy >= H || !pleins[yy * L + xx]) continue;
           somme += brute[yy * L + xx];
           n++;
         }
@@ -85,12 +85,12 @@ export function normalesDe(image: ImageIndexee, relief = RELIEF): Normales {
     // Au bord de l'image ou d'un objet, le pixel compte pour son voisin : la pente s'y aplatit.
     if (x < 0 || y < 0 || x >= L || y >= H) return hauteur[i];
     const j = y * L + x;
-    return registres[j] === VIDE ? hauteur[i] : hauteur[j];
+    return pleins[j] ? hauteur[j] : hauteur[i];
   };
   for (let y = 0; y < H; y++)
     for (let x = 0; x < L; x++) {
       const i = y * L + x;
-      if (registres[i] === VIDE) continue;
+      if (!pleins[i]) continue;
       const gx = (h(x + 1, y, i) - h(x - 1, y, i)) / 2;
       const gy = (h(x, y + 1, i) - h(x, y - 1, i)) / 2;
       const l = Math.hypot(gx, gy, 1);
@@ -98,9 +98,64 @@ export function normalesDe(image: ImageIndexee, relief = RELIEF): Normales {
       ny[i] = -gy / l;
       nz[i] = 1 / l;
     }
-  const normales = { nx, ny, nz };
-  parImage.set(image, normales);
-  return normales;
+  return { nx, ny, nz };
+}
+
+/** Les normales d'une image, tirées de sa clarté (le clair avance). Calculées une fois par image, puis gardées. */
+export function normalesDe(image: ImageIndexee, relief = RELIEF): Normales {
+  return gardees(image, relief, () => {
+    const { largeur: L, hauteur: H, registres } = image;
+    const clartes = image.palette.map((hex) => clarte(rgb(hex)));
+    const brute = new Float32Array(L * H);
+    const pleins = new Uint8Array(L * H);
+    for (let i = 0; i < L * H; i++) {
+      if (registres[i] === VIDE) continue;
+      pleins[i] = 1;
+      brute[i] = clartes[registres[i]];
+    }
+    return normalesDesHauteurs(brute, pleins, L, H, relief);
+  });
+}
+
+/**
+ * Une carte de relief dessinée (docs/prompts-gemini.md, partie O) : la hauteur de chaque point de l'image, de 0 (le plus enfoncé)
+ * à 1 (ce qui avance le plus). Plus juste que la clarté : un tuyau sombre avance, une pierre claire peut être en retrait.
+ */
+export interface CarteDeRelief {
+  readonly largeur: number;
+  readonly hauteur: number;
+  readonly hauteurs: Float32Array;
+  /** 1 là où l'image a un pixel, 0 là où elle est vide. */
+  readonly pleins: Uint8Array;
+}
+
+/** La carte de relief d'une image en gris (RGBA, le rouge suffit) ; un pixel transparent est vide. */
+export function carteDeRelief(rgba: ArrayLike<number>, largeur: number, hauteur: number): CarteDeRelief {
+  const hauteurs = new Float32Array(largeur * hauteur);
+  const pleins = new Uint8Array(largeur * hauteur);
+  for (let i = 0; i < largeur * hauteur; i++) {
+    if (rgba[i * 4 + 3] < 128) continue;
+    pleins[i] = 1;
+    hauteurs[i] = rgba[i * 4] / 255;
+  }
+  return { largeur, hauteur, hauteurs, pleins };
+}
+
+/** Les colonnes [gauche, gauche + largeur[ d'une carte de relief, comme une façade recadrée sur son mur (src/ville/facades.ts). */
+export function colonnesDuRelief(carte: CarteDeRelief, gauche: number, largeur: number): CarteDeRelief {
+  if (gauche === 0 && largeur === carte.largeur) return carte;
+  const hauteurs = new Float32Array(largeur * carte.hauteur);
+  const pleins = new Uint8Array(largeur * carte.hauteur);
+  for (let y = 0; y < carte.hauteur; y++) {
+    hauteurs.set(carte.hauteurs.subarray(y * carte.largeur + gauche, y * carte.largeur + gauche + largeur), y * largeur);
+    pleins.set(carte.pleins.subarray(y * carte.largeur + gauche, y * carte.largeur + gauche + largeur), y * largeur);
+  }
+  return { largeur, hauteur: carte.hauteur, hauteurs, pleins };
+}
+
+/** Les normales d'une carte de relief dessinée, à la même force que celles tirées de la clarté. Calculées une fois, puis gardées. */
+export function normalesDuRelief(carte: CarteDeRelief, relief = RELIEF): Normales {
+  return gardees(carte, relief, () => normalesDesHauteurs(carte.hauteurs, carte.pleins, carte.largeur, carte.hauteur, relief));
 }
 
 /**

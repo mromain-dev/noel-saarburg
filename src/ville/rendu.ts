@@ -427,10 +427,11 @@ export class RenduDeLaVille {
     for (const cv of casesVues(cam)) {
       if (!sapinPose && cv.profondeur < zSapin) poserLeSapin();
       for (const face of cv.faces) {
-        const { image, hauteurEnCases } = this.facades.face(face.x, face.y, face.cote);
+        const { image, hauteurEnCases, normales: dessinees } = this.facades.face(face.x, face.y, face.cote);
         // La face regarde vers n ; son image va de gauche à droite le long de (n.dy, −n.dx), et de haut en bas.
         const n = PAS_DE[face.cote];
-        const normales = tampon ? normalesDe(image) : null;
+        // Le relief dessiné de la face, s'il y en a un ; sinon, celui que donne la clarté de l'image.
+        const normales = tampon ? (dessinees ?? normalesDe(image)) : null;
         const indice = this.cartes ? this.cartes.indiceDeLaFace(face.x, face.y, face.cote) : -1;
         const debut = Math.max(0, Math.ceil(face.gauche - 0.5));
         const fin = Math.min(largeur, Math.ceil(face.droite - 0.5));

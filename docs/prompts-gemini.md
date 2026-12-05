@@ -682,9 +682,11 @@ Premier essai sur le mur de ruelle : c'est la face la plus grande sous la lanter
 
 | Fichier | Image à joindre | Format | État |
 | --- | --- | --- | --- |
-| `ville-mur-ruelle-relief-gemini.png` | `ville-mur-ruelle-canva.png` | 2:3, 756 × 1134 | demandée |
+| `ville-mur-ruelle-relief-gemini.jpg` | `ville-mur-ruelle-canva.png` | 2:3, 756 × 1134 | reçue, dans le jeu |
 
 Le magenta sert de repère : la conversion cale la carte de relief sur le mur par le contour du magenta, puis la réduit comme le mur (96 de large). Si Gemini décale un peu l'image, ce n'est pas grave ; s'il ajoute ou enlève des pierres, la redemander.
+
+Reçue le 5 décembre 2026, au premier essai : un JPEG de 687 × 1024, aux proportions exactes du mur. Les bords de ses pierres, du tuyau et de la lucarne tombent sur ceux du mur, sans décalage. Gemini a cerné chaque forme d'un trait noir (un petit creux autour du tuyau) et a bien suivi les hauteurs demandées. Réglage dans `assets/ville/couches.json` (`"relief"`), carte réduite dans `assets/ville/relief/mur-ruelle.png`.
 
 ### O1. Le relief du mur de ruelle
 
