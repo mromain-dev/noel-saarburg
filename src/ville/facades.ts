@@ -294,7 +294,7 @@ export class Facades {
   /**
    * `images` : les images lues (maisons de la marche, images de la ville), toutes sur `palette`.
    * Celles de la ville qui manquent sont dessinées par code. Les façades des cases opaques sont bouchées (`boucher`).
-   * `reliefs` : les cartes de relief dessinées (assets/ville/relief/), recadrées comme leur image ; une carte qui n'a pas
+   * `reliefs` : les cartes de relief dessinées (assets/marche/relief/ et assets/ville/relief/), recadrées comme leur image ; une carte qui n'a pas
    * la taille de son image est laissée de côté (`reliefsIgnores`), la lumière tire alors le relief de la clarté.
    */
   constructor(
@@ -302,20 +302,10 @@ export class Facades {
     readonly palette: readonly string[],
     reliefs: Partial<Record<NomDImage, CarteDeRelief>> = {},
   ) {
-    for (const nom of IMAGES_DE_LA_MARCHE) {
-      const lue = images[nom];
-      if (!lue) throw new Error(`Image de la marche absente : ${nom}.`);
-      const image = PLEINES.has(nom) ? boucher(lue) : lue;
-      this.textures.set(nom, { image, hauteurEnCases: image.hauteur / image.largeur });
-    }
-    for (const nom of [...IMAGES_DE_LA_VILLE, ...DESSINS]) {
-      let image = images[nom];
-      if (!image) {
-        image = remplacement(nom, palette);
-        this.remplacees.push(nom);
-      }
+    const poser = (nom: NomDImage, lue: ImageIndexee, dessinee: boolean) => {
+      let image = lue;
       let carte = reliefs[nom];
-      if (carte && (!images[nom] || carte.largeur !== image.largeur || carte.hauteur !== image.hauteur)) {
+      if (carte && (dessinee || carte.largeur !== image.largeur || carte.hauteur !== image.hauteur)) {
         this.reliefsIgnores.push(nom);
         carte = undefined;
       }
@@ -324,6 +314,16 @@ export class Facades {
         image = boucher(image);
       }
       this.textures.set(nom, { image, hauteurEnCases: image.hauteur / image.largeur, normales: carte ? normalesDuRelief(carte) : undefined });
+    };
+    for (const nom of IMAGES_DE_LA_MARCHE) {
+      const lue = images[nom];
+      if (!lue) throw new Error(`Image de la marche absente : ${nom}.`);
+      poser(nom, lue, false);
+    }
+    for (const nom of [...IMAGES_DE_LA_VILLE, ...DESSINS]) {
+      const lue = images[nom];
+      if (!lue) this.remplacees.push(nom);
+      poser(nom, lue ?? remplacement(nom, palette), !lue);
     }
     for (let y = 0; y < HAUTEUR; y++) {
       for (let x = 0; x < LARGEUR; x++) {

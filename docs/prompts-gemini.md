@@ -683,7 +683,7 @@ Premier essai sur le mur de ruelle : c'est la face la plus grande sous la lanter
 | Fichier | Image à joindre | Format | État |
 | --- | --- | --- | --- |
 | `ville-mur-ruelle-relief-gemini.jpg` | `ville-mur-ruelle-canva.png` | 2:3, 756 × 1134 | reçue, dans le jeu |
-| `marche-maison-colombages-relief-gemini.png` | `marche-maison-colombages-canva.jpg` | portrait, 1800 × 2571 | à demander |
+| `marche-maison-colombages-relief-gemini.jpg` | `marche-maison-colombages-canva.jpg` | portrait, 1800 × 2571 | reçue, dans le jeu |
 | `marche-maison-ocre-relief-gemini.png` | `marche-maison-ocre-canva.jpg` | 2:3, 1600 × 2400 | à demander |
 | `marche-maison-bleue-relief-gemini.png` | `marche-maison-bleue-canva.jpg` | portrait, 1800 × 2329 | à demander |
 | `marche-boulangerie-relief-gemini.png` | `marche-boulangerie-canva.jpg` | portrait, 1800 × 2329 | à demander |
@@ -736,8 +736,10 @@ Le mur de ruelle a marché au premier essai : la même méthode pour les dix aut
 Ce que le code doit encore faire, quand les images arriveront :
 
 - les faces de la ville (O7 à O10) : rien, il suffit d'ajouter `"relief"` dans `assets/ville/couches.json` et de refaire l'image seule (`--seulement`) ;
-- les maisons et la fonderie (O2 à O6) : elles viennent de la marche, qui les retourne parfois (les versions « miroir ») ; la conversion du relief doit apprendre le miroir, et la ville lire les cartes dans `assets/marche/relief/` ;
+- les maisons et la fonderie (O2 à O6) : fait avec la maison à colombages. Ajouter `"relief"` à la maison et à sa version « miroir » dans `assets/marche/couches.json`, puis `npm run couches -- assets/marche/couches.json --seulement maison-ocre,maison-ocre-miroir` (par exemple) ;
 - le sol (O11) : le rendu du sol doit lire sa carte au lieu de deviner le relief d'après la clarté.
+
+La maison à colombages (O2) est arrivée le 5 décembre 2026, au premier essai : un JPEG de 718 × 1024, aux proportions de la maison (0,2 % d'écart), sans trait noir. Les poutres, les fenêtres, la porte et la neige tombent sur celles de la maison. Seule différence : des vitres en petits carreaux là où la maison a de grands carreaux, sans effet à la taille du jeu.
 
 **Les maisons des rues (les plus vues)**
 

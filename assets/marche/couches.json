@@ -43,6 +43,7 @@
       "nom": "maison-colombages",
       "vote": true,
       "source": "assets/sources/marche-maison-colombages-canva.jpg",
+      "relief": "assets/sources/marche-maison-colombages-relief-gemini.jpg",
       "rogner": true,
       "hauteur": 184
     },
@@ -78,6 +79,7 @@
       "nom": "maison-colombages-miroir",
       "vote": true,
       "source": "assets/sources/marche-maison-colombages-canva.jpg",
+      "relief": "assets/sources/marche-maison-colombages-relief-gemini.jpg",
       "rogner": true,
       "hauteur": 184,
       "miroir": true

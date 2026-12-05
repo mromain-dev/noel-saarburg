@@ -22,10 +22,11 @@ const lire = (chemin: string): ImageIndexee => {
 const images: Partial<Record<NomDImage, ImageIndexee>> = {};
 for (const nom of IMAGES_DE_LA_MARCHE) images[nom] = lire(`../assets/marche/${nom}.png`);
 for (const nom of IMAGES_DE_LA_VILLE) if (existsSync(new URL(`../assets/ville/${nom}.png`, import.meta.url))) images[nom] = lire(`../assets/ville/${nom}.png`);
-/** Les cartes de relief dessinées (assets/ville/relief/), comme dans le jeu. */
+/** Les cartes de relief dessinées (assets/marche/relief/ et assets/ville/relief/), comme dans le jeu. */
 const reliefs: Partial<Record<NomDImage, CarteDeRelief>> = {};
-for (const nom of IMAGES_DE_LA_VILLE) {
-  const url = new URL(`../assets/ville/relief/${nom}.png`, import.meta.url);
+for (const [dossier, noms] of [['marche', IMAGES_DE_LA_MARCHE], ['ville', IMAGES_DE_LA_VILLE]] as const)
+for (const nom of noms) {
+  const url = new URL(`../assets/${dossier}/relief/${nom}.png`, import.meta.url);
   if (!existsSync(url)) continue;
   const png = PNG.sync.read(readFileSync(url));
   reliefs[nom] = carteDeRelief(png.data, png.width, png.height);
@@ -273,6 +274,37 @@ describe('la lumière de la ville (src/ville/lumiere.ts)', () => {
     const n = normalesDuRelief(carte!);
     expect(enColonne((i) => n.nx[i], tuyau - 2)).toBeLessThan(-0.3);
     expect(enColonne((i) => n.nx[i], tuyau + 1)).toBeGreaterThan(0.3);
+  });
+
+  it('lit le relief dessiné de la maison à colombages : les vitres allumées en retrait, et le même relief dans le miroir', () => {
+    const carte = reliefs['maison-colombages']!;
+    const miroir = reliefs['maison-colombages-miroir']!;
+    expect(carte).toBeDefined();
+    expect(facades.texture('maison-colombages').normales).toBeDefined();
+    expect(facades.texture('maison-colombages-miroir').normales).toBeDefined();
+    expect(facades.reliefsIgnores).toEqual([]);
+    // Les vitres jaunes sont le plus clair de l'image : la clarté les mettait en avant ; le relief dessiné les enfonce.
+    const image = images['maison-colombages']!;
+    const couleurs = image.palette.map(rgb);
+    let vitres = 0;
+    let nVitres = 0;
+    let toutes = 0;
+    let n = 0;
+    for (let i = 0; i < image.registres.length; i++) {
+      if (!carte.pleins[i] || image.registres[i] === TRANSPARENT) continue;
+      const [r, g, b] = couleurs[image.registres[i]];
+      toutes += carte.hauteurs[i];
+      n++;
+      if (r > 200 && g > 150 && b < 110) {
+        vitres += carte.hauteurs[i];
+        nVitres++;
+      }
+    }
+    expect(nVitres).toBeGreaterThan(100);
+    expect(vitres / nVitres).toBeLessThan(toutes / n - 0.1);
+    // La maison retournée a la carte retournée.
+    const L = carte.largeur;
+    for (const [x, y] of [[10, 60], [40, 100], [80, 150]]) expect(miroir.hauteurs[y * L + L - 1 - x]).toBe(carte.hauteurs[y * L + x]);
   });
 
   it('laisse de côté une carte de relief qui n’a pas la taille de son image', () => {

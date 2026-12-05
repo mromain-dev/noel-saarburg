@@ -101,10 +101,10 @@ export class VilleScene extends Phaser.Scene {
     };
     for (const nom of IMAGES_DE_LA_MARCHE) images[nom] = lire(`marche-${nom}`);
     for (const nom of IMAGES_DE_LA_VILLE) images[nom] = lire(`ville-${nom}`);
-    // Les cartes de relief dessinées (assets/ville/relief/), pour la lumière.
+    // Les cartes de relief dessinées (assets/marche/relief/ et assets/ville/relief/), pour la lumière.
     const reliefs: Partial<Record<NomDImage, CarteDeRelief>> = {};
-    for (const nom of IMAGES_DE_LA_VILLE) {
-      const p = pixelsDe(`ville-relief-${nom}`);
+    for (const nom of [...IMAGES_DE_LA_MARCHE, ...IMAGES_DE_LA_VILLE]) {
+      const p = pixelsDe(`relief-${nom}`);
       if (p) reliefs[nom] = carteDeRelief(p.data, p.width, p.height);
     }
     // Les icônes des objets (celles qui manquent sont dessinées par code).

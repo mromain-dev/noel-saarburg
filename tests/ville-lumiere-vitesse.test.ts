@@ -21,8 +21,9 @@ const images: Partial<Record<NomDImage, ImageIndexee>> = {};
 for (const nom of IMAGES_DE_LA_MARCHE) images[nom] = lire(`../assets/marche/${nom}.png`);
 for (const nom of IMAGES_DE_LA_VILLE) if (existsSync(new URL(`../assets/ville/${nom}.png`, import.meta.url))) images[nom] = lire(`../assets/ville/${nom}.png`);
 const reliefs: Partial<Record<NomDImage, CarteDeRelief>> = {};
-for (const nom of IMAGES_DE_LA_VILLE) {
-  const url = new URL(`../assets/ville/relief/${nom}.png`, import.meta.url);
+for (const [dossier, noms] of [['marche', IMAGES_DE_LA_MARCHE], ['ville', IMAGES_DE_LA_VILLE]] as const)
+for (const nom of noms) {
+  const url = new URL(`../assets/${dossier}/relief/${nom}.png`, import.meta.url);
   if (!existsSync(url)) continue;
   const png = PNG.sync.read(readFileSync(url));
   reliefs[nom] = carteDeRelief(png.data, png.width, png.height);

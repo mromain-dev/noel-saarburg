@@ -18,8 +18,8 @@ const IMAGES_DE_LA_MARCHE = import.meta.glob<string>('../../assets/marche/*.png'
 /** Les images de la séquence de la bouteille : la rivière, la bouteille, les mains, Peter et son sapin. */
 /** Les images de la ville : les faces qui ne viennent pas de la marche (mur de ruelle, portes, garde-corps, sol). */
 const IMAGES_DE_LA_VILLE = import.meta.glob<string>('../../assets/ville/*.png', { eager: true, import: 'default' });
-/** Les cartes de relief dessinées des faces de la ville (en gris : clair = qui avance), pour la lumière de la nuit. */
-const RELIEFS_DE_LA_VILLE = import.meta.glob<string>('../../assets/ville/relief/*.png', { eager: true, import: 'default' });
+/** Les cartes de relief dessinées des faces de la ville et des maisons (en gris : clair = qui avance), pour la lumière de la nuit. */
+const RELIEFS = import.meta.glob<string>(['../../assets/ville/relief/*.png', '../../assets/marche/relief/*.png'], { eager: true, import: 'default' });
 const IMAGES_DE_LA_BOUTEILLE = import.meta.glob<string>('../../assets/bouteille/*.png', { eager: true, import: 'default' });
 
 /** Le logo du studio : ses dix-sept lettres. */
@@ -46,7 +46,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('bouteille-riviere', riviere);
     // Les faces de la ville (celles qui manquent sont dessinées par code).
     for (const [chemin, url] of Object.entries(IMAGES_DE_LA_VILLE)) this.load.image(`ville-${chemin.replace(/^.*\/(.*)\.png$/, '$1')}`, url);
-    for (const [chemin, url] of Object.entries(RELIEFS_DE_LA_VILLE)) this.load.image(`ville-relief-${chemin.replace(/^.*\/(.*)\.png$/, '$1')}`, url);
+    for (const [chemin, url] of Object.entries(RELIEFS)) this.load.image(`relief-${chemin.replace(/^.*\/(.*)\.png$/, '$1')}`, url);
     for (const nom of [...NOMS_DES_OBJETS, ...NOMS_DE_PETER]) this.load.image(`bouteille-${nom}`, IMAGES_DE_LA_BOUTEILLE[`../../assets/bouteille/${nom}.png`]);
   }
 

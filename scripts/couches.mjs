@@ -28,7 +28,8 @@
 //     à travers la rotation, la découpe et la réduction, et les écrit dans le fichier `points`.
 //   - relief : la carte de relief de la source (une image en gris, clair = qui avance, sur le même fond magenta ;
 //     voir docs/prompts-gemini.md, partie O). Calée sur la source par le contour du magenta, découpée et réduite comme elle,
-//     écrite en gris dans `relief/<nom>.png` à côté de l'image. La lumière y lit la vraie hauteur de chaque point.
+//     écrite en gris dans `relief/<nom>.png` à côté de l'image, retournée avec elle si elle a un miroir.
+//     La lumière y lit la vraie hauteur de chaque point.
 // Avec `reprendre` (une palette déjà faite, celle de l'écran où vont les images), il ne calcule pas de palette.
 // Il écrit aussi, si `tailles` est donné, la taille de chaque image (le jeu s'en sert pour poser la rue).
 
@@ -86,7 +87,7 @@ function auPlusProche(img, tw, th, estFond) {
  * et celui de la carte se répondent ; la partie prise (`vue`) s'y reporte à l'échelle. Rend un gris par pixel (NaN : le fond).
  */
 function reliefDe(c, cadre, vue, largeur, hauteur) {
-  if (c.zone || c.rotation || c.miroir) throw new Error(`${c.nom} : le relief ne suit pas encore une zone, une rotation ni un miroir.`);
+  if (c.zone || c.rotation) throw new Error(`${c.nom} : le relief ne suit pas encore une zone ni une rotation.`);
   const carte = lire(c.relief);
   const cr = c.rogner ? cadreDuSujet(carte, 0, 0, carte.width, carte.height, fondDe(c)) : { x0: 0, y0: 0, w: carte.width, h: carte.height };
   const ecart = Math.abs(cr.w / cr.h / (cadre.w / cadre.h) - 1);
@@ -104,6 +105,8 @@ function reliefDe(c, cadre, vue, largeur, hauteur) {
   const rgb = reduire(vueDuRelief, largeur, hauteur, fondDe(c));
   const gris = new Float64Array(largeur * hauteur);
   for (let i = 0; i < gris.length; i++) gris[i] = 0.3 * rgb[i * 3] + 0.59 * rgb[i * 3 + 1] + 0.11 * rgb[i * 3 + 2];
+  // Retournée comme l'image : une hauteur ne change pas dans le miroir (la lumière tire ses pentes de la carte retournée).
+  if (c.miroir) for (let y = 0; y < hauteur; y++) gris.subarray(y * largeur, (y + 1) * largeur).reverse();
   return gris;
 }
 
@@ -272,10 +275,11 @@ for (const c of couches) {
   tailles[c.nom] = [c.largeur, c.hauteur];
   console.log(`${sortie} : ${c.largeur} × ${c.hauteur}`);
   if (c.gris) {
-    // Le relief en gris ; transparent là où l'image l'est.
+    // Le relief en gris ; transparent là où sa source est magenta. Les petits trous de l'image gardent leur hauteur :
+    // le jeu les bouche (voir boucher, src/ville/facades.ts).
     const carte = new PNG({ width: c.largeur, height: c.hauteur });
     for (let i = 0; i < c.gris.length; i++) {
-      const vide = Number.isNaN(c.px[i * 3]) || Number.isNaN(c.gris[i]);
+      const vide = Number.isNaN(c.gris[i]);
       const g = vide ? 0 : Math.round(c.gris[i]);
       carte.data[i * 4] = carte.data[i * 4 + 1] = carte.data[i * 4 + 2] = g;
       carte.data[i * 4 + 3] = vide ? 0 : 255;
