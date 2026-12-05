@@ -66,6 +66,7 @@ npm run couches -- assets/ville/piece-couches.json   # le chat en peluche, sur l
 npm run couches -- assets/bouteille/couches.json   # les poses d'une planche : rotation, échelle commune, points (goulot, pieds…) ; peter.json reprend la palette de la marche
 node scripts/detourer.mjs <image> <sortie> --palette p.json --cadre "x,y,largeur"
 node scripts/lettres.mjs assets/sources/studio-logo-canva.png assets/titre --texte "INFINITE MEGA STARS" --largeur 264   # un logo sur magenta, découpé lettre par lettre
+node --no-warnings scripts/banc-lumiere.ts   # le banc de la lumière : essais/banc-lumiere.html, la lanterne au doigt, le relief, les reflets et les ombres à allumer, le temps de calcul affiché
 node --no-warnings scripts/maquette-chambre.ts   # redessine la maquette de la chambre (docs/hub-*.png), en attendant que la chambre soit programmée
 npm run musique    # réécrit les .mod de music/ après une retouche dans src/music/
 npm run ecoute -- music/x.mod   # rend un module comme le jeu, mesure ses bandes de fréquences, écrit ecoute/x.mp3 (à faire écouter)

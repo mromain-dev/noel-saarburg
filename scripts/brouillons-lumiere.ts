@@ -400,3 +400,22 @@ export function lumiere(f: FaconDEclairer): Effet {
     },
   };
 }
+
+/** La scène et ses réglages, pour le banc de la lumière (scripts/banc-lumiere.ts) : la même scène, éclairée en direct dans le navigateur. */
+export const SCENE = {
+  l: L,
+  h: HAUT,
+  couleur,
+  hauteur,
+  objet,
+  emission,
+  brillant,
+  halo,
+  nx,
+  ny,
+  nz,
+  lanterneDuVeilleur: LANTERNE_DU_VEILLEUR,
+  dessinDeLaLanterne: DESSIN_DE_LA_LANTERNE,
+  teintesDeLaLanterne: TEINTES_DE_LA_LANTERNE,
+  reglages: { nuit: NUIT, lanterne: LANTERNE, force: FORCE, rayon: RAYON, zLanterne: Z_LANTERNE, profondeur: PROFONDEUR, dome: DOME, boucle: BOUCLE, smax: SMAX },
+};

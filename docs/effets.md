@@ -52,6 +52,8 @@ Depuis le 4 décembre 2026, une lumière calculée n'a plus de limite de couleur
 
    Les brouillons (4 décembre 2026) : `npm run brouillons -- lumiere` (`scripts/brouillons-lumiere.ts`). La grande maison, le mur de la ruelle et le veilleur, la nuit ; une lanterne passe en huit devant eux. Neuf façons : lisse, paliers, trame, le bump des démos, reflets, ombres du relief, sans relief (le repère), la lune et la lanterne du veilleur, halo. Le relief vient de la clarté de l'image ; une carte des hauteurs faite par Gemini reste à essayer. Ce qui brille seul (fenêtres, lanternes) garde sa couleur. L'image animée pèse environ 47 Mo ; une vidéo se fait avec `ffmpeg -i essais/brouillons-lumiere.png -pix_fmt yuv420p essais/brouillons-lumiere.mp4`. Mathieu choisit à l'œil.
 
+   Le 5 décembre 2026, Mathieu penche pour les reflets et les ombres, sans être sûr. Pour trancher en jouant : le banc de la lumière (`node --no-warnings scripts/banc-lumiere.ts`, qui écrit `essais/banc-lumiere.html`). La même scène, éclairée en direct dans le navigateur : la lanterne suit le doigt, chaque effet s'allume à part, un bouton tenu montre la lumière simple, et la page affiche le temps de calcul (environ 5 ms par image sur la machine de travail, avec le relief, les reflets et les ombres).
+
 ## Le contrat d'un effet
 
 Tous les effets ont la même forme (`src/gfx/effets.ts`) :
