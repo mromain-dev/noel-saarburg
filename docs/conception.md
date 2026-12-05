@@ -73,6 +73,7 @@ Réponses de Mathieu, le 28 novembre 2026, après le premier essai en ligne. Dé
 
 - **Effets et façon Amiga** (1er décembre 2026). Mathieu demande d'imiter l'Amiga AGA sans trop se contraindre. Quatre règles restent fixes (résolution, 256 couleurs par ligne, pas de 1/50 de seconde, hasard à graine) ; le reste se juge à l'œil. Le code a le droit de faire des images quand il s'y prête mieux : effets spéciaux, flammes, eau qui coule, effets de matière, neige, pluie, étincelles. Voir [effets.md](effets.md).
 - **Couleurs des effets** (4 décembre 2026). Mathieu pose une nouvelle règle : on fait du pixel art, et le pixel art garde 256 couleurs au plus par ligne (AGA). Les effets calculés par le code n'ont plus de limite de couleurs, comme le mode HAM8 de l'AGA (262 144 teintes à l'écran) : un vrai dégradé lisse, une vraie transparence, une lumière qui simule le relief. La trame et les paliers restent un choix de style. Voir [effets.md](effets.md).
+- **La lumière de la nuit** (5 décembre 2026). Après les brouillons et le banc, Mathieu choisit la lumière qui simule le relief : le relief, les reflets sur la neige, les ombres, la lune et la lanterne du veilleur, sans halo, rendue par paliers. Les lumières fixes se calculent une fois ; seule la lampe qui bouge se refait à chaque image. Voir [effets.md](effets.md).
 
 ## Questions ouvertes
 
