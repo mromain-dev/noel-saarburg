@@ -75,6 +75,7 @@
       "nom": "fonderie",
       "vote": true,
       "source": "assets/sources/marche-fonderie-canva.jpg",
+      "relief": "assets/sources/marche-fonderie-relief-gemini.jpg",
       "rogner": true,
       "hauteur": 146
     },
