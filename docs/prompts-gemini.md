@@ -683,6 +683,16 @@ Premier essai sur le mur de ruelle : c'est la face la plus grande sous la lanter
 | Fichier | Image à joindre | Format | État |
 | --- | --- | --- | --- |
 | `ville-mur-ruelle-relief-gemini.jpg` | `ville-mur-ruelle-canva.png` | 2:3, 756 × 1134 | reçue, dans le jeu |
+| `marche-maison-colombages-relief-gemini.png` | `marche-maison-colombages-canva.jpg` | portrait, 1800 × 2571 | à demander |
+| `marche-maison-ocre-relief-gemini.png` | `marche-maison-ocre-canva.jpg` | 2:3, 1600 × 2400 | à demander |
+| `marche-maison-bleue-relief-gemini.png` | `marche-maison-bleue-canva.jpg` | portrait, 1800 × 2329 | à demander |
+| `marche-boulangerie-relief-gemini.png` | `marche-boulangerie-canva.jpg` | portrait, 1800 × 2329 | à demander |
+| `marche-fonderie-relief-gemini.png` | `marche-fonderie-canva.jpg` | 4:3 paysage, 2400 × 1800 | à demander |
+| `facade-relief-gemini.png` | `facade-canva.jpg` | 9:16, 1080 × 1920 | à demander |
+| `ville-porte-condamnee-relief-gemini.png` | `ville-porte-condamnee-canva.png` | 9:16, 1080 × 1920 | à demander |
+| `ville-porte-cour-relief-gemini.png` | `ville-porte-cour-canva.png` | 2:3, 756 × 1134 | à demander |
+| `ville-garde-corps-relief-gemini.png` | `ville-garde-corps-canva.png` | carré, 1264 × 1264 | à demander |
+| `ville-sol-relief-gemini.png` | `ville-sol-canva.png` | carré, 2380 × 2380 | à demander |
 
 Le magenta sert de repère : la conversion cale la carte de relief sur le mur par le contour du magenta, puis la réduit comme le mur (96 de large). Si Gemini décale un peu l'image, ce n'est pas grave ; s'il ajoute ou enlève des pierres, la redemander.
 
@@ -711,6 +721,289 @@ Les hauteurs :
 - La neige : des bourrelets ronds et clairs (de 70 à 90 %), plus clairs sur le dessus.
 
 Format portrait 2:3, en PNG.
+```
+
+
+### Les autres faces (O2 à O11)
+
+Le mur de ruelle a marché au premier essai : la même méthode pour les dix autres faces de la ville. Un prompt par face, avec les hauteurs propres à son dessin. Une règle s'ajoute, tirée du premier essai : pas de trait noir autour des formes (il creuse un petit fossé autour du tuyau).
+
+- **Une conversation Gemini par image** : sinon Gemini mélange les dessins.
+- **Commencer par les maisons** (O2 à O6) : ce sont les faces les plus vues, dans toutes les rues.
+- **Vérifier en recevant** : le magenta reste uni et au même endroit ; rien n'est ajouté, enlevé ou déplacé ; pas de couleur, pas d'ombre. Sinon, redemander dans une nouvelle conversation.
+- **Le sol** (O11) n'a pas de magenta : il se répète comme un carrelage, et sa carte de relief doit garder ses bords.
+
+Ce que le code doit encore faire, quand les images arriveront :
+
+- les faces de la ville (O7 à O10) : rien, il suffit d'ajouter `"relief"` dans `assets/ville/couches.json` et de refaire l'image seule (`--seulement`) ;
+- les maisons et la fonderie (O2 à O6) : elles viennent de la marche, qui les retourne parfois (les versions « miroir ») ; la conversion du relief doit apprendre le miroir, et la ville lire les cartes dans `assets/marche/relief/` ;
+- le sol (O11) : le rendu du sol doit lire sa carte au lieu de deviner le relief d'après la clarté.
+
+**Les maisons des rues (les plus vues)**
+
+### O2. La maison à colombages
+
+Joindre `marche-maison-colombages-canva.jpg`, puis coller le prompt. Ranger le résultat sous `assets/sources/marche-maison-colombages-relief-gemini.png` (garder l'extension que donne Gemini : `.png` ou `.jpg`).
+
+```text
+Voici une image en pixel art. Fais-en la carte de relief (une « height map »), en niveaux de gris.
+
+Règles strictes :
+- Exactement le même dessin, les mêmes proportions (1800 × 2571 pixels), le même cadrage : chaque élément reste exactement à la même place. Ne rien ajouter, ne rien enlever, ne rien déplacer.
+- Le fond magenta reste un magenta pur #ff00ff, uni, exactement aux mêmes endroits.
+- Tout le reste en niveaux de gris : blanc = ce qui avance le plus vers nous, noir = le plus enfoncé. Aucune couleur, aucun éclairage, aucune ombre, aucun reflet, aucune texture : seulement la hauteur de chaque point.
+- Aucun contour noir autour des formes : le bord d'une forme passe directement de sa hauteur à celle de ce qui l'entoure.
+- Les formes rondes ont des dégradés doux, du centre vers les bords.
+
+Les hauteurs :
+- Les poutres de bois (les colombages) : un peu en avant de l'enduit (environ 65 %), aux arêtes nettes.
+- L'enduit entre les poutres : plat (environ 50 %).
+- Les fenêtres : les vitres en retrait (environ 30 %) ; les cadres (environ 60 %) ; les appuis et la neige posée dessus, en avant (de 75 à 85 %).
+- La lucarne ronde du pignon : vitre en retrait (environ 30 %), cadre (environ 60 %).
+- La porte : en retrait (environ 35 %), ses planches séparées par des rainures (environ 25 %) ; la couronne de Noël, ronde et en avant (environ 70 %).
+- La cheminée de briques : en avant (environ 70 %), ses joints (environ 55 %).
+- La neige du toit : un bourrelet rond et épais, le plus en avant (de 80 à 95 %), plus clair au milieu.
+
+Portrait, aux proportions de l'image jointe, en PNG.
+```
+
+### O3. La maison ocre
+
+Joindre `marche-maison-ocre-canva.jpg`, puis coller le prompt. Ranger le résultat sous `assets/sources/marche-maison-ocre-relief-gemini.png` (garder l'extension que donne Gemini : `.png` ou `.jpg`).
+
+```text
+Voici une image en pixel art. Fais-en la carte de relief (une « height map »), en niveaux de gris.
+
+Règles strictes :
+- Exactement le même dessin, les mêmes proportions (1600 × 2400 pixels), le même cadrage : chaque élément reste exactement à la même place. Ne rien ajouter, ne rien enlever, ne rien déplacer.
+- Le fond magenta reste un magenta pur #ff00ff, uni, exactement aux mêmes endroits.
+- Tout le reste en niveaux de gris : blanc = ce qui avance le plus vers nous, noir = le plus enfoncé. Aucune couleur, aucun éclairage, aucune ombre, aucun reflet, aucune texture : seulement la hauteur de chaque point.
+- Aucun contour noir autour des formes : le bord d'une forme passe directement de sa hauteur à celle de ce qui l'entoure.
+- Les formes rondes ont des dégradés doux, du centre vers les bords.
+
+Les hauteurs :
+- Les poutres de bois (les colombages) : un peu en avant de l'enduit (environ 65 %), aux arêtes nettes.
+- L'enduit entre les poutres : plat (environ 50 %).
+- Les fenêtres : les vitres en retrait (environ 30 %) ; les cadres (environ 60 %) ; les appuis et la neige posée dessus, en avant (de 75 à 85 %).
+- L'oriel (la fenêtre en saillie au milieu de la façade, avec son petit toit enneigé) : le plus en avant de la façade (environ 85 %), arrondi sur ses côtés.
+- La guirlande et ses nœuds rouges : en avant (environ 75 %), ronde.
+- La porte rouge : en retrait (environ 35 %) ; l'arc de bois autour (environ 60 %).
+- La neige du toit : un bourrelet rond et épais, le plus en avant (de 80 à 95 %), plus clair au milieu.
+
+Portrait 2:3, en PNG.
+```
+
+### O4. La maison bleue à pignon à redents
+
+Joindre `marche-maison-bleue-canva.jpg`, puis coller le prompt. Ranger le résultat sous `assets/sources/marche-maison-bleue-relief-gemini.png` (garder l'extension que donne Gemini : `.png` ou `.jpg`).
+
+```text
+Voici une image en pixel art. Fais-en la carte de relief (une « height map »), en niveaux de gris.
+
+Règles strictes :
+- Exactement le même dessin, les mêmes proportions (1800 × 2329 pixels), le même cadrage : chaque élément reste exactement à la même place. Ne rien ajouter, ne rien enlever, ne rien déplacer.
+- Le fond magenta reste un magenta pur #ff00ff, uni, exactement aux mêmes endroits.
+- Tout le reste en niveaux de gris : blanc = ce qui avance le plus vers nous, noir = le plus enfoncé. Aucune couleur, aucun éclairage, aucune ombre, aucun reflet, aucune texture : seulement la hauteur de chaque point.
+- Aucun contour noir autour des formes : le bord d'une forme passe directement de sa hauteur à celle de ce qui l'entoure.
+- Les formes rondes ont des dégradés doux, du centre vers les bords.
+
+Les hauteurs :
+- Le crépi bleu : plat (environ 50 %).
+- Les pierres d'angle et les bandeaux de pierre entre les étages : un peu en avant (environ 60 %).
+- Les volets verts ouverts : en avant (environ 65 %), leurs lames marquées de fines rainures.
+- Les fenêtres : les vitres en retrait (environ 30 %) ; les cadres (environ 60 %) ; les appuis et la neige posée dessus, en avant (de 75 à 85 %).
+- La vitrine de jouets en bas à gauche : la vitre en retrait (environ 30 %) ; l'auvent rayé au-dessus, en avant (environ 75 %).
+- La porte verte : en retrait (environ 35 %) ; la couronne de Noël, ronde et en avant (environ 70 %) ; le petit auvent enneigé au-dessus (environ 80 %).
+- La neige sur chaque marche du pignon : des bourrelets ronds, en avant (de 80 à 90 %).
+
+Portrait, aux proportions de l'image jointe, en PNG.
+```
+
+### O5. La boulangerie
+
+Joindre `marche-boulangerie-canva.jpg`, puis coller le prompt. Ranger le résultat sous `assets/sources/marche-boulangerie-relief-gemini.png` (garder l'extension que donne Gemini : `.png` ou `.jpg`).
+
+```text
+Voici une image en pixel art. Fais-en la carte de relief (une « height map »), en niveaux de gris.
+
+Règles strictes :
+- Exactement le même dessin, les mêmes proportions (1800 × 2329 pixels), le même cadrage : chaque élément reste exactement à la même place. Ne rien ajouter, ne rien enlever, ne rien déplacer.
+- Le fond magenta reste un magenta pur #ff00ff, uni, exactement aux mêmes endroits.
+- Tout le reste en niveaux de gris : blanc = ce qui avance le plus vers nous, noir = le plus enfoncé. Aucune couleur, aucun éclairage, aucune ombre, aucun reflet, aucune texture : seulement la hauteur de chaque point.
+- Aucun contour noir autour des formes : le bord d'une forme passe directement de sa hauteur à celle de ce qui l'entoure.
+- Les formes rondes ont des dégradés doux, du centre vers les bords.
+
+Les hauteurs :
+- Les pierres grises des murs : un peu bombées (environ 55 %) ; leurs joints, en creux (environ 25 %) ; les pierres d'angle, un peu plus en avant (environ 60 %).
+- Le toit : une épaisse couche de neige, ronde, le plus en avant (de 85 à 95 %).
+- La lucarne du toit : son cadre et ses volets (environ 70 %), sa vitre en retrait (environ 30 %).
+- Les volets verts de l'étage : en avant (environ 65 %).
+- Les fenêtres : les vitres en retrait (environ 30 %) ; les cadres (environ 60 %) ; les appuis et la neige posée dessus, en avant (de 75 à 85 %).
+- La devanture verte en bas : les boiseries (environ 60 %), la vitrine en retrait (environ 30 %), les deux lampes au-dessus de la vitrine en avant (environ 75 %).
+- La porte verte : en retrait (environ 35 %).
+- L'enseigne suspendue (le bretzel) et sa potence de fer : en avant du mur (environ 80 %), ronde.
+- La cheminée de pierre : en avant (environ 70 %).
+
+Portrait, aux proportions de l'image jointe, en PNG.
+```
+
+### O6. La fonderie de cloches
+
+Joindre `marche-fonderie-canva.jpg`, puis coller le prompt. Ranger le résultat sous `assets/sources/marche-fonderie-relief-gemini.png` (garder l'extension que donne Gemini : `.png` ou `.jpg`).
+
+```text
+Voici une image en pixel art. Fais-en la carte de relief (une « height map »), en niveaux de gris.
+
+Règles strictes :
+- Exactement le même dessin, les mêmes proportions (2400 × 1800 pixels), le même cadrage : chaque élément reste exactement à la même place. Ne rien ajouter, ne rien enlever, ne rien déplacer.
+- Le fond magenta reste un magenta pur #ff00ff, uni, exactement aux mêmes endroits.
+- Tout le reste en niveaux de gris : blanc = ce qui avance le plus vers nous, noir = le plus enfoncé. Aucune couleur, aucun éclairage, aucune ombre, aucun reflet, aucune texture : seulement la hauteur de chaque point.
+- Aucun contour noir autour des formes : le bord d'une forme passe directement de sa hauteur à celle de ce qui l'entoure.
+- Les formes rondes ont des dégradés doux, du centre vers les bords.
+
+Les hauteurs :
+- Les pierres sombres des murs : un peu bombées (environ 55 %) ; leurs joints, en creux (environ 25 %).
+- Les poutres de bois : en avant (environ 65 %).
+- La grande arche en bas à gauche : l'arc de pierre en avant (environ 70 %) ; dessous, la forge, très enfoncée (de 10 à 15 %) ; la grosse cloche dorée dans la forge, ronde et bombée (environ 45 % au centre, plus sombre vers ses bords).
+- La cloche suspendue à droite et sa potence de fer : en avant du mur (environ 80 %), ronde.
+- La porte de bois en arc : en retrait (environ 35 %) ; l'arc de pierre autour (environ 65 %).
+- Les volets de bois : en avant (environ 65 %).
+- Les fenêtres : les vitres en retrait (environ 30 %) ; les cadres (environ 60 %) ; les appuis et la neige posée dessus, en avant (de 75 à 85 %).
+- La lucarne du toit : son cadre (environ 70 %), sa vitre en retrait (environ 30 %).
+- La cheminée de briques : en avant (environ 70 %), ses joints (environ 55 %).
+- La fumée : grise, plate (environ 50 %).
+- La neige du toit : un bourrelet rond et épais, le plus en avant (de 80 à 95 %), plus clair au milieu.
+
+Paysage 4:3, en PNG.
+```
+
+**Les autres faces de la ville**
+
+### O7. La grande maison, la façade à la grande fenêtre
+
+Joindre `facade-canva.jpg`, puis coller le prompt. Ranger le résultat sous `assets/sources/facade-relief-gemini.png` (garder l'extension que donne Gemini : `.png` ou `.jpg`).
+
+```text
+Voici une image en pixel art. Fais-en la carte de relief (une « height map »), en niveaux de gris.
+
+Règles strictes :
+- Exactement le même dessin, les mêmes proportions (1080 × 1920 pixels), le même cadrage : chaque élément reste exactement à la même place. Ne rien ajouter, ne rien enlever, ne rien déplacer.
+- Le fond magenta reste un magenta pur #ff00ff, uni, exactement aux mêmes endroits.
+- Tout le reste en niveaux de gris : blanc = ce qui avance le plus vers nous, noir = le plus enfoncé. Aucune couleur, aucun éclairage, aucune ombre, aucun reflet, aucune texture : seulement la hauteur de chaque point.
+- Aucun contour noir autour des formes : le bord d'une forme passe directement de sa hauteur à celle de ce qui l'entoure.
+- Les formes rondes ont des dégradés doux, du centre vers les bords.
+
+Les hauteurs :
+- Les poutres de bois (les colombages) : un peu en avant de l'enduit (environ 65 %), aux arêtes nettes.
+- L'enduit entre les poutres : plat (environ 50 %).
+- Les fenêtres : les vitres en retrait (environ 30 %) ; les cadres (environ 60 %) ; les appuis et la neige posée dessus, en avant (de 75 à 85 %).
+- La grande verrière du pignon : les vitres en retrait (environ 30 %), les montants de bois (environ 55 %).
+- La porte : en retrait (environ 35 %) ; l'arc de bois autour (environ 60 %) ; la couronne de Noël, ronde et en avant (environ 70 %).
+- La neige du toit : un bourrelet rond et épais, le plus en avant (de 80 à 95 %), plus clair au milieu.
+
+Portrait 9:16, en PNG.
+```
+
+### O8. La maison à la porte condamnée
+
+Joindre `ville-porte-condamnee-canva.png`, puis coller le prompt. Ranger le résultat sous `assets/sources/ville-porte-condamnee-relief-gemini.png` (garder l'extension que donne Gemini : `.png` ou `.jpg`).
+
+```text
+Voici une image en pixel art. Fais-en la carte de relief (une « height map »), en niveaux de gris.
+
+Règles strictes :
+- Exactement le même dessin, les mêmes proportions (1080 × 1920 pixels), le même cadrage : chaque élément reste exactement à la même place. Ne rien ajouter, ne rien enlever, ne rien déplacer.
+- Le fond magenta reste un magenta pur #ff00ff, uni, exactement aux mêmes endroits.
+- Tout le reste en niveaux de gris : blanc = ce qui avance le plus vers nous, noir = le plus enfoncé. Aucune couleur, aucun éclairage, aucune ombre, aucun reflet, aucune texture : seulement la hauteur de chaque point.
+- Aucun contour noir autour des formes : le bord d'une forme passe directement de sa hauteur à celle de ce qui l'entoure.
+- Les formes rondes ont des dégradés doux, du centre vers les bords.
+
+Les hauteurs :
+- Les poutres de bois (les colombages) : un peu en avant de l'enduit (environ 65 %), aux arêtes nettes.
+- L'enduit entre les poutres : plat (environ 50 %).
+- Les volets fermés : en avant de l'enduit (environ 60 %), leurs planches séparées par des rainures (environ 50 %).
+- La neige sur les appuis des fenêtres : en avant (de 75 à 85 %).
+- La porte en arc : en retrait (environ 35 %) ; les deux planches clouées en croix par-dessus, nettement en avant (environ 75 %) ; la neige sur l'arc (environ 80 %).
+- La cheminée de briques : en avant (environ 70 %), ses joints (environ 55 %).
+- La neige du toit : un bourrelet rond et épais, le plus en avant (de 80 à 95 %), plus clair au milieu.
+
+Portrait 9:16, en PNG.
+```
+
+### O9. Le mur de la cour et sa porte
+
+Joindre `ville-porte-cour-canva.png`, puis coller le prompt. Ranger le résultat sous `assets/sources/ville-porte-cour-relief-gemini.png` (garder l'extension que donne Gemini : `.png` ou `.jpg`).
+
+```text
+Voici une image en pixel art. Fais-en la carte de relief (une « height map »), en niveaux de gris.
+
+Règles strictes :
+- Exactement le même dessin, les mêmes proportions (756 × 1134 pixels), le même cadrage : chaque élément reste exactement à la même place. Ne rien ajouter, ne rien enlever, ne rien déplacer.
+- Le fond magenta reste un magenta pur #ff00ff, uni, exactement aux mêmes endroits.
+- Tout le reste en niveaux de gris : blanc = ce qui avance le plus vers nous, noir = le plus enfoncé. Aucune couleur, aucun éclairage, aucune ombre, aucun reflet, aucune texture : seulement la hauteur de chaque point.
+- Aucun contour noir autour des formes : le bord d'une forme passe directement de sa hauteur à celle de ce qui l'entoure.
+- Les formes rondes ont des dégradés doux, du centre vers les bords.
+
+Les hauteurs :
+- Les pierres grises du mur : un peu bombées (environ 55 %), plus claires au centre ; leurs joints, en creux étroits (environ 25 %).
+- L'arc de pierre autour de la porte : en avant (environ 70 %), bombé.
+- La porte de bois : en retrait (environ 35 %) ; ses planches séparées par des rainures (environ 25 %).
+- Les ferrures et les clous : de petits reliefs sur le bois (environ 50 %).
+- Le heurtoir au milieu : rond, en avant (environ 60 %), son anneau plus clair (environ 70 %).
+- La neige en haut du mur, sur l'arc et au pied de la porte : des bourrelets ronds et clairs (de 70 à 90 %).
+
+Portrait 2:3, en PNG.
+```
+
+### O10. Le garde-corps du quai
+
+Joindre `ville-garde-corps-canva.png`, puis coller le prompt. Ranger le résultat sous `assets/sources/ville-garde-corps-relief-gemini.png` (garder l'extension que donne Gemini : `.png` ou `.jpg`).
+
+```text
+Voici une image en pixel art. Fais-en la carte de relief (une « height map »), en niveaux de gris.
+
+Règles strictes :
+- Exactement le même dessin, les mêmes proportions (1264 × 1264 pixels), le même cadrage : chaque élément reste exactement à la même place. Ne rien ajouter, ne rien enlever, ne rien déplacer.
+- Le fond magenta reste un magenta pur #ff00ff, uni, exactement aux mêmes endroits.
+- Tout le reste en niveaux de gris : blanc = ce qui avance le plus vers nous, noir = le plus enfoncé. Aucune couleur, aucun éclairage, aucune ombre, aucun reflet, aucune texture : seulement la hauteur de chaque point.
+- Aucun contour noir autour des formes : le bord d'une forme passe directement de sa hauteur à celle de ce qui l'entoure.
+- Les formes rondes ont des dégradés doux, du centre vers les bords.
+
+Les hauteurs :
+- La main courante en haut et sa neige : ronde, le plus en avant (de 80 à 90 %).
+- Les barreaux de fer : ronds, clairs au milieu (environ 75 %), plus sombres vers leurs deux bords.
+- Les ornements de fer en haut des barreaux (les volutes) : ronds, en avant (environ 80 %).
+- La neige sur le muret : des bourrelets ronds (de 70 à 90 %).
+- Le muret de pierre en bas : les pierres un peu bombées (environ 55 %), leurs joints en creux (environ 25 %).
+- Entre les barreaux, le magenta reste magenta.
+
+Carré, en PNG.
+```
+
+**Le sol**
+
+### O11. Le sol, les pavés sous la neige
+
+Joindre `ville-sol-canva.png`, puis coller le prompt. Ranger le résultat sous `assets/sources/ville-sol-relief-gemini.png` (garder l'extension que donne Gemini : `.png` ou `.jpg`).
+
+```text
+Voici une image en pixel art. Fais-en la carte de relief (une « height map »), en niveaux de gris.
+
+Règles strictes :
+- Exactement le même dessin, les mêmes proportions (2380 × 2380 pixels), le même cadrage : chaque élément reste exactement à la même place. Ne rien ajouter, ne rien enlever, ne rien déplacer.
+- L'image n'a pas de fond : elle est remplie jusqu'aux bords. Garde-la telle quelle, bords compris : elle se répète comme un carrelage.
+- Tout le reste en niveaux de gris : blanc = ce qui avance le plus vers nous, noir = le plus enfoncé. Aucune couleur, aucun éclairage, aucune ombre, aucun reflet, aucune texture : seulement la hauteur de chaque point.
+- Aucun contour noir autour des formes : le bord d'une forme passe directement de sa hauteur à celle de ce qui l'entoure.
+- Les formes rondes ont des dégradés doux, du centre vers les bords.
+
+Les hauteurs :
+- Les pavés : bombés, gris moyen au centre (environ 55 %), aux bords arrondis.
+- Les joints entre les pavés : en creux (environ 20 %).
+- Les petites lueurs jaunes entre les pavés : en creux, comme les joints (environ 20 %).
+- La neige : des tas ronds et doux, le plus haut (de 75 à 95 %), plus clairs au milieu.
+- Les empreintes de pas dans la neige : en creux dans la neige (environ 50 %).
+
+Carré, en PNG.
 ```
 
 ## Avant de m'envoyer les images
