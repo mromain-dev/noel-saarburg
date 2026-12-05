@@ -689,9 +689,9 @@ Premier essai sur le mur de ruelle : c'est la face la plus grande sous la lanter
 | `marche-boulangerie-relief-gemini.jpg` | `marche-boulangerie-canva.jpg` | portrait, 1800 × 2329 | reçue, dans le jeu |
 | `marche-fonderie-relief-gemini.jpg` | `marche-fonderie-canva.jpg` | 4:3 paysage, 2400 × 1800 | reçue, dans le jeu |
 | `facade-relief-gemini.jpg` | `facade-canva.jpg` | 9:16, 1080 × 1920 | reçue, dans le jeu |
-| `ville-porte-condamnee-relief-gemini.png` | `ville-porte-condamnee-canva.png` | 9:16, 1080 × 1920 | à demander |
-| `ville-porte-cour-relief-gemini.png` | `ville-porte-cour-canva.png` | 2:3, 756 × 1134 | à demander |
-| `ville-garde-corps-relief-gemini.png` | `ville-garde-corps-canva.png` | carré, 1264 × 1264 | à demander |
+| `ville-porte-condamnee-relief-gemini.jpg` | `ville-porte-condamnee-canva.png` | 9:16, 1080 × 1920 | reçue, dans le jeu |
+| `ville-porte-cour-relief-gemini.jpg` | `ville-porte-cour-canva.png` | 2:3, 756 × 1134 | reçue, dans le jeu |
+| `ville-garde-corps-relief-gemini.jpg` | `ville-garde-corps-canva.png` | carré, 1264 × 1264 | reçue, dans le jeu |
 | `ville-sol-relief-gemini.jpg` | `ville-sol-canva.png` | carré, 2380 × 2380 | reçue, dans le jeu |
 
 Le magenta sert de repère : la conversion cale la carte de relief sur le mur par le contour du magenta, puis la réduit comme le mur (96 de large). Si Gemini décale un peu l'image, ce n'est pas grave ; s'il ajoute ou enlève des pierres, la redemander.
@@ -735,7 +735,7 @@ Le mur de ruelle a marché au premier essai : la même méthode pour les dix aut
 
 Ce que le code doit encore faire, quand les images arriveront :
 
-- les faces de la ville (O7 à O10) : rien, il suffit d'ajouter `"relief"` dans `assets/ville/couches.json` et de refaire l'image seule (`--seulement`) ;
+- les faces de la ville (O7 à O10) : faites, toutes les quatre (réglage `"relief"` dans `assets/ville/couches.json`) ;
 - les maisons et la fonderie (O2 à O6) : faites, toutes les cinq (réglage `"relief"` dans `assets/marche/couches.json`, sur la maison et sa version « miroir ») ;
 - le sol (O11) : fait. Le rendu du sol lit sa carte, avec le relief plus doux du sol (`RELIEF_DU_SOL`).
 
@@ -752,6 +752,8 @@ La fonderie (O6), au premier essai : 1024 × 765, aux proportions de la maison (
 Le sol (O11), au premier essai : 1024 × 1024, carré comme le sol. Les pavés, les tas de neige et les empreintes tombent juste. Les joints sont cernés de noir : ce sont des creux, c'est juste. Dans le jeu, les tas de neige prennent un peu de modelé, sans couture entre les carreaux du sol.
 
 La grande maison (O7), au premier essai : 572 × 1024, aux proportions exactes de la façade. La verrière, les douze fenêtres et la porte tombent juste. Dans le jeu, l'enduit violet se lisse et les poutres deviennent régulières.
+
+La porte condamnée (O8), la porte de la cour (O9) et le garde-corps (O10), au premier essai, le même jour. Ce sont des captures d'écran : la carte de la porte condamnée avait deux lignes vertes tout en bas, qui faussaient son cadre (6 % d'écart, la croix tombait trop haut). Depuis, `npm run couches` laisse de côté trois pixels sur chaque bord de la carte avant de chercher son cadre. Ensuite, tout tombe juste : les planches en croix avancent devant la porte, la porte de la cour s'enfonce sous son arc, les barreaux du garde-corps restent nets.
 
 **Les maisons des rues (les plus vues)**
 

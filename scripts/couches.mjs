@@ -89,7 +89,9 @@ function auPlusProche(img, tw, th, estFond) {
 function reliefDe(c, cadre, vue, largeur, hauteur) {
   if (c.zone || c.rotation) throw new Error(`${c.nom} : le relief ne suit pas encore une zone ni une rotation.`);
   const carte = lire(c.relief);
-  const cr = c.rogner ? cadreDuSujet(carte, 0, 0, carte.width, carte.height, fondDe(c)) : { x0: 0, y0: 0, w: carte.width, h: carte.height };
+  // Trois pixels de bord laissés de côté : une capture d'écran y laisse parfois une ligne (verte, noire) qui fausserait le cadre.
+  const B = 3;
+  const cr = c.rogner ? cadreDuSujet(carte, B, B, carte.width - 2 * B, carte.height - 2 * B, fondDe(c)) : { x0: 0, y0: 0, w: carte.width, h: carte.height };
   const ecart = Math.abs(cr.w / cr.h / (cadre.w / cadre.h) - 1);
   if (ecart > 0.02) console.warn(`${c.nom} : le relief n'a pas les proportions de l'image (${Math.round(ecart * 100)} % d'écart) : vérifier le calage.`);
   const kx = cr.w / cadre.w;

@@ -276,6 +276,27 @@ describe('la lumière de la ville (src/ville/lumiere.ts)', () => {
     expect(enColonne((i) => n.nx[i], tuyau + 1)).toBeGreaterThan(0.3);
   });
 
+  it('lit le relief dessiné des portes et du garde-corps : la porte de la cour en retrait du mur, les planches clouées devant la porte condamnée', () => {
+    for (const nom of ['porte-cour', 'porte-condamnee', 'garde-corps'] as const) {
+      const carte = reliefs[nom];
+      expect(carte).toBeDefined();
+      expect([carte!.largeur, carte!.hauteur]).toEqual([images[nom]!.largeur, images[nom]!.hauteur]);
+      expect(facades.texture(nom).normales).toBeDefined();
+    }
+    expect(facades.reliefsIgnores).toEqual([]);
+    const moyenne = (nom: 'porte-cour' | 'porte-condamnee', x0: number, x1: number, y0: number, y1: number) => {
+      const c = reliefs[nom]!;
+      let t = 0;
+      let n = 0;
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (c.pleins[y * c.largeur + x]) (t += c.hauteurs[y * c.largeur + x]), n++;
+      return t / n;
+    };
+    // La porte de la cour (le milieu, sous l'arc) est plus basse que les pierres du mur, à gauche et à droite.
+    expect(moyenne('porte-cour', 36, 60, 28, 62)).toBeLessThan((moyenne('porte-cour', 0, 14, 20, 66) + moyenne('porte-cour', 82, 96, 20, 66)) / 2 - 0.1);
+    // Les planches en croix de la porte condamnée avancent : la ligne du milieu de la croix est plus haute que la porte au-dessus d'elle.
+    expect(moyenne('porte-condamnee', 44, 52, 140, 148)).toBeGreaterThan(moyenne('porte-condamnee', 40, 44, 126, 132) + 0.2);
+  });
+
   it.each(['maison-colombages', 'maison-ocre', 'maison-bleue', 'boulangerie', 'fonderie', 'grande-maison'] as const)('lit le relief dessiné de %s : les vitres allumées en retrait, et le même relief dans le miroir', (maison) => {
     const carte = reliefs[maison]!;
     expect(carte).toBeDefined();

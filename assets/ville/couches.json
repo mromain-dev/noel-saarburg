@@ -13,6 +13,7 @@
       "nom": "porte-cour",
       "vote": true,
       "source": "assets/sources/ville-porte-cour-canva.png",
+      "relief": "assets/sources/ville-porte-cour-relief-gemini.jpg",
       "rogner": true,
       "largeur": 96
     },
@@ -20,6 +21,7 @@
       "nom": "porte-condamnee",
       "vote": true,
       "source": "assets/sources/ville-porte-condamnee-canva.png",
+      "relief": "assets/sources/ville-porte-condamnee-relief-gemini.jpg",
       "rogner": true,
       "largeur": 96
     },
@@ -27,6 +29,7 @@
       "nom": "garde-corps",
       "vote": true,
       "source": "assets/sources/ville-garde-corps-canva.png",
+      "relief": "assets/sources/ville-garde-corps-relief-gemini.jpg",
       "rogner": true,
       "largeur": 96
     },
