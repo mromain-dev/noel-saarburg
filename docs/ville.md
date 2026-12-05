@@ -300,7 +300,12 @@ Dans la vue, du fond vers l'avant : le ciel copper (une teinte par ligne) et ses
 
 ## La lumière de la nuit (`src/ville/lumiere.ts`)
 
-Depuis le 5 décembre 2026, la vue est éclairée par la lumière qui simule le relief, choisie par Mathieu sur le banc de la lumière ([effets.md](effets.md), partie « La lumière ») : le relief, les reflets, les ombres, la lune et les lampes, rendus par paliers, sans halo ; force 1,9, nuit 0,30.
+Depuis le 5 décembre 2026, la vue est éclairée par la lumière qui simule le relief, choisie par Mathieu sur le banc de la lumière ([effets.md](effets.md), partie « La lumière ») : le relief, les reflets, les ombres, la lune et les lampes, rendus par paliers ; force 1,9, nuit 0,30.
+
+Le même soir, après l'essai, Mathieu a trouvé l'éclairage trop fort : sur le pont, face au nord, la lanterne de Peter et celle du veilleur s'additionnaient, et la maison toute proche partait à l'orange, sans contraste. Deux retouches :
+
+- **La lumière ne brûle plus le dessin.** Au-dessus d'un seuil (`GENOU`, 0,6), elle monte de moins en moins vite et n'atteint jamais 1 (`adoucir`, `src/gfx/lumiere.ts`). Le pixel le plus éclairé retrouve donc la couleur de l'image, sans la dépasser. Chaque couleur plie seule : de loin, la lanterne teinte le mur de chaud ; de près, elle lui rend ses vraies couleurs. Les reflets sont aussi plus doux (la lanterne : 1 au lieu de 1,8 ; les lampes fixes : 0,7 au lieu de 1,2).
+- **Un petit halo autour de ce qui brille seul** (les fenêtres, les lanternes, les braises), demandé par Mathieu : « un petit halo autour des fenêtres, max ». Quatre pixels au plus, d'une teinte de fenêtre allumée (`HALO`). Il s'efface là où la lumière est déjà pleine : les croisillons d'une fenêtre gardent leur dessin, le halo n'est qu'un anneau autour d'elle.
 
 Ce que voit le joueur :
 
@@ -318,10 +323,12 @@ Comment c'est fait :
 - Les ombres de la lune et des lampes fixes se calculent une fois, au chargement (`CartesDeLumiere`) : seize points par case sur le sol, une grille par face, lissées à la lecture. Les murs ont la hauteur de leur image. Les images debout (habitants, sapin, tas de neige, ennemis) prennent leurs ombres à leur pied et à leur tête.
 - La lanterne de Peter, tout près de l'œil, ne laisse pas d'ombre visible : on ne la calcule pas.
 - Chaque lampe fixe ne teste que le rectangle de l'écran qu'elle peut toucher (`rectangleDeLaLampe`).
+- La lumière pliée se lit dans une table (`PLIEE`, 256 pas par unité) : trois divisions par pixel coûtaient trop.
+- Le halo : la part de chaque pixel qui brille, floutée deux fois en boîte (une somme qui glisse : le coût ne dépend pas du rayon), sur le seul rectangle qui entoure ce qui brille ; puis ajoutée, après le brouillard, à tout ce qui ne brille pas seul, le ciel compris.
 
-Le coût, mesuré le 5 décembre 2026 sur la machine de travail : environ 8 ms pour tout l'écran éclairé dans le navigateur. La lumière est un effet calculé, sans limite de couleurs ; sans elle (`new RenduDeLaVille(…, { lumiere: false })`), l'écran garde 256 couleurs au plus par ligne, et c'est ce que comptent les tests des couleurs.
+Le coût, mesuré le 5 décembre 2026 sur la machine de travail : de 8 à 11 ms pour tout l'écran éclairé dans le navigateur, selon l'endroit (le pont, où trois lumières se croisent, est le plus cher). Le halo et la lumière pliée n'y ajoutent presque rien (moins d'une demi-milliseconde, sous le bruit de la mesure). La lumière est un effet calculé, sans limite de couleurs ; sans elle (`new RenduDeLaVille(…, { lumiere: false })`), l'écran garde 256 couleurs au plus par ligne, et c'est ce que comptent les tests des couleurs.
 
-À essayer, si Mathieu le veut : une lune dessinée dans le ciel, les fenêtres qui éclairent la neige sous elles (le halo, écarté sur le banc), les ombres du relief des murs (calculées sur le banc, pas encore dans la ville).
+À essayer, si Mathieu le veut : une lune dessinée dans le ciel, les fenêtres qui éclairent la neige sous elles (une flaque de lumière sur le sol, plus grande que le halo), les ombres du relief des murs (calculées sur le banc, pas encore dans la ville).
 
 ## Les images
 
@@ -351,7 +358,8 @@ Toutes avec la palette de la marche (`assets/marche/marche.palette.json`). Quell
 - `tests/ville-piece.test.ts` : la pièce (étape 6) : atteinte seulement avec le chien calmé et la porte ouverte, l'entrée, la fenêtre et le lit qui écrivent au journal, seul le chat qui termine, le chat choisi au doigt, à la souris, au clavier et à la manette, le curseur, les couleurs de l'écran, la cascade qui ne bouge que dans la fenêtre.
 - `tests/ville-partie.test.ts` : la partie entière, jouée par un joueur qui trouve son chemin case par case : du quai au chat, sans défaite, en mode « fini » ; rejouée, le même état ; sans la saucisse ou sans la clé, elle ne finit pas.
 - `tests/musique.test.ts`, « la musique de la ville » et « la bascule entre la nuit et le danger » : les deux modules se relisent sans perte et sont à jour, du son sans trou, graves et corps sans saturer, même tempo (motifs de 8 s, boucle juste), même tonalité (ré mineur), même basse et même nappe case pour case et un fondu qui reste en ré mineur, seules les notes de la partition ; la bascule sur de vraies parties (le corbeau, le chien jusqu'à la défaite), la fin, le motif retrouvé d'après la position.
-- `tests/ville-lumiere.test.ts` : la lumière de la nuit : les normales tirées de la clarté, ce qui brille seul et ce qui renvoie un reflet, les six paliers, le choix de Mathieu ; la lune sur la place et pas dans la rue de la fonderie, les murs qui arrêtent les lampes, les ombres calculées une fois ; la ville plus sombre mais les fenêtres gardées, la lanterne de Peter, la même image pour le même état, le pixel art à 256 couleurs par ligne sans la lumière, et un coût de moins de trois fois l'écran sans lumière.
+- `tests/ville-lumiere.test.ts` : la lumière de la nuit : les normales tirées de la clarté, ce qui brille seul et ce qui renvoie un reflet, les six paliers, la lumière pliée, le choix de Mathieu ; la lune sur la place et pas dans la rue de la fonderie, les murs qui arrêtent les lampes, les ombres calculées une fois ; le dessin jamais brûlé, même sous deux lanternes (sur le pont, face au nord), le halo en anneau de quatre pixels au plus qui laisse les fenêtres intactes ; la ville plus sombre mais les fenêtres gardées, la lanterne de Peter, la même image pour le même état, le pixel art à 256 couleurs par ligne sans la lumière.
+- `tests/ville-lumiere-vitesse.test.ts` : un coût de moins de trois fois l'écran sans lumière (dans son propre fichier : la mesure n'y dépend pas des autres tests).
 - `tests/ville-rendu.test.ts` : aucune case cachée dans la vue (rayons de contrôle indépendants), aucune fente entre deux façades, l'image sur vingt places de la carte (320 × 256, sans pixel vide, 256 couleurs au plus par ligne), les images recyclées.
 
 ## Essais sur appareil

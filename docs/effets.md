@@ -60,6 +60,8 @@ Depuis le 4 décembre 2026, une lumière calculée n'a plus de limite de couleur
 
    **Dans le premier niveau (5 décembre 2026)**, à la demande de Mathieu : la ville, la nuit ([ville.md](ville.md), « La lumière de la nuit »). La lanterne qui bouge devient celle de Peter ; la lune ombre les rues étroites ; le veilleur, la forge et le réchaud sont les lampes fixes, avec leurs ombres calculées une fois. Les outils communs (les normales tirées de la clarté, ce qui brille seul, les paliers, l'éclat des reflets) sont dans `src/gfx/lumiere.ts`, pour les écrans suivants.
 
+   **Après l'essai (le même soir)** : l'éclairage brûlait les images près des lanternes. Deux règles, à garder pour tous les écrans éclairés : la lumière se plie au-dessus d'un seuil et ne dépasse jamais la couleur du dessin (`adoucir`) ; ce qui brille seul a un petit halo, un anneau de quatre pixels au plus qui ne voile pas le dessin des fenêtres (`HALO`).
+
 ## Le contrat d'un effet
 
 Tous les effets ont la même forme (`src/gfx/effets.ts`) :

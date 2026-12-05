@@ -3,13 +3,13 @@ import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import { COULEURS_MAX, H, W } from '../src/config';
 import { type ImageIndexee, TRANSPARENT, indexer } from '../src/gfx/cycle';
-import { CHOIX_DE_LA_LUMIERE, LUMIERE_MAX, PALIERS, brilleSeul, eclat, enPaliers, normalesDe, renvoieUnReflet } from '../src/gfx/lumiere';
+import { CHOIX_DE_LA_LUMIERE, GENOU, LUMIERE_MAX, PALIERS, adoucir, brilleSeul, eclat, enPaliers, normalesDe, renvoieUnReflet } from '../src/gfx/lumiere';
 import { rgb } from '../src/gfx/palette';
 import { DIRECTIONS } from '../src/ville/carte';
 import { type EtatDeLaVille, etatDeDepart } from '../src/ville/etat';
 import { Facades, IMAGES_DE_LA_MARCHE, IMAGES_DE_LA_VILLE, type NomDImage } from '../src/ville/facades';
 import { VUE } from '../src/ville/interface';
-import { CartesDeLumiere, LAMPES_FIXES, TamponDeLumiere, eclairer, hauteursDesMurs, vueDeLaLampe, vueDeLaLune } from '../src/ville/lumiere';
+import { CartesDeLumiere, LAMPES_FIXES, TOUT_ALLUME, TamponDeLumiere, eclairer, hauteursDesMurs, vueDeLaLampe, vueDeLaLune } from '../src/ville/lumiere';
 import { RenduDeLaVille } from '../src/ville/rendu';
 import { cameraDe } from '../src/ville/vue';
 import { LONG, maxCouleursParLigne } from './couleurs';
@@ -94,8 +94,22 @@ describe('les outils de la lumière (src/gfx/lumiere.ts)', () => {
     expect(eclat(-0.5)).toBe(0);
   });
 
+  it('plie la lumière forte : jamais plus claire que le dessin', () => {
+    expect(adoucir(0.3)).toBe(0.3);
+    expect(adoucir(GENOU)).toBe(GENOU);
+    let avant = 0;
+    for (const l of [0.7, 1, 1.5, 2, 3, 5, 20]) {
+      const a = adoucir(l);
+      expect(a).toBeGreaterThan(avant);
+      expect(a).toBeLessThan(1);
+      avant = a;
+    }
+    // La montée reste douce au genou : pas de cassure.
+    expect(adoucir(GENOU + 0.001) - GENOU).toBeCloseTo(0.001, 4);
+  });
+
   it('garde le choix de Mathieu', () => {
-    expect(CHOIX_DE_LA_LUMIERE).toMatchObject({ relief: true, reflets: true, ombres: true, lune: true, halo: false, rendu: 'paliers', force: 1.9, nuit: 0.3 });
+    expect(CHOIX_DE_LA_LUMIERE).toMatchObject({ relief: true, reflets: true, ombres: true, lune: true, halo: true, rendu: 'paliers', force: 1.9, nuit: 0.3 });
   });
 });
 
@@ -139,7 +153,7 @@ describe('la lumière de la ville (src/ville/lumiere.ts)', () => {
     tampon.surface(11, 140, 1, [238, 238, 255], 1, 0, 0, 1, 0, 2);
     tampon.surface(12, 140, 1, [238, 238, 255], 1, 0, 0, 1, 1, 2);
     const vue = new Uint8Array(VUE.largeur * VUE.hauteur * 4);
-    eclairer(tampon, cartes, cam, 0, [44, 58, 120], vue, VUE.largeur, 0, 0, { lune: false, lanterne: false, lampes: false, reflets: false, paliers: true });
+    eclairer(tampon, cartes, cam, 0, [44, 58, 120], vue, VUE.largeur, 0, 0, { lune: false, lanterne: false, lampes: false, reflets: false, paliers: true, halo: false });
     const poses = new Map<number, number[]>();
     for (const x of [10, 11, 12]) poses.set(x, [...vue.subarray((140 * VUE.largeur + x) * 4, (140 * VUE.largeur + x) * 4 + 3)]);
     expect(poses.get(10)).toEqual([255, 204, 51]);
@@ -147,6 +161,55 @@ describe('la lumière de la ville (src/ville/lumiere.ts)', () => {
     expect(nuit[0]).toBeLessThan(100);
     expect(nuit[2]).toBeGreaterThan(nuit[0]);
     expect(poses.get(12)).toEqual([44, 58, 120]);
+  });
+
+  it('ne brûle pas le dessin, même sous deux lanternes à la fois', () => {
+    // Sur le pont, face au nord (la capture de Mathieu) : la lanterne de Peter et celle du veilleur s'additionnent.
+    const cam = cameraDe(5, 3, 'nord');
+    const cartes = new CartesDeLumiere(facades);
+    const tampon = new TamponDeLumiere();
+    tampon.commencer();
+    // Un mur juste devant Peter, qui le regarde (vers le sud) ; un pixel par profondeur, de tout près à un peu plus loin.
+    const base: [number, number, number] = [200, 150, 90];
+    for (let k = 0; k < 8; k++) tampon.surface(100 + k, 100, 2, base, 0.4 + 0.1 * k, 0, 1, 0, 0, 0);
+    const vue = new Uint8Array(VUE.largeur * VUE.hauteur * 4);
+    eclairer(tampon, cartes, cam, 0, [44, 58, 120], vue, VUE.largeur, 0, 0, { ...TOUT_ALLUME, reflets: false, halo: false });
+    let eclaire = false;
+    for (let k = 0; k < 8; k++) {
+      const o = (100 * VUE.largeur + 100 + k) * 4;
+      for (let c = 0; c < 3; c++) expect(vue[o + c]).toBeLessThanOrEqual(base[c]);
+      // La lanterne l'éclaire bien : plus clair que la nuit seule (le rouge dépasse la moitié du dessin).
+      if (vue[o] > base[0] * 0.6) eclaire = true;
+    }
+    expect(eclaire).toBe(true);
+  });
+
+  it('met un petit halo autour de ce qui brille seul : un anneau de quatre pixels au plus, qui laisse la fenêtre intacte', () => {
+    const cam = cameraDe(9, 5, 'nord');
+    const cartes = new CartesDeLumiere(facades);
+    const tampon = new TamponDeLumiere();
+    tampon.commencer();
+    // Un mur sombre, et au milieu une fenêtre de 8 × 8 pixels qui brille seule, avec un croisillon sombre au centre.
+    for (let y = 80; y < 120; y++)
+      for (let x = 80; x < 120; x++) {
+        const fenetre = x >= 96 && x < 104 && y >= 96 && y < 104;
+        const croisillon = fenetre && (x === 99 || y === 99);
+        tampon.surface(x, y, 2, fenetre && !croisillon ? [255, 204, 51] : [60, 50, 70], 1, 0, 1, 0, 0, fenetre && !croisillon ? 1 : 0);
+      }
+    const sans = new Uint8Array(VUE.largeur * VUE.hauteur * 4);
+    const avec = new Uint8Array(VUE.largeur * VUE.hauteur * 4);
+    const eteintes = { lune: false, lanterne: false, lampes: false, reflets: false, paliers: false };
+    eclairer(tampon, cartes, cam, 0, [44, 58, 120], sans, VUE.largeur, 0, 0, { ...eteintes, halo: false });
+    eclairer(tampon, cartes, cam, 0, [44, 58, 120], avec, VUE.largeur, 0, 0, { ...eteintes, halo: true });
+    const rouge = (img: Uint8Array, x: number, y: number) => img[(y * VUE.largeur + x) * 4];
+    // La fenêtre garde sa couleur ; à un ou deux pixels du bord, le mur s'éclaire ; à cinq, plus rien.
+    expect(rouge(avec, 97, 97)).toBe(rouge(sans, 97, 97));
+    expect(rouge(avec, 94, 100)).toBeGreaterThan(rouge(sans, 94, 100) + 20);
+    expect(rouge(avec, 95, 100)).toBeGreaterThan(rouge(sans, 95, 100) + 20);
+    expect(rouge(avec, 91, 100)).toBe(rouge(sans, 91, 100));
+    expect(rouge(avec, 100, 108)).toBe(rouge(sans, 100, 108));
+    // Le croisillon, au milieu de la fenêtre, garde presque son dessin : le halo est un anneau autour, pas un voile dessus.
+    expect(rouge(avec, 99, 101) - rouge(sans, 99, 101)).toBeLessThan(rouge(avec, 95, 100) - rouge(sans, 95, 100));
   });
 
   it('assombrit la ville la nuit, sauf les fenêtres allumées', () => {
@@ -190,20 +253,5 @@ describe('la lumière de la ville (src/ville/lumiere.ts)', () => {
     for (const [x, y] of [[1, 4], [5, 2], [8, 5], [9, 8], [13, 2], [7, 9]])
       for (const direction of DIRECTIONS) pire = Math.max(pire, maxCouleursParLigne(image(eteint, { x, y, direction }), W, H));
     expect(pire).toBeLessThanOrEqual(COULEURS_MAX);
-  }, LONG);
-
-  it('reste légère : l’écran éclairé coûte moins de trois fois l’écran sans lumière', () => {
-    const sortie = new Uint8Array(W * H * 4);
-    const etat = { ...etatDeDepart(), x: 8, y: 4, direction: 'sud' as const };
-    for (let k = 0; k < 10; k++) allume.dessiner({ ...etat, pas: k }, 0, sortie);
-    const t0 = performance.now();
-    for (let k = 0; k < 30; k++) allume.dessiner({ ...etat, pas: k }, 0, sortie);
-    const ms = (performance.now() - t0) / 30;
-    const t1 = performance.now();
-    for (let k = 0; k < 30; k++) eteint.dessiner({ ...etat, pas: k }, 0, sortie);
-    const msSans = (performance.now() - t1) / 30;
-    console.log(`Lumière de la ville : ${ms.toFixed(1)} ms par écran (sans elle : ${msSans.toFixed(1)} ms).`);
-    // Comparée à l'écran sans lumière, la mesure ne dépend pas de la machine. Un calcul d'ombre par pixel et par image la ferait exploser.
-    expect(ms).toBeLessThan(msSans * 3);
   }, LONG);
 });

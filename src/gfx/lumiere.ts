@@ -11,13 +11,16 @@ import { bayer, rgb } from './palette.ts';
  * Les effets calculés n'ont pas de limite de couleurs depuis le 4 décembre 2026 : la lumière en fait partie.
  */
 
-/** Le choix de Mathieu sur le banc de la lumière (5 décembre 2026) : ce qui s'allume, le rendu, la force, la nuit. */
+/**
+ * Le choix de Mathieu sur le banc de la lumière (5 décembre 2026) : ce qui s'allume, le rendu, la force, la nuit.
+ * Le même jour, après l'essai dans la ville : un petit halo autour des fenêtres (`HALO`), et la lumière qui ne brûle plus l'image (`adoucir`).
+ */
 export const CHOIX_DE_LA_LUMIERE = {
   relief: true,
   reflets: true,
   ombres: true,
   lune: true,
-  halo: false,
+  halo: true,
   rendu: 'paliers',
   force: 1.9,
   nuit: 0.3,
@@ -147,3 +150,27 @@ export function affaiblissement(d2: number, rayon: number): number {
   const a = 1 - d2 / r2;
   return a * a;
 }
+
+/** La lumière à partir de laquelle `adoucir` plie : en dessous, elle multiplie le pixel art telle quelle. */
+export const GENOU = 0.6;
+
+/**
+ * La lumière pliée, pour une couleur (rouge, vert ou bleu) : jusqu'à `GENOU`, elle ne change pas ; au-dessus, elle monte
+ * de moins en moins vite et n'atteint jamais 1. Le pixel le plus éclairé retrouve donc la couleur de l'image, sans la dépasser :
+ * deux lanternes qui s'additionnent près d'un mur ne la brûlent plus, et ses contrastes restent ceux du dessin.
+ * Chaque couleur plie seule : une lumière chaude teinte ce qu'elle touche de loin, et rend sa vraie couleur à ce qu'elle touche de près.
+ */
+export function adoucir(l: number): number {
+  if (l <= GENOU) return l;
+  const d = l - GENOU;
+  const w = 1 - GENOU;
+  return GENOU + (d * w) / (w + d);
+}
+
+/**
+ * Le halo de ce qui brille seul (les fenêtres, les lanternes) : la lumière bave un peu autour, quatre pixels au plus.
+ * `rayon` : la demi-largeur d'un flou en boîte, passé deux fois (le halo s'étend sur deux fois ce rayon) ; `couleur` : sa teinte,
+ * celle d'une fenêtre allumée ; `force` : sa part ajoutée, avant qu'elle ne s'efface au milieu des fenêtres (src/ville/lumiere.ts) :
+ * ce n'est qu'un anneau autour d'elles.
+ */
+export const HALO = { rayon: 2, couleur: [255, 196, 80], force: 1.5 } as const;

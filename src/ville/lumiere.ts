@@ -15,7 +15,7 @@
 
 import type { Rgb } from '../gfx/copper';
 import { bruit } from '../gfx/effets';
-import { CHOIX_DE_LA_LUMIERE, affaiblissement, eclat, enPaliers } from '../gfx/lumiere';
+import { CHOIX_DE_LA_LUMIERE, HALO, adoucir, affaiblissement, eclat, enPaliers } from '../gfx/lumiere';
 import { DIRECTIONS, type Direction, HAUTEUR, type Habitant, LARGEUR, PAS_DE, PLACES_DES_HABITANTS, caseEn } from './carte';
 import type { Facades } from './facades';
 import { VUE } from './interface';
@@ -296,6 +296,9 @@ export class TamponDeLumiere {
   readonly v = new Float32Array(VUE.largeur * VUE.hauteur);
   /** La lampe fixe tenue par l'habitant de ce pixel (son numéro), ou −1. */
   readonly porteur = new Int8Array(VUE.largeur * VUE.hauteur);
+  /** Le halo de ce qui brille seul (sa part, de 0 à 1, par pixel), et le tampon d'une passe du flou. */
+  readonly halo = new Float32Array(VUE.largeur * VUE.hauteur);
+  readonly passe = new Float32Array(VUE.largeur * VUE.hauteur);
   private debouts: Debout[] = [];
 
   /** Un nouvel écran : les images debout de l'écran d'avant sont oubliées. */
@@ -360,6 +363,7 @@ export interface Allumees {
   lampes: boolean;
   reflets: boolean;
   paliers: boolean;
+  halo: boolean;
 }
 export const TOUT_ALLUME: Readonly<Allumees> = {
   lune: CHOIX_DE_LA_LUMIERE.lune,
@@ -367,6 +371,7 @@ export const TOUT_ALLUME: Readonly<Allumees> = {
   lampes: CHOIX_DE_LA_LUMIERE.lune,
   reflets: CHOIX_DE_LA_LUMIERE.reflets,
   paliers: CHOIX_DE_LA_LUMIERE.rendu === 'paliers',
+  halo: CHOIX_DE_LA_LUMIERE.halo,
 };
 
 /** Où est la lanterne de Peter au temps t : devant lui, qui se balance un peu au bout de son bras. */
@@ -433,12 +438,83 @@ export function rectangleDeLaLampe(cam: Camera, lampe: Lampe, hautMax: number): 
   return x0 < x1 && r0 < r1 ? { x0, x1, y0: r0, y1: r1 } : null;
 }
 
+/**
+ * Un flou en boîte de rayon R, sur les lignes (ou les colonnes) du rectangle [x0, x1[ × [y0, y1[, de `de` vers `vers`.
+ * Hors du rectangle : zéro. Une somme qui glisse : le coût ne dépend pas du rayon.
+ */
+function flouter(de: Float32Array, vers: Float32Array, L: number, x0: number, x1: number, y0: number, y1: number, R: number, surLesLignes: boolean): void {
+  const n = 1 / (2 * R + 1);
+  const a0 = surLesLignes ? y0 : x0;
+  const a1 = surLesLignes ? y1 : x1;
+  const longueur = surLesLignes ? x1 - x0 : y1 - y0;
+  const pas = surLesLignes ? 1 : L;
+  const entre = R * pas;
+  const sort = (R + 1) * pas;
+  for (let a = a0; a < a1; a++) {
+    const debut = surLesLignes ? a * L + x0 : y0 * L + a;
+    let somme = 0;
+    for (let k = 0, j = debut; k < R && k < longueur; k++, j += pas) somme += de[j];
+    // k : la place écrite ; la valeur à la place k + R entre dans la somme, celle à la place k − R − 1 en sort.
+    for (let k = 0, j = debut; k < longueur; k++, j += pas) {
+      if (k + R < longueur) somme += de[j + entre];
+      if (k > R) somme -= de[j - sort];
+      vers[j] = somme * n;
+    }
+  }
+}
+
+/**
+ * Le halo de ce qui brille seul : la part de chaque pixel qui brille (voilée par le brouillard comme lui), floutée deux fois
+ * en boîte, sur le seul rectangle qui l'entoure. Une seule valeur par pixel : le halo a une teinte, celle des fenêtres (`HALO.couleur`).
+ * Rend ce rectangle (x0, x1, y0, y1), ou null s'il n'y a rien qui brille dans la vue.
+ */
+function faireLeHalo(tampon: TamponDeLumiere): [number, number, number, number] | null {
+  const { largeur: L, hauteur: H, sorte, drapeaux, voile, halo, passe } = tampon;
+  // Ce qui brille, et le rectangle qui l'entoure.
+  let x0 = L;
+  let x1 = -1;
+  let y0 = H;
+  let y1 = -1;
+  for (let y = 0, i = 0; y < H; y++)
+    for (let x = 0; x < L; x++, i++) {
+      if (sorte[i] === FINI || !(drapeaux[i] & BRILLE)) {
+        halo[i] = 0;
+        continue;
+      }
+      halo[i] = 1 - voile[i];
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      y1 = y;
+    }
+  if (x1 < 0) return null;
+  const R = HALO.rayon;
+  x0 = Math.max(0, x0 - 2 * R);
+  x1 = Math.min(L, x1 + 2 * R + 1);
+  y0 = Math.max(0, y0 - 2 * R);
+  y1 = Math.min(H, y1 + 2 * R + 1);
+  flouter(halo, passe, L, x0, x1, y0, y1, R, true);
+  flouter(passe, halo, L, x0, x1, y0, y1, R, false);
+  flouter(halo, passe, L, x0, x1, y0, y1, R, true);
+  flouter(passe, halo, L, x0, x1, y0, y1, R, false);
+  return [x0, x1, y0, y1];
+}
+
+/**
+ * La lumière pliée (`adoucir`), lue dans une table : 256 pas par unité de lumière, jusqu'à 8. Au-delà, le dernier pas
+ * (la lumière y est déjà pliée presque jusqu'au dessin). Un pas de 1/256 ne se voit pas sur des couleurs de 0 à 255.
+ */
+const PAS_DE_LA_TABLE = 256;
+const TAILLE_DE_LA_TABLE = 8 * PAS_DE_LA_TABLE;
+const PLIEE = new Float32Array(TAILLE_DE_LA_TABLE);
+for (let q = 0; q < TAILLE_DE_LA_TABLE; q++) PLIEE[q] = adoucir((q + 0.5) / PAS_DE_LA_TABLE);
+
 /** Le pas en arrière d'une lampe devant son porteur : elle l'éclaire de face, quel que soit le côté d'où on le regarde. */
 const DEVANT_LE_PORTEUR = 0.3;
 
 /**
  * Éclaire le tampon et écrit chaque pixel de la vue dans `sortie` (RGBA, `largeurDeSortie` pixels par ligne, la vue en (ox, oy)) :
- * la nuit, la lune, la lanterne de Peter, les lampes fixes, leurs reflets ; puis le brouillard du lointain.
+ * la nuit, la lune, la lanterne de Peter, les lampes fixes, leurs reflets, la lumière pliée ; puis le brouillard du lointain, et le halo de ce qui brille seul.
  * `t` : le temps, en secondes (le vacillement, le balancement de la lanterne). Écrit directement : c'est la boucle la plus chaude du jeu.
  */
 export function eclairer(
@@ -546,7 +622,7 @@ export function eclairer(
               lr += s * pr;
               lg += s * pg;
               lb += s * pb;
-              reflet += recu.reflet * 1.8;
+              reflet += recu.reflet;
             }
           }
         }
@@ -582,9 +658,17 @@ export function eclairer(
             lr += s * lampe.couleur[0];
             lg += s * lampe.couleur[1];
             lb += s * lampe.couleur[2];
-            reflet += recu.reflet * vue * 1.2;
+            reflet += recu.reflet * vue * 0.7;
           }
         }
+        // La lumière pliée : jamais plus claire que le dessin (`adoucir`, src/gfx/lumiere.ts, écrit ici en ligne : c'est chaque pixel).
+        // Lue dans une table : trois divisions par pixel coûtaient une milliseconde par image.
+        let q = (lr * PAS_DE_LA_TABLE) | 0;
+        lr = PLIEE[q < TAILLE_DE_LA_TABLE ? q : TAILLE_DE_LA_TABLE - 1];
+        q = (lg * PAS_DE_LA_TABLE) | 0;
+        lg = PLIEE[q < TAILLE_DE_LA_TABLE ? q : TAILLE_DE_LA_TABLE - 1];
+        q = (lb * PAS_DE_LA_TABLE) | 0;
+        lb = PLIEE[q < TAILLE_DE_LA_TABLE ? q : TAILLE_DE_LA_TABLE - 1];
         r = br * lr + reflet * 255 + refletLune * 190;
         g = bg * lg + reflet * 235 + refletLune * 210;
         b = bb * lb + reflet * 205 + refletLune * 255;
@@ -599,6 +683,36 @@ export function eclairer(
       sortie[o] = r > 255 ? 255 : r < 0 ? 0 : (r + 0.5) | 0;
       sortie[o + 1] = g > 255 ? 255 : g < 0 ? 0 : (g + 0.5) | 0;
       sortie[o + 2] = b > 255 ? 255 : b < 0 ? 0 : (b + 0.5) | 0;
+    }
+  }
+  if (allumees.halo) ajouterLeHalo(tampon, sortie, largeurDeSortie, ox, oy);
+}
+
+/**
+ * Ajoute le halo de ce qui brille seul à tout ce qui ne brille pas seul, le ciel compris, sur son seul rectangle.
+ * Il s'efface là où la lumière floutée est déjà pleine, au milieu d'une fenêtre (ses croisillons gardent leur dessin),
+ * et ne laisse qu'un anneau autour d'elle, le plus fort à un ou deux pixels du bord.
+ */
+function ajouterLeHalo(tampon: TamponDeLumiere, sortie: Uint8Array | Uint8ClampedArray, largeurDeSortie: number, ox: number, oy: number): void {
+  const cadre = faireLeHalo(tampon);
+  if (!cadre) return;
+  const [x0, x1, y0, y1] = cadre;
+  const { largeur, sorte, drapeaux, halo } = tampon;
+  const [hr, hg, hb] = HALO.couleur;
+  const force = HALO.force;
+  for (let y = y0; y < y1; y++) {
+    let o = ((oy + y) * largeurDeSortie + ox + x0) * 4;
+    for (let x = x0, i = y * largeur + x0; x < x1; x++, i++, o += 4) {
+      const c = halo[i];
+      if (c < 0.004 || (sorte[i] !== FINI && drapeaux[i] & BRILLE)) continue;
+      const vide = c < 1 ? 1 - c : 0;
+      const k = c * vide * vide * force;
+      const r = sortie[o] + hr * k;
+      const g = sortie[o + 1] + hg * k;
+      const b = sortie[o + 2] + hb * k;
+      sortie[o] = r > 255 ? 255 : (r + 0.5) | 0;
+      sortie[o + 1] = g > 255 ? 255 : (g + 0.5) | 0;
+      sortie[o + 2] = b > 255 ? 255 : (b + 0.5) | 0;
     }
   }
 }
