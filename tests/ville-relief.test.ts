@@ -7,9 +7,10 @@ import { type CarteDeRelief, carteDeRelief } from '../src/gfx/lumiere';
 import { etatDeDepart } from '../src/ville/etat';
 import { Facades, IMAGES_DE_LA_MARCHE, IMAGES_DE_LA_VILLE, type NomDImage } from '../src/ville/facades';
 import { RenduDeLaVille } from '../src/ville/rendu';
+import { RELIEF_DU_JEU, RELIEF_ETEINT } from '../src/gfx/relief';
 import { LONG } from './couleurs';
 
-// Les quatre essais du relief (src/gfx/relief.ts) dans le vrai rendu de la ville : éteints, rien ne change ; allumés, chacun se voit.
+// Les quatre effets du relief (src/gfx/relief.ts) dans le vrai rendu de la ville : allumés dans le jeu ; éteints, rien ne change ; allumés, chacun se voit.
 
 const palette = (JSON.parse(readFileSync(new URL('../assets/marche/marche.palette.json', import.meta.url), 'utf8')) as { palette: string[] }).palette;
 const lire = (chemin: string): ImageIndexee => {
@@ -37,7 +38,7 @@ const PLACES = [
 
 function ecran(reglages: Partial<RenduDeLaVille['reglagesDuRelief']>, place: (typeof PLACES)[number]): Uint8Array {
   const rendu = new RenduDeLaVille(facades, palette);
-  Object.assign(rendu.reglagesDuRelief, reglages);
+  Object.assign(rendu.reglagesDuRelief, RELIEF_ETEINT, reglages);
   const sortie = new Uint8Array(W * H * 4);
   rendu.dessiner({ ...etatDeDepart(), ...place }, 3, sortie);
   return sortie;
@@ -49,6 +50,11 @@ const differents = (a: Uint8Array, b: Uint8Array) => {
 };
 
 describe('le relief dans la ville', () => {
+  it('est allumé dans le jeu : les quatre', () => {
+    expect(new RenduDeLaVille(facades, palette).reglagesDuRelief).toEqual(RELIEF_DU_JEU);
+    expect(RELIEF_DU_JEU).toMatchObject({ creux: true, parallaxe: true, neige: true, ombres: true });
+  });
+
   it('éteint, laisse l’écran tel quel, même après avoir été allumé', () => {
     for (const place of PLACES) {
       const rendu = new RenduDeLaVille(facades, palette);

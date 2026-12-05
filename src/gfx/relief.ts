@@ -3,7 +3,7 @@ import type { CarteDeRelief } from './lumiere.ts';
 
 /**
  * Le relief au-delà de la lumière : ce qu'une carte de relief dessinée (src/gfx/lumiere.ts, `CarteDeRelief`) permet encore.
- * Quatre essais, à juger sur le banc de la ville (adresse terminée par « ?banc#ville ») avant d'en garder un (docs/effets.md) :
+ * Quatre effets, essayés sur le banc de la ville (adresse terminée par « ?banc#ville », docs/effets.md), tous gardés le 5 décembre 2026 :
  *
  * - **les creux** : ce qui est au fond d'un creux (un joint, l'intérieur d'une fenêtre) reçoit moins de lumière ;
  * - **la parallaxe** : quand on bouge, ce qui est en retrait glisse derrière ce qui avance ;
@@ -28,7 +28,7 @@ export interface ReglagesDuRelief {
   neigeTombee: number | null;
 }
 
-/** Tout éteint : le jeu tel qu'il est. */
+/** Tout éteint : le jeu sans le relief au-delà de la lumière (le repère des tests). */
 export const RELIEF_ETEINT: Readonly<ReglagesDuRelief> = {
   creux: false,
   parallaxe: false,
@@ -40,6 +40,9 @@ export const RELIEF_ETEINT: Readonly<ReglagesDuRelief> = {
 };
 
 /** Le temps qu'il faut à la neige pour s'entasser tout à fait sur les rebords, en secondes. */
+/** Le choix de Mathieu (5 décembre 2026) : les quatre, allumés dans le jeu (environ 13 ms par image, contre 9 sans eux). */
+export const RELIEF_DU_JEU: Readonly<ReglagesDuRelief> = { ...RELIEF_ETEINT, creux: true, parallaxe: true, neige: true, ombres: true };
+
 export const DUREE_DE_LA_NEIGE = 120;
 
 /** La neige la plus haute sur un rebord, en pixels de l'image. */

@@ -1,4 +1,4 @@
-import { RELIEF_ETEINT, type ReglagesDuRelief } from '../gfx/relief';
+import { RELIEF_DU_JEU, type ReglagesDuRelief } from '../gfx/relief';
 
 /**
  * Le banc du relief : des interrupteurs par-dessus la ville, pour juger à l'œil les quatre essais de src/gfx/relief.ts
@@ -40,7 +40,7 @@ export function ouvrirLeBancDuRelief(reglages: ReglagesDuRelief, mesure: () => n
   // Les réglages gardés, puis ceux de l'adresse.
   try {
     const lu = JSON.parse(localStorage.getItem(MEMOIRE) ?? 'null') as Partial<ReglagesDuRelief> | null;
-    if (lu) Object.assign(reglages, { ...RELIEF_ETEINT, ...lu });
+    if (lu) Object.assign(reglages, { ...RELIEF_DU_JEU, ...lu });
   } catch {
     // Sans mémoire, le banc marche quand même.
   }

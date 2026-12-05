@@ -10,7 +10,7 @@ function carte(L: number, H: number, h: (x: number, y: number) => number): Carte
 }
 
 describe('le relief au-delà de la lumière (src/gfx/relief.ts)', () => {
-  it('est tout éteint dans le jeu', () => {
+  it('a un repère tout éteint', () => {
     expect(RELIEF_ETEINT).toMatchObject({ creux: false, parallaxe: false, neige: false, ombres: false });
   });
 

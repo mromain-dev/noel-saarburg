@@ -365,7 +365,10 @@ describe('la lumière de la ville (src/ville/lumiere.ts)', () => {
 
   it('assombrit la ville la nuit, sauf les fenêtres allumées', () => {
     // Au bas de la rue de la fonderie, face au nord.
-    const avec = image(allume, { x: 5, y: 4, direction: 'nord' });
+    // Sans la parallaxe, qui fait glisser les vitres en retrait : on compare ici la couleur, pixel à pixel.
+    const sansParallaxe = new RenduDeLaVille(facades, palette);
+    sansParallaxe.reglagesDuRelief.parallaxe = false;
+    const avec = image(sansParallaxe, { x: 5, y: 4, direction: 'nord' });
     const sans = image(eteint, { x: 5, y: 4, direction: 'nord' });
     expect(clarteMoyenne(avec, 0, 0, VUE.largeur, VUE.hauteur)).toBeLessThan(clarteMoyenne(sans, 0, 0, VUE.largeur, VUE.hauteur) * 0.8);
     // Les pixels jaunes vifs (les fenêtres) de la face la plus proche gardent leur couleur.

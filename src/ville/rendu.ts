@@ -21,7 +21,7 @@ import { bayer, rgb } from '../gfx/palette';
 import { CYCLES_DES_IMAGES, couleurDuCiel } from '../marche/decor';
 import { DIRECTIONS, type Direction, PAS_DE, caseEn } from './carte';
 import { brilleSeul, normalesDe, normalesDuRelief, renvoieUnReflet } from '../gfx/lumiere';
-import { RELIEF_ETEINT, type ReglagesDuRelief, creux, neigeDesRebords, neigeTombee, parallaxe } from '../gfx/relief';
+import { RELIEF_DU_JEU, type ReglagesDuRelief, creux, neigeDesRebords, neigeTombee, parallaxe } from '../gfx/relief';
 import { BRILLE, CartesDeLumiere, DEBOUT, FACE, LAMPES_FIXES, LUNE, NUIT, REFLET, SOL, TamponDeLumiere, eclairer } from './lumiere';
 import { avanceeDuPas } from './deplacement';
 import { type EtatDeLaVille, VIE_MAX } from './etat';
@@ -198,7 +198,7 @@ export class RenduDeLaVille {
   private readonly cartes: CartesDeLumiere | null;
   private readonly tampon = new TamponDeLumiere();
   /** Le banc du relief (src/gfx/relief.ts) : tout éteint dans le jeu ; l'adresse « ?banc#ville » ouvre ses interrupteurs. */
-  reglagesDuRelief: ReglagesDuRelief = { ...RELIEF_ETEINT };
+  reglagesDuRelief: ReglagesDuRelief = { ...RELIEF_DU_JEU };
   /** Ce que fait chaque teinte sous la lumière : elle brille seule, elle renvoie un reflet (par jeu de teintes). */
   private readonly drapeauxDesTeintes = new Map<readonly Rgb[], Uint8Array>();
   /** Le lointain la nuit : chaque teinte assombrie par la nuit et la lune, sauf ce qui brille seul. */
@@ -360,7 +360,7 @@ export class RenduDeLaVille {
     };
     const texturesDuSol = this.facades.texture('sol');
     const sol = texturesDuSol.image;
-    // Le banc du relief : ce qui est allumé, les creux du sol, la neige tombée sur les rebords.
+    // Le relief au-delà de la lumière (réglable sur le banc) : ce qui est allumé, les creux du sol, la neige tombée sur les rebords.
     const R = this.reglagesDuRelief;
     const creuxDuSol = this.cartes && R.creux && texturesDuSol.relief ? creux(texturesDuSol.relief, R.profondeur) : null;
     const tombee = neigeTombee(R, t);
