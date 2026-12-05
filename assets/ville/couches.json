@@ -42,6 +42,7 @@
       "nom": "grande-maison",
       "vote": true,
       "source": "assets/sources/facade-canva.jpg",
+      "relief": "assets/sources/facade-relief-gemini.jpg",
       "rogner": true,
       "largeur": 96
     },

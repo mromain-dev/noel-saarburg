@@ -688,7 +688,7 @@ Premier essai sur le mur de ruelle : c'est la face la plus grande sous la lanter
 | `marche-maison-bleue-relief-gemini.jpg` | `marche-maison-bleue-canva.jpg` | portrait, 1800 × 2329 | reçue, dans le jeu |
 | `marche-boulangerie-relief-gemini.jpg` | `marche-boulangerie-canva.jpg` | portrait, 1800 × 2329 | reçue, dans le jeu |
 | `marche-fonderie-relief-gemini.jpg` | `marche-fonderie-canva.jpg` | 4:3 paysage, 2400 × 1800 | reçue, dans le jeu |
-| `facade-relief-gemini.png` | `facade-canva.jpg` | 9:16, 1080 × 1920 | à demander |
+| `facade-relief-gemini.jpg` | `facade-canva.jpg` | 9:16, 1080 × 1920 | reçue, dans le jeu |
 | `ville-porte-condamnee-relief-gemini.png` | `ville-porte-condamnee-canva.png` | 9:16, 1080 × 1920 | à demander |
 | `ville-porte-cour-relief-gemini.png` | `ville-porte-cour-canva.png` | 2:3, 756 × 1134 | à demander |
 | `ville-garde-corps-relief-gemini.png` | `ville-garde-corps-canva.png` | carré, 1264 × 1264 | à demander |
@@ -750,6 +750,8 @@ La boulangerie (O5), au premier essai : 791 × 1024, aux proportions de la maiso
 La fonderie (O6), au premier essai : 1024 × 765, aux proportions de la maison (0,4 % d'écart), fumée comprise. L'arche, la forge, les deux cloches et la porte tombent juste. Dans le jeu, la neige du toit devient une couche lisse au lieu d'être tachée. Elle n'a pas de version miroir. Les cinq faces des rues ont toutes leur relief.
 
 Le sol (O11), au premier essai : 1024 × 1024, carré comme le sol. Les pavés, les tas de neige et les empreintes tombent juste. Les joints sont cernés de noir : ce sont des creux, c'est juste. Dans le jeu, les tas de neige prennent un peu de modelé, sans couture entre les carreaux du sol.
+
+La grande maison (O7), au premier essai : 572 × 1024, aux proportions exactes de la façade. La verrière, les douze fenêtres et la porte tombent juste. Dans le jeu, l'enduit violet se lisse et les poutres deviennent régulières.
 
 **Les maisons des rues (les plus vues)**
 
