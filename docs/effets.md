@@ -58,6 +58,8 @@ Depuis le 4 décembre 2026, une lumière calculée n'a plus de limite de couleur
 
    Le coût. Avec ce choix, deux lampes ont leurs ombres : 9,7 ms par image chez Mathieu, 9,0 ms sur la machine de travail. Les lumières qui ne bougent pas (la lune, le veilleur, leurs ombres) se calculent donc une fois, puis se relisent ; seule la lanterne qui se promène se refait à chaque image. Le banc tombe à 3,9 ms ici, environ 9,6 ms pour l'écran entier (320 × 256, deux fois et demie la scène du banc). La page affiche les deux temps. Une lumière fixe ne se recalcule que si le décor bouge sous elle.
 
+   **Dans le premier niveau (5 décembre 2026)**, à la demande de Mathieu : la ville, la nuit ([ville.md](ville.md), « La lumière de la nuit »). La lanterne qui bouge devient celle de Peter ; la lune ombre les rues étroites ; le veilleur, la forge et le réchaud sont les lampes fixes, avec leurs ombres calculées une fois. Les outils communs (les normales tirées de la clarté, ce qui brille seul, les paliers, l'éclat des reflets) sont dans `src/gfx/lumiere.ts`, pour les écrans suivants.
+
 ## Le contrat d'un effet
 
 Tous les effets ont la même forme (`src/gfx/effets.ts`) :

@@ -29,7 +29,8 @@ for (const nom of IMAGES_DE_LA_VILLE) if (existe(nom)) images[nom] = lire(`../as
 /** Les icônes faites avec Canva (celles qui manquent sont dessinées par code). */
 const icones: Partial<Record<ObjetDeLaVille, ImageIndexee>> = {};
 for (const o of OBJETS) if (existe(`icone-${o}`)) icones[o] = lire(`../assets/ville/icone-${o}.png`);
-const rendu = new RenduDeLaVille(new Facades(images, palette), palette, { icones });
+// La lumière de la nuit est un effet : les couleurs du pixel art se comptent sans elle (tests/ville-lumiere.test.ts la vérifie).
+const rendu = new RenduDeLaVille(new Facades(images, palette), palette, { icones }, { lumiere: false });
 
 /** Joue une action, puis attend que le pas soit fini. */
 function jouer(etat: EtatDeLaVille, action: Action): Evenement[] {

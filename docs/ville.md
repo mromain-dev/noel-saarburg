@@ -298,6 +298,31 @@ La vue fait 224 × 152 en (8, 8). À droite : la boussole, les six flèches (24 
 
 Dans la vue, du fond vers l'avant : le ciel copper (une teinte par ligne) et ses étoiles ; le lointain (le château sur ses collines au nord, les toits de la vieille ville tout autour), qui tourne avec le regard ; la neige du fond, des points pâles que les maisons cachent ; le sol, pavé sous la neige, et l'eau de la Sarre qui ondule ; les faces des cases vues, projetées colonne par colonne au plus proche pixel ; le grand sapin de la place ; la neige proche, sur deux plans. Le vent souffle par rafales, toujours de l'ouest : la neige change de sens quand Peter se tourne, file en traits dans la rafale, et le bruit du vent suit la même rafale (`neige.ts`, `audio.vent` ; plus bas pendant un dialogue, étouffé dans la pièce). Au-delà de la profondeur 1,5, faces et sol se fondent peu à peu dans le brouillard (`lointain(z)`) : chaque teinte se mêle au bleu du brouillard en huit paliers (`PALIERS_DU_BROUILLARD`), sans trame, depuis le 1er décembre 2026. Le voile est au plus épais à la profondeur 4,5 (`FIN_DU_LOINTAIN`) et ne dépasse pas 70 % sur une façade, un habitant ou le sapin (`PLEIN_BROUILLARD`) : seul le sol se perd tout à fait, au ras de l'horizon. La vue porte à six cases (`Z_LOIN` : 7, au lieu de 4 depuis le 2 décembre 2026) : le mur du fond d'une longue rue reste une ombre dans le brouillard, au lieu de laisser un aplat bleu à sa place. Les couleurs sont celles de la palette de la marche, mêlées au brouillard dans le lointain, sauf le ciel. Un test compte les couleurs par ligne depuis toutes les cases, dans les quatre directions.
 
+## La lumière de la nuit (`src/ville/lumiere.ts`)
+
+Depuis le 5 décembre 2026, la vue est éclairée par la lumière qui simule le relief, choisie par Mathieu sur le banc de la lumière ([effets.md](effets.md), partie « La lumière ») : le relief, les reflets, les ombres, la lune et les lampes, rendus par paliers, sans halo ; force 1,9, nuit 0,30.
+
+Ce que voit le joueur :
+
+- **La nuit** : tout s'assombrit et bleuit, sauf ce qui brille seul (les fenêtres allumées, les lanternes, les braises), qui garde sa couleur et ressort.
+- **La lune**, haute à l'ouest-sud-ouest (50°) : elle éclaire les places et le haut des façades tournées vers elle. Les maisons jettent leur ombre dans les rues étroites (la rue de la fonderie reste dans le noir).
+- **La lanterne de Peter**, tenue devant lui, un peu à droite : une lumière chaude qui porte à deux cases. C'est la seule qui bouge ; elle se balance un peu et fait apparaître le relief des murs proches.
+- **Trois lampes fixes**, qui vacillent : la lanterne du veilleur sur le pont, la forge au fond de la rue de la fonderie, le réchaud de la marchande. Les murs les arrêtent. Chaque habitant est éclairé de face par sa propre lampe.
+- **Les reflets** : un éclat sur la neige et sur l'eau de la Sarre, qui bouge avec le regard.
+- **Le brouillard** du lointain se pose par-dessus la lumière, toujours en huit paliers. Le lointain (le château, les toits) n'a pas de relief : il est assombri d'un bloc, ses fenêtres restent allumées.
+
+Comment c'est fait :
+
+- Le relief de chaque image (façades, sol, habitants, sapin) vient de sa clarté : `normalesDe` (`src/gfx/lumiere.ts`), calculé une fois par image. Le sol a un relief plus doux (`RELIEF_DU_SOL`) : à pleine force, les pavés sous la neige grésillaient.
+- Le rendu de la vue ne pose plus les pixels directement : il remplit un tampon (`TamponDeLumiere` : la couleur du pixel art, la profondeur, la normale, la part de brouillard), du fond vers l'avant. Puis `eclairer` éclaire chaque pixel une seule fois et l'écrit dans l'image.
+- Les ombres de la lune et des lampes fixes se calculent une fois, au chargement (`CartesDeLumiere`) : seize points par case sur le sol, une grille par face, lissées à la lecture. Les murs ont la hauteur de leur image. Les images debout (habitants, sapin, tas de neige, ennemis) prennent leurs ombres à leur pied et à leur tête.
+- La lanterne de Peter, tout près de l'œil, ne laisse pas d'ombre visible : on ne la calcule pas.
+- Chaque lampe fixe ne teste que le rectangle de l'écran qu'elle peut toucher (`rectangleDeLaLampe`).
+
+Le coût, mesuré le 5 décembre 2026 sur la machine de travail : environ 8 ms pour tout l'écran éclairé dans le navigateur. La lumière est un effet calculé, sans limite de couleurs ; sans elle (`new RenduDeLaVille(…, { lumiere: false })`), l'écran garde 256 couleurs au plus par ligne, et c'est ce que comptent les tests des couleurs.
+
+À essayer, si Mathieu le veut : une lune dessinée dans le ciel, les fenêtres qui éclairent la neige sous elles (le halo, écarté sur le banc), les ombres du relief des murs (calculées sur le banc, pas encore dans la ville).
+
 ## Les images
 
 Toutes avec la palette de la marche (`assets/marche/marche.palette.json`). Quelle image pour quelle face : `imageDeLaFace(x, y, cote)` (`src/ville/facades.ts`). Le tableau des faces de toute la carte est fait une fois, au chargement.
@@ -326,6 +351,7 @@ Toutes avec la palette de la marche (`assets/marche/marche.palette.json`). Quell
 - `tests/ville-piece.test.ts` : la pièce (étape 6) : atteinte seulement avec le chien calmé et la porte ouverte, l'entrée, la fenêtre et le lit qui écrivent au journal, seul le chat qui termine, le chat choisi au doigt, à la souris, au clavier et à la manette, le curseur, les couleurs de l'écran, la cascade qui ne bouge que dans la fenêtre.
 - `tests/ville-partie.test.ts` : la partie entière, jouée par un joueur qui trouve son chemin case par case : du quai au chat, sans défaite, en mode « fini » ; rejouée, le même état ; sans la saucisse ou sans la clé, elle ne finit pas.
 - `tests/musique.test.ts`, « la musique de la ville » et « la bascule entre la nuit et le danger » : les deux modules se relisent sans perte et sont à jour, du son sans trou, graves et corps sans saturer, même tempo (motifs de 8 s, boucle juste), même tonalité (ré mineur), même basse et même nappe case pour case et un fondu qui reste en ré mineur, seules les notes de la partition ; la bascule sur de vraies parties (le corbeau, le chien jusqu'à la défaite), la fin, le motif retrouvé d'après la position.
+- `tests/ville-lumiere.test.ts` : la lumière de la nuit : les normales tirées de la clarté, ce qui brille seul et ce qui renvoie un reflet, les six paliers, le choix de Mathieu ; la lune sur la place et pas dans la rue de la fonderie, les murs qui arrêtent les lampes, les ombres calculées une fois ; la ville plus sombre mais les fenêtres gardées, la lanterne de Peter, la même image pour le même état, le pixel art à 256 couleurs par ligne sans la lumière, et un coût de moins de trois fois l'écran sans lumière.
 - `tests/ville-rendu.test.ts` : aucune case cachée dans la vue (rayons de contrôle indépendants), aucune fente entre deux façades, l'image sur vingt places de la carte (320 × 256, sans pixel vide, 256 couleurs au plus par ligne), les images recyclées.
 
 ## Essais sur appareil

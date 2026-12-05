@@ -5,6 +5,10 @@
  * la vie, la case « en main », les huit cases de l'inventaire et le journal.
  *
  * Toutes les couleurs viennent de la palette de la marche, sauf le ciel : une teinte par ligne (copper).
+ *
+ * La nuit, la vue est éclairée (src/ville/lumiere.ts, le choix de Mathieu du 5 décembre 2026) : la lune, la lanterne de Peter,
+ * les lampes des habitants, le relief et les reflets. La lumière est un effet calculé : elle n'a pas de limite de couleurs.
+ * Sans elle (`lumiere: false`), l'écran montre son pixel art seul, 256 couleurs au plus par ligne.
  */
 
 import { NeigeDeLaVille } from './neige';
@@ -15,7 +19,9 @@ import { EcranAnime, TRANSPARENT } from '../gfx/cycle';
 import { glyphPixels } from '../gfx/glyphs';
 import { bayer, rgb } from '../gfx/palette';
 import { CYCLES_DES_IMAGES, couleurDuCiel } from '../marche/decor';
-import { DIRECTIONS, type Direction, caseEn } from './carte';
+import { DIRECTIONS, type Direction, PAS_DE, caseEn } from './carte';
+import { brilleSeul, normalesDe, renvoieUnReflet } from '../gfx/lumiere';
+import { BRILLE, CartesDeLumiere, DEBOUT, FACE, LAMPES_FIXES, LUNE, NUIT, REFLET, SOL, TamponDeLumiere, eclairer } from './lumiere';
 import { avanceeDuPas } from './deplacement';
 import { type EtatDeLaVille, VIE_MAX } from './etat';
 import { type Facades, SAPIN_DE_LA_PLACE, registreProche } from './facades';
@@ -57,6 +63,14 @@ export const PALIERS_DU_BROUILLARD = 8;
 export const PLEIN_BROUILLARD = 0.7;
 /** La teinte du brouillard : le bleu du bas du ciel, un peu éclairci par les lumières de la ville. */
 export const TEINTE_DU_BROUILLARD = '#2c3a78';
+
+/** Le relief du sol, plus doux que celui des murs : les pavés sous la neige ne doivent pas grésiller. */
+const RELIEF_DU_SOL = 2;
+
+/** La part de brouillard, arrondie à son palier. */
+function auPalier(part: number): number {
+  return Math.min(1, Math.max(0, Math.round(part * PALIERS_DU_BROUILLARD) / PALIERS_DU_BROUILLARD));
+}
 
 /** Les couleurs de l'interface, prises dans la palette (les plus proches de ces teintes). */
 const TEINTES_INTERFACE = {
@@ -176,14 +190,24 @@ export class RenduDeLaVille {
   /** Les habitants dessinés par code, faute d'image. */
   readonly enPiedRemplaces: Habitant[] = [];
 
+  /** La lumière de la nuit : les ombres calculées une fois, et le tampon de la vue ; null sans lumière. */
+  private readonly cartes: CartesDeLumiere | null;
+  private readonly tampon = new TamponDeLumiere();
+  /** Ce que fait chaque teinte sous la lumière : elle brille seule, elle renvoie un reflet (par jeu de teintes). */
+  private readonly drapeauxDesTeintes = new Map<readonly Rgb[], Uint8Array>();
+  /** Le lointain la nuit : chaque teinte assombrie par la nuit et la lune, sauf ce qui brille seul. */
+  private readonly teintesDeNuit: Rgb[];
+
   /**
    * `images.icones` : les icônes lues (assets/ville/icone-*.png) ; `images.enPied` : les habitants debout (assets/ville/en-pied-*.png).
    * Celles qui manquent sont dessinées par code.
+   * `options.lumiere` : la lumière de la nuit (oui, sauf avis contraire) ; les tests des couleurs du pixel art l'éteignent.
    */
   constructor(
     readonly facades: Facades,
     readonly palette: readonly string[],
     images: { icones?: Partial<Record<ObjetDeLaVille, ImageIndexee>>; enPied?: Partial<Record<Habitant, ImageIndexee>>; lutins?: Partial<Record<Pose, ImageIndexee>> } = {},
+    options: { lumiere?: boolean } = {},
   ) {
     const lus = poses(images.lutins ?? {}, palette);
     this.lutins = lus.images;
@@ -220,6 +244,25 @@ export class RenduDeLaVille {
     this.panorama = this.fairePanorama();
     this.sapin = new EcranAnime(facades.texture('sapin').image, CYCLES_DES_IMAGES.sapin ?? []);
     this.teintesDuSapin = this.sapin.paletteEtendue.map(rgb);
+    this.cartes = options.lumiere === false ? null : new CartesDeLumiere(facades);
+    // Le lointain n'a pas de relief : la nuit, et la lune sur des toits qui la regardent à moitié.
+    const lointain = NUIT.map((n, k) => n + 0.55 * LUNE.vers[2] * LUNE.couleur[k]);
+    this.teintesDeNuit = this.teintes.map((c) => (brilleSeul(c) ? c : ([c[0] * lointain[0], c[1] * lointain[1], c[2] * lointain[2]].map(Math.round) as unknown as Rgb)));
+  }
+
+  /** La lumière de la nuit est-elle allumée ? */
+  get lumiere(): boolean {
+    return this.cartes !== null;
+  }
+
+  /** Ce que fait chaque teinte d'un jeu sous la lumière (BRILLE, REFLET). */
+  private drapeauxDe(teintes: readonly Rgb[]): Uint8Array {
+    let d = this.drapeauxDesTeintes.get(teintes);
+    if (!d) {
+      d = Uint8Array.from(teintes, (c) => (brilleSeul(c) ? BRILLE : 0) | (renvoieUnReflet(c) ? REFLET : 0));
+      this.drapeauxDesTeintes.set(teintes, d);
+    }
+    return d;
   }
 
   /** Pose les images du lointain, réduites, dans une bande qui fait le tour de l'horizon. */
@@ -265,7 +308,7 @@ export class RenduDeLaVille {
     }
     const cam = cameraDe(etat.x, etat.y, etat.direction, etat.mouvement, avanceeDuPas(etat, fraction));
     const dansLaVue = (x: number, y: number, c: Rgb) => poser(VUE.x + x, VUE.y + y, c);
-    this.dessinerLaVue(cam, etat, t, dansLaVue);
+    this.dessinerLaVue(cam, etat, t, dansLaVue, sortie);
     // L'éclair rouge du coup reçu : la vue se teinte de rouge, de moins en moins.
     if (etat.eclair > 0) {
       const part = (0.5 * etat.eclair) / ECLAIR;
@@ -296,7 +339,7 @@ export class RenduDeLaVille {
 
   // ---------- La vue ----------
 
-  private dessinerLaVue(cam: Camera, etat: EtatDeLaVille, t: number, poser: (x: number, y: number, c: Rgb) => void): void {
+  private dessinerLaVue(cam: Camera, etat: EtatDeLaVille, t: number, poser: (x: number, y: number, c: Rgb) => void, sortie: Uint8ClampedArray | Uint8Array): void {
     const { largeur, hauteur } = VUE;
     const direction = etat.direction;
     const nidFouille = etat.drapeaux.nidFouille === true;
@@ -310,33 +353,38 @@ export class RenduDeLaVille {
       }
     };
     const sol = this.facades.texture('sol').image;
+    // La nuit, rien n'est posé tout de suite : le tampon garde chaque pixel, puis la lumière l'éclaire une fois (src/ville/lumiere.ts).
+    const tampon = this.cartes ? this.tampon : null;
+    tampon?.commencer();
+    const fini = tampon ? (x: number, y: number, c: Rgb) => tampon.fini(x, y, c) : poser;
+    const drapeaux = this.drapeauxDe(this.teintes);
 
     // 1. Le ciel, une teinte par ligne ; les étoiles tournent avec le regard.
-    for (let y = 0; y < Math.min(HORIZON, hauteur); y++) for (let x = 0; x < largeur; x++) poser(x, y, this.ciel[y]);
+    for (let y = 0; y < Math.min(HORIZON, hauteur); y++) for (let x = 0; x < largeur; x++) fini(x, y, this.ciel[y]);
     const decalage = DIRECTIONS.indexOf(direction) * largeur;
     for (const e of this.etoiles) {
       const x = (((e.x - decalage) % TOUR_DU_CIEL) + TOUR_DU_CIEL) % TOUR_DU_CIEL;
-      if (x < largeur) poser(x, e.y, this.teintesEtoiles[(e.teinte + Math.floor(t * 2 + e.x)) % 3]);
+      if (x < largeur) fini(x, e.y, this.teintesEtoiles[(e.teinte + Math.floor(t * 2 + e.x)) % 3]);
     }
     // Le lointain : le château sur ses collines au nord, les toits de la vieille ville tout autour. Il tourne avec le regard.
     for (let y = 0; y < Math.min(HORIZON, hauteur); y++) {
       for (let x = 0; x < largeur; x++) {
         const reg = this.panorama[y * TOUR_DU_CIEL + ((x + decalage) % TOUR_DU_CIEL)];
         if (reg === -1) continue;
-        poser(x, y, this.voile(this.teintes, reg % 1000, Math.floor(reg / 1000) / PALIERS_DU_BROUILLARD));
+        fini(x, y, this.voile(tampon ? this.teintesDeNuit : this.teintes, reg % 1000, Math.floor(reg / 1000) / PALIERS_DU_BROUILLARD));
       }
     }
 
     // La neige du fond : des points pâles au loin, que le sol et les maisons vont cacher.
     const [loin, pale, claire, blanche] = this.teintesDeLaNeige;
-    for (const f of this.neige.vus(cam, t, 0)) poser(f.x, f.y, (f.x + f.y) & 1 ? loin : pale);
+    for (const f of this.neige.vus(cam, t, 0)) fini(f.x, f.y, (f.x + f.y) & 1 ? loin : pale);
 
     // 2. Le sol : les pavés sous la neige, l'eau de la Sarre ; au fond, la nuit.
     for (let y = HORIZON; y < hauteur; y++) {
       for (let x = 0; x < largeur; x++) {
         const p = solSous(cam, x, y);
         if (!p || p.z >= Z_LOIN) {
-          poser(x, y, this.brouillard);
+          fini(x, y, this.brouillard);
           continue;
         }
         // Le sol suit le voile des façades, puis se perd tout à fait dans le brouillard, au ras de l'horizon.
@@ -346,12 +394,25 @@ export class RenduDeLaVille {
         const cy = Math.floor(p.wy);
         if (caseEn(cx, cy) === 'eau') {
           const vague = Math.sin(p.wx * 9 + t * 1.7 + Math.sin(p.wy * 5 + t)) + Math.sin(p.wy * 13 - t * 2.3);
-          poser(x, y, this.voileSur(vague > 1.5 ? this.c.eauClaire : vague > 0.2 && bayer(x, y) < 0.5 ? this.c.eau : this.c.eauSombre, voile));
+          const eau = vague > 1.5 ? this.c.eauClaire : vague > 0.2 && bayer(x, y) < 0.5 ? this.c.eau : this.c.eauSombre;
+          if (tampon) {
+            // L'eau renvoie la lumière ; sa surface penche avec les vagues, et le reflet danse.
+            const ex = 0.25 * Math.cos(p.wx * 9 + t * 1.7);
+            const ey = 0.25 * Math.cos(p.wy * 13 - t * 2.3);
+            const l = Math.hypot(ex, ey, 1);
+            tampon.surface(x, y, SOL, eau, p.z, ex / l, ey / l, 1 / l, auPalier(voile), REFLET);
+          } else poser(x, y, this.voileSur(eau, voile));
           continue;
         }
         const u = Math.floor((p.wx - cx) * sol.largeur);
         const v = Math.floor((p.wy - cy) * sol.hauteur);
-        poser(x, y, this.voile(this.teintes, sol.registres[v * sol.largeur + u], voile));
+        const reg = sol.registres[v * sol.largeur + u];
+        if (tampon) {
+          // Le sol : u vers l'est, v vers le sud, et sa flèche regarde le ciel.
+          const n = normalesDe(sol, RELIEF_DU_SOL);
+          const j = v * sol.largeur + u;
+          tampon.surface(x, y, SOL, this.teintes[reg], p.z, n.nx[j], n.ny[j], n.nz[j], auPalier(voile), drapeaux[reg]);
+        } else poser(x, y, this.voile(this.teintes, reg, voile));
       }
     }
 
@@ -367,6 +428,10 @@ export class RenduDeLaVille {
       if (!sapinPose && cv.profondeur < zSapin) poserLeSapin();
       for (const face of cv.faces) {
         const { image, hauteurEnCases } = this.facades.face(face.x, face.y, face.cote);
+        // La face regarde vers n ; son image va de gauche à droite le long de (n.dy, −n.dx), et de haut en bas.
+        const n = PAS_DE[face.cote];
+        const normales = tampon ? normalesDe(image) : null;
+        const indice = this.cartes ? this.cartes.indiceDeLaFace(face.x, face.y, face.cote) : -1;
         const debut = Math.max(0, Math.ceil(face.gauche - 0.5));
         const fin = Math.min(largeur, Math.ceil(face.droite - 0.5));
         for (let x = debut; x < fin; x++) {
@@ -380,9 +445,18 @@ export class RenduDeLaVille {
           const y1 = Math.min(hauteur, Math.ceil(bas - 0.5));
           for (let y = y0; y < y1; y++) {
             const v = Math.min(image.hauteur - 1, Math.floor(((y + 0.5 - haut) / (bas - haut)) * image.hauteur));
-            const reg = image.registres[v * image.largeur + u];
+            const j = v * image.largeur + u;
+            const reg = image.registres[j];
             if (reg === TRANSPARENT) continue;
-            poser(x, y, this.voile(this.teintes, reg, nuit));
+            if (tampon && normales) {
+              const tx = normales.nx[j];
+              const ty = normales.ny[j];
+              const tz = normales.nz[j];
+              const i = tampon.surface(x, y, FACE, this.teintes[reg], p.z, n.dx * tz + n.dy * tx, n.dy * tz - n.dx * tx, -ty, auPalier(nuit), drapeaux[reg]);
+              tampon.ref[i] = indice;
+              tampon.u[i] = p.u;
+              tampon.v[i] = (y + 0.5 - haut) / (bas - haut);
+            } else poser(x, y, this.voile(this.teintes, reg, nuit));
           }
         }
       }
@@ -391,7 +465,7 @@ export class RenduDeLaVille {
       const habitant = habitantEn(cv.x, cv.y);
       if (habitant) {
         const image = this.enPied[habitant];
-        this.poserDebout(cam, cv.x + 0.5, cv.y + 0.5, image, (TAILLE_EN_PIED * image.largeur) / image.hauteur, 0, poser);
+        this.poserDebout(cam, cv.x + 0.5, cv.y + 0.5, image, (TAILLE_EN_PIED * image.largeur) / image.hauteur, 0, poser, LAMPES_FIXES.findIndex((l) => l.porteur === habitant));
       }
       // Le nid, contre sa face sud : on ne le voit que depuis la rue haute.
       if (cv.type === 'nid' && cv.x === NID.x && cv.y === NID.y && cam.ey > NID.y + 1) {
@@ -407,6 +481,8 @@ export class RenduDeLaVille {
     if (!sapinPose) poserLeSapin();
     // Ce qui vole au-dessus d'une case non listée (celle de Peter) : devant tout le reste.
     for (const v of volants) if (!v.pose) this.poserDebout(cam, v.x, v.y, v.image, v.largeur, v.hauteur, poser);
+    // La nuit : la lumière éclaire chaque pixel du tampon, et le pose.
+    if (tampon && this.cartes) eclairer(tampon, this.cartes, cam, t, this.brouillard, sortie, W, VUE.x, VUE.y);
 
     // 4. La neige proche, devant tout : le vent la pousse, et elle file en traits dans la rafale.
     const point = (x: number, y: number, c: Rgb) => {
@@ -454,9 +530,9 @@ export class RenduDeLaVille {
 
   /**
    * Pose une image debout, face à l'œil, au point (wx, wy) de la carte, réduite au plus proche pixel selon la distance :
-   * `largeurEnCases` de large, son bas à `hauteurDuBas` cases du sol.
+   * `largeurEnCases` de large, son bas à `hauteurDuBas` cases du sol. `porteur` : la lampe fixe que tient cet habitant, ou −1.
    */
-  private poserDebout(cam: Camera, wx: number, wy: number, image: ImageIndexee, largeurEnCases: number, hauteurDuBas: number, poser: (x: number, y: number, c: Rgb) => void): void {
+  private poserDebout(cam: Camera, wx: number, wy: number, image: ImageIndexee, largeurEnCases: number, hauteurDuBas: number, poser: (x: number, y: number, c: Rgb) => void, porteur = -1): void {
     const [x, z] = versCamera(cam, wx, wy);
     if (z < Z_PRES || z >= Z_LOIN) return;
     const milieu = colonneAEcran(x, z);
@@ -468,15 +544,38 @@ export class RenduDeLaVille {
     const x1 = Math.min(VUE.largeur, Math.ceil(milieu + l / 2 - 0.5));
     const y0 = Math.max(0, Math.ceil(bas - h - 0.5));
     const y1 = Math.min(VUE.hauteur, Math.ceil(bas - 0.5));
+    if (x0 >= x1 || y0 >= y1) return;
+    const lumiere = this.lumineux(cam, wx, wy, image, hauteurDuBas, (largeurEnCases * image.hauteur) / image.largeur, z, nuit, porteur);
     for (let sx = x0; sx < x1; sx++) {
       const u = Math.min(image.largeur - 1, Math.floor(((sx + 0.5 - (milieu - l / 2)) / l) * image.largeur));
       for (let sy = y0; sy < y1; sy++) {
         const v = Math.min(image.hauteur - 1, Math.floor(((sy + 0.5 - (bas - h)) / h) * image.hauteur));
         const reg = image.registres[v * image.largeur + u];
         if (reg === TRANSPARENT) continue;
-        poser(sx, sy, this.voile(this.teintes, reg, nuit));
+        if (lumiere) lumiere(sx, sy, v * image.largeur + u, this.teintes[reg], this.drapeauxDe(this.teintes)[reg]);
+        else poser(sx, sy, this.voile(this.teintes, reg, nuit));
       }
     }
+  }
+
+  /**
+   * La nuit, ce qui pose un pixel d'une image debout dans le tampon : elle fait face à l'œil, son relief vient de sa clarté,
+   * et ce que les lumières voient d'elle se calcule à son pied et à sa tête. Sans lumière : null.
+   */
+  private lumineux(cam: Camera, wx: number, wy: number, image: ImageIndexee, bas: number, hauteurEnCases: number, z: number, nuit: number, porteur: number): ((x: number, y: number, j: number, c: Rgb, drapeaux: number) => void) | null {
+    const tampon = this.cartes ? this.tampon : null;
+    if (!tampon || !this.cartes) return null;
+    const normales = normalesDe(image);
+    const ref = tampon.debout(this.cartes, wx, wy, bas, bas + hauteurEnCases);
+    const voile = auPalier(nuit);
+    return (x, y, j, c, drapeaux) => {
+      const tx = normales.nx[j];
+      const ty = normales.ny[j];
+      const tz = normales.nz[j];
+      const i = tampon.surface(x, y, DEBOUT, c, z, -cam.fx * tz + cam.rx * tx, -cam.fy * tz + cam.ry * tx, -ty, voile, drapeaux);
+      tampon.ref[i] = ref;
+      tampon.porteur[i] = porteur;
+    };
   }
 
   /** Le grand sapin, debout à son coin de la place, réduit au plus proche pixel, ses boules qui scintillent. */
@@ -493,12 +592,17 @@ export class RenduDeLaVille {
     const x1 = Math.min(VUE.largeur, Math.ceil(milieu + l / 2 - 0.5));
     const y0 = Math.max(0, Math.ceil(bas - h - 0.5));
     const y1 = Math.min(VUE.hauteur, Math.ceil(bas - 0.5));
+    if (x0 >= x1 || y0 >= y1) return;
+    const lumiere = this.lumineux(cam, SAPIN_DE_LA_PLACE.x, SAPIN_DE_LA_PLACE.y, this.sapin.image, 0, SAPIN_DE_LA_PLACE.hauteur, z, nuit, -1);
+    const drapeaux = this.drapeauxDe(this.teintesDuSapin);
     for (let sx = x0; sx < x1; sx++) {
       const u = Math.min(li - 1, Math.floor(((sx + 0.5 - (milieu - l / 2)) / l) * li));
       for (let sy = y0; sy < y1; sy++) {
         const v = Math.min(hi - 1, Math.floor(((sy + 0.5 - (bas - h)) / h) * hi));
         if (this.sapin.image.registres[v * li + u] === TRANSPARENT) continue;
-        poser(sx, sy, this.voile(this.teintesDuSapin, this.sapin.registre(u, v, t), nuit));
+        const reg = this.sapin.registre(u, v, t);
+        if (lumiere) lumiere(sx, sy, v * li + u, this.teintesDuSapin[reg], drapeaux[reg]);
+        else poser(sx, sy, this.voile(this.teintesDuSapin, reg, nuit));
       }
     }
   }

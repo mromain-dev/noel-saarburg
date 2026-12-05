@@ -30,7 +30,8 @@ for (const nom of IMAGES_DE_LA_MARCHE) images[nom] = lirePng(`../assets/marche/$
 for (const nom of IMAGES_DE_LA_VILLE) if (existe(nom)) images[nom] = lirePng(`../assets/ville/${nom}.png`);
 const lutins: Partial<Record<Pose, ImageIndexee>> = {};
 for (const p of POSES) if (existe(p)) lutins[p] = lirePng(`../assets/ville/${p}.png`);
-const rendu = new RenduDeLaVille(new Facades(images, palette), palette, { lutins });
+// La lumière de la nuit est un effet : les couleurs du pixel art se comptent sans elle (tests/ville-lumiere.test.ts la vérifie).
+const rendu = new RenduDeLaVille(new Facades(images, palette), palette, { lutins }, { lumiere: false });
 
 /** Laisse passer `n` pas fixes sans rien faire ; vérifie à chaque pas que la vie reste entre 0 et 12. */
 function attendre(etat: EtatDeLaVille, n: number, ev: Evenement[] = []): Evenement[] {

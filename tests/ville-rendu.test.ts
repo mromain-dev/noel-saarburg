@@ -24,7 +24,8 @@ for (const nom of IMAGES_DE_LA_MARCHE) images[nom] = lire(`../assets/marche/${no
 const GARDEES = IMAGES_DE_LA_VILLE.filter((nom) => existsSync(new URL(`../assets/ville/${nom}.png`, import.meta.url)));
 for (const nom of GARDEES) images[nom] = lire(`../assets/ville/${nom}.png`);
 const facades = new Facades(images, palette);
-const rendu = new RenduDeLaVille(facades, palette);
+// La lumière de la nuit est un effet : le pixel art se vérifie sans elle (tests/ville-lumiere.test.ts vérifie la lumière).
+const rendu = new RenduDeLaVille(facades, palette, {}, { lumiere: false });
 
 /** Toutes les cases où Peter peut se tenir. */
 const OU_MARCHER: { x: number; y: number }[] = [];

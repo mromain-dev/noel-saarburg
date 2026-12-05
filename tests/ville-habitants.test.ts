@@ -43,7 +43,8 @@ for (const nom of IMAGES_DE_LA_VILLE) if (existe(`${nom}.png`)) images[nom] = li
 const yeuxFermesLus: Partial<Record<Habitant, ImageIndexee>> = {};
 for (const h of HABITANTS) if (existe(`yeux-fermes-${h}.png`) && grosPlans[h]) yeuxFermesLus[h] = lirePng(`../assets/ville/yeux-fermes-${h}.png`, grosPlans[h]!.palette);
 const renduDuDialogue = new RenduDuDialogue(grosPlans, palette, yeuxFermesLus);
-const rendu = new RenduDeLaVille(new Facades(images, palette), palette, { enPied });
+// La lumière de la nuit est un effet : les couleurs du pixel art se comptent sans elle (tests/ville-lumiere.test.ts la vérifie).
+const rendu = new RenduDeLaVille(new Facades(images, palette), palette, { enPied }, { lumiere: false });
 
 /** La case d'où l'on parle à chaque habitant, et la direction du regard. */
 const POUR_PARLER: Readonly<Record<Habitant, { x: number; y: number; direction: EtatDeLaVille['direction'] }>> = {
