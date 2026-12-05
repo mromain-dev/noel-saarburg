@@ -672,6 +672,45 @@ En attendant `assets/route/couches.json` (étape 7 du plan), une image seule se 
 npm run images -- assets/sources/route-montagne-gemini.jpg essais/route/montagne --largeur 640 --hauteur 80 --total 120
 ```
 
+## O. Le relief des façades de la ville (5 décembre 2026)
+
+Pour la lumière de la nuit ([ville.md](ville.md), « La lumière de la nuit »). Aujourd'hui, le jeu devine le relief d'une image d'après sa clarté : le clair avance, le sombre recule. Il se trompe sur ce qui est sombre et en avant (le tuyau de descente, le cadre de la lucarne), qui part en creux. Une carte de relief dessinée lui dit la vraie hauteur de chaque point.
+
+Premier essai sur le mur de ruelle : c'est la face la plus grande sous la lanterne de Peter, et la plus facile à juger.
+
+**Avec Gemini, pas Canva** : il faut joindre l'image du mur, et Canva ne part pas d'une image.
+
+| Fichier | Image à joindre | Format | État |
+| --- | --- | --- | --- |
+| `ville-mur-ruelle-relief-gemini.png` | `ville-mur-ruelle-canva.png` | 2:3, 756 × 1134 | demandée |
+
+Le magenta sert de repère : la conversion cale la carte de relief sur le mur par le contour du magenta, puis la réduit comme le mur (96 de large). Si Gemini décale un peu l'image, ce n'est pas grave ; s'il ajoute ou enlève des pierres, la redemander.
+
+### O1. Le relief du mur de ruelle
+
+Joindre `ville-mur-ruelle-canva.png`, puis :
+
+```text
+Voici une image de mur en pixel art. Fais-en la carte de relief (une « height map »), en niveaux de gris.
+
+Règles strictes :
+- Exactement le même dessin, la même taille (756 × 1134 pixels), le même cadrage : chaque pierre, le tuyau, la lucarne, la gouttière et la neige restent exactement à la même place. Ne rien ajouter, ne rien enlever, ne rien déplacer.
+- Le fond magenta reste un magenta pur #ff00ff, uni, exactement aux mêmes endroits.
+- Tout le reste en niveaux de gris : blanc = ce qui avance le plus vers nous, noir = le plus enfoncé. Aucune couleur, aucun éclairage, aucune ombre, aucun reflet, aucune texture : seulement la hauteur de chaque point.
+- Les formes rondes ont des dégradés doux, du centre vers les bords.
+
+Les hauteurs :
+- Les joints entre les pierres : gris foncé (environ 25 %), des creux étroits.
+- Les pierres : gris moyen (environ 55 %), un peu bombées, plus claires au centre, aux bords arrondis.
+- Les plaques beiges d'enduit : un peu plus foncées que les pierres (environ 45 %), plates.
+- Le tuyau de descente : le plus en avant. Rond : presque blanc au milieu (environ 90 %), plus sombre vers ses deux bords. Ses colliers, encore un peu plus clairs.
+- La gouttière de bois en haut et ses supports : clairs (environ 75 %).
+- La lucarne : le fond, derrière les barreaux, presque noir (environ 10 %) ; les barreaux, gris clair (environ 65 %) ; le cadre de bois et le petit toit, clairs (environ 75 %) ; l'appui, encore un peu plus clair (environ 80 %).
+- La neige : des bourrelets ronds et clairs (de 70 à 90 %), plus clairs sur le dessus.
+
+Format portrait 2:3, en PNG.
+```
+
 ## Avant de m'envoyer les images
 
 Pour chaque image, vérifier :
