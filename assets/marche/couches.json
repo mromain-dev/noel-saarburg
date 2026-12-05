@@ -51,6 +51,7 @@
       "nom": "maison-ocre",
       "vote": true,
       "source": "assets/sources/marche-maison-ocre-canva.jpg",
+      "relief": "assets/sources/marche-maison-ocre-relief-gemini.jpg",
       "rogner": true,
       "hauteur": 198
     },
@@ -88,6 +89,7 @@
       "nom": "maison-ocre-miroir",
       "vote": true,
       "source": "assets/sources/marche-maison-ocre-canva.jpg",
+      "relief": "assets/sources/marche-maison-ocre-relief-gemini.jpg",
       "rogner": true,
       "hauteur": 198,
       "miroir": true

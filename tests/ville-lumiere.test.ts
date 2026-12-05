@@ -276,15 +276,15 @@ describe('la lumière de la ville (src/ville/lumiere.ts)', () => {
     expect(enColonne((i) => n.nx[i], tuyau + 1)).toBeGreaterThan(0.3);
   });
 
-  it('lit le relief dessiné de la maison à colombages : les vitres allumées en retrait, et le même relief dans le miroir', () => {
-    const carte = reliefs['maison-colombages']!;
-    const miroir = reliefs['maison-colombages-miroir']!;
+  it.each(['maison-colombages', 'maison-ocre'] as const)('lit le relief dessiné de %s : les vitres allumées en retrait, et le même relief dans le miroir', (maison) => {
+    const carte = reliefs[maison]!;
+    const miroir = reliefs[`${maison}-miroir`]!;
     expect(carte).toBeDefined();
-    expect(facades.texture('maison-colombages').normales).toBeDefined();
-    expect(facades.texture('maison-colombages-miroir').normales).toBeDefined();
+    expect(facades.texture(maison).normales).toBeDefined();
+    expect(facades.texture(`${maison}-miroir`).normales).toBeDefined();
     expect(facades.reliefsIgnores).toEqual([]);
-    // Les vitres jaunes sont le plus clair de l'image : la clarté les mettait en avant ; le relief dessiné les enfonce.
-    const image = images['maison-colombages']!;
+    // Les vitres jaunes vif (pas l'enduit ocre) sont le plus clair de l'image : la clarté les mettait en avant ; le relief dessiné les enfonce.
+    const image = images[maison]!;
     const couleurs = image.palette.map(rgb);
     let vitres = 0;
     let nVitres = 0;
@@ -295,7 +295,7 @@ describe('la lumière de la ville (src/ville/lumiere.ts)', () => {
       const [r, g, b] = couleurs[image.registres[i]];
       toutes += carte.hauteurs[i];
       n++;
-      if (r > 200 && g > 150 && b < 110) {
+      if (r > 220 && g > 190 && b < 120) {
         vitres += carte.hauteurs[i];
         nVitres++;
       }
