@@ -692,7 +692,7 @@ Premier essai sur le mur de ruelle : c'est la face la plus grande sous la lanter
 | `ville-porte-condamnee-relief-gemini.png` | `ville-porte-condamnee-canva.png` | 9:16, 1080 × 1920 | à demander |
 | `ville-porte-cour-relief-gemini.png` | `ville-porte-cour-canva.png` | 2:3, 756 × 1134 | à demander |
 | `ville-garde-corps-relief-gemini.png` | `ville-garde-corps-canva.png` | carré, 1264 × 1264 | à demander |
-| `ville-sol-relief-gemini.png` | `ville-sol-canva.png` | carré, 2380 × 2380 | à demander |
+| `ville-sol-relief-gemini.jpg` | `ville-sol-canva.png` | carré, 2380 × 2380 | reçue, dans le jeu |
 
 Le magenta sert de repère : la conversion cale la carte de relief sur le mur par le contour du magenta, puis la réduit comme le mur (96 de large). Si Gemini décale un peu l'image, ce n'est pas grave ; s'il ajoute ou enlève des pierres, la redemander.
 
@@ -737,7 +737,7 @@ Ce que le code doit encore faire, quand les images arriveront :
 
 - les faces de la ville (O7 à O10) : rien, il suffit d'ajouter `"relief"` dans `assets/ville/couches.json` et de refaire l'image seule (`--seulement`) ;
 - les maisons et la fonderie (O2 à O6) : faites, toutes les cinq (réglage `"relief"` dans `assets/marche/couches.json`, sur la maison et sa version « miroir ») ;
-- le sol (O11) : le rendu du sol doit lire sa carte au lieu de deviner le relief d'après la clarté.
+- le sol (O11) : fait. Le rendu du sol lit sa carte, avec le relief plus doux du sol (`RELIEF_DU_SOL`).
 
 La maison à colombages (O2) est arrivée le 5 décembre 2026, au premier essai : un JPEG de 718 × 1024, aux proportions de la maison (0,2 % d'écart), sans trait noir. Les poutres, les fenêtres, la porte et la neige tombent sur celles de la maison. Seule différence : des vitres en petits carreaux là où la maison a de grands carreaux, sans effet à la taille du jeu.
 
@@ -748,6 +748,8 @@ La maison bleue (O4) aussi, au premier essai : 791 × 1024, aux proportions exac
 La boulangerie (O5), au premier essai : 791 × 1024, aux proportions de la maison (0,3 % d'écart). Les pierres, la lucarne, la devanture et l'enseigne tombent juste. Gemini a gardé un fin trait noir autour des formes, malgré la règle : réduit à la taille du jeu, il ne fait qu'un léger creux, gardé tel quel.
 
 La fonderie (O6), au premier essai : 1024 × 765, aux proportions de la maison (0,4 % d'écart), fumée comprise. L'arche, la forge, les deux cloches et la porte tombent juste. Dans le jeu, la neige du toit devient une couche lisse au lieu d'être tachée. Elle n'a pas de version miroir. Les cinq faces des rues ont toutes leur relief.
+
+Le sol (O11), au premier essai : 1024 × 1024, carré comme le sol. Les pavés, les tas de neige et les empreintes tombent juste. Les joints sont cernés de noir : ce sont des creux, c'est juste. Dans le jeu, les tas de neige prennent un peu de modelé, sans couture entre les carreaux du sol.
 
 **Les maisons des rues (les plus vues)**
 

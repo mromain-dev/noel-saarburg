@@ -281,6 +281,8 @@ export interface Texture {
   readonly hauteurEnCases: number;
   /** Les normales de son relief dessiné (assets/ville/relief/), s'il y en a un ; sinon la lumière les tire de la clarté. */
   readonly normales?: Normales;
+  /** La carte de relief elle-même, recadrée comme l'image : le sol en tire ses normales avec son propre relief, plus doux. */
+  readonly relief?: CarteDeRelief;
 }
 
 export class Facades {
@@ -313,7 +315,7 @@ export class Facades {
         if (carte) carte = colonnesDuRelief(carte, ...colonnesDuMur(image));
         image = boucher(image);
       }
-      this.textures.set(nom, { image, hauteurEnCases: image.hauteur / image.largeur, normales: carte ? normalesDuRelief(carte) : undefined });
+      this.textures.set(nom, { image, hauteurEnCases: image.hauteur / image.largeur, normales: carte ? normalesDuRelief(carte) : undefined, relief: carte });
     };
     for (const nom of IMAGES_DE_LA_MARCHE) {
       const lue = images[nom];

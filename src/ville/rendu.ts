@@ -20,7 +20,7 @@ import { glyphPixels } from '../gfx/glyphs';
 import { bayer, rgb } from '../gfx/palette';
 import { CYCLES_DES_IMAGES, couleurDuCiel } from '../marche/decor';
 import { DIRECTIONS, type Direction, PAS_DE, caseEn } from './carte';
-import { brilleSeul, normalesDe, renvoieUnReflet } from '../gfx/lumiere';
+import { brilleSeul, normalesDe, normalesDuRelief, renvoieUnReflet } from '../gfx/lumiere';
 import { BRILLE, CartesDeLumiere, DEBOUT, FACE, LAMPES_FIXES, LUNE, NUIT, REFLET, SOL, TamponDeLumiere, eclairer } from './lumiere';
 import { avanceeDuPas } from './deplacement';
 import { type EtatDeLaVille, VIE_MAX } from './etat';
@@ -352,7 +352,8 @@ export class RenduDeLaVille {
         this.poserDebout(cam, v.x, v.y, v.image, v.largeur, v.hauteur, poser);
       }
     };
-    const sol = this.facades.texture('sol').image;
+    const texturesDuSol = this.facades.texture('sol');
+    const sol = texturesDuSol.image;
     // La nuit, rien n'est posé tout de suite : le tampon garde chaque pixel, puis la lumière l'éclaire une fois (src/ville/lumiere.ts).
     const tampon = this.cartes ? this.tampon : null;
     tampon?.commencer();
@@ -409,7 +410,7 @@ export class RenduDeLaVille {
         const reg = sol.registres[v * sol.largeur + u];
         if (tampon) {
           // Le sol : u vers l'est, v vers le sud, et sa flèche regarde le ciel.
-          const n = normalesDe(sol, RELIEF_DU_SOL);
+          const n = texturesDuSol.relief ? normalesDuRelief(texturesDuSol.relief, RELIEF_DU_SOL) : normalesDe(sol, RELIEF_DU_SOL);
           const j = v * sol.largeur + u;
           tampon.surface(x, y, SOL, this.teintes[reg], p.z, n.nx[j], n.ny[j], n.nz[j], auPalier(voile), drapeaux[reg]);
         } else poser(x, y, this.voile(this.teintes, reg, voile));

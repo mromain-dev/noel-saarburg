@@ -309,6 +309,32 @@ describe('la lumière de la ville (src/ville/lumiere.ts)', () => {
     for (const [x, y] of [[10, 60], [40, 100], [80, 150]]) expect(miroir.hauteurs[y * L + L - 1 - x]).toBe(carte.hauteurs[y * L + x]);
   });
 
+  it('lit le relief dessiné du sol : la neige au-dessus des pavés, avec le relief doux du sol', () => {
+    const texture = facades.texture('sol');
+    const carte = texture.relief!;
+    expect(carte).toBeDefined();
+    expect([carte.largeur, carte.hauteur]).toEqual([texture.image.largeur, texture.image.hauteur]);
+    // La neige est le plus clair du sol, les pavés le plus sombre : la carte met l'une au-dessus des autres.
+    const clartes = texture.image.palette.map((hex) => clarte(rgb(hex)));
+    let neige = 0;
+    let nNeige = 0;
+    let paves = 0;
+    let nPaves = 0;
+    for (let i = 0; i < texture.image.registres.length; i++) {
+      const c = clartes[texture.image.registres[i]];
+      if (c > 0.6) {
+        neige += carte.hauteurs[i];
+        nNeige++;
+      } else if (c < 0.3) {
+        paves += carte.hauteurs[i];
+        nPaves++;
+      }
+    }
+    expect(nNeige).toBeGreaterThan(100);
+    expect(nPaves).toBeGreaterThan(100);
+    expect(neige / nNeige).toBeGreaterThan(paves / nPaves + 0.2);
+  });
+
   it('laisse de côté une carte de relief qui n’a pas la taille de son image', () => {
     const fausse = carteDeRelief(new Uint8Array(10 * 10 * 4), 10, 10);
     const avecFausse = new Facades(images, palette, { 'mur-ruelle': fausse });

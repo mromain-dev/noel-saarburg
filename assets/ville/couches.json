@@ -34,6 +34,7 @@
       "nom": "sol",
       "vote": true,
       "source": "assets/sources/ville-sol-canva.png",
+      "relief": "assets/sources/ville-sol-relief-gemini.jpg",
       "largeur": 64,
       "hauteur": 64
     },
