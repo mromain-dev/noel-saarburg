@@ -1143,10 +1143,10 @@ Pixel art 16 bits, comme un jeu de course Amiga 1200 de 1993. Gros pixels carré
 
 ### R0 à R4. Les planches de relief
 
-Joindre la planche (pour R0 : `assets/route/planches/existantes.png`, assemblée par `npm run planches -- assets/route/planches.json existantes`), puis :
+Pour R0, joindre `assets/route/planches/existantes.png` (assemblée par `npm run planches -- assets/route/planches.json existantes`), dans une nouvelle conversation. Pour R1 à R4, plus simple (choisi le 6 décembre 2026) : dès que la planche en couleur est bonne, coller ce prompt dans la même conversation, sans rien joindre. Dix images en six conversations. Si Gemini change la disposition, refaire dans une nouvelle conversation, la planche jointe.
 
 ```text
-Voici une planche d'images en pixel art sur un fond magenta. Fais-en la carte de relief (une « height map »), en niveaux de gris, image par image.
+Prends cette planche d'images en pixel art sur fond magenta (celle qui est jointe, ou celle que tu viens de faire) et fais-en la carte de relief (une « height map »), en niveaux de gris, image par image.
 
 Règles strictes :
 - Exactement la même planche : le même nombre d'images, aux mêmes places, à la même taille, avec exactement le même contour. Ne rien ajouter, ne rien enlever, ne rien déplacer.
@@ -1166,7 +1166,7 @@ Les hauteurs :
 Même format que la planche jointe, en PNG.
 ```
 
-Une conversation par planche. Si Gemini change le nombre d'images ou en colle deux, redemander dans une nouvelle conversation.
+Une conversation par planche en couleur, et son relief à la suite. Si Gemini change le nombre d'images ou en colle deux, redemander dans une nouvelle conversation.
 
 ## Avant de m'envoyer les images
 
