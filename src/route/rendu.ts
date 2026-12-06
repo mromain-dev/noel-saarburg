@@ -21,13 +21,15 @@ import { ETOILES, ambiance, couleurDuCiel, nuit, plier, soleil } from './ciel';
 import { sensDe } from './circulation';
 import { traceEnCours } from './conduite';
 import { PASSAGE, TRAIN, barrieresBaissees, feuxDuPassage, passageANiveau, railsDe, sensDuTrain, teteDuTrain } from './dangers';
-import { C, type Dessin, type Dessins, LARGEUR_DU_LOINTAIN, PALETTE, VIDE, cretes, dessins } from './dessins';
+import { C, type Dessin, type Dessins, GRANDE_MAISON, LARGEUR_DU_LOINTAIN, PALETTE, VIDE, cretes, dessins } from './dessins';
 import { NeigeQuiFile } from './effets';
 import { PAS_PAR_SECONDE, type EtatDeLaRoute } from './etat';
 import { AMBIANCE_DU_TUNNEL, GENRE, GYROPHARE, LAMPADAIRE, LAMPE_DU_TUNNEL, couleurDesPhares, phares } from './lumiere';
 import { EFFETS, type EffetsDuTemps, effetsDuMoment, partDeLAnnonce, souffle } from './meteo';
+import { FIN, LA_GRANDE_MAISON, etapeDeLaNoire, fenetreAllumee, maisonDe, partDuNoir } from './poursuite';
 import { CAMERA_H, type Camera, FOCALE, HORIZON, RECUL, RouteProjetee, VUE_H, cameraDerriere, ligneAPlat } from './projection';
 import { DEMI_ROUTE, ETAPES, type PassagePose, TRONCON, type Trace, premierApres } from './trace';
+import { texteEcrit } from './voix';
 
 /** Les paliers du brouillard : l'air au loin se fond dans le ciel par marches, comme dans la ville. */
 export const PALIERS = 8;
@@ -120,11 +122,15 @@ export function allumeesSurLaRoute(e: EtatDeLaRoute, n: number, voitureAuTunnel:
     r[C.feuEteint] = C.feu;
   }
   if (gyrophareAllume(e.pas)) r[C.gyroEteint] = C.gyro;
+  if (fenetreAllumee(e)) r[C.fenetreDuHaut] = C.fenetre;
   const f = feuxDuPassage(e);
   if (f === 1) r[C.signalA] = C.feu;
   if (f === 2) r[C.signalB] = C.feu;
   return r;
 }
+
+/** La lucarne de la grande maison s'allume : sa lueur monte en tant de pas, jusqu'à cette force, de ce rayon (mètres). */
+export const FENETRE_QUI_S_ALLUME = { debut: FIN.fenetre, duree: 25, force: 0.7, taille: 1.4 } as const;
 
 /** Un bruit de 0 à 1, toujours le même pour une case. */
 function bruit2(x: number, y: number): number {
@@ -281,6 +287,7 @@ export class RenduDeLaRoute {
     if (this.reglages.meteo) this.lesFlocons(sortie, e, t, heure, voitureAuTunnel);
     this.laBande(sortie, e);
     this.leHaut(sortie, e);
+    this.leNoir(sortie, e);
   }
 
   /** Les flocons de la course `e`, nés de sa graine. */
@@ -709,6 +716,13 @@ export class RenduDeLaRoute {
     for (const v of e.vehicules) {
       if (v.z < zA || v.z >= zA + TRONCON) continue;
       poser(v.z, v.x, v.sorte === 'chasse-neige' ? this.d.chasseNeige : autres[sensDe(v) > 0 ? 'dos' : 'face'][v.couleur % autres.dos.length]);
+    }
+    // La voiture noire, et, au bout de la dernière étape, la grande maison.
+    const n = e.noire;
+    if (n && n.z >= zA && n.z < zA + TRONCON) poser(n.z, n.x, this.d.noire);
+    if (etapeDeLaNoire(e.etape)) {
+      const zm = maisonDe(t);
+      if (zm >= zA && zm < zA + TRONCON) poser(zm, LA_GRANDE_MAISON.x, this.d.grandeMaison);
     }
     this.lePassage(t, e, zA, poser);
   }
@@ -1186,6 +1200,23 @@ export class RenduDeLaRoute {
         }
       } else for (const s of [-1, 1]) this.lueur(sortie, v.z, v.x + s * 0.15, 0.6, d, rouge, 0.45 * jour, 0.14 + 0.14 * brume, brume, 1);
     }
+    // La voiture noire : ses feux toujours allumés, qu'on suit dans la nuit.
+    const noire = e.noire;
+    if (noire) {
+      const d = noire.z - camZ;
+      if (d >= 1.5 && d <= PORTEE_DES_LUEURS)
+        for (const s of [-1, 1]) this.lueur(sortie, noire.z, noire.x + s * 0.15, 0.7, d, rouge, 0.8 * jour, 0.2 + 0.14 * brume, brume, 1.5);
+    }
+    // La lucarne de la grande maison, quand elle s'allume : une lueur chaude.
+    if (fenetreAllumee(e) && etapeDeLaNoire(e.etape)) {
+      const zm = maisonDe(t);
+      const d = zm - camZ;
+      const g = GRANDE_MAISON;
+      const x = LA_GRANDE_MAISON.x + ((g.fenetre.x + g.fenetre.l / 2 - g.largeur / 2) / g.hauteur) * (g.metres / DEMI_ROUTE);
+      const h = ((g.hauteur - g.fenetre.y - g.fenetre.h / 2) / g.hauteur) * g.metres;
+      const monte = Math.min(1, (e.finPas - FENETRE_QUI_S_ALLUME.debut) / FENETRE_QUI_S_ALLUME.duree);
+      if (d >= 1.5) this.lueur(sortie, zm, x, h, d, [255, 196, 110], FENETRE_QUI_S_ALLUME.force * monte, FENETRE_QUI_S_ALLUME.taille, brume, 3);
+    }
     // Les feux du passage à niveau, sur le poteau de chaque barrière, chacun son tour.
     const f = feuxDuPassage(e);
     const p = passageANiveau(t);
@@ -1247,6 +1278,11 @@ export class RenduDeLaRoute {
     const bord = emballer(this.palette[C.bordDeBande]);
     sortie.fill(bord, VUE_H * W, (VUE_H + 1) * W);
     sortie.fill(bande, (VUE_H + 1) * W, H * W);
+    // La voix : la ligne s'écrit lettre à lettre, au milieu de la bande (posée d'après sa longueur entière : elle ne bouge pas).
+    if (e.voix) {
+      const x = Math.round((W - [...e.voix.texte].length * 6) / 2);
+      this.texte(sortie, texteEcrit(e), x, VUE_H + 6, emballer(this.palette[C.neige]));
+    }
     // L'éclat blanc du changement d'année, ou l'éblouissement (la sortie du tunnel, les phares d'en face) : le plus fort.
     const k = Math.min(1, Math.max(e.eclat / 25, this.eblouir));
     if (k > 0) {
@@ -1256,6 +1292,19 @@ export class RenduDeLaRoute {
         u8[i + 1] += (255 - u8[i + 1]) * k;
         u8[i + 2] += (255 - u8[i + 2]) * k;
       }
+    }
+  }
+
+  /** La fin : le noir qui tombe sur tout l'écran. */
+  private leNoir(sortie: Uint32Array, e: EtatDeLaRoute): void {
+    const k = partDuNoir(e);
+    if (k <= 0) return;
+    const u8 = new Uint8Array(sortie.buffer, sortie.byteOffset, W * H * 4);
+    const garde = 1 - k;
+    for (let i = 0; i < u8.length; i += 4) {
+      u8[i] *= garde;
+      u8[i + 1] *= garde;
+      u8[i + 2] *= garde;
     }
   }
 

@@ -1,6 +1,7 @@
 /**
  * Les points de contrôle (docs/route.md, « Ce qu'on fait ») : chacun rend du temps ; le dernier de l'étape fait reculer
- * l'année de dix ans et change la voiture de Peter, dans un éclat blanc ; le dernier de la course mène à l'arrivée.
+ * l'année de dix ans et change la voiture de Peter, dans un éclat blanc ; le dernier de la course mène à la fin
+ * (un peu avant le bout de la dernière étape : la voiture noire, la grande maison, `poursuite.ts`).
  */
 
 import { entrerDansLaCirculation } from './circulation';
@@ -10,8 +11,6 @@ import { ETAPES, type Trace } from './trace';
 
 /** La durée de l'éclat blanc quand l'année change, en pas. */
 export const DUREE_DE_L_ECLAT = 25;
-/** La durée de la fin avant `fini`, en pas (l'étape 6 la remplit). */
-export const DUREE_DE_L_ARRIVEE = 4 * PAS_PAR_SECONDE;
 
 /** Ce que les points de contrôle font arriver. */
 export type EvenementDuControle = 'controle' | 'annee' | 'arrivee';
@@ -32,8 +31,10 @@ export function passerLesControles(e: EtatDeLaRoute, t: Trace): EvenementDuContr
     }
     // Le dernier de l'étape : l'année recule, ou c'est la fin.
     if (e.etape >= ETAPES.length - 1) {
+      // La fin se joue toute seule (`poursuite.ts`).
       e.mode = 'arrivee';
-      e.attente = DUREE_DE_L_ARRIVEE;
+      e.attente = 0;
+      e.finPas = -1;
       ev.push('arrivee');
       return ev;
     }

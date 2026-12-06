@@ -1,0 +1,146 @@
+import { describe, expect, it } from 'vitest';
+import { H, W } from '../src/config';
+import { FONT_CHARS } from '../src/gfx/glyphs';
+import { GRAINE_DU_JEU } from '../src/route/code';
+import { LONGUEUR_VOITURE } from '../src/route/circulation';
+import { traceEnCours } from '../src/route/conduite';
+import { type EtatDeLaRoute, PAS_PAR_SECONDE, etatDeDepart } from '../src/route/etat';
+import { VUE_H } from '../src/route/projection';
+import { RenduDeLaRoute } from '../src/route/rendu';
+import { ETAPES, TRONCON } from '../src/route/trace';
+import { LIGNES, VIRAGE_DUR, VOIX, parler, texteEcrit, toutesLesLignes } from '../src/route/voix';
+import { LONG } from './couleurs';
+import { pilote, rouler } from './route-pilote';
+
+const GRAINES = [GRAINE_DU_JEU, 1, 42, 123456789, 2 ** 39 + 7];
+
+/** Un état en pleine course, la voix muette depuis longtemps. */
+function enCourse(etape = 0, z = 1000, graine = GRAINE_DU_JEU): EtatDeLaRoute {
+  const e = etatDeDepart(graine, etape);
+  e.mode = 'course';
+  e.attente = 0;
+  e.z = z;
+  e.vehicules = [];
+  e.silence = 1000;
+  return e;
+}
+
+/** La ligne en cours, ou rien. */
+function ceQueDit(e: EtatDeLaRoute): string {
+  return e.voix?.texte ?? '';
+}
+
+describe('les lignes de la voix', () => {
+  it('tiennent sur une ligne de l’écran, avec les lettres de la police', () => {
+    const lettres = new Set(FONT_CHARS);
+    for (const l of toutesLesLignes()) {
+      expect([...l].length, l).toBeLessThanOrEqual(VOIX.largeur);
+      for (const ch of l.toUpperCase()) expect(lettres.has(ch), `« ${ch} » dans « ${l} »`).toBe(true);
+    }
+  });
+
+  it('disent « tu », sans nom ni marque', () => {
+    for (const l of toutesLesLignes()) {
+      const bas = l.toLowerCase();
+      expect(/\bvous\b|\bvotre\b|\bvos\b/.test(bas), l).toBe(false);
+      for (const nom of ['pierre', 'peter', 'mathieu', 'lotus', 'turrican', 'magnetic', 'saarburg']) expect(bas.includes(nom), l).toBe(false);
+    }
+  });
+});
+
+describe('ce que dit la voix', () => {
+  it('annonce le temps qui vient', () => {
+    const e = enCourse();
+    e.suivante = 'verglas';
+    expect(parler(e, traceEnCours(e), [])).toBe(true);
+    expect(e.voix?.texte).toBe(LIGNES.meteo.verglas);
+  });
+
+  it('prévient d’un virage dur, du bon côté', () => {
+    let vus = 0;
+    for (const g of GRAINES)
+      for (let etape = 0; etape < ETAPES.length; etape++) {
+        const t = traceEnCours(etatDeDepart(g, etape));
+        const v = t.virages.find((x) => Math.abs(x.courbure) >= VIRAGE_DUR);
+        if (!v) continue;
+        const e = enCourse(etape, v.debut * TRONCON - LONGUEUR_VOITURE - 100, g);
+        e.annonces = ['debut'];
+        e.passage = 'fini';
+        // Un danger de l'étape peut passer avant : on ne regarde que si la voix parle du virage.
+        if (!parler(e, t, []) || !e.voix?.texte.startsWith('Ça tourne')) continue;
+        expect(e.voix.texte).toBe(v.courbure > 0 ? LIGNES.virage.droite : LIGNES.virage.gauche);
+        vus++;
+      }
+    expect(vus).toBeGreaterThan(10);
+  });
+
+  it('ne dit pas deux fois la même annonce dans une étape', () => {
+    const e = enCourse();
+    e.suivante = 'neige';
+    expect(parler(e, traceEnCours(e), [])).toBe(true);
+    e.silence = 1000;
+    e.voix = null;
+    parler(e, traceEnCours(e), []);
+    expect(ceQueDit(e)).not.toBe(LIGNES.meteo.neige);
+  });
+
+  it('réagit aux chocs, et dit l’arrivée', () => {
+    const e = enCourse();
+    e.annonces = ['debut'];
+    e.mode = 'choc';
+    expect(parler(e, traceEnCours(e), ['choc'])).toBe(true);
+    expect(LIGNES.choc).toContain(e.voix?.texte);
+    const f = enCourse(ETAPES.length - 1, 3970);
+    f.mode = 'arrivee';
+    expect(parler(f, traceEnCours(f), [])).toBe(true);
+    expect(f.voix?.texte).toBe(LIGNES.arrivee);
+  });
+
+  it('s’écrit lettre à lettre, puis se tait', () => {
+    const e = enCourse();
+    e.suivante = 'vent';
+    parler(e, traceEnCours(e), []);
+    expect(texteEcrit(e)).toBe(LIGNES.meteo.vent[0]);
+    for (let i = 0; i < VOIX.lettre * 5; i++) parler(e, traceEnCours(e), []);
+    expect(texteEcrit(e)).toBe([...LIGNES.meteo.vent].slice(0, 6).join(''));
+    for (let i = 0; i < VOIX.duree; i++) parler(e, traceEnCours(e), []);
+    expect(e.voix).toBeNull();
+    expect(texteEcrit(e)).toBe('');
+  });
+
+  it('ne parle jamais deux fois en cinq secondes, sur toute la course, et parle souvent', { timeout: LONG }, () => {
+    for (const g of GRAINES.slice(0, 3)) {
+      const e = etatDeDepart(g, 0);
+      const quand: number[] = [];
+      const dit = new Set<string>();
+      rouler(e, pilote, (x, ev) => {
+        if (ev.includes('voix')) {
+          quand.push(x.pas);
+          dit.add(x.voix?.texte ?? '');
+        }
+        return x.mode === 'fini' || x.mode === 'defaite';
+      }, 50 * 60 * 20);
+      expect(e.mode).toBe('fini');
+      for (let k = 1; k < quand.length; k++) expect(quand[k] - quand[k - 1]).toBeGreaterThanOrEqual(5 * PAS_PAR_SECONDE);
+      // Au moins une ligne toutes les vingt secondes en moyenne ; chaque étape s'ouvre sur sa ligne.
+      expect(quand.length).toBeGreaterThan(e.pas / (20 * PAS_PAR_SECONDE));
+      for (const l of LIGNES.debut) expect(dit.has(l), `graine ${g} : « ${l} »`).toBe(true);
+      expect(dit.has(LIGNES.arrivee)).toBe(true);
+    }
+  });
+
+  it('s’écrit dans la bande du bas, en blanc', () => {
+    const e = enCourse();
+    e.voix = { texte: LIGNES.tunnel, pas: VOIX.duree - 1 };
+    const rendu = new RenduDeLaRoute();
+    const rgba = new Uint8ClampedArray(W * H * 4);
+    rendu.dessiner(e, 0, rgba);
+    let blancs = 0;
+    for (let y = VUE_H + 1; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const j = (y * W + x) * 4;
+        if (rgba[j] > 220 && rgba[j + 1] > 220 && rgba[j + 2] > 220) blancs++;
+      }
+    expect(blancs).toBeGreaterThan(100);
+  });
+});

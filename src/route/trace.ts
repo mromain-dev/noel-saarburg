@@ -17,6 +17,15 @@ export const TRONCON = 3;
 /** La demi-largeur de la route, en mètres : x = 1 est à 4 mètres du milieu. */
 export const DEMI_ROUTE = 4;
 
+/**
+ * À la dernière étape, le dernier point de contrôle est à tant de mètres du bout : après lui, la fin se joue toute seule,
+ * la voiture noire et la grande maison (`poursuite.ts`).
+ */
+export const APRES_LE_DERNIER_CONTROLE = 240;
+
+/** La grande maison, au bout de la dernière étape : à tant de mètres du bout, de ce côté (en demi-largeurs de route). */
+export const LA_GRANDE_MAISON = { avantLeBout: 70, x: 2.6 } as const;
+
 /** Les tronçons d'une rampe : un virage entre et sort en douceur sur cette longueur. */
 export const RAMPE = 10;
 
@@ -335,7 +344,8 @@ export function tracer(graine: number, etape: number): Trace {
       for (let i = a; i <= Math.min(n, b); i++) altitude[i] = avant + ((apres - avant) * (i - a)) / Math.max(1, b - a);
     }
 
-  // Les points de contrôle : réguliers, un peu bousculés, jamais dans un passage ; le dernier au bout.
+  // Les points de contrôle : réguliers, un peu bousculés, jamais dans un passage ; le dernier au bout (à la dernière étape,
+  // un peu avant : la fin se joue après lui).
   // On les répartit sur la route « sans les passages », puis on remet les passages : l'ordre et l'écart tiennent.
   const hk = generateur(melange(graine, etape, USAGE.controles));
   const interdits = passages.map((p) => [p.debut - 30, p.fin + 30] as const).sort((a, b) => a[0] - b[0]);
@@ -359,7 +369,7 @@ export function tracer(graine: number, etape: number): Trace {
     const u = ((k + (hk() - 0.5) * 0.4) * totalPermis) / r.controles;
     controles.push(Math.round(versZ(u) / TRONCON) * TRONCON);
   }
-  controles.push(longueur);
+  controles.push(etape === ETAPES.length - 1 ? longueur - APRES_LE_DERNIER_CONTROLE : longueur);
 
   const dans = (z: number) => passages.find((p) => z >= p.debut && z < p.fin);
 
@@ -399,7 +409,12 @@ export function tracer(graine: number, etape: number): Trace {
   }
   dangers.sort((a, b) => a.z - b.z);
 
-  const bord = poserLeBord(r, n, virages, controles, dans, generateur(melange(graine, etape, USAGE.bord)));
+  let bord = poserLeBord(r, n, virages, controles, dans, generateur(melange(graine, etape, USAGE.bord)));
+  // Au bout de la dernière étape, la grande maison a la place pour elle : pas d'autre maison, pas de lampadaire contre elle.
+  if (etape === ETAPES.length - 1) {
+    const zMaison = longueur - LA_GRANDE_MAISON.avantLeBout;
+    bord = bord.filter((o) => !(o.x > 0 && (o.type === 'maison' || o.type === 'lampadaire' || o.type === 'abri') && Math.abs(o.z - zMaison) < 30));
+  }
 
   return { etape, reglages: r, longueur, troncons: n, courbure, altitude, passages, controles, bord, dangers, virages, cotes };
 }

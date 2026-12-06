@@ -10,6 +10,7 @@ import { avancer, reprendre, traceEnCours } from '../route/conduite';
 import { feuxDuPassage, passageANiveau, railsDe } from '../route/dangers';
 import { type EtatDeLaRoute, etatDeDepart } from '../route/etat';
 import { METEOS, type Meteo, effetsDuMoment, souffle } from '../route/meteo';
+import { partDuNoir } from '../route/poursuite';
 import { RenduDeLaRoute } from '../route/rendu';
 import type { DonneesDuGuru } from './GuruScene';
 import { ouvrirLeBancDeLaRoute } from './bancDeLaRoute';
@@ -122,6 +123,7 @@ export class RouteScene extends Phaser.Scene {
       return;
     }
     if (this.etat.mode === 'fini') {
+      audio.arreterLeVent();
       this.scene.start('hub');
       return;
     }
@@ -145,7 +147,12 @@ export class RouteScene extends Phaser.Scene {
       else if (ev === 'annee') audio.cloche(392, 0.5);
       else if (ev === 'station') audio.tic(0.1);
       else if (ev === 'defaite') audio.cloche(73.4, 0.4);
-      else if (ev === 'arrivee') audio.cloche(196, 0.5);
+      else if (ev === 'arrivee') audio.cloche(523, 0.3);
+      else if (ev === 'voix') audio.gresillement(0.07);
+      else if (ev === 'noire-perdue') audio.tic(0.08);
+      else if (ev === 'fenetre') audio.tic(0.05);
+      // Dans le noir, le coup de cloche : celle de minuit, à Saarburg.
+      else if (ev === 'cloche') audio.son('cloche', 1, 0.9);
       else if (ev === 'touche') {
         audio.choc(0.2);
         rumble(0.5, 0.4, 160);
@@ -159,7 +166,9 @@ export class RouteScene extends Phaser.Scene {
     this.rendu.pasDesEffets(this.etat);
     // Le vent qu'on entend est celui qui pousse la voiture et couche la neige ; la neige qui tombe souffle un peu aussi.
     const effets = effetsDuMoment(this.etat);
-    if (this.etat.pas % 5 === 0) audio.vent(Math.min(1, Math.abs(souffle(this.etat)) * 0.9 + effets.flocons * 0.12), 0.8);
+    // À la fin, il se tait avec l'image, dans le noir.
+    const garde = 1 - partDuNoir(this.etat);
+    if (this.etat.pas % 5 === 0) audio.vent(Math.min(1, Math.abs(souffle(this.etat)) * 0.9 + effets.flocons * 0.12) * garde, 0.8);
   }
 
   /** Combien on est près du passage à niveau, pour son volume : de 0,15 (loin) à 1 (dessus). */

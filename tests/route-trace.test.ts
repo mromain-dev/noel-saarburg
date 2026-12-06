@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ALPHABET, CODE_DU_JEU, GRAINE_DU_JEU, codeDeLaGraine, graineDuCode } from '../src/route/code';
-import { ETAPES, RAMPE, TRONCON, tracer } from '../src/route/trace';
+import { APRES_LE_DERNIER_CONTROLE, ETAPES, RAMPE, TRONCON, tracer } from '../src/route/trace';
 import { generateur } from '../src/core/hasard';
 
 /** Cent graines, tirées à graine (le test se rejoue toujours pareil). */
@@ -67,7 +67,7 @@ describe('le tracé (src/route/trace.ts)', () => {
         expect(compte('plaque')).toBe(r.dangers.plaques);
         expect(compte('chasse-neige')).toBe(r.dangers.chasseNeige);
         expect(t.controles).toHaveLength(r.controles);
-        expect(t.controles[t.controles.length - 1]).toBe(t.longueur);
+        expect(t.controles[t.controles.length - 1]).toBe(e === ETAPES.length - 1 ? t.longueur - APRES_LE_DERNIER_CONTROLE : t.longueur);
         for (let k = 1; k < t.controles.length; k++) expect(t.controles[k] - t.controles[k - 1]).toBeGreaterThan(150);
         // Les passages imposés, tous là ; ceux qui sont droits, droits et à plat.
         expect(t.passages.map((p) => p.type)).toEqual(r.imposes.map((p) => p.type));

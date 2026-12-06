@@ -60,6 +60,8 @@ const ACCELERATION = 3;
 const FREIN = 7;
 /** Après un contact, tant de pas avant qu'un autre compte. */
 const CONTACT = 30;
+/** À la fin, les voitures devant Peter se rangent à cette place (le bas-côté). */
+const RANGEE = 1.45;
 
 /** Le tirage de la circulation, de 0 à 1. */
 function tirage(e: EtatDeLaRoute): number {
@@ -143,7 +145,8 @@ export function avancerLaCirculation(e: EtatDeLaRoute, t: Trace, dz: number): vo
   // Les naissances.
   e.avantMeme -= dz;
   e.avantFace -= dz + FACE_MOYENNE * DT;
-  if (e.avantMeme <= 0) e.avantMeme = naitre(e, t, 1) ? intervalle(e, r.circulation.meme) : 10;
+  // Derrière la voiture noire, plus personne ne naît dans notre sens : la route devant elle est à elle.
+  if (e.avantMeme <= 0) e.avantMeme = !e.noire && naitre(e, t, 1) ? intervalle(e, r.circulation.meme) : 10;
   if (e.avantFace <= 0) e.avantFace = naitre(e, t, -1) ? intervalle(e, r.circulation.face) : 10;
   // Le chasse-neige sort de sa place quand Peter approche, jamais dans la vue.
   const charrues = t.dangers.filter((d) => d.type === 'chasse-neige');
@@ -176,10 +179,19 @@ export function avancerLaCirculation(e: EtatDeLaRoute, t: Trace, dz: number): vo
       if (ecart < -1 || !seGenent(moi, { x: w.x, largeur: tailleDe(w).largeur })) continue;
       if (ecart < SUIVI) voulue = Math.min(voulue, ecart < 4 ? Math.abs(w.v) * 0.5 : Math.abs(w.v));
     }
-    // Peter devant une voiture de notre sens : elle reste derrière lui.
+    // Peter devant une voiture de notre sens : elle reste derrière lui ; la voiture noire aussi.
     if (sens > 0) {
       const ecart = e.z - v.z - tailleDe(v).longueur;
       if (ecart > -1 && ecart < SUIVI && seGenent(moi, peter)) voulue = Math.min(voulue, ecart < 4 ? e.vitesse * 0.5 : e.vitesse);
+      const n = e.noire;
+      const ecartNoire = n ? n.z - v.z - tailleDe(v).longueur : -2;
+      if (n && ecartNoire > -1 && ecartNoire < SUIVI && seGenent(moi, { x: n.x, largeur: LARGEUR_VOITURE }))
+        voulue = Math.min(voulue, ecartNoire < 4 ? n.v * 0.5 : n.v);
+      // La fin : ceux qui sont devant Peter se rangent sur le bas-côté et ralentissent, pour le laisser passer.
+      if (e.mode === 'arrivee' && v.z > e.z - 2) {
+        v.x = Math.min(RANGEE, v.x + 0.8 * DT);
+        voulue = Math.min(voulue, 8);
+      }
     }
     // Le chasse-neige : suivi de près par Peter ou par une voiture, il finit par se ranger.
     if (v.sorte === 'chasse-neige') {

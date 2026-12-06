@@ -9,17 +9,21 @@
  * - La météo : la neige au sol baisse l'adhérence et la pointe, le verglas fait glisser sur ses plaques, le vent pousse.
  * - La circulation (`circulation.ts`) : toucher une voiture coûte de la vitesse ; le passage à niveau (`dangers.ts`) :
  *   ses barrières baissées et son train arrêtent net, comme un sapin.
+ * - À la dernière étape, la voiture noire roule devant ; après le dernier point de contrôle, la fin se joue toute seule
+ *   (`poursuite.ts`). La voix de l'enfant parle après chaque pas (`voix.ts`).
  *
  * Toutes les constantes sont en tête, nommées, avec leur unité.
  */
 
 import type { Conduite } from '../input/conduite';
 import { DEMI_VOITURE, avancerLaCirculation, reprendreLaCirculation, toucherLesVehicules } from './circulation';
-import { DUREE_DE_L_ARRIVEE, DUREE_DE_L_ECLAT, passerLesControles } from './controle';
+import { DUREE_DE_L_ECLAT, passerLesControles } from './controle';
 import { avancerLePassage, barreLePassage, reprendreLePassage } from './dangers';
 import { COMPTE_A_REBOURS, type EtatDeLaRoute, PAS_PAR_SECONDE, heureDe } from './etat';
 import { FONDU, avancerLaMeteo, effetsDuMoment, souffle } from './meteo';
+import { avancerLaFin, avancerLaNoire } from './poursuite';
 import { ETAPES, type Trace, courbureA, passageA, penteA, premierApres, traceDe } from './trace';
+import { parler } from './voix';
 
 /** La durée d'un pas, en secondes. */
 const DT = 1 / PAS_PAR_SECONDE;
@@ -62,8 +66,8 @@ export const FREIN_PAROI = 10;
 export const ARRET_SANS_CHOC = 3;
 /** La durée d'un choc, en pas : deux secondes. */
 export const DUREE_DU_CHOC = 2 * PAS_PAR_SECONDE;
-/** La durée de l'éclat blanc et celle de la fin : dans `controle.ts`. */
-export { DUREE_DE_L_ARRIVEE, DUREE_DE_L_ECLAT };
+/** La durée de l'éclat blanc : dans `controle.ts`. */
+export { DUREE_DE_L_ECLAT };
 
 /** Ce qui s'est passé pendant un pas : l'écran en tire les sons et les images. */
 export type Evenement =
@@ -87,7 +91,15 @@ export type Evenement =
   | 'touche'
   /** Le passage à niveau : les feux clignotent, la sonnerie part ; puis le train arrive. */
   | 'sonnerie'
-  | 'train';
+  | 'train'
+  /** Une ligne de la voix commence (le poste grésille). */
+  | 'voix'
+  /** La voiture noire : Peter la voit, puis la perd. */
+  | 'noire-en-vue'
+  | 'noire-perdue'
+  /** La fin : la fenêtre s'allume en haut de la grande maison ; puis, dans le noir, le coup de cloche. */
+  | 'fenetre'
+  | 'cloche';
 
 /** Le nombre de stations de la radio : la musique de l'époque, celle d'une autre, le moteur seul. */
 export const STATIONS = 3;
@@ -154,8 +166,15 @@ export function placeLibre(t: Trace, z: number): number {
   return 0;
 }
 
-/** Un pas fixe de la course. Rend ce qui s'est passé. */
+/** Un pas fixe de la course, puis celui de la voix. Rend ce qui s'est passé. */
 export function avancer(e: EtatDeLaRoute, c: Conduite): Evenement[] {
+  const ev = unPas(e, c);
+  if (parler(e, traceEnCours(e), ev)) ev.push('voix');
+  return ev;
+}
+
+/** Un pas fixe de la course, sans la voix. */
+function unPas(e: EtatDeLaRoute, c: Conduite): Evenement[] {
   const ev: Evenement[] = [];
   e.pas++;
   if (e.eclat > 0) e.eclat--;
@@ -184,17 +203,14 @@ export function avancer(e: EtatDeLaRoute, c: Conduite): Evenement[] {
         e.volant = 0;
       }
       return ev;
-    case 'arrivee':
-      // La voiture roule sur sa lancée et s'arrête (l'étape 6 y mettra la voiture noire et Saarburg).
-      e.vitesse = Math.max(0, e.vitesse - FREIN * 0.5 * DT);
-      e.z += e.vitesse * DT;
-      autour(e, e.vitesse * DT, ev);
-      e.attente--;
-      if (e.attente <= 0) {
-        e.mode = 'fini';
-        ev.push('fini');
-      }
+    case 'arrivee': {
+      // La fin se joue toute seule : les deux voitures s'arrêtent devant la grande maison, la fenêtre, le noir, la cloche.
+      const z0 = e.z;
+      ev.push(...avancerLaFin(e, traceEnCours(e)));
+      avancerLaCirculation(e, traceEnCours(e), e.z - z0);
+      meteo(e, ev);
       return ev;
+    }
     case 'defaite':
     case 'fini':
       return ev;
@@ -281,12 +297,17 @@ export function avancer(e: EtatDeLaRoute, c: Conduite): Evenement[] {
   return ev;
 }
 
-/** Ce qui bouge autour de Peter : la circulation (`dz` : les mètres qu'il vient de faire), le passage à niveau. */
+/**
+ * Ce qui bouge autour de Peter : la circulation (`dz` : les mètres qu'il vient de faire), le passage à niveau,
+ * la voiture noire.
+ */
 function autour(e: EtatDeLaRoute, dz: number, ev: Evenement[]): void {
   const t = traceEnCours(e);
   avancerLaCirculation(e, t, dz);
   const p = avancerLePassage(e, t);
   if (p) ev.push(p);
+  const n = avancerLaNoire(e, t, pointe(e));
+  if (n) ev.push(n);
 }
 
 /** La météo, à chaque pas de course. */
@@ -322,9 +343,10 @@ export function reprendre(e: EtatDeLaRoute): void {
   e.temps = ETAPES[e.etape].temps.depart * PAS_PAR_SECONDE;
   // Un changement de temps en cours s'achève.
   if (e.fondu > 0) e.fondu = FONDU;
-  // La route se vide ; le passage à niveau revient à son début s'il est devant.
+  // La route se vide ; le passage à niveau revient à son début s'il est devant ; la voiture noire renaîtra devant.
   reprendreLaCirculation(e, t);
   reprendreLePassage(e, t);
+  e.noire = null;
   e.mode = 'depart';
   e.attente = COMPTE_A_REBOURS;
   e.heure = heureDe(e.etape, e.z / t.longueur);

@@ -78,6 +78,10 @@ export const PALETTE = [
   '#a8601a', // 64 chasse-neige, l'ombre
   '#4a1010', // 65 feu du passage à niveau, éteint (le premier)
   '#4a1010', // 66 feu du passage à niveau, éteint (le second : ils clignotent l'un après l'autre)
+  '#1c1c26', // 67 la voiture noire
+  '#0a0a12', // 68 la voiture noire, l'ombre
+  '#262c48', // 69 vitre sombre (la grande maison : elle ne s'allume pas la nuit)
+  '#262c48', // 70 la fenêtre du haut de la grande maison (elle s'allume à la fin)
 ] as const;
 
 /** Les indices nommés. */
@@ -141,6 +145,10 @@ export const C = {
   chasseNeigeOmbre: 64,
   signalA: 65,
   signalB: 66,
+  noire: 67,
+  noireOmbre: 68,
+  vitreSombre: 69,
+  fenetreDuHaut: 70,
 } as const;
 
 /** Transparent. */
@@ -445,6 +453,82 @@ function autreVoiture(etape: number, sens: 'dos' | 'face', couleur: number): Des
   return t.dessin(1.2);
 }
 
+/**
+ * La voiture noire, de dos : une grosse berline des années 80, carrée, sans marque. Ses feux sont toujours allumés :
+ * on la suit dans la nuit. 1,85 mètre de large, 1,35 de haut.
+ */
+function voitureNoire(): Dessin {
+  const l = 50;
+  const h = 36;
+  const t = new Toile(l, h);
+  const bas = h - 7;
+  const ceinture = 17;
+  const haut = 5;
+  // Les pneus.
+  t.rect(4, bas, 8, 7, C.noir);
+  t.rect(l - 12, bas, 8, 7, C.noir);
+  // La caisse, carrée, et le coffre long.
+  t.rect(1, ceinture, l - 2, bas + 3 - ceinture, C.noire);
+  t.rect(1, bas, l - 2, 3, C.noireOmbre);
+  t.rect(3, ceinture, l - 6, 1, C.metalSombre);
+  // La cabine, aux montants presque droits ; la lunette arrière et son reflet.
+  for (let y = haut; y < ceinture; y++) {
+    const retrait = Math.round(6 + (ceinture - y) * 0.3);
+    t.rect(retrait, y, l - 2 * retrait, 1, y === haut || y === ceinture - 1 ? C.noire : C.vitreAuto);
+  }
+  t.rect(14, haut + 3, 9, 1, C.refletAuto);
+  t.rect(12, haut - 1, l - 24, 1, C.neige);
+  // Les feux, larges, toujours allumés ; le bandeau noir entre eux ; la plaque ; le pare-chocs chromé.
+  const yl = ceinture + 3;
+  t.rect(3, yl, 12, 4, C.feu);
+  t.rect(l - 15, yl, 12, 4, C.feu);
+  t.rect(15, yl + 1, l - 30, 2, C.noireOmbre);
+  t.rect(18, yl + 6, l - 36, 3, C.ligne);
+  t.rect(1, bas + 1, l - 2, 1, C.metalClair);
+  return t.dessin(1.35);
+}
+
+/** La grande maison : sa taille en pixels, et la fenêtre du haut (une lucarne dans le toit), qui s'allume à la fin. */
+export const GRANDE_MAISON = { largeur: 72, hauteur: 78, metres: 13, fenetre: { x: 45, y: 17, l: 7, h: 8 } } as const;
+
+/**
+ * La grande maison de Saarburg, au bout de la route : deux étages sous un grand toit d'ardoise enneigé, une lucarne
+ * en haut. Ses fenêtres restent noires la nuit ; seule la lucarne s'allumera.
+ */
+function grandeMaison(): Dessin {
+  const { largeur: l, hauteur: h, fenetre: f } = GRANDE_MAISON;
+  const t = new Toile(l, h);
+  const mur = 32;
+  // La cheminée, derrière le toit.
+  t.rect(l - 22, 2, 6, 14, C.pierreSombre);
+  t.rect(l - 23, 1, 8, 2, C.neige);
+  // Le toit d'ardoise, enneigé, plus large en bas ; la neige en lignes sur les rangs d'ardoises.
+  for (let j = 0; j < mur - 4; j++) {
+    const demi = 12 + (j * (l / 2 - 12)) / (mur - 5);
+    t.rect(l / 2 - demi, 4 + j, 2 * demi, 1, j < 5 ? C.neige : j % 6 === 0 ? C.neigeOmbre : C.pierreSombre);
+  }
+  t.rect(0, mur - 1, l, 2, C.neige);
+  // La lucarne : son petit toit, ses joues, la fenêtre du haut.
+  t.rect(f.x - 2, f.y - 3, f.l + 4, 2, C.neige);
+  t.rect(f.x - 1, f.y - 1, f.l + 2, f.h + 2, C.crepi);
+  t.rect(f.x, f.y, f.l, f.h, C.fenetreDuHaut);
+  t.rect(f.x + Math.floor(f.l / 2), f.y, 1, f.h, C.boisSombre);
+  // Les murs, la corniche, l'ombre du côté gauche.
+  t.rect(4, mur + 1, l - 8, h - mur - 1, C.crepi);
+  t.rect(4, mur + 1, 7, h - mur - 1, C.crepiOmbre);
+  t.rect(2, mur + 1, l - 4, 1, C.pierre);
+  // Deux rangs de quatre fenêtres, noires, avec leur appui de neige.
+  for (const y of [mur + 6, mur + 22])
+    for (const x of [13, 26, 40, 53]) {
+      t.rect(x, y, 6, 9, C.vitreSombre);
+      t.rect(x - 1, y + 9, 8, 1, C.neige);
+    }
+  // La porte, le perron.
+  t.rect(l / 2 - 5, h - 14, 10, 12, C.boisSombre);
+  t.rect(l / 2 - 8, h - 2, 16, 2, C.pierre);
+  return t.dessin(GRANDE_MAISON.metres, 'plat');
+}
+
 /** Le chasse-neige, de dos : un camion orange, sa lame qui dépasse, le gyrophare sur la cabine. 2,5 m de large, 3,3 m de haut. */
 function chasseNeige(): Dessin {
   const t = new Toile(42, 56);
@@ -538,6 +622,9 @@ export interface Dessins {
   /** Les autres voitures : [étape][sens][couleur, de 0 à 4]. */
   autres: Record<'dos' | 'face', Dessin[]>[];
   chasseNeige: Dessin;
+  /** La voiture noire (étape 5), de dos, et la grande maison du bout de la route. */
+  noire: Dessin;
+  grandeMaison: Dessin;
   locomotive: Record<'gauche' | 'droite', Dessin>;
   wagon: Dessin;
   /** Les barrières du passage à niveau : celle de notre côté (à droite) et celle d'en face (à gauche). */
@@ -572,6 +659,8 @@ export function dessins(): Dessins {
       face: [0, 1, 2, 3, 4].map((c) => autreVoiture(e, 'face', c)),
     })),
     chasseNeige: chasseNeige(),
+    noire: voitureNoire(),
+    grandeMaison: grandeMaison(),
     locomotive: { gauche: locomotive('gauche'), droite: locomotive('droite') },
     wagon: wagon(),
     barrieres: {

@@ -244,6 +244,7 @@ Une exception voulue par Mathieu : la voiture de Peter reprend la forme de vraie
 - **D'où part la route ?** Proposé : de la montagne (Lure, les Vosges) vers Saarburg. Un col, un village, un pont précis à y mettre ?
 - **La voiture de Peter** : décidé le 2 décembre 2026, une voiture par époque, sur le modèle de vraies voitures de sport. Restent à trancher : les couleurs.
 - **La voiture noire** : une grosse berline des années 80, sans marque. Un souvenir précis ?
+- **« Peter s'arrête plus loin »** : programmé comme « à distance, derrière elle », pour que la grande maison reste à l'écran quand la fenêtre s'allume. Ou bien Peter la dépasse et s'arrête après elle ?
 - **La pluie** : elle manque à la liste, c'est l'hiver. La veux-tu, en neige fondue ?
 
 ## Sources

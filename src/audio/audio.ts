@@ -330,6 +330,17 @@ class Audio {
     this.note('square', 740, 0.05, volume * 0.12);
   }
 
+  /** Le poste de radio grésille, avant que la voix parle : un souffle étroit qui crépite, quelques clics. */
+  gresillement(volume = 0.07): void {
+    this.souffle(0.28, 2400, 2.2, volume, 'bandpass', 0.01, 1500);
+    for (const [delai, f] of [
+      [0.03, 1900],
+      [0.09, 1300],
+      [0.16, 2600],
+    ] as const)
+      this.note('square', f, 0.018, volume * 0.35, delai);
+  }
+
   /** La corne du train : deux notes ensemble, rauques, qui baissent un peu en passant ; et le roulement des roues. */
   corneDuTrain(volume = 0.16): void {
     const s = this.sortie;

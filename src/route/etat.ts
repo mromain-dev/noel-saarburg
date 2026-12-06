@@ -37,6 +37,25 @@ export interface Vehicule {
   range: boolean;
 }
 
+/** La voiture noire de 1986 : elle roule devant, phares allumés ; Peter la suit jusqu'à la grande maison. */
+export interface VoitureNoire {
+  /** Son arrière, en mètres depuis le départ de l'étape. */
+  z: number;
+  x: number;
+  /** En mètres par seconde. */
+  v: number;
+  /** Peter l'a vue : dès lors, elle règle sa vitesse sur lui. */
+  vue: boolean;
+  /** Elle est trop loin devant : le temps file deux fois plus vite. */
+  perdue: boolean;
+}
+
+/** La ligne que dit la voix de l'enfant, en bas de l'écran, et les pas depuis qu'elle a commencé. */
+export interface LigneDeLaVoix {
+  texte: string;
+  pas: number;
+}
+
 /** Le passage à niveau : loin, l'alerte (les feux clignotent), fermé, le train passe, ça rouvre, passé. */
 export type PhaseDuPassage = 'loin' | 'alerte' | 'fermee' | 'train' | 'rouvre' | 'fini';
 
@@ -115,6 +134,14 @@ export interface EtatDeLaRoute {
   /** Les pas qui restent à l'éclat blanc du changement d'année. */
   eclat: number;
   defaites: number;
+  /** La voiture noire (étape 5), ou null. */
+  noire: VoitureNoire | null;
+  /** La fin : les pas depuis que les deux voitures sont arrêtées devant la grande maison, ou −1. */
+  finPas: number;
+  /** La voix : la ligne en cours, ou null ; les pas depuis la dernière ligne ; ce qu'elle a déjà dit dans l'étape. */
+  voix: LigneDeLaVoix | null;
+  silence: number;
+  annonces: string[];
 }
 
 /** Les pas du compte à rebours : trois secondes. */
@@ -163,6 +190,11 @@ export function etatDeDepart(graine: number, etape = 0): EtatDeLaRoute {
     station: 0,
     eclat: 0,
     defaites: 0,
+    noire: null,
+    finPas: -1,
+    voix: null,
+    silence: 10 * PAS_PAR_SECONDE,
+    annonces: [],
   };
   entrerDansLEtape(e);
   entrerDansLaCirculation(e);

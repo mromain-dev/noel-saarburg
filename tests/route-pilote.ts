@@ -58,6 +58,9 @@ function libreEnFace(e: EtatDeLaRoute, x: number, secondes: number, vitesse: num
   );
 }
 
+/** Le pilote suit la voiture noire à tant de mètres au moins. */
+const SUIVRE_LA_NOIRE = 20;
+
 export function plan(e: EtatDeLaRoute, x0: number): { x: number; limite: number; arret: number | null } {
   let x = x0;
   let limite = Number.POSITIVE_INFINITY;
@@ -121,6 +124,11 @@ export function plan(e: EtatDeLaRoute, x0: number): { x: number; limite: number;
       }
       if (arreter) arret = Math.max(0, barriere - 0.8 - nez);
     }
+  }
+  // La voiture noire : il la suit sans la coller (elle accélère quand on la serre), sans chercher à la doubler.
+  if (e.noire) {
+    const ecart = e.noire.z - e.z - LONGUEUR_VOITURE;
+    limite = Math.min(limite, e.noire.v + Math.sqrt(2 * 8 * Math.max(0, ecart - SUIVRE_LA_NOIRE)));
   }
   return { x, limite, arret };
 }
