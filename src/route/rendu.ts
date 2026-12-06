@@ -102,8 +102,11 @@ export function poseDuVolant(poses: Dessins['voitures'][number], volant: number,
   return { pose: poses['tout-droit'], cran: crans === 0 ? 0 : Math.sign(volant) * crans };
 }
 
-/** L'ombre sous la voiture de Peter : sa force au plus sombre, sa largeur (en largeurs de voiture), sa hauteur sous et sur les roues, en pixels. */
-export const OMBRE_DE_LA_VOITURE = { force: 0.6, largeur: 0.56, dessous: 3, dessus: 9 } as const;
+/**
+ * L'ombre sous la voiture de Peter : sa force au plus sombre ; sous le bas de la silhouette, sa hauteur et ce qu'elle déborde sur les côtés,
+ * en pixels ; l'ombre large, sa demi-hauteur au-dessus du sol (en pixels) et sa force au milieu (au-delà de 1, pleine sur une plage).
+ */
+export const OMBRE_DE_LA_VOITURE = { force: 0.85, dessous: 5, debord: 4, large: 8, douce: 1.2 } as const;
 
 /** Les réglages du rendu, à allumer et éteindre (le banc de la route, « ?banc#route »). */
 export interface ReglagesDuRendu {
@@ -963,7 +966,7 @@ export class RenduDeLaRoute {
     const x = W / 2 + (e.mode === 'choc' ? secoue : 0);
     const y = bas + (e.mode === 'choc' ? 0 : secoue);
     // L'ombre d'abord, sous la caisse et entre les roues : elle pose la voiture sur la route. La voiture l'efface là où elle se dessine.
-    if (this.reglages.ombre) this.ombreSous(x, bas, (choix.pose.largeur * hauteur) / choix.pose.hauteur);
+    if (this.reglages.ombre) this.ombreSous(pose, x, y, hauteur);
     this.dessin(pose, x, y, hauteur, 0, RECUL);
   }
 
@@ -977,16 +980,87 @@ export class RenduDeLaRoute {
     return d;
   }
 
-  /** L'ombre douce sous la voiture : une ellipse aplatie, centrée sur le bas des roues, de la largeur de la caisse. */
-  private ombreSous(cx: number, bas: number, largeur: number): void {
+  /**
+   * L'ombre sous la voiture, qui suit le bas de sa silhouette colonne par colonne : sous chaque roue, même celle de devant
+   * qui monte quand la voiture tourne, et sous la caisse entre les roues. Elle déborde un peu sur les côtés.
+   */
+  private ombreSous(d: Dessin, x: number, y: number, hauteur: number): void {
     const o = OMBRE_DE_LA_VOITURE;
-    const rx = largeur * o.largeur;
-    for (let y = Math.max(0, bas - o.dessus); y < Math.min(VUE_H, bas + o.dessous); y++) {
-      const dy = (y + 0.5 - bas) / (y < bas ? o.dessus : o.dessous);
-      for (let x = Math.max(0, Math.floor(cx - rx)); x < Math.min(W, Math.ceil(cx + rx)); x++) {
-        const dx = (x + 0.5 - cx) / rx;
-        const t = 1 - dx * dx - dy * dy;
-        if (t > 0) this.ombrage[y * W + x] = Math.round(255 * Math.min(1, 2 * t));
+    const lp = Math.max(1, Math.round((hauteur * d.largeur) / d.hauteur));
+    const hp = Math.max(1, Math.round(hauteur));
+    const x0 = Math.round(x - (hauteur * d.largeur) / d.hauteur / 2);
+    const y0 = Math.round(y - hauteur);
+    // Le bas de la silhouette, colonne par colonne (-1 : colonne vide).
+    const pied = new Int16Array(lp).fill(-1);
+    for (let i = 0; i < lp; i++) {
+      const sx = Math.min(d.largeur - 1, Math.floor((i * d.largeur) / lp));
+      for (let j = hp - 1; j >= 0; j--) {
+        const sy = Math.min(d.hauteur - 1, Math.floor((j * d.hauteur) / hp));
+        if (d.px[sy * d.largeur + sx] !== VIDE) {
+          pied[i] = y0 + j;
+          break;
+        }
+      }
+    }
+    const premier = pied.findIndex((v) => v >= 0);
+    if (premier < 0) return;
+    let dernier = lp - 1;
+    while (pied[dernier] < 0) dernier--;
+    // Pour les colonnes vides au milieu, le bas d'une voisine.
+    for (let i = premier; i <= dernier; i++) if (pied[i] < 0) pied[i] = pied[i - 1];
+    // Le sol sous la voiture : l'enveloppe des points les plus bas (les roues), d'une roue à l'autre. L'ombre remplit le creux
+    // entre elles : sous le flanc, la route ne se voit plus entre les roues, la voiture ne décolle pas.
+    const sol = new Float32Array(lp);
+    const coque: number[] = [];
+    for (let i = premier; i <= dernier; i++) {
+      while (coque.length >= 2) {
+        const a = coque[coque.length - 2];
+        const b = coque[coque.length - 1];
+        // b est sous la droite de a à i (en y vers le bas : plus grand) ? Sinon, il sort de l'enveloppe.
+        if ((pied[b] - pied[a]) * (i - a) < (pied[i] - pied[a]) * (b - a)) coque.pop();
+        else break;
+      }
+      coque.push(i);
+    }
+    for (let n = 0; n < coque.length - 1; n++) {
+      const a = coque[n];
+      const b = coque[n + 1];
+      for (let i = a; i <= b; i++) sol[i] = pied[a] + ((pied[b] - pied[a]) * (i - a)) / Math.max(1, b - a);
+    }
+    if (coque.length === 1) sol[coque[0]] = pied[coque[0]];
+    // Une ombre large et douce d'abord, une ellipse couchée sur ce sol, de la largeur de la voiture : la voiture pèse sur la route.
+    const cx = x0 + (premier + dernier + 1) / 2;
+    const rx = (dernier - premier + 1) / 2 + o.debord;
+    for (let i = premier - o.debord; i <= dernier + o.debord; i++) {
+      const sx = x0 + i;
+      if (sx < 0 || sx >= W) continue;
+      const k = Math.max(premier, Math.min(dernier, i));
+      const dx = (sx + 0.5 - cx) / rx;
+      for (let sy = Math.round(sol[k]) - o.large; sy <= sol[k] + o.large / 2; sy++) {
+        if (sy < 0 || sy >= VUE_H) continue;
+        const dy = (sy - sol[k]) / (sy < sol[k] ? o.large : o.large / 2);
+        const t = (1 - dx * dx - dy * dy) * o.douce;
+        if (t <= 0) continue;
+        const q = sy * W + sx;
+        this.ombrage[q] = Math.max(this.ombrage[q], Math.round(255 * Math.min(1, t)));
+      }
+    }
+    for (let i = premier - o.debord; i <= dernier + o.debord; i++) {
+      const sx = x0 + i;
+      if (sx < 0 || sx >= W) continue;
+      // Hors de la silhouette, l'ombre reprend le sol du bord le plus proche et s'efface.
+      const k = Math.max(premier, Math.min(dernier, i));
+      const bord = i < premier ? (premier - i) / (o.debord + 1) : i > dernier ? (i - dernier) / (o.debord + 1) : 0;
+      const haut = i === k ? pied[k] + 1 : Math.round(sol[k]) - 1;
+      const fond = sol[k] + o.dessous;
+      for (let sy = haut; sy <= fond; sy++) {
+        if (sy < 0 || sy >= VUE_H) continue;
+        // Pleine jusqu'au sol, puis qui s'efface en dessous.
+        const sous = sy - sol[k];
+        const t = (sous <= 0 ? 1 : 1 - sous / (o.dessous + 1)) * (1 - bord);
+        if (t <= 0) continue;
+        const q = sy * W + sx;
+        this.ombrage[q] = Math.max(this.ombrage[q], Math.round(255 * t));
       }
     }
   }
