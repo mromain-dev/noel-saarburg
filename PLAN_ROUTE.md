@@ -454,7 +454,7 @@ Le 6 décembre 2026, à la demande de Mathieu (« on lance le développement com
   - L'entrée du tunnel : l'image se pose sur la pente de la montagne, son trou à la largeur du tunnel ; on voit dedans par le trou, et le noir du rocher au-dessus de la voûte (`creuserLeTunnel`).
   - Le passage à niveau : la barrière de Gemini est baissée ; levée, sa lisse tourne d'un quart de tour (`leverLaBarriere`) ; la nôtre est son miroir. Une croix à deux feux près de chaque barrière, ses lueurs sur ses bras. La cloche sur poteau, en plus sur la planche, n'est pas posée.
   - Le train : l'image (locomotive et wagon attachés) est coupée à l'attelage (`couperLeTrain`) ; un petit train de campagne, haut de 4,4 m, une locomotive et quatre wagons (`TRAIN`, src/route/dangers.ts, suit leur longueur dessinée).
-  - Les lointains : la montagne (N6) pour la forêt et les crêtes, un panorama de P5 pour les collines, le plateau et la vallée ; posé sur l'horizon, répété en miroir, il glisse dans les virages. Les nuages de neige du plateau ont pris un peu de rose du fond magenta.
+  - Les lointains : la montagne (N6) pour la forêt et les crêtes, un panorama de P5 pour les collines, le plateau et la vallée ; posé sur l'horizon, répété en miroir, il glisse dans les virages. Ils se convertissent sur la palette des lutins, sans la recalculer (`npm run couches -- assets/route/couches.json --seulement lointain-montagne,lointain-collines,lointain-plateau,lointain-vallee`) : comptés dans la palette, leurs teintes mangeaient celles des voitures.
   - **À juger par Mathieu** : chaque image dans l'écran, de jour et de nuit (`?etape=0#route` pour 2026, `?etape=3#route` pour 1996).
 
 - **Étape 8, faite** : le code affiché, la radio.
