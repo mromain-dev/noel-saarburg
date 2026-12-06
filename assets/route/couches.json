@@ -51,8 +51,7 @@
       "relief": "assets/sources/route-planche-grandes-relief-gemini.jpg",
       "rangees": [
         { "noms": ["portique", "tunnel"], "hauteurs": { "portique": 96, "tunnel": 120 } },
-        { "noms": ["croix-du-passage", "barriere"], "hauteurs": { "croix-du-passage": 64, "barriere": 12 } },
-        { "noms": ["train"], "hauteur": 48 }
+        { "noms": ["croix-du-passage", "train", "cloche-du-passage", "barriere"], "hauteurs": { "croix-du-passage": 64, "train": 48, "cloche-du-passage": 28, "barriere": 12 } }
       ]
     }
   ]
