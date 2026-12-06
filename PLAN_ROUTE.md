@@ -369,4 +369,16 @@ Le 6 décembre 2026, à la demande de Mathieu (« on lance le développement com
   - La voiture de Peter est dessinée à sa taille, un pixel du dessin pour un pixel de l'écran (64 pixels de large).
   - Le tunnel : ses parois, sa voûte, ses lampes, et la montagne percée vue du dehors.
   - **À régler avec Mathieu** : la sensation de vitesse (`FOCALE`, `CAMERA_H`, `VIRAGE_VU` dans `projection.ts`, `POINTE` dans `conduite.ts`).
+- **Étape 3, faite** : `src/route/ciel.ts`, `lumiere.ts`, la lumière dans `rendu.ts`, le banc `src/scenes/bancDeLaRoute.ts` (`?banc#route`) ; tests `route-ciel`, `route-lumiere`.
+  - Le tampon de lumière de la ville n'a pas bougé. La route a sa propre passe : elle sait, pour chaque pixel, sa profondeur en mètres, sa sorte (le sol, ce qui est debout, rond ou plat, les parois, la voûte) et, pour ce qui est rond, le côté où il regarde, ligne par ligne de sa silhouette. Elle prend à `src/gfx/lumiere.ts` les paliers et l'affaiblissement.
+  - Une seule horloge, de 0 à 1,5 : le jour, le soir, la nuit, l'aube, le jour, le soir, la nuit. Seize paliers par quart. L'étape 5 finit toujours en pleine nuit.
+  - L'ambiance passe par une table par heure (et une pour le tunnel) ; le soleil, les phares et les lampes ne se calculent que là où ils portent. La lumière est pliée : elle ne dépasse jamais la couleur du dessin. Tout éteint, l'image est celle des tables, au pixel près.
+  - Le soleil du soir est bas, à gauche et devant : les sapins sont à contre-jour, avec un liseré du côté du soleil. La nuit, la lune éclaire à peine.
+  - Les phares : un seul éventail, plus fort le long des deux axes, jaune avant 1993. Ils s'allument la nuit et dans le tunnel. Réglés à l'œil le 6 décembre (`FAISCEAU`, `PHARES`).
+  - Les lampes du tunnel, tous les quinze mètres, et la nuit les lampadaires des villages. Les vitres des maisons s'allument la nuit, les feux de la voiture la nuit et dans le tunnel.
+  - Les étoiles et la lune glissent dans les virages, moins vite que les montagnes.
+  - Le temps de l'image, dans le navigateur sans fenêtre : de 2,5 à 7 ms selon l'endroit (le tunnel est le plus cher). Le test le mesure avec et sans la lumière.
+  - Le critère « l'ombre change de côté quand une lampe passe » est tenu par la voiture : juste avant la lampe, son dos est sombre ; juste après, il s'éclaire.
+  - Restent pour plus tard : les flocons dans le faisceau (étape 4), les phares d'en face, les feux arrière des autres voitures et le gyrophare (étape 5), l'éclair (étape 4).
+  - **À régler avec Mathieu, sur le banc** : les quatre ciels et leurs ambiances, la force du soleil, l'éventail des phares, les lampes.
 

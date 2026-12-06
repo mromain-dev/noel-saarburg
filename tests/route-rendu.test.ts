@@ -46,7 +46,9 @@ describe('la projection (src/route/projection.ts)', () => {
 
 describe('l’image de la route (src/route/rendu.ts)', () => {
   it('remplit tout l’écran, sans dépasser 256 couleurs par ligne, sur vingt points de la course', { timeout: LONG }, () => {
+    // Le pixel art se compte sans les effets (la lumière calculée n'a pas de limite de couleurs, CLAUDE.md).
     const rendu = new RenduDeLaRoute();
+    Object.assign(rendu.reglages, { soleil: false, phares: false, lampes: false });
     const rgba = new Uint8ClampedArray(W * H * 4);
     for (let k = 0; k < 20; k++) {
       const etape = k % ETAPES.length;

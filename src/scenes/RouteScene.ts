@@ -10,13 +10,14 @@ import { avancer, reprendre } from '../route/conduite';
 import { type EtatDeLaRoute, etatDeDepart } from '../route/etat';
 import { RenduDeLaRoute } from '../route/rendu';
 import type { DonneesDuGuru } from './GuruScene';
+import { ouvrirLeBancDeLaRoute } from './bancDeLaRoute';
 
 /**
  * Le deuxième niveau : la route, une course contre la montre d'après Magnetic Fields (docs/route.md).
  * Toute la logique et toute l'image viennent de src/route/ (testé) ; cet écran lit les commandes tenues
  * (clavier, manette, doigts), avance la course par pas fixes et joue les sons.
  * On y entre par l'adresse terminée par « #route » (en attendant le poste radio de la chambre) ;
- * « ?code=XXXXXXXX » court une autre route, « ?etape=3 » commence plus loin.
+ * « ?code=XXXXXXXX » court une autre route, « ?etape=3 » commence plus loin, « ?banc » ouvre le banc de la lumière.
  */
 export class RouteScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
@@ -57,6 +58,11 @@ export class RouteScene extends Phaser.Scene {
     this.surcouche = this.textures.addCanvas('route', canvas)!;
     this.add.image(0, 0, 'route').setOrigin(0);
     this.rendu = new RenduDeLaRoute();
+    // Le banc de la route, seulement avec l'adresse « ?banc » : la lumière et l'heure à régler (src/scenes/bancDeLaRoute.ts).
+    if (params.has('banc')) {
+      const fermer = ouvrirLeBancDeLaRoute(this.rendu.reglages, () => this.tempsDeLImage, () => this.etat.heure, window.location.search);
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, fermer);
+    }
 
     // Le clavier se lit par place de touche (AZERTY et QWERTY jouent pareil).
     const bas = (e: KeyboardEvent) => {

@@ -135,6 +135,8 @@ export interface Dessin {
   px: Uint8Array;
   /** Sa hauteur dans le monde, en mètres. */
   metres: number;
+  /** Pour la lumière : rond (un sapin, une voiture : il regarde de côté à ses bords) ou plat (un panneau, une façade). */
+  forme: 'rond' | 'plat';
 }
 
 class Toile {
@@ -168,8 +170,8 @@ class Toile {
     for (let j = Math.floor(cy - ry); j <= Math.ceil(cy + ry); j++)
       for (let i = Math.floor(cx - rx); i <= Math.ceil(cx + rx); i++) if (((i - cx) / rx) ** 2 + ((j - cy) / ry) ** 2 <= 1) this.point(i, j, c);
   }
-  dessin(metres: number): Dessin {
-    return { largeur: this.largeur, hauteur: this.hauteur, px: this.px, metres };
+  dessin(metres: number, forme: 'rond' | 'plat' = 'rond'): Dessin {
+    return { largeur: this.largeur, hauteur: this.hauteur, px: this.px, metres, forme };
   }
 }
 
@@ -230,7 +232,7 @@ function panneauVirage(vers: 'gauche' | 'droite'): Dessin {
       const x0 = 3 + k * 5 + (vers === 'droite' ? (j < 3 ? j : 4 - j) : j < 3 ? 2 - j : j - 2);
       t.rect(x0, 2 + j, 2, 1, C.rouge);
     }
-  return t.dessin(1.8);
+  return t.dessin(1.8, 'plat');
 }
 
 function chalet(): Dessin {
@@ -242,7 +244,7 @@ function chalet(): Dessin {
   t.rect(21, 24, 6, 12, C.boisSombre);
   for (let j = 0; j < 16; j++) t.rect(24 - j * 1.6, j, j * 3.2, 1, j < 4 ? C.neige : C.tuile);
   t.rect(0, 15, 48, 2, C.neige);
-  return t.dessin(7);
+  return t.dessin(7, 'plat');
 }
 
 function maison(): Dessin {
@@ -252,7 +254,7 @@ function maison(): Dessin {
   for (const x of [12, 30]) for (const y of [20, 30]) t.rect(x, y, 7, 7, C.vitre);
   for (let j = 0; j < 16; j++) t.rect(24 - j * 1.6, j, j * 3.2, 1, j < 6 ? C.neige : C.tuile);
   t.rect(34, 2, 4, 8, C.pierreSombre);
-  return t.dessin(9);
+  return t.dessin(9, 'plat');
 }
 
 function poteau(): Dessin {
@@ -282,7 +284,7 @@ function abri(): Dessin {
   t.rect(29, 3, 2, 15, C.metal);
   t.rect(3, 4, 26, 12, C.metalClair);
   t.rect(6, 12, 20, 2, C.bois);
-  return t.dessin(3);
+  return t.dessin(3, 'plat');
 }
 
 function panneau(): Dessin {
@@ -290,7 +292,7 @@ function panneau(): Dessin {
   t.rect(4, 8, 2, 10, C.metal);
   t.ovale(5, 4, 4.5, 4.5, C.bleu);
   t.rect(1, 0, 8, 1, C.neige);
-  return t.dessin(2.4);
+  return t.dessin(2.4, 'plat');
 }
 
 function borne(): Dessin {
@@ -320,7 +322,7 @@ function tronc(): Dessin {
     t.point(x + 1, 1, C.sapin);
   }
   t.rect(4, 2, 40, 2, C.neige);
-  return t.dessin(1);
+  return t.dessin(1, 'plat');
 }
 
 function congere(): Dessin {
