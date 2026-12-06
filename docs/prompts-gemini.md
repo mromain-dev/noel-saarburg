@@ -1071,6 +1071,8 @@ Un peu de neige sur chaque toit. Feux arrière éteints, mais d'un rouge bien ne
 Pixel art 16 bits, comme un jeu de course Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou. Couleurs vives et saturées. Plein jour d'hiver. Aucun texte, aucune lettre, aucun chiffre. Tout autour et entre elles : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 16:9.
 ```
 
+Reçue le 6 décembre 2026, avec son relief (R1), au premier essai. Gemini a mis en 2 la voiture qui tourne à droite (on voit son flanc droit) et en 3 celle qui tourne à gauche, comme pour les deux premières voitures : une voiture qui tourne montre le flanc du côté où elle tourne. Les noms de `couches.json` suivent l'image (tout droit, droite, gauche).
+
 ### P2. La circulation, la voiture noire, le chasse-neige
 
 Joindre `route-voiture-emira-gemini.jpg`, puis :

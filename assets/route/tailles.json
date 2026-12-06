@@ -62,5 +62,41 @@
   "chalet": [
     76,
     56
+  ],
+  "peter-2016-tout-droit": [
+    64,
+    44
+  ],
+  "peter-2016-droite": [
+    83,
+    45
+  ],
+  "peter-2016-gauche": [
+    85,
+    46
+  ],
+  "peter-2006-tout-droit": [
+    62,
+    45
+  ],
+  "peter-2006-droite": [
+    85,
+    46
+  ],
+  "peter-2006-gauche": [
+    87,
+    44
+  ],
+  "peter-1986-tout-droit": [
+    68,
+    45
+  ],
+  "peter-1986-droite": [
+    93,
+    46
+  ],
+  "peter-1986-gauche": [
+    98,
+    45
   ]
 }

@@ -23,9 +23,9 @@
       "source": "assets/sources/route-planche-peter-gemini.jpg",
       "relief": "assets/sources/route-planche-peter-relief-gemini.jpg",
       "rangees": [
-        { "noms": ["peter-2016-tout-droit", "peter-2016-gauche", "peter-2016-droite"], "hauteur": 46 },
-        { "noms": ["peter-2006-tout-droit", "peter-2006-gauche", "peter-2006-droite"], "hauteur": 46 },
-        { "noms": ["peter-1986-tout-droit", "peter-1986-gauche", "peter-1986-droite"], "hauteur": 46 }
+        { "noms": ["peter-2016-tout-droit", "peter-2016-droite", "peter-2016-gauche"], "hauteur": 46 },
+        { "noms": ["peter-2006-tout-droit", "peter-2006-droite", "peter-2006-gauche"], "hauteur": 46 },
+        { "noms": ["peter-1986-tout-droit", "peter-1986-droite", "peter-1986-gauche"], "hauteur": 46 }
       ]
     },
     {
