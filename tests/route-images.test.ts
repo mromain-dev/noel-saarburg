@@ -173,6 +173,17 @@ describe('la pose de la voiture (src/route/rendu.ts)', () => {
     expect(poseDuVolant(avec, 1, g).pose).toBe(avec['droite-fort']);
   });
 
+  it('prend les étapes dessinées du virage quand il y en a : une par cran, le miroir à gauche', () => {
+    const { voitures, bord } = dessins();
+    const droite = [bord.sapin, bord.rocher, bord.piquet, { ...bord.sapin }, { ...bord.rocher }];
+    const gauche = droite.map((x) => ({ ...x }));
+    const avec = { ...voitures[0], virage: { droite, gauche } };
+    expect(poseDuVolant(avec, 0)).toEqual({ pose: droite[0], cran: 0 });
+    expect(poseDuVolant(avec, 0.2).pose).toBe(droite[1]);
+    expect(poseDuVolant(avec, -0.5).pose).toBe(gauche[2]);
+    expect(poseDuVolant(avec, 1, 1)).toEqual({ pose: droite[4], cran: 0 });
+  });
+
   it('penche le haut de l’image et laisse les roues en place', () => {
     const d = { largeur: 2, hauteur: 5, px: new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), metres: 1, forme: 'rond' as const };
     const v = virerLaPose(d, 2);

@@ -91,6 +91,8 @@ export interface EtatDeLaRoute {
   vitesse: number;
   /** Le volant tel que la voiture le suit : en retard sur celui du joueur, d'autant plus que ça glisse. */
   volant: number;
+  /** Le volant tel que l'image le montre : il suit `volant` sans dépasser un pas d'image à la fois, pour que la voiture passe par chaque pose du virage. */
+  penche: number;
   /** De 0 à 1 : combien la voiture glisse en ce moment (pour le bruit des pneus et la voix). */
   glisse: number;
   /** La voiture est hors de la route. */
@@ -168,6 +170,7 @@ export function etatDeDepart(graine: number, etape = 0): EtatDeLaRoute {
     x: 0,
     vitesse: 0,
     volant: 0,
+    penche: 0,
     glisse: 0,
     hors: false,
     derape: false,

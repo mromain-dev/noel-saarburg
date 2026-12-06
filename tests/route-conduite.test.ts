@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GRAINE_DU_JEU } from '../src/route/code';
-import { POINTE, POINTE_HORS, avancer, reprendre, traceEnCours } from '../src/route/conduite';
+import { PENCHE_PAR_PAS, POINTE, POINTE_HORS, avancer, reprendre, traceEnCours } from '../src/route/conduite';
 import { type EtatDeLaRoute, PAS_PAR_SECONDE, etatDeDepart } from '../src/route/etat';
 import { ETAPES, TRONCON } from '../src/route/trace';
 import { pilote, piloteToutDroit, rouler } from './route-pilote';
@@ -38,6 +38,16 @@ describe('la conduite (src/route/conduite.ts)', () => {
     }
     expect(pas).toBeLessThan(10 * PAS_PAR_SECONDE);
     expect(max).toBeLessThanOrEqual(POINTE + 1e-9);
+  });
+
+  it('penche la voiture à l’image pas à pas : chaque pose du virage se voit, même au clavier', () => {
+    const e = enCourse();
+    const droite = { volant: 1, gaz: 1, frein: 0, radio: false };
+    for (let k = 0; k < 5; k++) avancer(e, droite);
+    expect(e.volant).toBeGreaterThan(0.8);
+    expect(e.penche).toBeCloseTo(5 * PENCHE_PAR_PAS);
+    for (let k = 0; k < 30; k++) avancer(e, droite);
+    expect(e.penche).toBeCloseTo(e.volant, 1);
   });
 
   it('sort de la route dans un virage sans volant, y reste en tournant', () => {

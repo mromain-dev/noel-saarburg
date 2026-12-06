@@ -87,13 +87,18 @@ export interface PoseDeLaVoiture {
  * tourne cran par cran ; quand la voiture glisse fort, le flanc se montre du côté où elle tourne (les poses de Gemini).
  */
 export function poseDuVolant(poses: Dessins['voitures'][number], volant: number, glisse = 0): PoseDeLaVoiture {
+  const crans = VIRAGE.seuils.filter((s) => Math.abs(volant) >= s).length;
+  // Les étapes dessinées du virage, s'il y en a : une pose par cran.
+  if (poses.virage) {
+    const suite = poses.virage[volant < 0 ? 'gauche' : 'droite'];
+    return { pose: suite[Math.min(crans, suite.length - 1)], cran: 0 };
+  }
   if (glisse >= VIRAGE.glisse) {
     if (volant < -VOLANT.fort && poses['gauche-fort']) return { pose: poses['gauche-fort'], cran: 0 };
     if (volant > VOLANT.fort && poses['droite-fort']) return { pose: poses['droite-fort'], cran: 0 };
     if (volant < -VOLANT.tourne) return { pose: poses.gauche, cran: 0 };
     if (volant > VOLANT.tourne) return { pose: poses.droite, cran: 0 };
   }
-  const crans = VIRAGE.seuils.filter((s) => Math.abs(volant) >= s).length;
   return { pose: poses['tout-droit'], cran: crans === 0 ? 0 : Math.sign(volant) * crans };
 }
 
@@ -950,7 +955,7 @@ export class RenduDeLaRoute {
 
   /** La voiture de Peter, au milieu, à sa taille (un pixel du dessin pour un pixel de l'écran). */
   private laVoiture(e: EtatDeLaRoute): void {
-    const choix = poseDuVolant(this.d.voitures[e.etape] ?? this.d.voitures[0], e.volant, e.glisse);
+    const choix = poseDuVolant(this.d.voitures[e.etape] ?? this.d.voitures[0], e.penche, e.glisse);
     const pose = this.tournee(choix.pose, choix.cran);
     const bas = Math.round(ligneAPlat(RECUL));
     const secoue = (e.hors && e.vitesse > 2 && (e.pas >> 1) % 2 === 0 ? 1 : 0) + (e.mode === 'choc' && e.attente > 80 ? (e.pas % 2) * 2 - 1 : 0);

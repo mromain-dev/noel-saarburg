@@ -53,6 +53,8 @@ export const CENTRIFUGE = 1.8;
 export const REACTION = 0.3;
 /** La même sur le verglas : la voiture répond en retard. */
 export const REACTION_GLACE = 0.03;
+/** Ce que la voiture peut pencher de plus à chaque pas, à l'image : du tout droit au volant à fond en une demi-seconde. */
+export const PENCHE_PAR_PAS = 0.04;
 /** Au-delà, la forêt : la voiture ne va pas plus loin de côté. */
 export const X_MAX = 3.6;
 /** La demi-largeur de la voiture, en demi-largeurs de route (1,8 mètre de large) : dans `circulation.ts`. */
@@ -202,6 +204,7 @@ function unPas(e: EtatDeLaRoute, c: Conduite): Evenement[] {
         e.mode = 'course';
         e.x = placeLibre(traceEnCours(e), e.z);
         e.volant = 0;
+        e.penche = 0;
       }
       return ev;
     case 'arrivee': {
@@ -226,6 +229,7 @@ function unPas(e: EtatDeLaRoute, c: Conduite): Evenement[] {
   // Le volant : la voiture suit le joueur, en retard quand ça glisse.
   const reaction = REACTION * adh + REACTION_GLACE * (1 - adh);
   e.volant += (c.volant - e.volant) * reaction;
+  e.penche += Math.max(-PENCHE_PAR_PAS, Math.min(PENCHE_PAR_PAS, e.volant - e.penche));
 
   // La vitesse.
   const hors = Math.abs(e.x) > 1 + DEMI_VOITURE * 0.5;
@@ -338,6 +342,7 @@ export function reprendre(e: EtatDeLaRoute): void {
   e.x = 0;
   e.vitesse = 0;
   e.volant = 0;
+  e.penche = 0;
   e.glisse = 0;
   e.hors = false;
   e.derape = false;

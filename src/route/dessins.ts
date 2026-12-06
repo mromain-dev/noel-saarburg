@@ -622,8 +622,13 @@ export interface Dessins {
   panneauGauche: Dessin;
   tronc: Dessin;
   congere: Dessin;
-  /** La voiture de Peter : [étape][pose] ; les poses du volant à fond, seulement en images. */
-  voitures: (Record<'tout-droit' | 'gauche' | 'droite', Dessin> & Partial<Record<'gauche-fort' | 'droite-fort', Dessin>>)[];
+  /**
+   * La voiture de Peter : [étape][pose] ; les poses du volant à fond, seulement en images.
+   * `virage` : les étapes d'un virage, de tout droit à bien tournée, une par cran du volant, à droite puis à gauche (le miroir) ;
+   * seulement en images, pour les époques dont la planche est reçue.
+   */
+  voitures: (Record<'tout-droit' | 'gauche' | 'droite', Dessin> &
+    Partial<Record<'gauche-fort' | 'droite-fort', Dessin>> & { virage?: Record<'droite' | 'gauche', Dessin[]> })[];
   /** Les autres voitures : [étape][sens][couleur, de 0 à 4]. */
   autres: Record<'dos' | 'face', Dessin[]>[];
   chasseNeige: Dessin;

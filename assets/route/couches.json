@@ -3,7 +3,10 @@
   "tailles": "assets/route/tailles.json",
   "total": 150,
   "chaudes": 12,
-  "fixes": ["#eeeeff", "#000000"],
+  "fixes": [
+    "#eeeeff",
+    "#000000"
+  ],
   "planches": [
     {
       "source": "assets/route/planches/existantes.png",
@@ -18,7 +21,10 @@
           "hauteur": 53
         },
         {
-          "noms": ["peter-1996-gauche-fort", "peter-1996-droite-fort"],
+          "noms": [
+            "peter-1996-gauche-fort",
+            "peter-1996-droite-fort"
+          ],
           "hauteur": 53
         },
         {
@@ -30,7 +36,10 @@
           "hauteur": 48
         },
         {
-          "noms": ["peter-2026-gauche-fort", "peter-2026-droite-fort"],
+          "noms": [
+            "peter-2026-gauche-fort",
+            "peter-2026-droite-fort"
+          ],
           "hauteur": 48
         },
         {
@@ -88,7 +97,13 @@
       "relief": "assets/sources/route-planche-circulation-relief-gemini.jpg",
       "rangees": [
         {
-          "noms": ["dos-2026", "dos-2016", "dos-2006", "dos-1996", "dos-1986"],
+          "noms": [
+            "dos-2026",
+            "dos-2016",
+            "dos-2006",
+            "dos-1996",
+            "dos-1986"
+          ],
           "hauteur": 34
         },
         {
@@ -102,7 +117,10 @@
           "hauteur": 34
         },
         {
-          "noms": ["noire", "chasse-neige"],
+          "noms": [
+            "noire",
+            "chasse-neige"
+          ],
           "hauteurs": {
             "noire": 36,
             "chasse-neige": 60
@@ -115,7 +133,12 @@
       "relief": "assets/sources/route-planche-bord-relief-gemini.jpg",
       "rangees": [
         {
-          "noms": ["tronc", "bouleau", "rocher", "poteau"],
+          "noms": [
+            "tronc",
+            "bouleau",
+            "rocher",
+            "poteau"
+          ],
           "hauteurs": {
             "tronc": 20,
             "bouleau": 72,
@@ -124,7 +147,12 @@
           }
         },
         {
-          "noms": ["lampadaire-2026", "abri-2026", "panneau-2026", "glissiere"],
+          "noms": [
+            "lampadaire-2026",
+            "abri-2026",
+            "panneau-2026",
+            "glissiere"
+          ],
           "hauteurs": {
             "lampadaire-2026": 64,
             "abri-2026": 40,
@@ -133,7 +161,12 @@
           }
         },
         {
-          "noms": ["lampadaire-1986", "abri-1986", "borne", "maison"],
+          "noms": [
+            "lampadaire-1986",
+            "abri-1986",
+            "borne",
+            "maison"
+          ],
           "hauteurs": {
             "lampadaire-1986": 64,
             "abri-1986": 40,
@@ -148,7 +181,10 @@
       "relief": "assets/sources/route-planche-grandes-relief-gemini.jpg",
       "rangees": [
         {
-          "noms": ["portique", "tunnel"],
+          "noms": [
+            "portique",
+            "tunnel"
+          ],
           "hauteurs": {
             "portique": 96,
             "tunnel": 120
@@ -174,7 +210,9 @@
       "source": "assets/sources/route-montagne-gemini.jpg",
       "rangees": [
         {
-          "noms": ["lointain-montagne"],
+          "noms": [
+            "lointain-montagne"
+          ],
           "hauteur": 64
         }
       ]
@@ -183,16 +221,37 @@
       "source": "assets/sources/route-planche-lointains-gemini.jpg",
       "rangees": [
         {
-          "noms": ["lointain-collines"],
+          "noms": [
+            "lointain-collines"
+          ],
           "hauteur": 56
         },
         {
-          "noms": ["lointain-plateau"],
+          "noms": [
+            "lointain-plateau"
+          ],
           "hauteur": 56
         },
         {
-          "noms": ["lointain-vallee"],
+          "noms": [
+            "lointain-vallee"
+          ],
           "hauteur": 64
+        }
+      ]
+    },
+    {
+      "source": "assets/sources/route-virage-2026-gemini.jpg",
+      "rangees": [
+        {
+          "noms": [
+            "peter-2026-virage-0",
+            "peter-2026-virage-1",
+            "peter-2026-virage-2",
+            "peter-2026-virage-3",
+            "peter-2026-virage-4"
+          ],
+          "hauteur": 48
         }
       ]
     }

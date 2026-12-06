@@ -1206,6 +1206,8 @@ Pixel art 16 bits, comme un jeu de course Amiga 1200 de 1993. Gros pixels carré
 
 À vérifier en recevant : cinq voitures sur une rangée, à la même taille ; la 2 presque pareille à la 1 ; le nez qui part toujours du même côté.
 
+**Reçue le 6 décembre 2026 : la planche de 2026**, au premier essai avec le guide des angles. Les étapes sont douces, la 2 presque pareille à la 1. Dans le jeu : `peter-2026-virage-0` à `-4`, une pose par cran du volant ; la voiture passe de l'une à l'autre en une demi-seconde au plus (`PENCHE_PAR_PAS`).
+
 **Le guide des angles** (ajouté le 6 décembre 2026, sur l'idée de Mathieu). Gemini comprend mieux avec une planche d'un vieux jeu de course sous les yeux, qui montre la voiture qui pivote. Cette planche est celle d'un jeu d'origine : elle ne sert que de guide pour les angles, jamais de modèle. On la joint **une seule fois**, pour la voiture de 2026. Les quatre autres prennent comme guide la planche de 2026 reçue, à la place. La voiture de 1986 ne la voit jamais : c'est la même forme de voiture, Gemini risquerait de la recopier. Le paragraphe à mettre en tête du prompt :
 
 ```text

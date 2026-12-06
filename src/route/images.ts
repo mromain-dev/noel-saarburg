@@ -286,6 +286,19 @@ export function dessinsAvecImages(images: ImagesDeLaRoute, paletteDesImages: rea
       'gauche-fort': pose('gauche-fort') ?? undefined,
       'droite-fort': pose('droite-fort') ?? undefined,
     };
+    // Les étapes du virage (une planche de cinq poses, le nez qui part à droite) : la première donne leur échelle.
+    const premiere = images[`peter-${an}-virage-0`];
+    if (premiere) {
+      const parPixelV = LARGEUR_DE_LA_VOITURE / premiere.largeur;
+      const droites: Dessin[] = [];
+      for (let k = 0; images[`peter-${an}-virage-${k}`]; k++) {
+        const nom = `peter-${an}-virage-${k}`;
+        const dessin = enDessin(nom, parPixelV * (images[nom]?.hauteur ?? 0), 'rond', true) as Dessin;
+        dessin.normales = undefined;
+        droites.push(dessin);
+      }
+      d.voitures[e].virage = { droite: droites, gauche: droites.map(enMiroir) };
+    }
   });
 
   // Les autres voitures : une par époque, de dos et de face (l'image remplace les cinq couleurs du dessin).
