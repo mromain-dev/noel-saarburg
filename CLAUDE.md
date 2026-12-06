@@ -65,6 +65,7 @@ npm run couches -- assets/ville/couches.json   # les faces de la ville et les ic
 npm run couches -- assets/ville/piece-couches.json   # le chat en peluche, sur la palette de la pièce (plusProche : sans moyenne, pour un pixel art déjà sur sa grille)
 npm run couches -- assets/bouteille/couches.json   # les poses d'une planche : rotation, échelle commune, points (goulot, pieds…) ; peter.json reprend la palette de la marche
 node scripts/detourer.mjs <image> <sortie> --palette p.json --cadre "x,y,largeur"
+npm run planches -- assets/route/planches.json existantes   # assemble en une planche des images déjà reçues, pour demander leur relief à Gemini en une fois (assets/route/planches/, refaite à la demande)
 node scripts/lettres.mjs assets/sources/studio-logo-canva.png assets/titre --texte "INFINITE MEGA STARS" --largeur 264   # un logo sur magenta, découpé lettre par lettre
 node --no-warnings scripts/banc-lumiere.ts   # le banc de la lumière : essais/banc-lumiere.html, la lanterne au doigt, le relief, les reflets et les ombres à allumer, le temps de calcul affiché
 node --no-warnings scripts/maquette-chambre.ts   # redessine la maquette de la chambre (docs/hub-*.png), en attendant que la chambre soit programmée

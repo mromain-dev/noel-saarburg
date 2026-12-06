@@ -1,0 +1,15 @@
+{
+  "assembler": {
+    "existantes": {
+      "sortie": "assets/route/planches/existantes.png",
+      "largeur": 2400,
+      "rangees": [
+        { "source": "assets/sources/route-voiture-elise-gemini.jpg", "noms": ["elise-droite", "elise-gauche", "elise-droite-fort"] },
+        { "source": "assets/sources/route-voiture-elise-virage-gemini.jpg", "noms": ["elise-virage-gauche", "elise-virage-droite"] },
+        { "source": "assets/sources/route-voiture-emira-gemini.jpg", "noms": ["emira-droite", "emira-gauche", "emira-droite-fort"] },
+        { "source": "assets/sources/route-voiture-emira-virage-gemini.jpg", "noms": ["emira-virage-gauche", "emira-virage-droite"] },
+        { "source": "assets/sources/route-bord-gemini.jpg", "noms": ["grand-sapin", "petit-sapin", "piquet", "congere", "panneau-virage", "chalet"] }
+      ]
+    }
+  }
+}

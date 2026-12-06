@@ -549,7 +549,7 @@ La photo `chat-peluche.jpg` jointe. Le prompt de L2, où « Il est vieux et usé
 
 ## N. La route, niveau 2 (2 décembre 2026)
 
-Pour la course du poste radio ([route.md](route.md), [PLAN_ROUTE.md](../PLAN_ROUTE.md)). À tester dans Gemini, à la demande de Mathieu : rien n'est encore fait.
+Pour la course du poste radio ([route.md](route.md), [PLAN_ROUTE.md](../PLAN_ROUTE.md)). Depuis le 6 décembre 2026, les images qui manquent se demandent **en planches** (partie P) : une image pour plusieurs sprites. Les quatre images reçues ici (N1a, N1b, N4, N6) restent bonnes.
 
 **Tout se dessine de jour**, par temps clair, lampes et phares éteints : le jeu fait le soir, la nuit, l'aube et la météo (tables de teintes, cycle de couleurs, effets). Une seule palette pour tout le niveau (`npm run couches -- assets/route/couches.json`, à écrire à l'étape 7).
 
@@ -559,15 +559,15 @@ Pour la course du poste radio ([route.md](route.md), [PLAN_ROUTE.md](../PLAN_ROU
 | --- | --- | --- | --- | --- | --- |
 | N1a | `route-voiture-elise-gemini.jpg` | la voiture de Peter, d'après la Lotus Elise, de dos, trois poses | 2:1 | environ 64 × 36 | reçue le 2 décembre 2026, au premier essai ; à juger par Mathieu |
 | N1b | `route-voiture-emira-gemini.jpg` | la même, d'après la Lotus Emira | 2:1 | environ 66 × 38 | reçue le 2 décembre 2026, au premier essai ; à juger par Mathieu |
-| N2 | `route-voitures-dos-gemini.jpg` | cinq voitures, une par époque, de dos | 21:9 | environ 56 × 36 | à faire |
-| N3 | `route-voitures-face-gemini.jpg` | les mêmes, de face | 21:9 | environ 56 × 36 | à faire |
+| N2 | `route-voitures-dos-gemini.jpg` | cinq voitures, une par époque, de dos | 21:9 | environ 56 × 36 | remplacée par P2 (planche) |
+| N3 | `route-voitures-face-gemini.jpg` | les mêmes, de face | 21:9 | environ 56 × 36 | remplacée par P2 (planche) |
 | N4 | `route-bord-gemini.jpg` | le bord de la route, six objets | 2:1 | de 16 à 96 de haut | reçue le 2 décembre 2026, au premier essai ; à juger par Mathieu |
-| N5 | `route-bord-epoques-gemini.jpg` | panneaux, lampadaires et abris de deux époques | 2:1 | de 24 à 64 de haut | à faire |
+| N5 | `route-bord-epoques-gemini.jpg` | panneaux, lampadaires et abris de deux époques | 2:1 | de 24 à 64 de haut | remplacée par P3 (planche) |
 | N6 | `route-montagne-gemini.jpg` | la montagne au loin | 21:9 | 640 × 80 | reçue le 2 décembre 2026, au premier essai ; à juger par Mathieu |
-| N7 | `route-collines-gemini.jpg` | les collines et un village au loin | 21:9 | 640 × 80 | à faire |
-| N8 | `route-vallee-gemini.jpg` | la vallée de la Sarre et Saarburg au loin | 21:9 | 640 × 80 | à faire |
-| N9 | `route-voiture-noire-gemini.jpg` | la voiture noire, de dos, deux poses | 2:1 | environ 60 × 38 | à faire |
-| N10 | `route-portique-gemini.jpg` | le portique du point de contrôle | 2:1 | 200 × 70 | à faire |
+| N7 | `route-collines-gemini.jpg` | les collines et un village au loin | 21:9 | 640 × 80 | remplacée par P5 (planche) |
+| N8 | `route-vallee-gemini.jpg` | la vallée de la Sarre et Saarburg au loin | 21:9 | 640 × 80 | remplacée par P5 (planche) |
+| N9 | `route-voiture-noire-gemini.jpg` | la voiture noire, de dos, deux poses | 2:1 | environ 60 × 38 | remplacée par P2 (planche) |
+| N10 | `route-portique-gemini.jpg` | le portique du point de contrôle | 2:1 | 200 × 70 | remplacée par P4 (planche) |
 
 Bloc de style : « Pixel art 16 bits, comme un jeu de course Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Plein jour d'hiver, lumière claire, neige. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune plaque lisible, aucune signature. »
 
@@ -1021,6 +1021,152 @@ Les hauteurs :
 
 Carré, en PNG.
 ```
+
+## P. La route en planches (6 décembre 2026)
+
+Demandé par Mathieu le 6 décembre 2026 : **une seule image pour plusieurs sprites**, et une seule pour leurs cartes de relief. Cinq planches en couleur et cinq planches de relief remplacent la quarantaine d'images de la partie N. Le design : [route.md](route.md) (refait d'après Magnetic Fields).
+
+**Comment le jeu les lit.** `scripts/planches.mjs` trouve chaque image d'une planche toute seule : une tache d'un seul tenant sur le magenta. Il les range par rangées, de haut en bas, puis de gauche à droite. Le nom de chaque image vient de sa place (`assets/route/couches.json`). Il faut donc que Gemini respecte **le nombre de rangées et d'images par rangée**. La carte de relief d'une planche est une **planche jumelle** : même disposition ; chaque carte se cale sur son image par son propre contour.
+
+**Les règles de toutes les planches** (à coller dans chaque prompt de couleur) :
+
+```text
+C'est une planche de sprites pour un jeu vidéo. Les images sont rangées en grille, exactement dans l'ordre demandé, chacune seule dans sa case. De larges bandes de magenta les séparent (au moins un vingtième de la largeur de l'image) : aucune image ne touche une autre image ni le bord. Aucune ombre portée, aucun sol, aucun décor derrière. Dans chaque rangée, tout est posé sur la même ligne de sol, à la même échelle.
+```
+
+Avec le bloc de style et le fond magenta de la partie N.
+
+| Ordre | Fichier | Sujet | Disposition | Image à joindre | État |
+| --- | --- | --- | --- | --- | --- |
+| P1 | `route-planche-peter-gemini.jpg` | les trois voitures de Peter qui manquent, trois poses chacune | 3 rangées de 3 | `route-voiture-emira-gemini.jpg` | à demander |
+| P2 | `route-planche-circulation-gemini.jpg` | les voitures des cinq époques, de dos et de face ; la voiture noire, le chasse-neige | 5, 5, puis 2 | `route-voiture-emira-gemini.jpg` | à demander |
+| P3 | `route-planche-bord-gemini.jpg` | douze objets du bord de la route, des deux époques | 3 rangées de 4 | `route-bord-gemini.jpg` | à demander |
+| P4 | `route-planche-grandes-gemini.jpg` | le portique, l'entrée du tunnel, le passage à niveau, le train | 2, 2, puis 1 | `route-bord-gemini.jpg` | à demander |
+| P5 | `route-planche-lointains-gemini.jpg` | trois panoramas lointains, l'un sous l'autre | 3 rangées de 1 | `route-montagne-gemini.jpg` | à demander |
+| R0 | `route-planche-existantes-relief-gemini.jpg` | le relief des seize images déjà reçues | 3, 2, 3, 2, 6 | `assets/route/planches/existantes.png` (assemblée par le code) | à demander |
+| R1 à R4 | `route-planche-peter-relief-gemini.jpg`, `-circulation-`, `-bord-`, `-grandes-` | le relief de P1 à P4 | la même que leur planche | la planche reçue | après P1 à P4 |
+
+Les lointains (P5) n'ont pas de relief : ils sont trop loin pour la lumière.
+
+**L'ordre.** R0 tout de suite (ses images sont déjà là), et P1 à P5 dans n'importe quel ordre, une conversation Gemini par planche. Puis les reliefs de P1 à P4, chacun avec sa planche jointe.
+
+**Vérifier en recevant** : le nombre de rangées et d'images par rangée ; aucune image collée à une autre ; un magenta uni. Le jeu le vérifie aussi : `npm run couches -- assets/route/couches.json` dit combien de rangées et d'images il a trouvées, s'il en attend d'autres.
+
+### P1. Les voitures de Peter qui manquent
+
+Joindre `route-voiture-emira-gemini.jpg`, puis :
+
+```text
+Même style pixel art en aplats que l'image jointe, même angle de vue (exactement de dos, d'un peu au-dessus), même taille de voiture, mêmes trois poses.
+
+[les règles de toutes les planches]
+
+Trois rangées de trois voitures. Dans chaque rangée, la même voiture en trois poses, de gauche à droite : 1. elle roule tout droit ; 2. elle tourne à gauche, la caisse penchée ; 3. elle tourne à droite, la caisse penchée.
+- Rangée 1 : une voiture de sport des années 2010, d'après la Lotus Evora : un coupé bas et large, un toit qui descend en douceur, deux feux arrière ronds de chaque côté, un petit becquet, une sortie d'échappement au milieu. Orange vif.
+- Rangée 2 : une petite voiture de sport des années 2000, d'après la Lotus Exige : très basse et courte, un toit fermé avec une prise d'air dessus, un grand aileron arrière, quatre petits feux ronds, un diffuseur noir. Vert anglais, vif.
+- Rangée 3 : une voiture de sport des années 80, d'après la Lotus Esprit Turbo : une forme en coin, toute en lignes droites et en arêtes, très basse et très large, une lunette arrière à persiennes noires, de larges feux arrière rectangulaires, un pare-chocs noir. Rouge vif.
+
+Un peu de neige sur chaque toit. Feux arrière éteints, mais d'un rouge bien net. Sans aucun logo, sans écusson, sans nom, sans plaque lisible.
+
+Pixel art 16 bits, comme un jeu de course Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou. Couleurs vives et saturées. Plein jour d'hiver. Aucun texte, aucune lettre, aucun chiffre. Tout autour et entre elles : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 16:9.
+```
+
+### P2. La circulation, la voiture noire, le chasse-neige
+
+Joindre `route-voiture-emira-gemini.jpg`, puis :
+
+```text
+Même style pixel art en aplats que l'image jointe, même angle de vue (d'un peu au-dessus), même échelle. Ce ne sont pas des voitures de sport : des voitures de tous les jours.
+
+[les règles de toutes les planches]
+
+Trois rangées.
+- Rangée 1, cinq voitures vues exactement de dos, de la plus récente à la plus ancienne : 1. une voiture d'aujourd'hui, arrondie et haute, grise ; 2. une berline des années 2010, bleue ; 3. un monospace des années 2000, vert ; 4. une petite voiture des années 90, blanche, aux angles doux ; 5. une voiture carrée des années 80, beige, aux lignes droites, avec de petits feux rectangulaires.
+- Rangée 2, les cinq mêmes voitures, dans le même ordre, vues exactement de face : on voit la calandre, le pare-brise et les deux phares.
+- Rangée 3, deux véhicules vus exactement de dos : 1. une grosse berline noire des années 80, longue et carrée, vitres sombres, sombre et inquiétante sans être effrayante ; 2. un chasse-neige orange, un camion haut avec une lame devant (on la devine des deux côtés), un gyrophare éteint sur le toit, des bandes rouges et blanches à l'arrière.
+
+Un peu de neige sur les toits. Feux arrière éteints mais d'un rouge bien net ; phares éteints, d'un blanc jaune bien net. Sans aucun logo, sans nom, sans plaque lisible.
+
+Pixel art 16 bits, comme un jeu de course Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou. Couleurs vives et saturées. Plein jour d'hiver. Aucun texte, aucune lettre, aucun chiffre. Tout autour et entre eux : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 16:9.
+```
+
+### P3. Le bord de la route
+
+Joindre `route-bord-gemini.jpg`, puis :
+
+```text
+Même style pixel art que l'image jointe, même échelle, vus de face.
+
+[les règles de toutes les planches]
+
+Trois rangées de quatre objets.
+- Rangée 1, la montagne : 1. un tronc de sapin abattu, couché en travers, long, avec de la neige dessus et des branches cassées ; 2. un bouleau nu, blanc, sans feuilles ; 3. un gros rocher couvert de neige ; 4. un poteau électrique en bois avec ses isolateurs, sans fils.
+- Rangée 2, aujourd'hui : 1. un lampadaire moderne, fin, à lampe plate ; 2. un abri de bus en verre et en métal ; 3. un panneau rond bleu sur un poteau gris, sans aucun signe ; 4. un tronçon de glissière de sécurité en métal, sur ses deux poteaux.
+- Rangée 3, les années 80 : 1. un vieux lampadaire de béton à lampe ronde ; 2. un abri de bus en béton et en tôle ondulée ; 3. une borne kilométrique de pierre blanche à tête rouge, sans chiffre ; 4. une petite maison de village, crépi clair, toit couvert de neige, deux fenêtres aux vitres d'un bleu nuit uni, volets ouverts.
+
+Neige sur chacun. Les lampes éteintes, d'un verre jaune pâle uni. Rien d'écrit nulle part.
+
+Pixel art 16 bits, comme un jeu de course Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou. Couleurs vives et saturées. Plein jour d'hiver. Aucun texte, aucune lettre, aucun chiffre. Tout autour et entre eux : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 4:3.
+```
+
+### P4. Les grandes pièces
+
+Joindre `route-bord-gemini.jpg`, puis :
+
+```text
+Même style pixel art que l'image jointe, vus exactement de face, sauf le train, vu exactement de côté.
+
+[les règles de toutes les planches]
+
+Trois rangées.
+- Rangée 1 : 1. un portique de bois qui enjambe une route : deux gros poteaux de rondins, une poutre en travers, une guirlande d'ampoules éteintes, de la neige sur la poutre, une cloche de bronze suspendue au milieu ; 2. l'entrée d'un tunnel creusé dans la montagne : une arche de pierres taillées, l'intérieur tout noir, de la neige au-dessus et des sapins sur les côtés.
+- Rangée 2 : 1. le poteau d'un passage à niveau : une croix rouge et blanche en X, deux feux ronds rouges éteints, une petite cloche, sur un poteau ; 2. la barrière du passage à niveau, seule : une longue lisse horizontale, rayée de rouge et de blanc.
+- Rangée 3 : un petit train vu exactement de profil, roulant vers la gauche : une locomotive diesel rouge, attachée à un wagon de marchandises brun, de la neige sur les toits.
+
+Rien d'écrit nulle part.
+
+Pixel art 16 bits, comme un jeu de course Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou. Couleurs vives et saturées. Plein jour d'hiver. Aucun texte, aucune lettre, aucun chiffre. Tout autour et entre eux : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 16:9.
+```
+
+### P5. Les lointains
+
+Joindre `route-montagne-gemini.jpg` (et `marche-chateau-gemini.jpg` pour la vallée), puis :
+
+```text
+Même style pixel art que l'image jointe. Trois très larges panoramas d'hiver, vus de loin, de face, posés l'un sous l'autre, séparés par de larges bandes de magenta. Chacun va d'un bord à l'autre de l'image ; son bas est une ligne continue (des haies, des arbres ou des buissons enneigés) ; le bord gauche et le bord droit de chacun se raccordent, pour qu'il se répète sans couture.
+1. En haut : des collines douces, des prés blancs, des haies, des bosquets nus, et au milieu un petit village aux toits couverts de neige autour d'un clocher. Fenêtres sombres.
+2. Au milieu : un haut plateau désert sous le vent, une grande étendue blanche, quelques arbres tordus, une ligne de poteaux qui s'en va, des nuages de neige soufflée au ras du sol.
+3. En bas : une vallée, une rivière sombre entre des coteaux de vignes sous la neige, et au milieu une vieille petite ville d'Allemagne aux toits serrés, dominée par les ruines d'un château sur un éperon rocheux. Fenêtres sombres.
+
+Pixel art 16 bits, comme un jeu de course Amiga 1200 de 1993. Gros pixels carrés bien nets, aucun lissage, aucun flou. Couleurs vives et saturées. Plein jour d'hiver. Aucun texte. Le ciel de chaque panorama et les bandes entre eux : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 2:1.
+```
+
+### R0 à R4. Les planches de relief
+
+Joindre la planche (pour R0 : `assets/route/planches/existantes.png`, assemblée par `npm run planches -- assets/route/planches.json existantes`), puis :
+
+```text
+Voici une planche d'images en pixel art sur un fond magenta. Fais-en la carte de relief (une « height map »), en niveaux de gris, image par image.
+
+Règles strictes :
+- Exactement la même planche : le même nombre d'images, aux mêmes places, à la même taille, avec exactement le même contour. Ne rien ajouter, ne rien enlever, ne rien déplacer.
+- Le fond magenta reste un magenta pur #ff00ff, uni, exactement aux mêmes endroits.
+- Tout le reste en niveaux de gris : blanc = ce qui avance le plus vers nous, noir = le plus enfoncé. Aucune couleur, aucun éclairage, aucune ombre, aucun reflet, aucune texture : seulement la hauteur de chaque point.
+- Pas de trait noir autour des formes.
+- Les formes rondes ont des dégradés doux, du centre vers les bords.
+
+Les hauteurs :
+- Les voitures : la carrosserie bombée, gris clair (environ 70 %), plus claire au milieu du coffre et du toit ; les vitres un peu en retrait (environ 45 %) ; les feux et la calandre au ras de la carrosserie (environ 60 %) ; les pneus, sombres dans les passages de roue (environ 30 %), plus clairs sur leur bande (environ 50 %) ; les pare-chocs et les ailerons, les plus en avant (environ 85 %).
+- Les sapins et les arbres : chaque touffe de branches bombée, plus claire au centre ; la neige sur les branches, claire (de 75 à 90 %) ; le tronc, rond.
+- Les panneaux, les bornes, les poteaux : le poteau rond ; la plaque du panneau plate (environ 60 %), son bord un peu plus clair.
+- Les maisons et les chalets : le mur plat (environ 50 %) ; les fenêtres en retrait (environ 20 %) ; les volets, les poutres et le toit en avant (de 65 à 80 %).
+- Les tas de neige et la neige partout : des bourrelets ronds et clairs (de 70 à 90 %).
+- L'intérieur du tunnel : noir (0 %) ; l'arche de pierre : chaque pierre un peu bombée (environ 60 %), les joints en creux.
+
+Même format que la planche jointe, en PNG.
+```
+
+Une conversation par planche. Si Gemini change le nombre d'images ou en colle deux, redemander dans une nouvelle conversation.
 
 ## Avant de m'envoyer les images
 

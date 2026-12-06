@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "images": "node scripts/convertir-image.mjs",
     "couches": "node scripts/couches.mjs",
+    "planches": "node scripts/planches.mjs",
     "musique": "node --no-warnings scripts/exporter-musique.ts",
     "ecoute": "node --no-warnings scripts/ecouter.ts",
     "planche": "node --no-warnings scripts/planche-de-sons.ts",

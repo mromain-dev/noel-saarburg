@@ -14,3 +14,6 @@ assets/sources/sons/
 
 # Rendus à écouter (npm run ecoute, npm run planche) : on les refait à la demande
 ecoute/
+
+# Planches assemblées par le code pour Gemini (node scripts/planches.mjs) : on les refait à la demande
+assets/route/planches/
