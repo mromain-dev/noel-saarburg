@@ -206,6 +206,7 @@ Les commandes de la ville rendent une action par appui. Ici, il faut savoir ce q
 ## Le son
 
 - **La radio** : une musique par époque, sur le même air, qui change de couleur à chaque décennie ([composer.md](composer.md)). Le bouton passe à la station suivante ; la dernière est le silence, et on n'entend plus que le moteur.
+  Programmé le 6 décembre 2026 (`src/music/route.ts`, `src/route/musique.ts`) : trois stations, la musique de l'époque, celle de l'époque d'avant (en 1986, celle d'aujourd'hui), le moteur seul. Le nom de la station s'affiche deux secondes sous le temps. Quand l'année recule, la musique prend la couleur de la nouvelle époque au début du motif suivant, sans couper l'air. Le moteur tourne toujours, discret sous la musique.
 - **Les bruitages**, calculés : le moteur (sa hauteur suit la vitesse), les pneus sur la neige et sur le sec, le dérapage, le choc, le vent, le tunnel (le moteur résonne), le train et la sonnerie du passage à niveau, le point de contrôle (un coup de cloche), le grésillement du poste avant la voix.
 
 ## Les images

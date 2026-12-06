@@ -129,8 +129,9 @@ export interface EtatDeLaRoute {
   /** Le passage à niveau de l'étape, et les pas passés dans sa phase. */
   passage: PhaseDuPassage;
   passagePas: number;
-  /** La station de la radio (étape 8). */
+  /** La station de la radio (src/route/musique.ts), et le pas du dernier appui sur le bouton (son nom s'affiche un moment). */
   station: number;
+  stationPas: number;
   /** Les pas qui restent à l'éclat blanc du changement d'année. */
   eclat: number;
   defaites: number;
@@ -188,6 +189,7 @@ export function etatDeDepart(graine: number, etape = 0): EtatDeLaRoute {
     passage: 'loin',
     passagePas: 0,
     station: 0,
+    stationPas: -1000,
     eclat: 0,
     defaites: 0,
     noire: null,

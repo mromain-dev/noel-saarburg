@@ -118,6 +118,7 @@ Mesurer la justesse par une transformée de Fourier fine (au demi-cent), pas par
 - Une montée qui monte vraiment : la densité grandit (noires, croches, doubles croches) et le volume monte note à note, sans palier, accent sur les temps. Tout passer en doubles croches d'un coup sonne « emballement brutal », « mitraillette » (Gemini, montée de « Sapin »).
 - Taiko : sur les temps ; en croches, il devient brouillon. Alterner taiko et tom.
 - Sous le filtre de l'Amiga, charleston et cymbales s'éteignent : les monter d'un à trois demi-tons, charleston à C24–C2A avec une alternance fort, faible ; crash à C3C aux changements de section.
+- La grosse caisse a une hauteur. BassDrum5 (ST-02) sur A#2 sonne entre ré dièse et mi : hors de la gamme de la mineur. Sur B-2, elle sonne mi ; sur E-3, la (plus sèche). Mesurer la note d'une batterie avant de la poser dans une tonalité (la radio de la route, 6 décembre 2026).
 
 ### Mélange et stéréo
 
@@ -130,6 +131,8 @@ Mesurer la justesse par une transformée de Fourier fine (au demi-cent), pas par
 - Laisser de l'air : couper les coups de guitare (C00) avant le coup suivant ; couper la guitare juste avant un impact pour qu'il ressorte.
 - Seule, une guitare coupée très court sonne mécanique : tenir un peu plus quand elle est à découvert.
 - La basse a besoin de ses harmoniques 2 à 5 pour avoir du corps entre 150 et 400 Hz.
+- **L'onde carrée à 25 % (`chip`) n'est pas centrée** : sa moyenne n'est pas zéro. À chaque note qui part ou s'arrête, ce décalage fait un coup sourd, mesuré comme des graves (27 % sous 150 Hz pour une mélodie autour de 600 Hz). Pour un chant ou des arpèges à découvert, la recentrer (`sansContinu`, `src/music/route.ts`).
+- Mesurer voie par voie (commande `gain` du lecteur) : c'est la seule façon de savoir qui fait trop de graves. Sur la radio, la batterie était la voie la plus forte.
 
 ### Forme
 
@@ -152,6 +155,13 @@ Ce qu'on a fait pour la ville (la nuit, le danger ; `src/music/ville.ts`, `src/v
 - Un fondu enchaîné sur deux lecteurs (`musique.enchainer`) : le danger arrive en 1 s, la nuit revient en 3 s.
 - Ne pas changer de musique à chaque menace : la nuit ne revient qu'après 5 s sans danger (un corbeau se repose 2,4 s au plus).
 - Mesuré (le spectre par note) : 98 % de l'énergie de la nuit et 95 % de celle du danger tombent sur les notes de ré mineur, et le passage de l'une à l'autre plus de 90 % (un test le vérifie). Pas encore écouté.
+
+La radio de la route (`src/music/route.ts`, `src/route/musique.ts`) reprend la même idée, à cinq morceaux : un seul air, cinq couleurs, une par époque, le même plan motif par motif (deux mesures). Ce qui change :
+
+- Changer de station est voulu par le joueur : tout de suite, au début du motif en cours, en un quart de seconde, avec le grésillement du poste. L'air recule de 3,2 s au plus : sur une autre couleur, ça ne s'entend pas comme une reprise.
+- Changer d'époque est voulu par le jeu : au début du motif suivant, en fondu d'une seconde. L'écran guette le passage d'un motif à l'autre ; si une image lente le saute, il change tout de suite, au motif où on est.
+- Une couleur d'époque, c'est d'abord le rythme de la basse et de la batterie (octaves en croches, « trois, trois, deux », croches étouffées, basse entre les temps, galop), puis le son du chant et des accords. La nappe qui « pompe » des années 2010 : à chaque temps, C10 puis A40 sur trois lignes.
+- Un accord en un seul son, pour une nappe ou des coups de cuivres : la note, sa tierce et sa quinte mêlées dans un échantillon (`accordEchantillonne`), un pour le mineur, un pour le majeur. La même idée que l'accord de puissance de la guitare.
 
 ## Les prompts pour Gemini
 
@@ -228,3 +238,4 @@ Pas de compliments généraux.
 | 29 novembre 2026 | Jingle arrangé pour This Old Dream (`infinite-mega-stars-noel.mod`) : la fanfare, puis le début de « O Tannenbaum » à la flûte de Pan, harpe, cordes, cloche | Mesuré seulement (rappel à −18,6 dB, graves 18 %, corps 26 %) ; pas encore écouté | À faire écouter : le passage de la fanfare à la flûte (18,3 s), puis l'entrée de la musique de l'intro |
 | 29 novembre 2026 | « Méditation », l'écran de défaite : « O Tannenbaum » en ré mineur, au piano | Mesuré seulement (−17 dB, graves 11 %, corps 35 %, aigus 13 %) ; pas encore écouté | À faire écouter : le prompt est dans [defaite.md](defaite.md) |
 | 29 novembre 2026 | « La ville, la nuit » et « La ville, danger » (`ville-la-nuit.mod`, `ville-danger.mod`), et la bascule de l'une à l'autre | Mesurés seulement : la nuit −19 dB, graves 29 %, corps 40 %, aigus 3 % ; le danger −17,8 dB, graves 35 %, corps 44 %, aigus 0 %. Plus graves et plus sombres que Shadow of the Beast, voulu ; pas encore écoutés | À faire écouter : les prompts sont dans [ville.md](ville.md), « Écouter » |
+| 6 décembre 2026 | La radio de la route (`route-2026.mod` à `route-1986.mod`) : un air, cinq époques | Mesurés seulement : graves 21 à 28 %, corps 28 à 32 %, −15 à −18 dB, crête sous 0,9 ; plus de 85 % de l'énergie sur la mineur (sans la batterie). Pas encore écoutés | À faire écouter : chaque époque se reconnaît-elle ? l'air tient-il ? le passage d'une époque à l'autre |

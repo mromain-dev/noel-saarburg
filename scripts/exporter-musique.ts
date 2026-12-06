@@ -8,6 +8,8 @@ import { meditation } from '../src/music/meditation.ts';
 import { sapinDeSaarburg } from '../src/music/noel.ts';
 import { jingleDeNoel, jingleDuStudio, themeDuStudio } from '../src/music/studio.ts';
 import { villeDanger, villeLaNuit } from '../src/music/ville.ts';
+import { RADIOS } from '../src/music/route.ts';
+import { MORCEAUX as RADIO } from '../src/route/musique.ts';
 
 const MORCEAUX: [string, () => ReturnType<typeof sapinDeSaarburg>][] = [
   ['sapin-de-saarburg.mod', sapinDeSaarburg],
@@ -17,6 +19,7 @@ const MORCEAUX: [string, () => ReturnType<typeof sapinDeSaarburg>][] = [
   ['meditation.mod', meditation],
   ['ville-la-nuit.mod', villeLaNuit],
   ['ville-danger.mod', villeDanger],
+  ...RADIOS.map((construire, e) => [RADIO[e], construire] as [string, () => ReturnType<typeof sapinDeSaarburg>]),
 ];
 
 for (const [fichier, construire] of MORCEAUX) {

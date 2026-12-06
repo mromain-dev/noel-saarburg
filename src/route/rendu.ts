@@ -20,6 +20,7 @@ import { bayer, rgb } from '../gfx/palette';
 import { ETOILES, ambiance, couleurDuCiel, nuit, plier, soleil } from './ciel';
 import { sensDe } from './circulation';
 import { ligneDuCode } from './code';
+import { EPOQUES, MOTEUR_SEUL } from './musique';
 import { traceEnCours } from './conduite';
 import { PASSAGE, TRAIN, barrieresBaissees, feuxDuPassage, passageANiveau, railsDe, sensDuTrain, teteDuTrain } from './dangers';
 import { C, type Dessin, type Dessins, GRANDE_MAISON, LARGEUR_DU_LOINTAIN, PALETTE, VIDE, cretes, dessins } from './dessins';
@@ -141,6 +142,15 @@ export function allumeesSurLaRoute(e: EtatDeLaRoute, n: number, voitureAuTunnel:
   if (f === 1) r[C.signalA] = C.feu;
   if (f === 2) r[C.signalB] = C.feu;
   return r;
+}
+
+/** Le nom de la station s'affiche deux secondes après chaque appui sur le bouton de la radio, sous le temps. */
+export const NOM_DE_LA_STATION = { duree: 100, x: 76, y: 14 } as const;
+
+/** Le nom de la station : l'année de sa musique, ou le moteur seul ; rien s'il ne s'affiche pas. */
+export function nomDeLaStation(e: EtatDeLaRoute): string | null {
+  if (e.pas - e.stationPas >= NOM_DE_LA_STATION.duree) return null;
+  return e.station === MOTEUR_SEUL ? 'MOTEUR SEUL' : `RADIO ${EPOQUES[(e.etape + e.station) % EPOQUES.length]}`;
 }
 
 /** La hauteur, dans le noir de la fin, de la ligne du code de la course. */
@@ -1389,6 +1399,8 @@ export class RenduDeLaRoute {
     const kmh = Math.round(e.vitesse * 3.6);
     const v = `${kmh} KM/H`;
     this.texte(sortie, v, W - 6 - v.length * 6, 2, blanc);
+    const station = nomDeLaStation(e);
+    if (station) this.texte(sortie, station, NOM_DE_LA_STATION.x, NOM_DE_LA_STATION.y, or);
     if (e.mode === 'depart') {
       const n = String(Math.ceil(e.attente / PAS_PAR_SECONDE));
       this.texte(sortie, n, W / 2 - 12, 70, or, 4);

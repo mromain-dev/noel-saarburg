@@ -6,12 +6,13 @@ import { PasFixe } from '../core/pasFixe';
 import { type Doigt, lireLaConduite, memoireDeConduite } from '../input/conduite';
 import { pollPads, rumble } from '../input/gamepad';
 import { GRAINE_DU_JEU, graineDuCode, recitDeLaDefaite } from '../route/code';
-import { avancer, reprendre, traceEnCours } from '../route/conduite';
+import { POINTE, avancer, reprendre, traceEnCours } from '../route/conduite';
 import { feuxDuPassage, passageANiveau, railsDe } from '../route/dangers';
 import { type EtatDeLaRoute, etatDeDepart } from '../route/etat';
 import { METEOS, type Meteo, effetsDuMoment, souffle } from '../route/meteo';
 import { type Dessins, PALETTE, dessins } from '../route/dessins';
 import { type ImageDeLaRoute, dessinsAvecImages } from '../route/images';
+import { MOTEUR, MOTEUR_SEUL, type Radio, avancerLaRadio, hauteurDuMoteur, radioEteinte, regime, tempsDeLOrdre } from '../route/musique';
 import { partDuNoir } from '../route/poursuite';
 import { RenduDeLaRoute } from '../route/rendu';
 import type { DonneesDuGuru } from './GuruScene';
@@ -20,7 +21,8 @@ import { ouvrirLeBancDeLaRoute } from './bancDeLaRoute';
 /**
  * Le deuxième niveau : la route, une course contre la montre d'après Magnetic Fields (docs/route.md).
  * Toute la logique et toute l'image viennent de src/route/ (testé) ; cet écran lit les commandes tenues
- * (clavier, manette, doigts), avance la course par pas fixes et joue les sons.
+ * (clavier, manette, doigts), avance la course par pas fixes et joue les sons : la radio (src/route/musique.ts),
+ * le moteur, le vent, les bruitages.
  * On y entre par l'adresse terminée par « #route » (en attendant le poste radio de la chambre) ;
  * « ?code=XXXXXXXX » court une autre route, « ?etape=3 » commence plus loin, « ?banc » ouvre le banc de la lumière.
  */
@@ -45,6 +47,10 @@ export class RouteScene extends Phaser.Scene {
   tempsDeLImage = 0;
   /** Un temps imposé (le banc, l'adresse « ?meteo=brouillard »), ou null : celui de la course. */
   meteoImposee: Meteo | null = null;
+  /** Ce que joue la radio. */
+  radio: Radio = radioEteinte();
+  /** La vitesse au pas d'avant : le moteur sait si on accélère. */
+  private vitesseAvant = 0;
 
   constructor() {
     super('route');
@@ -90,6 +96,8 @@ export class RouteScene extends Phaser.Scene {
     this.memoire = memoireDeConduite();
     this.touches.clear();
     this.guruLance = false;
+    this.radio = radioEteinte();
+    this.vitesseAvant = 0;
     audio.precharger();
     musique.arreter(1);
 
@@ -129,6 +137,7 @@ export class RouteScene extends Phaser.Scene {
       window.removeEventListener('keyup', haut);
       window.removeEventListener('blur', perdu);
       audio.arreterLeVent();
+      audio.arreterLeMoteur();
     });
     // Après l'écran « Guru Meditation » : on reprend au dernier point de contrôle.
     const reprise = () => {
@@ -162,6 +171,8 @@ export class RouteScene extends Phaser.Scene {
     }
     if (this.etat.mode === 'fini') {
       audio.arreterLeVent();
+      audio.arreterLeMoteur();
+      musique.arreter(0.5);
       this.scene.start('hub');
       return;
     }
@@ -183,7 +194,10 @@ export class RouteScene extends Phaser.Scene {
       else if (ev === 'sort') rumble(0.3, 0.3, 150);
       else if (ev === 'controle') audio.cloche(523, 0.3);
       else if (ev === 'annee') audio.cloche(392, 0.5);
-      else if (ev === 'station') audio.tic(0.1);
+      else if (ev === 'station') {
+        audio.tic(0.1);
+        audio.gresillement(0.05);
+      }
       else if (ev === 'defaite') audio.cloche(73.4, 0.4);
       else if (ev === 'arrivee') audio.cloche(523, 0.3);
       else if (ev === 'voix') audio.gresillement(0.07);
@@ -207,6 +221,30 @@ export class RouteScene extends Phaser.Scene {
     // À la fin, il se tait avec l'image, dans le noir.
     const garde = 1 - partDuNoir(this.etat);
     if (this.etat.pas % 5 === 0) audio.vent(Math.min(1, Math.abs(souffle(this.etat)) * 0.9 + effets.flocons * 0.12) * garde, 0.8);
+    this.ecouter(garde);
+  }
+
+  /**
+   * La radio et le moteur, à chaque pas. La radio se tait pendant le compte à rebours et dans le noir de la fin ;
+   * le moteur tourne toujours, discret sous la musique, seul sur la dernière station.
+   */
+  private ecouter(garde: number): void {
+    const e = this.etat;
+    this.suivreLaRadio(e.mode === 'depart' || partDuNoir(e) > 0);
+    const accelere = e.vitesse > this.vitesseAvant + 1e-3;
+    this.vitesseAvant = e.vitesse;
+    if (e.pas % 2 === 0) {
+      const volume = (e.station === MOTEUR_SEUL ? MOTEUR.seul : MOTEUR.sousLaMusique) * garde;
+      audio.moteur(hauteurDuMoteur(regime(e.vitesse, POINTE)), accelere ? 1 : 0.3, volume);
+    }
+  }
+
+  /** Demande à la radio ce qu'elle doit jouer, et le fait. */
+  private suivreLaRadio(silence: boolean): void {
+    const c = avancerLaRadio(this.radio, { station: this.etat.station, epoque: this.etat.etape, silence }, musique.position());
+    if (!c) return;
+    if ('arreter' in c) musique.arreter(c.arreter);
+    else musique.enchainer(c.jouer, c.fondu, c.ordre, tempsDeLOrdre(c.ordre));
   }
 
   /** Combien on est près du passage à niveau, pour son volume : de 0,15 (loin) à 1 (dessus). */
@@ -222,6 +260,9 @@ export class RouteScene extends Phaser.Scene {
     this.guruLance = true;
     const donnees: DonneesDuGuru = { defaites: this.etat.defaites, reprendre: 'route', recit: recitDeLaDefaite(this.etat.graine) };
     audio.arreterLeVent();
+    audio.arreterLeMoteur();
+    // La radio s'efface sous le piano de l'écran « Guru Meditation ».
+    this.suivreLaRadio(true);
     this.scene.launch('guru', donnees);
     this.scene.pause();
   }

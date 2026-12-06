@@ -180,6 +180,7 @@ function unPas(e: EtatDeLaRoute, c: Conduite): Evenement[] {
   if (e.eclat > 0) e.eclat--;
   if (c.radio && e.mode !== 'defaite' && e.mode !== 'fini') {
     e.station = (e.station + 1) % STATIONS;
+    e.stationPas = e.pas;
     ev.push('station');
   }
 

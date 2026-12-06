@@ -20,6 +20,8 @@ class Audio {
   muet = false;
   /** Le vent qui souffle en continu (la ville), ou null. */
   private souffleDuVent: { source: AudioBufferSourceNode; grave: BiquadFilterNode; sifflet: BiquadFilterNode; gainDuSifflet: GainNode; gain: GainNode } | null = null;
+  /** Le moteur de la voiture, en continu (la route), ou null. */
+  private bruitDuMoteur: { dents: OscillatorNode; sous: OscillatorNode; filtre: BiquadFilterNode; gain: GainNode } | null = null;
 
   debloquer(): void {
     try {
@@ -252,6 +254,57 @@ class Audio {
     v.gain.gain.cancelScheduledValues(t);
     v.gain.gain.setTargetAtTime(0, t, fondu / 4);
     v.source.stop(t + fondu);
+  }
+
+  /**
+   * Le moteur, en continu : une dent de scie et une onde carrée une octave plus bas, dans un filtre qui s'ouvre
+   * quand on accélère. À appeler à chaque pas avec sa hauteur (Hz, src/route/musique.ts), la charge (0 : on lâche,
+   * 1 : on accélère) et le volume (0 : muet) : le son les suit en douceur.
+   */
+  moteur(hauteur: number, charge: number, volume: number): void {
+    const s = this.sortie;
+    if (!s) return;
+    const { ctx, out } = s;
+    if (!this.bruitDuMoteur) {
+      const dents = ctx.createOscillator();
+      dents.type = 'sawtooth';
+      const sous = ctx.createOscillator();
+      sous.type = 'square';
+      const gainDuSous = ctx.createGain();
+      gainDuSous.gain.value = 0.6;
+      const filtre = ctx.createBiquadFilter();
+      filtre.type = 'lowpass';
+      filtre.Q.value = 2;
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      dents.connect(filtre);
+      sous.connect(gainDuSous).connect(filtre);
+      filtre.connect(gain).connect(out);
+      dents.start();
+      sous.start();
+      this.bruitDuMoteur = { dents, sous, filtre, gain };
+    }
+    const m = this.bruitDuMoteur;
+    const t = ctx.currentTime;
+    const c = Math.min(1, Math.max(0, charge));
+    // Les rapports passent vite (un dixième de seconde) ; le filtre et le volume glissent plus lentement.
+    m.dents.frequency.setTargetAtTime(hauteur, t, 0.05);
+    m.sous.frequency.setTargetAtTime(hauteur / 2, t, 0.05);
+    m.filtre.frequency.setTargetAtTime(hauteur * (3 + 5 * c), t, 0.15);
+    m.gain.gain.setTargetAtTime(Math.max(0, volume) * (0.07 + 0.05 * c), t, 0.15);
+  }
+
+  /** Le moteur se tait, en fondu. */
+  arreterLeMoteur(fondu = 0.5): void {
+    const m = this.bruitDuMoteur;
+    const s = this.sortie;
+    this.bruitDuMoteur = null;
+    if (!m || !s) return;
+    const t = s.ctx.currentTime;
+    m.gain.gain.cancelScheduledValues(t);
+    m.gain.gain.setTargetAtTime(0, t, fondu / 4);
+    m.dents.stop(t + fondu);
+    m.sous.stop(t + fondu);
   }
 
   /** L'eau qui clapote contre le quai : une vague douce de bruit grave. */
