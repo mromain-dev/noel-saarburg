@@ -17,15 +17,15 @@ export const STUDIO = {
   presente: LIGNES_DU_JINGLE + 4,
 } as const;
 
-/** Les écrans du jeu, dans l'ordre où ils s'enchaînent (voir docs/ecran-titre.md) ; le dernier, « Guru Meditation », est la défaite. */
-export const ECRANS = ['titre', 'marche', 'montee', 'ouverture', 'menu', 'bouteille', 'ville', 'guru'] as const;
+/** Les écrans du jeu, dans l'ordre où ils s'enchaînent (voir docs/ecran-titre.md) ; la route vient après la chambre ; le dernier, « Guru Meditation », est la défaite. */
+export const ECRANS = ['titre', 'marche', 'montee', 'ouverture', 'menu', 'bouteille', 'ville', 'route', 'guru'] as const;
 export type Ecran = (typeof ECRANS)[number];
 
 /**
  * Les noms qu'on écrit dans une adresse. Attention : « titre » est le nom, dans le code, de la séquence titre du studio
  * (TitreScene, reprise telle quelle d'un jeu à l'autre) ; dans une adresse, « #titre » veut dire l'écran titre du jeu.
  */
-const NOMS: Record<string, Ecran> = { titre: 'menu', studio: 'titre', fenetre: 'ouverture', intro: 'marche', defaite: 'guru' };
+const NOMS: Record<string, Ecran> = { titre: 'menu', studio: 'titre', fenetre: 'ouverture', intro: 'marche', defaite: 'guru', course: 'route' };
 
 /** Le premier écran, d'après la fin de l'adresse (« #titre »). Un nom inconnu : on commence au studio. */
 export function premierEcran(hash: string): Ecran {

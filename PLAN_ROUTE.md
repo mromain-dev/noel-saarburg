@@ -363,4 +363,10 @@ Le 6 décembre 2026, à la demande de Mathieu (« on lance le développement com
   - Chaque étape a son propre temps : le reste de l'étape d'avant ne se garde pas, la tension revient à chaque décennie.
   - Après un choc, la voiture repart au milieu de la route, ou du côté libre si un tronc la barre.
   - Le pilote de test, sans faute, finit chaque étape avec environ vingt secondes de marge au plus juste ; un pilote qui ne tourne pas perd avant le premier point de contrôle.
+- **Étape 2, faite** : `src/route/projection.ts`, `dessins.ts`, `rendu.ts`, `src/scenes/RouteScene.ts`, l'adresse `#route` ; test `route-rendu`.
+  - Le rendu est un peintre : les tronçons du plus lointain au plus proche, chacun avec ses lutins. Une côte cache donc d'elle-même ce qui est derrière.
+  - Tout passe par un tampon d'indices de palette et un palier de brouillard par pixel ; la passe finale donne les couleurs. L'heure (étape 3) n'aura qu'à changer la table.
+  - La voiture de Peter est dessinée à sa taille, un pixel du dessin pour un pixel de l'écran (64 pixels de large).
+  - Le tunnel : ses parois, sa voûte, ses lampes, et la montagne percée vue du dehors.
+  - **À régler avec Mathieu** : la sensation de vitesse (`FOCALE`, `CAMERA_H`, `VIRAGE_VU` dans `projection.ts`, `POINTE` dans `conduite.ts`).
 

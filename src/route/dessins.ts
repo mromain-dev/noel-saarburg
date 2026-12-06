@@ -1,0 +1,437 @@
+/**
+ * Les remplacements dessinés par code : chaque image de la route a le sien, pour que le niveau se joue
+ * avant d'avoir une seule image de Gemini (PLAN_ROUTE.md, règle 6). Tous sont dessinés de jour, sur la palette de la route.
+ *
+ * Un dessin est une petite image d'indices de palette (255 : transparent), à une taille de référence ;
+ * le rendu la réduit au plus proche pixel selon la distance, comme les lutins de la ville.
+ */
+
+import { generateur } from '../core/hasard';
+import type { TypeDeBord } from './trace';
+
+/** La palette de la route, dessinée de jour. L'indice 0 est le ciel (une teinte par ligne, par le copper). */
+export const PALETTE = [
+  '#000000', // 0 le ciel (remplacé ligne par ligne)
+  '#eeeeff', // 1 neige
+  '#d2dcf4', // 2 neige à l'ombre
+  '#b4c2e6', // 3 neige bleue, le creux
+  '#e2e8fa', // 4 neige au loin
+  '#5e6274', // 5 la route
+  '#686c7e', // 6 la route, l'autre bande
+  '#f2f2ea', // 7 les lignes peintes
+  '#9aa3b8', // 8 la route enneigée
+  '#0d3626', // 9 sapin, l'ombre
+  '#1b5636', // 10 sapin
+  '#2e7a48', // 11 sapin, la lumière
+  '#4a3020', // 12 bois sombre
+  '#7a5232', // 13 bois
+  '#a87a4c', // 14 bois clair
+  '#545868', // 15 pierre sombre
+  '#7e8294', // 16 pierre
+  '#a6aabb', // 17 pierre claire
+  '#ece8de', // 18 écorce de bouleau
+  '#26262c', // 19 noir doux
+  '#5c6472', // 20 métal sombre
+  '#9ca4b2', // 21 métal
+  '#d6dce6', // 22 métal clair, verre
+  '#d42020', // 23 rouge
+  '#f5c451', // 24 or
+  '#1e73be', // 25 bleu
+  '#e6d6b4', // 26 crépi
+  '#bea884', // 27 crépi à l'ombre
+  '#8a2c22', // 28 tuile
+  '#2a3254', // 29 vitre (éteinte)
+  '#ffd27a', // 30 fenêtre allumée
+  '#ff5a3a', // 31 feu arrière
+  '#8a1414', // 32 feu arrière éteint
+  '#f4f0dc', // 33 phare
+  '#3a3e4e', // 34 vitre de voiture
+  '#6a7088', // 35 vitre de voiture, le reflet
+  '#f5c451', // 36 voiture 2026 : or
+  '#ff7a1a', // 37 voiture 2016 : orange
+  '#1f8a3a', // 38 voiture 2006 : vert
+  '#2a5cc8', // 39 voiture 1996 : bleu
+  '#d02030', // 40 voiture 1986 : rouge
+  '#b08a28', // 41 voiture 2026, l'ombre
+  '#b8501a', // 42 voiture 2016, l'ombre
+  '#14602a', // 43 voiture 2006, l'ombre
+  '#1c3e8a', // 44 voiture 1996, l'ombre
+  '#8a1420', // 45 voiture 1986, l'ombre
+  '#46424e', // 46 paroi du tunnel
+  '#2c2a32', // 47 paroi du tunnel, l'ombre
+  '#18161c', // 48 voûte du tunnel
+  '#ffb040', // 49 lampe du tunnel
+  '#8ea2cc', // 50 montagne au loin
+  '#7086b4', // 51 montagne, l'ombre
+  '#5a7a98', // 52 forêt au loin
+  '#46647e', // 53 forêt au loin, l'ombre
+  '#0f1a2e', // 54 bande de la voix
+  '#2c3a5c', // 55 bord de la bande
+  '#1a3a5a', // 56 eau de la rivière
+  '#33ccff', // 57 glace qui brille
+] as const;
+
+/** Les indices nommés. */
+export const C = {
+  ciel: 0,
+  neige: 1,
+  neigeOmbre: 2,
+  neigeCreux: 3,
+  neigeLoin: 4,
+  route: 5,
+  route2: 6,
+  ligne: 7,
+  routeBlanche: 8,
+  sapinOmbre: 9,
+  sapin: 10,
+  sapinClair: 11,
+  boisSombre: 12,
+  bois: 13,
+  boisClair: 14,
+  pierreSombre: 15,
+  pierre: 16,
+  pierreClaire: 17,
+  bouleau: 18,
+  noir: 19,
+  metalSombre: 20,
+  metal: 21,
+  metalClair: 22,
+  rouge: 23,
+  or: 24,
+  bleu: 25,
+  crepi: 26,
+  crepiOmbre: 27,
+  tuile: 28,
+  vitre: 29,
+  fenetre: 30,
+  feu: 31,
+  feuEteint: 32,
+  phare: 33,
+  vitreAuto: 34,
+  refletAuto: 35,
+  carrosserie: 36,
+  carrosserieOmbre: 41,
+  paroi: 46,
+  paroiOmbre: 47,
+  voute: 48,
+  lampe: 49,
+  montagne: 50,
+  montagneOmbre: 51,
+  foretLoin: 52,
+  foretLoinOmbre: 53,
+  bande: 54,
+  bordDeBande: 55,
+  eau: 56,
+  glace: 57,
+} as const;
+
+/** Transparent. */
+export const VIDE = 255;
+
+/** Un dessin : ses indices de palette, sa taille de référence, sa hauteur dans le monde en mètres. */
+export interface Dessin {
+  largeur: number;
+  hauteur: number;
+  px: Uint8Array;
+  /** Sa hauteur dans le monde, en mètres. */
+  metres: number;
+}
+
+class Toile {
+  readonly px: Uint8Array;
+  constructor(
+    readonly largeur: number,
+    readonly hauteur: number,
+  ) {
+    this.px = new Uint8Array(largeur * hauteur).fill(VIDE);
+  }
+  point(x: number, y: number, c: number): void {
+    x = Math.round(x);
+    y = Math.round(y);
+    if (x >= 0 && y >= 0 && x < this.largeur && y < this.hauteur) this.px[y * this.largeur + x] = c;
+  }
+  rect(x: number, y: number, l: number, h: number, c: number): void {
+    for (let j = y; j < y + h; j++) for (let i = x; i < x + l; i++) this.point(i, j, c);
+  }
+  /** Un triangle pointe en haut : son sommet (x, y), sa base de largeur l à la ligne y + h ; ombre à gauche, lumière à droite. */
+  triangle(x: number, y: number, l: number, h: number, ombre: number, plein: number, lumiere: number): void {
+    for (let j = 0; j <= h; j++) {
+      const demi = (l / 2) * (j / h);
+      for (let i = Math.floor(x - demi); i <= Math.ceil(x + demi); i++) {
+        const u = (i - (x - demi)) / Math.max(1, 2 * demi);
+        this.point(i, y + j, u < 0.3 ? ombre : u > 0.75 ? lumiere : plein);
+      }
+    }
+  }
+  /** Une ellipse pleine. */
+  ovale(cx: number, cy: number, rx: number, ry: number, c: number): void {
+    for (let j = Math.floor(cy - ry); j <= Math.ceil(cy + ry); j++)
+      for (let i = Math.floor(cx - rx); i <= Math.ceil(cx + rx); i++) if (((i - cx) / rx) ** 2 + ((j - cy) / ry) ** 2 <= 1) this.point(i, j, c);
+  }
+  dessin(metres: number): Dessin {
+    return { largeur: this.largeur, hauteur: this.hauteur, px: this.px, metres };
+  }
+}
+
+function sapin(l: number, h: number, metres: number): Dessin {
+  const t = new Toile(l, h);
+  const tronc = Math.max(2, Math.round(l / 10));
+  t.rect(l / 2 - tronc / 2, h - h / 7, tronc, h / 7, C.boisSombre);
+  const etages = 4;
+  for (let k = 0; k < etages; k++) {
+    const haut = (k * (h * 0.78)) / etages;
+    const hk = h * 0.34;
+    const lk = l * (0.42 + (0.58 * (k + 1)) / etages);
+    t.triangle(l / 2, haut, lk, hk, C.sapinOmbre, C.sapin, C.sapinClair);
+    // La neige sur le bord de l'étage, plus épaisse à droite (le côté du soleil).
+    for (let i = -lk / 2; i <= lk / 2; i++) if ((i + k) % 3 !== 0) t.point(l / 2 + i, haut + hk - (i > 0 ? 1 : 0), i > -lk / 4 ? C.neige : C.neigeOmbre);
+  }
+  t.point(l / 2, 0, C.neige);
+  return t.dessin(metres);
+}
+
+function bouleau(): Dessin {
+  const t = new Toile(14, 48);
+  t.rect(6, 6, 3, 42, C.bouleau);
+  for (let y = 8; y < 48; y += 5) t.rect(6 + (y % 2), y, 2, 1, C.noir);
+  // Les branches nues.
+  for (let k = 0; k < 6; k++) {
+    const y0 = 6 + k * 5;
+    const s = k % 2 ? 1 : -1;
+    for (let i = 0; i < 5; i++) t.point(7 + s * i, y0 - i * 0.7, C.boisSombre);
+  }
+  t.rect(4, 20, 6, 1, C.neige);
+  return t.dessin(9);
+}
+
+function rocher(): Dessin {
+  const t = new Toile(24, 14);
+  t.ovale(12, 9, 11, 6, C.pierre);
+  t.ovale(9, 10, 6, 4, C.pierreSombre);
+  t.ovale(15, 8, 5, 3, C.pierreClaire);
+  t.ovale(12, 4, 9, 3, C.neige);
+  return t.dessin(2.2);
+}
+
+function piquet(): Dessin {
+  const t = new Toile(2, 16);
+  for (let y = 0; y < 16; y++) t.rect(0, y, 2, 1, Math.floor(y / 3) % 2 ? C.ligne : C.rouge);
+  return t.dessin(1.4);
+}
+
+function panneauVirage(vers: 'gauche' | 'droite'): Dessin {
+  const t = new Toile(14, 18);
+  t.rect(6, 9, 2, 9, C.metal);
+  t.rect(0, 0, 14, 9, C.ligne);
+  t.rect(0, 0, 14, 1, C.rouge);
+  t.rect(0, 8, 14, 1, C.rouge);
+  for (let k = 0; k < 2; k++)
+    for (let j = 0; j < 5; j++) {
+      const x0 = 3 + k * 5 + (vers === 'droite' ? (j < 3 ? j : 4 - j) : j < 3 ? 2 - j : j - 2);
+      t.rect(x0, 2 + j, 2, 1, C.rouge);
+    }
+  return t.dessin(1.8);
+}
+
+function chalet(): Dessin {
+  const t = new Toile(48, 36);
+  t.rect(4, 16, 40, 20, C.bois);
+  for (let y = 18; y < 36; y += 3) t.rect(4, y, 40, 1, C.boisSombre);
+  t.rect(10, 22, 7, 6, C.vitre);
+  t.rect(31, 22, 7, 6, C.vitre);
+  t.rect(21, 24, 6, 12, C.boisSombre);
+  for (let j = 0; j < 16; j++) t.rect(24 - j * 1.6, j, j * 3.2, 1, j < 4 ? C.neige : C.tuile);
+  t.rect(0, 15, 48, 2, C.neige);
+  return t.dessin(7);
+}
+
+function maison(): Dessin {
+  const t = new Toile(48, 42);
+  t.rect(4, 16, 40, 26, C.crepi);
+  t.rect(4, 16, 6, 26, C.crepiOmbre);
+  for (const x of [12, 30]) for (const y of [20, 30]) t.rect(x, y, 7, 7, C.vitre);
+  for (let j = 0; j < 16; j++) t.rect(24 - j * 1.6, j, j * 3.2, 1, j < 6 ? C.neige : C.tuile);
+  t.rect(34, 2, 4, 8, C.pierreSombre);
+  return t.dessin(9);
+}
+
+function poteau(): Dessin {
+  const t = new Toile(10, 48);
+  t.rect(4, 2, 2, 46, C.boisSombre);
+  t.rect(0, 4, 10, 2, C.bois);
+  t.point(0, 3, C.metalClair);
+  t.point(9, 3, C.metalClair);
+  t.rect(0, 4, 10, 1, C.neige);
+  return t.dessin(8);
+}
+
+function lampadaire(): Dessin {
+  const t = new Toile(12, 36);
+  t.rect(2, 4, 2, 32, C.metalSombre);
+  t.rect(2, 3, 8, 2, C.metalSombre);
+  t.rect(7, 5, 4, 2, C.fenetre);
+  t.rect(2, 2, 8, 1, C.neige);
+  return t.dessin(6);
+}
+
+function abri(): Dessin {
+  const t = new Toile(32, 18);
+  t.rect(0, 0, 32, 3, C.metalSombre);
+  t.rect(0, 0, 32, 1, C.neige);
+  t.rect(1, 3, 2, 15, C.metal);
+  t.rect(29, 3, 2, 15, C.metal);
+  t.rect(3, 4, 26, 12, C.metalClair);
+  t.rect(6, 12, 20, 2, C.bois);
+  return t.dessin(3);
+}
+
+function panneau(): Dessin {
+  const t = new Toile(10, 18);
+  t.rect(4, 8, 2, 10, C.metal);
+  t.ovale(5, 4, 4.5, 4.5, C.bleu);
+  t.rect(1, 0, 8, 1, C.neige);
+  return t.dessin(2.4);
+}
+
+function borne(): Dessin {
+  const t = new Toile(6, 8);
+  t.rect(0, 2, 6, 6, C.ligne);
+  t.rect(0, 0, 6, 3, C.rouge);
+  t.rect(0, 0, 6, 1, C.neige);
+  return t.dessin(0.9);
+}
+
+function portique(): Dessin {
+  const t = new Toile(6, 40);
+  t.rect(1, 0, 4, 40, C.bois);
+  t.rect(1, 0, 1, 40, C.boisSombre);
+  t.rect(0, 0, 6, 2, C.neige);
+  return t.dessin(6);
+}
+
+function tronc(): Dessin {
+  const t = new Toile(48, 10);
+  t.rect(0, 3, 48, 7, C.bois);
+  t.rect(0, 7, 48, 3, C.boisSombre);
+  t.ovale(2, 6, 2, 3.5, C.boisClair);
+  for (const x of [10, 22, 36]) {
+    t.rect(x, 0, 1, 4, C.boisSombre);
+    t.point(x - 1, 0, C.sapin);
+    t.point(x + 1, 1, C.sapin);
+  }
+  t.rect(4, 2, 40, 2, C.neige);
+  return t.dessin(1);
+}
+
+function congere(): Dessin {
+  const t = new Toile(32, 10);
+  t.ovale(16, 10, 16, 9, C.neigeOmbre);
+  t.ovale(18, 9, 12, 7, C.neige);
+  t.ovale(9, 10, 6, 3, C.neigeCreux);
+  return t.dessin(1.2);
+}
+
+/** La voiture de Peter, de dos : tout droit, ou penchée dans un virage. Une couleur par époque. */
+function voiture(etape: number, pose: 'droite' | 'gauche' | 'tout-droit'): Dessin {
+  const l = 64;
+  const h = 30;
+  const t = new Toile(l, h);
+  const caisse = C.carrosserie + etape;
+  const ombre = C.carrosserieOmbre + etape;
+  const penche = pose === 'gauche' ? -1 : pose === 'droite' ? 1 : 0;
+  // Les pneus.
+  t.rect(3, 20, 11, 10, C.noir);
+  t.rect(50, 20, 11, 10, C.noir);
+  // La caisse, basse et large.
+  for (let y = 10; y < 26; y++) {
+    const retrait = y < 13 ? 13 - y : 0;
+    const decale = Math.round(penche * (1 - (y - 10) / 16) * 2);
+    t.rect(2 + retrait + decale, y, 60 - 2 * retrait, 1, y > 21 ? ombre : caisse);
+  }
+  // La cabine et la lunette arrière.
+  for (let y = 2; y < 11; y++) {
+    const retrait = Math.round((10 - y) * 0.9);
+    t.rect(14 + retrait + penche * 2, y, 36 - 2 * retrait, 1, y < 4 ? caisse : C.vitreAuto);
+  }
+  t.rect(20 + penche * 2, 5, 10, 1, C.refletAuto);
+  // Les feux, la plaque sans rien, l'échappement.
+  t.rect(5, 14, 10, 3, C.feuEteint);
+  t.rect(49, 14, 10, 3, C.feuEteint);
+  t.rect(26, 18, 12, 4, C.ligne);
+  t.rect(30, 24, 4, 2, C.metalSombre);
+  // Un peu de neige sur le toit.
+  t.rect(18 + penche * 2, 2, 28, 1, C.neige);
+  // 0,84 mètre de haut (pneus compris) : à 4,2 mètres de la caméra, un pixel du dessin pour un pixel de l'écran.
+  return t.dessin(0.84);
+}
+
+/** Les dessins du bord, par type ; certains ont deux sens. */
+export interface Dessins {
+  bord: Record<TypeDeBord, Dessin>;
+  panneauGauche: Dessin;
+  tronc: Dessin;
+  congere: Dessin;
+  /** La voiture de Peter : [étape][pose]. */
+  voitures: Record<'tout-droit' | 'gauche' | 'droite', Dessin>[];
+}
+
+/** Les dessins, faits une fois. */
+export function dessins(): Dessins {
+  return {
+    bord: {
+      sapin: sapin(24, 48, 9),
+      'petit-sapin': sapin(16, 24, 4),
+      piquet: piquet(),
+      'panneau-virage': panneauVirage('droite'),
+      chalet: chalet(),
+      bouleau: bouleau(),
+      rocher: rocher(),
+      poteau: poteau(),
+      lampadaire: lampadaire(),
+      abri: abri(),
+      panneau: panneau(),
+      borne: borne(),
+      maison: maison(),
+      portique: portique(),
+    },
+    panneauGauche: panneauVirage('gauche'),
+    tronc: tronc(),
+    congere: congere(),
+    voitures: [0, 1, 2, 3, 4].map((e) => ({ 'tout-droit': voiture(e, 'tout-droit'), gauche: voiture(e, 'gauche'), droite: voiture(e, 'droite') })),
+  };
+}
+
+/** Le lointain : deux plans qui glissent dans les virages, une ligne de crête par colonne, sur 640 pixels qui se répètent. */
+export const LARGEUR_DU_LOINTAIN = 640;
+
+/** Les crêtes du lointain d'un décor : `loin` (les montagnes), `pres` (les collines, la forêt), en pixels au-dessus de l'horizon. */
+export function cretes(decor: string): { loin: Int16Array; pres: Int16Array } {
+  const graine = [...decor].reduce((s, c) => s * 31 + c.charCodeAt(0), 7);
+  const h = generateur(graine);
+  const lisse = (n: number, amplitude: number, base: number, rugueux: number) => {
+    const pts = Array.from({ length: n }, () => h());
+    const out = new Float32Array(LARGEUR_DU_LOINTAIN);
+    for (let x = 0; x < LARGEUR_DU_LOINTAIN; x++) {
+      const u = (x / LARGEUR_DU_LOINTAIN) * n;
+      const i = Math.floor(u);
+      const f = u - i;
+      const a = pts[i % n];
+      const b = pts[(i + 1) % n];
+      const g = f * f * (3 - 2 * f);
+      out[x] = base + amplitude * (a + (b - a) * g) + (h() - 0.5) * rugueux;
+    }
+    // Un léger lissage, puis des pixels entiers : une ligne de crête sans dents d'une colonne à l'autre.
+    const lisse2 = new Int16Array(LARGEUR_DU_LOINTAIN);
+    for (let x = 0; x < LARGEUR_DU_LOINTAIN; x++) {
+      let s = 0;
+      for (let k = -2; k <= 2; k++) s += out[(x + k + LARGEUR_DU_LOINTAIN) % LARGEUR_DU_LOINTAIN];
+      lisse2[x] = Math.round(s / 5);
+    }
+    return lisse2;
+  };
+  const montagnes = decor === 'foret' || decor === 'cretes';
+  return {
+    loin: lisse(montagnes ? 9 : 6, montagnes ? 50 : 22, montagnes ? 12 : 8, 4),
+    pres: lisse(montagnes ? 16 : 11, montagnes ? 16 : 12, 3, 4),
+  };
+}

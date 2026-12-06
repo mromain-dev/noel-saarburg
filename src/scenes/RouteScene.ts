@@ -1,0 +1,145 @@
+import * as Phaser from 'phaser';
+import { audio } from '../audio/audio';
+import { musique } from '../audio/music';
+import { H, PAS, W } from '../config';
+import { PasFixe } from '../core/pasFixe';
+import { type Doigt, lireLaConduite, memoireDeConduite } from '../input/conduite';
+import { pollPads, rumble } from '../input/gamepad';
+import { GRAINE_DU_JEU, graineDuCode } from '../route/code';
+import { avancer, reprendre } from '../route/conduite';
+import { type EtatDeLaRoute, etatDeDepart } from '../route/etat';
+import { RenduDeLaRoute } from '../route/rendu';
+import type { DonneesDuGuru } from './GuruScene';
+
+/**
+ * Le deuxième niveau : la route, une course contre la montre d'après Magnetic Fields (docs/route.md).
+ * Toute la logique et toute l'image viennent de src/route/ (testé) ; cet écran lit les commandes tenues
+ * (clavier, manette, doigts), avance la course par pas fixes et joue les sons.
+ * On y entre par l'adresse terminée par « #route » (en attendant le poste radio de la chambre) ;
+ * « ?code=XXXXXXXX » court une autre route, « ?etape=3 » commence plus loin.
+ */
+export class RouteScene extends Phaser.Scene {
+  private horloge = new PasFixe(PAS);
+  etat: EtatDeLaRoute = etatDeDepart(GRAINE_DU_JEU);
+  private memoire = memoireDeConduite();
+  private readonly touches = new Set<string>();
+  private rendu!: RenduDeLaRoute;
+  private surcouche!: Phaser.Textures.CanvasTexture;
+  private ctx!: CanvasRenderingContext2D;
+  private pixels!: ImageData;
+  /** L'écran « Guru Meditation » est devant : la route ne le relance pas. */
+  private guruLance = false;
+  /** Le temps moyen de calcul d'une image, en millisecondes. */
+  tempsDeLImage = 0;
+
+  constructor() {
+    super('route');
+  }
+
+  create(): void {
+    const params = new URLSearchParams(window.location.search);
+    const graine = graineDuCode(params.get('code') ?? '') ?? GRAINE_DU_JEU;
+    const etape = Math.max(0, Math.min(4, Number(params.get('etape') ?? 0) || 0));
+    this.horloge = new PasFixe(PAS);
+    this.etat = etatDeDepart(graine, etape);
+    this.memoire = memoireDeConduite();
+    this.touches.clear();
+    this.guruLance = false;
+    audio.precharger();
+    musique.arreter(1);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    this.ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    this.pixels = this.ctx.createImageData(W, H);
+    if (this.textures.exists('route')) this.textures.remove('route');
+    this.surcouche = this.textures.addCanvas('route', canvas)!;
+    this.add.image(0, 0, 'route').setOrigin(0);
+    this.rendu = new RenduDeLaRoute();
+
+    // Le clavier se lit par place de touche (AZERTY et QWERTY jouent pareil).
+    const bas = (e: KeyboardEvent) => {
+      this.touches.add(e.code);
+      if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+    };
+    const haut = (e: KeyboardEvent) => this.touches.delete(e.code);
+    const perdu = () => this.touches.clear();
+    window.addEventListener('keydown', bas);
+    window.addEventListener('keyup', haut);
+    window.addEventListener('blur', perdu);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      window.removeEventListener('keydown', bas);
+      window.removeEventListener('keyup', haut);
+      window.removeEventListener('blur', perdu);
+      audio.arreterLeVent();
+    });
+    // Après l'écran « Guru Meditation » : on reprend au dernier point de contrôle.
+    const reprise = () => {
+      this.touches.clear();
+      this.memoire = memoireDeConduite();
+      this.horloge = new PasFixe(PAS);
+      if (this.etat.mode === 'defaite') reprendre(this.etat);
+      this.guruLance = false;
+    };
+    this.events.on(Phaser.Scenes.Events.RESUME, reprise);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.RESUME, reprise));
+    this.dessiner();
+  }
+
+  /** Les doigts posés (ou la souris enfoncée), en pixels du jeu. */
+  private doigts(): Doigt[] {
+    const out: Doigt[] = [];
+    for (const p of this.input.manager.pointers) if (p?.isDown) out.push({ x: Math.floor(p.x), y: Math.floor(p.y) });
+    return out;
+  }
+
+  update(_time: number, delta: number): void {
+    this.horloge.avancer(delta / 1000, () => this.pas());
+    this.dessiner();
+  }
+
+  private pas(): void {
+    if (this.etat.mode === 'defaite') {
+      this.defaite();
+      return;
+    }
+    if (this.etat.mode === 'fini') {
+      this.scene.start('hub');
+      return;
+    }
+    const conduite = lireLaConduite(this.memoire, this.touches, pollPads(), this.doigts());
+    for (const ev of avancer(this.etat, conduite)) {
+      if (ev === 'compte') audio.tic(0.12);
+      else if (ev === 'partez') audio.cloche(587, 0.25);
+      else if (ev === 'choc') {
+        audio.choc(0.4);
+        rumble(1, 0.8, 350);
+      } else if (ev === 'frole') audio.choc(0.08);
+      else if (ev === 'sort') rumble(0.3, 0.3, 150);
+      else if (ev === 'controle') audio.cloche(523, 0.3);
+      else if (ev === 'annee') audio.cloche(392, 0.5);
+      else if (ev === 'station') audio.tic(0.1);
+      else if (ev === 'defaite') audio.cloche(73.4, 0.4);
+      else if (ev === 'arrivee') audio.cloche(196, 0.5);
+    }
+  }
+
+  /** La défaite : l'écran « Guru Meditation » passe devant, la route attend derrière, en pause. */
+  private defaite(): void {
+    if (this.guruLance) return;
+    this.guruLance = true;
+    const donnees: DonneesDuGuru = { defaites: this.etat.defaites, reprendre: 'route' };
+    audio.arreterLeVent();
+    this.scene.launch('guru', donnees);
+    this.scene.pause();
+  }
+
+  private dessiner(): void {
+    const t0 = performance.now();
+    this.rendu.dessiner(this.etat, this.horloge.fraction, this.pixels.data);
+    this.tempsDeLImage = this.tempsDeLImage * 0.95 + (performance.now() - t0) * 0.05;
+    this.ctx.putImageData(this.pixels, 0, 0);
+    this.surcouche.refresh();
+  }
+}

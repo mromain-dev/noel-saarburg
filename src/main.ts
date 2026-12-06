@@ -13,6 +13,7 @@ import { OuvertureScene } from './scenes/OuvertureScene';
 import { TitreScene } from './scenes/TitreScene';
 import { VilleScene } from './scenes/VilleScene';
 import { HubScene } from './scenes/HubScene';
+import { RouteScene } from './scenes/RouteScene';
 
 /**
  * This Old Dream (titre provisoire) : un jeu hommage aux jeux Amiga, pour Pierre.
@@ -40,7 +41,7 @@ const game = new Phaser.Game({
   input: {
     activePointers: 3,
   },
-  scene: [BootScene, TitreScene, MarcheScene, MonteeScene, OuvertureScene, MenuScene, BouteilleScene, VilleScene, GuruScene, HubScene],
+  scene: [BootScene, TitreScene, MarcheScene, MonteeScene, OuvertureScene, MenuScene, BouteilleScene, VilleScene, RouteScene, GuruScene, HubScene],
 });
 
 // Pour les essais automatiques (adresse terminée par ?test).
