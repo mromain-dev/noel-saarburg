@@ -5,12 +5,15 @@ Ce document est le **design**. Le plan de programmation, étape par étape : [PL
 
 Rien n'est encore programmé : l'écran actuel reste « À suivre » (`src/scenes/HubScene.ts`).
 
+**Le 6 décembre 2026, le rôle de la chambre a changé** ([progression.md](progression.md)). La route est le fil rouge, avec une épreuve après chaque étape : on ne revient plus dans la chambre entre deux niveaux. Les parties « Les portes », « Partir, revenir » et « La partie gardée » sont refaites pour cela ; le lieu, l'écran, la fenêtre et ce qui bouge ne changent pas.
+
 ## Ce que Mathieu a dicté (décidé)
 
 - **Une chambre d'enfant.** Deux lits d'enfant, un à gauche, un à droite. Entre eux, une fenêtre.
 - **La fenêtre** donne sur un parc avec une balançoire. C'est une résidence au milieu d'autres.
 - **Dans la chambre** : le chat en peluche ; un petit poste radio pour enfant, avec son micro ; une armoire contre un mur, du côté du lit de droite ; deux jouets.
 - **Les deux jouets et le poste mènent aux niveaux du jeu.**
+- **Le 6 décembre 2026** : pendant le jeu, on part par le poste, et la route mène aux épreuves. **Une fois le jeu fini, les jouets se touchent et mènent droit à chaque niveau.** Un jouet par épreuve : deux s'ajoutent, la toupie et la boule à neige.
 - **La mission** : voyager à travers le temps (et les façons de jouer), retrouver l'enfant, le protéger, puis le libérer.
 - **Tout se passe en hiver.**
 - **On se transporte vraiment ailleurs.** La pièce du premier niveau est une sorte de portail vers le monde de l'enfant et le passé. La chambre n'est pas dans la grande maison de Saarburg.
@@ -53,18 +56,20 @@ Comme la pièce de la ville : l'image occupe le haut de l'écran (320 × 224). E
 
 ![Les huit choses à toucher](hub-zones.png)
 
-Huit choses à toucher, de gauche à droite. C'est l'ordre du curseur, et des touches 1 à 8. Les rectangles sont ceux de la maquette : ils seront relevés à nouveau sur l'image finale.
+Dix choses à toucher, de gauche à droite. C'est l'ordre du curseur, et des touches 1 à 9, puis 0. Les rectangles sont ceux de la maquette (qui n'a pas encore la toupie ni la boule à neige) : ils seront relevés à nouveau sur l'image finale.
 
 | N° | Chose | Rectangle (x, y, largeur, hauteur) | Rôle |
 | --- | --- | --- | --- |
 | 1 | Le lit de gauche | 4, 108, 106, 92 | À regarder. Le chat est dessus. |
 | 2 | Le chat en peluche | 48, 128, 28, 38 | Le retour au présent : quitter, partie gardée. |
-| 3 | Le dinosaure | 96, 158, 58, 46 | Porte du niveau 3, la plaine. |
-| 4 | Le poste radio | 142, 96, 40, 40 | Porte du niveau 2, la route. Et la voix de l'enfant. |
-| 5 | La fenêtre | 112, 20, 96, 80 | À regarder : le parc, l'heure. À la fin, porte du parc. |
-| 6 | La navette | 162, 172, 68, 34 | Porte du niveau 4, l'évasion. |
-| 7 | Le lit de droite | 206, 108, 56, 84 | À regarder. |
-| 8 | L'armoire | 262, 6, 58, 202 | Fermée. Voir « Questions ». |
+| 3 | La toupie (nouvelle) | à placer, sur le tapis, à gauche | Les étangs gelés. |
+| 4 | Le dinosaure | 96, 158, 58, 46 | La plaine. |
+| 5 | Le poste radio | 142, 96, 40, 40 | La route. La voix de l'enfant. Dans son gros plan, le micro : le relais. |
+| 6 | La fenêtre | 112, 20, 96, 80 | À regarder : le parc, l'heure. Le parc. |
+| 7 | La navette | 162, 172, 68, 34 | L'évasion. |
+| 8 | La boule à neige (nouvelle, proposée) | à placer, sur la table de chevet de droite | Le chalet. |
+| 9 | Le lit de droite | 206, 108, 56, 84 | À regarder. |
+| 0 | L'armoire | 262, 6, 58, 202 | Fermée. Voir « Questions ». |
 
 Quand deux rectangles se recouvrent, l'objet passe avant le meuble : le chat avant le lit, la navette avant le lit de droite.
 
@@ -74,36 +79,44 @@ Quand deux rectangles se recouvrent, l'objet passe avant le meuble : le chat ava
 
 ## Les portes
 
-Trois objets mènent à un niveau : le poste, le dinosaure, la navette. Chacun est dans l'un de ces trois états :
+Refait le 6 décembre 2026. Dans le code : `JOUETS`, `etatDuJouet` et `heure` (`src/jeu/progression.ts`).
 
-| État | À l'écran | Quand on le touche |
+Huit choses mènent à une halte : le chat, le poste, le micro (dans le gros plan du poste), la boule à neige, la toupie, le dinosaure, la navette, la fenêtre. Chacune est dans l'un de ces quatre états :
+
+| État | Quand | À l'écran | Quand on la touche |
+| --- | --- | --- | --- |
+| **Endormie** | Sa halte n'est pas faite. | L'objet est là, immobile. | Une ligne dans le journal. On ne part pas. |
+| **Elle appelle** | Le poste, tant que le jeu n'est pas fini. | Il grésille, son cadran s'allume, son aiguille tremble. | Le gros plan, la voix. « Tourner le bouton » reprend le fil où on l'a laissé. |
+| **Éveillée** | Sa halte est faite, le jeu n'est pas fini. | Elle porte sa trace. Elle brille un peu, par une rampe de trois teintes chaudes. | Une ligne dans le journal. On ne rejoue pas encore. |
+| **Ouverte** | Le jeu est fini. | Comme éveillée. | On part pour sa halte. |
+
+**Pendant le jeu, une seule chose à faire : le poste.** La chambre guide sans un mot. Le chat, lui, ramène au présent (à l'écran titre).
+
+| Chose | Mène à | Sa trace |
 | --- | --- | --- |
-| **Endormi** | L'objet est là, immobile. | Une ligne dans le journal. On ne part pas. |
-| **Éveillé** | Il appelle : le poste grésille et son cadran s'allume ; le jouet brille, par une rampe de trois teintes chaudes et la trame. | On part pour son niveau. |
-| **Fait** | Il est calme. Une trace du voyage reste dans la chambre (plus bas). | On peut rejouer le niveau. |
+| Le chat | la ville (le jeu fini) | |
+| Le poste | la route, les cinq étapes d'affilée | le cadran reste allumé |
+| Le micro | le relais | il est décroché, posé sur le coffre |
+| La boule à neige | le chalet | il neige dans la boule ; la fenêtre du petit chalet est dorée |
+| La toupie | les étangs gelés | elle tourne encore, tout doucement |
+| Le dinosaure | la plaine | il est couché, il dort |
+| La navette | l'évasion | elle est sur le rebord de la fenêtre, le nez vers le parc |
+| La fenêtre | le parc | elle est ouverte |
 
-**L'ordre est imposé**, parce que la mission a un ordre : retrouver, protéger, puis libérer.
+**La fenêtre suit la nuit de l'enfant** :
 
-| Avancement | Éveillé | La fenêtre |
-| --- | --- | --- |
-| À l'arrivée | le poste | la nuit de Noël, il neige |
-| La route faite | le dinosaure | la nuit claire, la lune |
-| La plaine faite | la navette | l'aube |
-| L'évasion faite | la fenêtre | le matin de Noël |
-
-Un niveau fait reste ouvert. On n'a jamais plus d'une chose nouvelle à choisir : la chambre guide sans un mot.
-
-**Les traces.** Chaque niveau fini laisse une chose dans la chambre, sans texte :
-
-- après la route : le micro est décroché, posé sur le coffre ;
-- après la plaine : le dinosaure est couché, il dort ;
-- après l'évasion : la navette est sur le rebord de la fenêtre, le nez vers le parc.
+| Avancement | La fenêtre |
+| --- | --- |
+| À l'arrivée | la nuit de Noël, il neige |
+| Le chalet fait | la nuit claire, la lune |
+| La plaine faite | l'aube |
+| L'évasion faite | le matin de Noël |
 
 ## La fenêtre et les quatre heures
 
 ![La fenêtre aux quatre heures](hub-heures.png)
 
-La fenêtre est l'horloge de l'aventure. Les niveaux 2, 3 et 4 racontent une seule nuit ([mondes.md](mondes.md)) : la fenêtre la suit.
+La fenêtre est l'horloge de l'aventure. Les épreuves racontent une seule nuit, celle de l'enfant ([progression.md](progression.md), « Deux temps ») : la fenêtre la suit.
 
 | Heure | Le ciel (copper, une teinte par ligne) | Le parc |
 | --- | --- | --- |
@@ -137,28 +150,34 @@ Selon les règles de [effets.md](effets.md) : des brouillons d'abord, puis l'œi
 Toucher le poste ouvre un gros plan (320 × 160, comme les gros plans des habitants). En bas, le texte.
 
 - **La voix de l'enfant.** Elle s'écrit lettre à lettre, avec le moteur des dialogues (`src/jeu/dialogue.ts`). Peter répond dans le micro. L'enfant dit « tu ». Il n'a pas de nom : le cartouche dit « La voix ».
-- **À l'arrivée**, la voix est hachée par le grésillement : des mots manquent, remplacés par des points. Après la route, elle est nette.
-- **Elle donne la mission**, à sa façon d'enfant, et dit quel jouet essayer ensuite. C'est l'aide du jeu.
-- **Partir** : la dernière réponse, « Tourner le bouton », lance le niveau de la route.
+- **À l'arrivée**, la voix est hachée par le grésillement : des mots manquent, remplacés par des points. Après le relais, elle est nette.
+- **Elle donne la mission**, à sa façon d'enfant. Son ton suit le fil : elle a peur, puis elle guide, puis elle plaisante ([progression.md](progression.md), « Vécu, jamais dit »).
+- **Partir** : la dernière réponse, « Tourner le bouton », reprend le fil : la route, à l'étape où on en est, ou l'épreuve en cours.
+- **Le micro** : le jeu fini, « Prendre le micro » mène au relais.
+- Ce gros plan est le même que celui du relais ([relais.md](relais.md)) : un seul code pour les deux.
 - **Le juke-box** (proposé) : le cadran du poste permet de réécouter les musiques déjà entendues. La conception prévoit un juke-box ; [ecran-titre.md](ecran-titre.md) ne savait pas où le mettre. Un poste radio est sa place.
 
 Aucune lettre sur le poste : ni marque, ni « FM ». Le cadran est fait de traits.
 
 ## Partir, revenir
 
-**Partir.** On touche un objet éveillé. Il grandit en trois paliers et l'éclat blanc gagne l'écran, comme pour le chat. Un coup de cloche. Puis l'écran « Insère la disquette 2 » (3 pour la plaine, 4 pour l'évasion), prévu par la conception. Un appui, et le niveau commence.
+Refait le 6 décembre 2026.
 
-**Tant qu'un niveau n'existe pas** : après la disquette, l'écran « À suivre » d'aujourd'hui, puis retour dans la chambre. Rien n'est marqué comme fait.
+**Partir, pendant le jeu.** On touche le poste, on tourne le bouton. L'éclat blanc gagne l'écran, comme pour le chat. Un coup de cloche. La halte en cours commence : c'est le passage du fil qui s'en charge (`src/scenes/fil.ts`, lot 1 de [PLAN_FIL.md](../PLAN_FIL.md)), avec sa disquette si c'est une épreuve.
 
-**Revenir.** Du niveau fini : le noir, un coup de cloche, la chambre à l'heure suivante. L'objet suivant s'éveille après deux secondes, avec un petit son.
+**Partir, le jeu fini.** On touche une chose ouverte. Elle grandit en trois paliers, l'éclat, la cloche, la disquette de son épreuve, puis l'épreuve.
 
-**La défaite** dans un niveau : l'écran « Guru Meditation », puis reprise dans le niveau. On ne perd jamais dans la chambre.
+**Revenir.** Pendant le jeu, on ne revient dans la chambre que par CONTINUER, à l'écran titre. Le jeu fini, chaque halte rejouée ramène à la chambre : le noir, un coup de cloche, la chambre au matin.
+
+**Tant qu'une halte n'existe pas** : le fil la saute. Le jeu fini, son jouet reste endormi.
+
+**La défaite** dans une halte : l'écran « Guru Meditation », puis reprise dans la halte. On ne perd jamais dans la chambre.
 
 ## La partie gardée
 
-L'avancement tient en peu de chose : les niveaux faits (`src/jeu/progression.ts`). Il est gardé dans le navigateur.
-L'écran titre gagne alors le choix CONTINUER, qui mène droit à la chambre. JOUER repart de la bouteille.
-Plus tard, un mot de passe par niveau, façon Lotus, pourra dire la même chose : la conception les veut en blagues entre frères. Ils sont à écrire par Mathieu.
+Faite le 6 décembre 2026 (`src/jeu/progression.ts`, `src/jeu/sauvegarde.ts`) : la halte en cours, gardée dans le navigateur à chaque halte finie.
+L'écran titre gagne le choix CONTINUER (lot 1 de [PLAN_FIL.md](../PLAN_FIL.md)). Il mène à la chambre dès qu'elle existe ; avant, droit à la halte en cours. JOUER repart de la bouteille.
+Plus tard, un mot de passe par épreuve, façon Lotus, pourra dire la même chose : la conception les veut en blagues entre frères. Ils sont à écrire par Mathieu.
 
 ## Les commandes
 
@@ -166,7 +185,7 @@ Les mêmes que dans la pièce de la ville (`src/input/actions.ts`).
 
 | | Choisir | Toucher |
 | --- | --- | --- |
-| Clavier | flèches gauche et droite (ou Q et D, A et E) | Espace, Entrée ; 1 à 8 directement |
+| Clavier | flèches gauche et droite (ou Q et D, A et E) | Espace, Entrée ; 1 à 9 et 0 directement |
 | Manette | croix ou stick | bouton du bas |
 | Souris, doigt | | toucher la chose |
 
@@ -189,6 +208,9 @@ Le jeu dit « tu ». Aucun prénom, aucune marque. Une ligne fait 53 lettres au 
 | Le dinosaure endormi | « Un dinosaure. Sur son dos, une cabine vide. » |
 | La navette endormie | « Une navette blanche. Personne aux commandes. » |
 | L'armoire | « Une grande armoire. Elle est fermée à clé. » |
+| La toupie endormie | « Une toupie. Elle attend qu'on la lance. » |
+| La boule à neige endormie | « Une boule de verre. Dedans, un chalet, sans neige. » |
+| Un jouet éveillé | « Il a l'air content. » |
 | Un objet s'éveille | « Quelque chose a bougé sur le tapis. » |
 
 ## Le son
@@ -259,8 +281,8 @@ Le poste, la navette et le dinosaure sont de vrais jouets, de vraies marques. On
 
 Une réponse se reporte plus haut, puis se retire de la liste.
 
-- **L'ordre** : imposé (le poste, puis le dinosaure, puis la navette), comme proposé ? Ou les deux jouets au choix après le poste ?
-- **L'armoire** : pour l'instant, elle est fermée à clé et ne sert à rien. Trois pistes : elle reste un simple meuble ; elle s'ouvre à la fin sur un niveau en réserve (la glisse sur les étangs gelés) ; elle range les souvenirs rapportés des niveaux (musiques, mots de passe).
+- **La toupie et la boule à neige** : deux jouets de plus, un par épreuve nouvelle. Y avait-il dans cette chambre un autre objet qui ferait mieux l'affaire ?
+- **L'armoire** : pour l'instant, elle est fermée à clé et ne sert à rien. Trois pistes : elle reste un simple meuble ; elle s'ouvre à la fin sur le juke-box ou sur un bonus ; elle range les souvenirs rapportés des niveaux (musiques, mots de passe).
 - **Les deux lits** : à qui sont-ils ? Le jeu ne le dira pas, mais le dessin peut le montrer (une couette, un objet posé). Cela touche la question « Mathieu dans le jeu ? » ([conception.md](conception.md)).
 - **La chambre et le chalet** : la lettre dit que l'enfant vivait dans un chalet avec son grand-père. La chambre est dans une résidence. Proposé : la chambre est le monde de l'enfant, hors de l'histoire de la lettre ; on ne l'explique pas.
 - **Où est la résidence ?** Son nom doit-il se deviner quelque part (une vue, un détail), ou rester secret ?

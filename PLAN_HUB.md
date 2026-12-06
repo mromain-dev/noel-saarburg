@@ -3,6 +3,19 @@
 Écrit le 2 décembre 2026, à la demande de Mathieu. Aucun fichier du jeu n'est modifié par ce plan.
 Le design : [docs/hub.md](docs/hub.md). Les niveaux : [docs/mondes.md](docs/mondes.md). Le modèle de ce plan : [PLAN_LEVEL_1.md](PLAN_LEVEL_1.md).
 
+## Ce qui a changé le 6 décembre 2026
+
+La route est devenue le fil rouge ([docs/progression.md](docs/progression.md)). Ce plan est le **lot 3** de [PLAN_FIL.md](PLAN_FIL.md). Avant de suivre ses étapes, corriger ainsi ce qui suit :
+
+- **L'avancement est fait** : `src/jeu/progression.ts` et `src/jeu/sauvegarde.ts` existent, avec leurs tests. L'étape 1 ne les crée plus. Leur contenu n'est plus celui de la partie 2 de ce plan : il n'y a plus de `PORTES` ni de `terminer`, mais `FIL`, `JOUETS`, `etatDuJouet(progression, jouet)`, `heure(progression)`, `finir`. L'état de la chambre garde une `Progression`.
+- **Dix choses à toucher**, plus huit : la toupie et la boule à neige s'ajoutent ([docs/hub.md](docs/hub.md), « L'écran »). Les touches : 1 à 9, puis 0.
+- **Quatre états** pour une chose qui mène à une halte : endormie, elle appelle (le poste), éveillée, ouverte ([docs/hub.md](docs/hub.md), « Les portes »). Pendant le jeu, seul le poste fait partir. Le jeu fini, toutes les choses ouvertes font partir.
+- **Partir** ne passe plus par `src/jeu/mondes.ts` : c'est `lancer` et `continuer` de `src/scenes/fil.ts` (lot 1). L'écran de la disquette appartient au lot 1 : l'étape 5 ne le crée plus.
+- **L'étape 7** (la partie gardée) est faite pour le code ; le choix CONTINUER du menu appartient au lot 1. Quand la chambre existe, CONTINUER y mène : une ligne à changer dans `continuer`.
+- **Le gros plan du poste** (étape 6) se partage avec le relais ([docs/relais.md](docs/relais.md)) : le premier lot qui l'écrit le met dans `src/jeu/` ou `src/gfx/`, l'autre le reprend.
+- **Pour les essais** : `?test&halte=route-3#chambre` ouvre la chambre comme si l'on en était à cette halte ; `halte=fin` pour le jeu fini.
+- Les images à commander gagnent : la toupie, la boule à neige, leurs traces (la toupie qui tourne, la neige dans la boule), la fenêtre ouverte.
+
 ## En bref
 
 Peter touche le chat en peluche, à la fin de la ville. Il arrive dans une chambre d'enfant, en 1986.
