@@ -301,9 +301,29 @@ Critères :
 
 Deux vues de 320 × 112, l'une sur l'autre ; deux voitures sur la même route, la même météo. La lumière se calcule deux fois : mesurer le temps de l'image avant de garder.
 
-### Étape 10 : brancher sur la chambre
+### Étape 10 : brancher sur la chambre (remplacée par l'étape 11)
 
 `src/jeu/mondes.ts` : le poste mène à `route`. À la fin : `terminer(progression, 'poste')`, puis la chambre. Voir l'étape 5 de [PLAN_HUB.md](PLAN_HUB.md).
+
+### Étape 11 : la route dans le fil
+
+Décidé par Mathieu le 6 décembre 2026 : la route est le fil rouge ([docs/progression.md](docs/progression.md), [docs/route.md](docs/route.md), « La route dans le fil »). C'est le lot 2 de [PLAN_FIL.md](PLAN_FIL.md) ; il remplace l'étape 10. Il demande le lot 1 (le passage, `src/scenes/fil.ts`).
+
+| Fichier | Créer ou modifier | Contenu |
+| --- | --- | --- |
+| `src/route/etat.ts`, `controle.ts` | modifier | Une option `uneSeule` dans l'état. Avec elle, le dernier point de contrôle d'une étape (sauf la cinquième) rend `etape-finie` à la fin de l'éclat blanc, au lieu de lancer l'étape suivante. |
+| `src/scenes/RouteScene.ts` | modifier | Reçoit `{ etape, uneSeule }` du fil. À `etape-finie` : `halteFinie(this, 'route-N')`. À la fin de la course : `halteFinie(this, 'route-5')`. Sans `uneSeule` (l'adresse `#route`, le poste une fois le jeu fini) : comme aujourd'hui. |
+| `src/route/voix.ts` | modifier | Le ton par étape. À l'étape 1, `hacher(ligne, graine)` remplace des mots par des points, toujours les mêmes pour la même ligne. Les lignes nouvelles des étapes 3, 4 et 5, proposées à Mathieu. |
+| `src/route/musique.ts` | modifier (bonus) | Une quatrième station : l'air de la dernière épreuve finie, si son module existe. |
+| `tests/route-partie.test.ts`, `route-voix.test.ts` | modifier | Voir les critères. |
+
+Critères de validation :
+
+- Avec `uneSeule`, le pilote de test finit chaque étape et reçoit `etape-finie` une fois, à l'étape 5 la fin de la course.
+- Sans `uneSeule`, rien ne change : les tests d'aujourd'hui passent tels quels.
+- Une étape lancée seule donne la même course que la même étape dans la course entière (même graine, mêmes commandes).
+- À l'étape 1, chaque ligne de la voix a au moins un mot remplacé par des points, et reste comprise (les mots de direction ne sont jamais hachés). Aux autres étapes, aucune.
+- Les lignes : 53 lettres au plus, « tu », aucun prénom, aucun mot interdit ([docs/progression.md](docs/progression.md), règle 6).
 
 ## 4. À côté des étapes : la musique et les sons
 
@@ -444,4 +464,4 @@ Le 6 décembre 2026, à la demande de Mathieu (« on lance le développement com
   - Le moteur : une dent de scie et une onde carrée une octave plus bas, dans un filtre qui s'ouvre quand on accélère. Cinq rapports ; le régime monte dans chacun et retombe au suivant. Sous la musique, il reste discret ; sur la dernière station, on n'entend que lui et le vent.
   - Mesuré (`npm run ecoute`) : graves de 21 à 28 %, corps de 28 à 32 % (un peu maigre, comme le thème du studio), niveau de −15 à −18 dB, crête sous 0,9. Pas encore écouté.
   - **À faire écouter** (Mathieu, avec Gemini) : les cinq MP3 de `npm run ecoute -- music/route-2026.mod` (et les autres années) ; est-ce que chaque époque se reconnaît ? l'air tient-il ?
-  - **Étape 10, en attente de la chambre** : la route finit déjà sur l'écran d'attente (`HubScene`). Le branchement sur le poste radio de la chambre (`src/jeu/mondes.ts`, `terminer(progression, 'poste')`) se fera avec l'étape 5 de [PLAN_HUB.md](PLAN_HUB.md), quand la chambre existera.
+  - **Étape 10, remplacée par l'étape 11** (la route dans le fil, à faire après le lot 1 de [PLAN_FIL.md](PLAN_FIL.md)). Ce qui suit est l'ancien texte : la route finit déjà sur l'écran d'attente (`HubScene`). Le branchement sur le poste radio de la chambre (`src/jeu/mondes.ts`, `terminer(progression, 'poste')`) se fera avec l'étape 5 de [PLAN_HUB.md](PLAN_HUB.md), quand la chambre existera.

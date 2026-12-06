@@ -1,0 +1,149 @@
+# L'évasion (épreuve 5, la navette)
+
+Conçue le 2 décembre 2026 ([mondes.md](mondes.md)), précisée le 6 décembre 2026 pour le fil ([progression.md](progression.md)).
+Deux lots de [PLAN_FIL.md](../PLAN_FIL.md) : le vol (lot 5) d'abord, la partie à pied (lot 8) ensuite. Rien n'est encore programmé.
+
+## En bref
+
+Après l'étape 5 de la route : Peter a suivi la voiture noire jusqu'à la grande maison. C'est la nuit du 24 au 25 décembre 1986, avant le jour.
+Deux temps, comme dans le jeu évoqué :
+
+- **A. La forteresse.** Peter entre dans la grande maison de 1986. Ce n'est plus la maison vide de la ville : c'est la forteresse que l'enfant imagine. Peter y porte l'armure du héros de ses jouets. Il monte jusqu'à la pièce aux barreaux.
+- **B. Le vol.** L'enfant prend les commandes de la navette. Les barreaux sautent. Ils sortent par la fenêtre, au-dessus de la cascade, et volent jusqu'au matin.
+
+Durée : dix minutes (six à pied, quatre en vol). Jeu évoqué : Turrican 2 (l'élan, l'exploration, le passage en vaisseau, la grande musique ; ni ses niveaux, ni ses armes par leur nom).
+
+**Version courte** : le vol seul. Tant que la partie A n'existe pas, l'épreuve commence dans la pièce aux barreaux.
+
+## Le passage
+
+La ligne de la voix, avant la disquette 6 : « C'est toi, en bas ? Je vois tes phares. Monte ! »
+
+## A. La forteresse (lot 8)
+
+**Ce qu'on fait.** Vue de côté. Peter court, saute, tire devant lui. Le décor est fait de cases de 16 pixels ; il défile dans les deux sens.
+
+- **L'armure** est celle d'un bonhomme de jouet : gros gants, casque rond. Elle tire des boules de lumière, pas des balles.
+- **Les ennemis sont des jouets de la forteresse** : des robots à ressort qui marchent, des toupies qui foncent, des canons à bouchon au plafond. Touchés, ils tombent en pièces de jouet (un ressort, une roue, une vis). Jamais de sang.
+- **La vie** : trois cœurs de l'armure. Un jouet qui touche en retire un. Des piles, cachées, en rendent.
+- **Trois étages**, vers le haut :
+
+| Étage | Le lieu | Ce qu'on y apprend |
+| --- | --- | --- |
+| 1. La cave et la cour | Des caisses, des tuyaux, la cascade qu'on entend. | Courir, sauter, tirer. |
+| 2. Les escaliers | Un grand escalier qui tourne, des paliers, des portes. Un ascenseur de jouet. | Les plates-formes qui bougent, les canons. |
+| 3. Le grenier | Des poutres, des malles, la lucarne. Au bout, la porte de la pièce. | Tout, et le gardien. |
+
+- **Le gardien** : devant la porte, un grand robot de fer-blanc, les trois chapeaux des ombres peints sur le torse. Il n'attaque pas : il barre. On vise la clé qui tourne dans son dos. Elle saute, il s'arrête, les bras ballants. La porte est derrière.
+- **Des coins cachés** : chaque étage a un détour, avec une pile et un petit jouet à regarder. On est récompensé de fouiller.
+- **Les points de passage** : le début de chaque étage. Après la défaite, on y reprend.
+
+**Les commandes.**
+
+| | Courir | Sauter | Tirer |
+| --- | --- | --- | --- |
+| Clavier | flèches gauche et droite | flèche haut, ou X | Espace |
+| Manette | croix ou stick | bouton du bas | bouton de gauche |
+| Doigt | deux flèches en bas à gauche | un bouton en bas à droite | un autre, à côté ; le tir peut rester continu |
+
+**Ce qu'on reprend.** Peu : c'est le plus gros morceau neuf. La carte en texte (`src/ville/carte.ts`, le modèle), les lutins, la lumière. Le décor en cases et son défilement sont à écrire.
+
+## B. Le vol (lot 5)
+
+**Ce qu'on fait.** Défilement vers la droite, sur quatre plans. La navette de la chambre, blanche, vue de côté. **C'est l'enfant qui pilote** : c'est lui qu'on joue.
+
+- **Voler** : huit directions, dans tout l'écran.
+- **Tirer** : des boules de lumière orange, devant. Le tir est continu si on garde le bouton.
+- **Trois temps** :
+
+| Temps | Durée | Le décor | Ce qui vient |
+| --- | --- | --- | --- |
+| La sortie | 30 s | La pièce, les barreaux qui sautent, la cascade, le pont. | Rien : on apprend à voler entre les maisons. |
+| La Sarre | 80 s | La rivière, les toits de Saarburg sous la neige, le sapin illuminé suspendu. | Les jouets volants de la forteresse : des hélices à ressort, des ballons à pointes. |
+| Les sapins | 80 s | La forêt, les collines, des nuages bas. | Trois silhouettes à chapeau, portées par de grands corbeaux. Elles ne tirent pas : elles tentent d'attraper. |
+| Le ciel | 40 s | Au-dessus des nuages. Le jour se lève. | Plus rien. On vole. |
+
+- **Les ombres ne meurent pas.** Touchées trois fois chacune, elles perdent leur chapeau, qui tombe en tournant ; dessous, rien : elles se défont en neige.
+- **La vie** : trois chocs. Un choc fait tomber une aile en panne un instant (la navette penche), pas d'explosion. Au troisième : Guru Meditation, puis on reprend au début du temps en cours.
+- **Le ciel** : plus aucun ennemi, plus de tir. Quarante secondes à voler dans la lumière. Les commandes marchent toujours : on fait ce qu'on veut.
+
+**Les commandes.**
+
+| | Voler | Tirer |
+| --- | --- | --- |
+| Clavier | les quatre flèches | Espace |
+| Manette | croix ou stick | bouton du bas |
+| Doigt | la navette suit le doigt, un peu en avant de lui | elle tire toute seule |
+
+**Ce qu'on reprend.**
+
+| Brique | Où |
+| --- | --- |
+| La parallaxe | `src/marche/rue.ts` |
+| Les maisons, le pont, la rivière de Saarburg | `assets/marche/`, `src/marche/quai.ts` (vus d'en haut : de nouvelles images, la même palette) |
+| Le ciel copper, l'aube | `src/gfx/copper.ts` |
+| Les lutins, la neige | `src/gfx/lutin.ts`, `neige.ts` |
+| Les étoiles en profondeur (le ciel de la fin) | `src/titre/` |
+
+## Le geste et le sourire (entre nous)
+
+- **Le geste** : ouvrir le chemin, puis lâcher les commandes. À pied, on joue Peter. En vol, on joue l'enfant. Le joueur change de mains sans qu'on lui dise.
+- **Ce qu'on voit** : dans la navette, deux silhouettes derrière la verrière. La petite est devant.
+- **Le gardien** n'est pas vaincu : on l'arrête. Il reste debout, comme un jouet dont le ressort est fini.
+- **Le sourire** : dans le ciel, sans ennemi, la première chose que fait la navette toute seule (si le joueur ne touche à rien pendant deux secondes) : un looping.
+- La bouteille est déjà partie dans la rivière : dans « La Sarre », on peut la voir flotter, en bas. Rien ne la montre.
+
+## L'écran
+
+- 320 × 256. En haut à gauche : les cœurs (A) ou les ailes (B). Rien d'autre.
+- A : le décor en cases, deux plans (les murs du fond, les cases où l'on marche), la lumière des lampes et des tirs.
+- B : quatre plans ; le ciel copper passe de la nuit au rose, puis au bleu clair.
+
+## Le son
+
+- **La musique** : `src/music/evasion.ts`, deux morceaux. A : tendue, en marche, une basse qui pousse. B : la grande musique du jeu, large, en majeur, l'air de la route enfin entier et triomphant. C'est le morceau le plus important du jeu : lire [composer.md](composer.md), mesurer, faire écouter.
+- Dans « Le ciel », la musique s'allège : l'air seul, puis presque rien.
+- **Les bruitages**, calculés : le tir, les pièces de jouet qui tombent (des tintements), le ressort du gardien, les barreaux qui sautent, le moteur de la navette.
+
+## Les images
+
+| Image | Lot | Taille à l'écran |
+| --- | --- | --- |
+| La navette de côté : droite, monte, descend, penche (panne), le looping en huit poses | 5 | 48 × 24 |
+| Les quatre plans du vol, en bandes : les toits de Saarburg, la rivière, la forêt, les nuages | 5 | 640 × 64 à 640 × 128 |
+| Les jouets volants, les trois silhouettes sur leurs corbeaux, les chapeaux | 5 | 16 × 16 à 32 × 32 |
+| La pièce aux barreaux, vue de côté, et la fenêtre qui s'ouvre | 5 | 320 × 256 |
+| Planche de Peter en armure : courir (six poses), sauter, tirer, touché | 8 | 24 × 32 |
+| Les cases de la forteresse, trois jeux (cave, escaliers, grenier) | 8 | 16 × 16 |
+| Les jouets ennemis, leurs pièces ; le gardien | 8 | 16 × 16 à 64 × 96 |
+
+Aucun jouet ne ressemble à un jouet de marque. Aucune lettre, aucun logo.
+
+## Les étapes du vol (lot 5)
+
+1. **La logique, sans image.** `src/evasion/vol/etat.ts`, `vol.ts` (`avancer(etat, actions)`), `vagues.ts` (ce qui vient, quand, tiré de la graine), `tests/evasion-vol.test.ts`.
+   - Un joueur de test qui esquive et tire finit le vol ; un joueur immobile perd dans « La Sarre ».
+   - Dans « Le ciel », rien ne peut toucher la navette.
+   - La navette ne sort jamais de l'écran. La même graine et les mêmes actions donnent le même vol.
+2. **L'écran, dessiné par code.** `src/evasion/vol/rendu.ts`, `src/scenes/EvasionScene.ts`, l'adresse `#evasion` (et `#vol`).
+3. **Le ciel, l'aube, la neige.**
+4. **Les images.**
+5. **Le son, la musique, le looping, la fin** : `halteFinie(this, 'evasion')`.
+
+## Les étapes de la forteresse (lot 8)
+
+1. **Le héros dans un décor en cases, sans image.** `src/evasion/forteresse/carte.ts`, `corps.ts` (courir, sauter, tomber, se cogner), `tests/evasion-forteresse.test.ts`. Et tout de suite un écran d'essai (`#forteresse`) : le saut se règle à la main, avec Mathieu.
+2. **Le tir, les jouets, la vie.**
+3. **Les trois étages** : les cartes, les plates-formes, les coins cachés, les points de passage. Un joueur de test finit chaque étage.
+4. **Le gardien, la porte**, puis l'enchaînement avec le vol.
+5. **Les images, le son.**
+
+## Questions pour Mathieu
+
+- **L'armure** : celle d'un bonhomme précis de vos jouets ? Décris-la, sans la marque.
+- **Les trois chapeaux** : les méchants restent des silhouettes jusqu'au bout. D'accord ?
+- **La partie à pied** : si le temps manque, on garde le vol seul.
+
+## Où en est la programmation
+
+Rien n'est fait.

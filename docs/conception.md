@@ -28,7 +28,8 @@ Précisé par Mathieu le 28 novembre 2026. À respecter dans chaque image et cha
 
 Chaque jeu de l'enfance donne un type de niveau. Le voyage dans le temps, emprunté aux Voyageurs du Temps, relie les mondes et justifie de changer de genre.
 Trois mondes courts et réussis valent mieux que sept bancals : l'histoire décidera lesquels garder.
-Proposition du 2 décembre 2026, qui attend l'avis de Mathieu : trois niveaux et un épilogue, un type de jeu chacun, justifié par le scénario ([mondes.md](mondes.md)). On y part d'une chambre d'enfant ([hub.md](hub.md)).
+Proposition du 2 décembre 2026 : un type de jeu par niveau, justifié par le scénario ([mondes.md](mondes.md)). On y part d'une chambre d'enfant ([hub.md](hub.md)).
+**Décidé le 6 décembre 2026** : la course est le fil rouge ; après chacune de ses cinq étapes, une épreuve d'un autre genre. Les sept jeux y sont. L'ordre, les lieux et les héros de chaque épreuve : [progression.md](progression.md), qui passe avant le tableau ci-dessous.
 
 | Jeu évoqué | Type de niveau | Lieu | Héros sollicité | Commandes idéales |
 | --- | --- | --- | --- | --- |

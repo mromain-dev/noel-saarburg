@@ -16,6 +16,7 @@ D'où l'on vient : la chambre ([hub.md](hub.md)). Pourquoi une course : [mondes.
 - Les images et les lutins se testent d'abord dans Gemini, prompt par prompt.
 - Une voiture de Peter par époque (2 décembre 2026, voir « Questions »).
 - Le 6 décembre 2026 : tout refaire en s'inspirant de Magnetic Fields.
+- Le 6 décembre 2026 : **la route est le fil rouge du jeu.** Après chacune de ses cinq étapes, une épreuve d'un autre genre ([progression.md](progression.md)). Voir « La route dans le fil », plus bas.
 
 ## En bref
 
@@ -56,6 +57,36 @@ On ne reprend pas : la course contre vingt adversaires (ici, c'est contre la mon
 **Peter change de voiture** à la fin de chaque étape, dans un éclat blanc (une par époque, voir « Questions »). Au bord de la route, tout vieillit à rebours : les panneaux, les lampadaires, les abris de bus. Les phares passent du blanc au jaune : en France, ils étaient jaunes jusqu'en 1993.
 
 **La fin.** La voiture noire entre dans Saarburg. Le pont, la cascade, la grande maison. Elle s'arrête. Peter s'arrête plus loin. Une fenêtre s'allume en haut. Noir, un coup de cloche, la chambre.
+
+## La route dans le fil
+
+Décidé par Mathieu le 6 décembre 2026. Le fil : [progression.md](progression.md). Le travail : étape 11 de [PLAN_ROUTE.md](../PLAN_ROUTE.md).
+
+- **Une étape, puis une épreuve.** Au dernier point de contrôle d'une étape, l'éclat blanc ; la route se fige ; le poste grésille ; l'enfant dit une ligne ; la cloche ; la disquette ; l'épreuve. Au retour, le compte à rebours de l'étape suivante, dans la voiture de la nouvelle époque.
+
+| Après l'étape | L'épreuve |
+| --- | --- |
+| 1 (2026) | Le relais ([relais.md](relais.md)) |
+| 2 (2016) | Le chalet ([chalet.md](chalet.md)) |
+| 3 (2006) | Les étangs gelés ([etangs.md](etangs.md)) |
+| 4 (1996) | La plaine ([plaine.md](plaine.md)) |
+| 5 (1986) | L'évasion ([evasion.md](evasion.md)), puis le parc ([parc.md](parc.md)) |
+
+- **Ce qui ne change pas** : chaque étape a déjà son propre temps, sa suite de météo tirée de la graine, sa voiture. Une épreuve pas encore programmée est sautée : l'année recule dans l'éclat, comme avant.
+- **Perdre** sur la route fait reprendre l'étape en cours, pas l'épreuve d'avant.
+- **La fin de l'étape 5** ne mène plus à la chambre : la lucarne s'allume, le noir, la cloche, puis l'évasion.
+- **La course d'une traite** reste : par l'adresse `#route`, et par le poste de la chambre une fois le jeu fini.
+- **La voix change d'étape en étape** (entre nous : [progression.md](progression.md), « Vécu, jamais dit ») :
+
+| Étape | Le ton de la voix |
+| --- | --- |
+| 1 | Hachée par le grésillement : des points à la place de mots. Elle a peur. |
+| 2 | Nette (le relais est fait). Elle guide, sérieuse, appliquée. |
+| 3 | Elle guide, et elle pose des questions : sur la voiture, sur la neige. |
+| 4 | Elle plaisante. Elle compte les congères. |
+| 5 | Elle fredonne l'air de la route. Elle se tait quand la voiture noire paraît, puis guide, vite et bas. |
+
+- **En bonus** : une station de plus sur le poste, l'air de la dernière épreuve finie.
 
 ## Ce qu'on fait
 
