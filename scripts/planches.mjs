@@ -152,6 +152,27 @@ export function isoler(img, tache) {
   return { ...img, data };
 }
 
+/** L'image seule, copiée dans une petite source à la taille de son cadre ; ce qui n'est pas à elle devient magenta. */
+export function extraire(img, tache) {
+  const [x0, y0, w, h] = tache.cadre;
+  const data = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const d = (y * w + x) * 4;
+      data[d + 3] = 255;
+      if (!tache.dedans(x0 + x, y0 + y)) {
+        data[d] = 255;
+        data[d + 2] = 255;
+        continue;
+      }
+      const s = ((y0 + y) * img.width + x0 + x) * 4;
+      data[d] = img.data[s];
+      data[d + 1] = img.data[s + 1];
+      data[d + 2] = img.data[s + 2];
+    }
+  return { width: w, height: h, data };
+}
+
 /** Les images d'une planche, nommées : `noms` donne les noms rangée par rangée. Rend { nom: tache }, ou une erreur claire. */
 export function nommerLaPlanche(rangees, noms, source) {
   if (rangees.length !== noms.length)

@@ -281,9 +281,9 @@ Critères :
 
 | Fichier | Contenu |
 | --- | --- |
-| `assets/sources/route-*.jpg` | Les images de Gemini, gardées par Mathieu (partie N des prompts). |
-| `assets/route/couches.json`, `assets/route/` | La conversion : une palette pour tout le niveau, dessinée de jour. |
-| `src/route/images.ts` | Les lutins, leurs points, leur taille à chaque distance. |
+| `assets/sources/route-*.jpg` | Les images de Gemini, gardées par Mathieu : en planches depuis le 6 décembre 2026 (partie P des prompts, le style de la partie N). |
+| `assets/route/couches.json`, `assets/route/` | La conversion : chaque planche est découpée image par image (`planches`), une palette pour tout le niveau, dessinée de jour. |
+| `src/route/images.ts` | Les images à la place des dessins : leur palette, leur taille, leurs feux et leurs vitres, leur relief. |
 | `assets/route/relief/` | La carte de relief de chaque lutin (réglage `relief` de `couches.json`), lue par la lumière ; sans carte, la clarté de l'image. |
 
 Critères :
@@ -420,3 +420,15 @@ Le 6 décembre 2026, à la demande de Mathieu (« on lance le développement com
   - La grande maison : deux étages sous un toit d'ardoise enneigé, une lucarne. Ses fenêtres restent noires la nuit (une couleur à part, `vitreSombre`) ; seule la lucarne s'allume, avec une lueur chaude. Aucune autre maison ni lampadaire à moins de 30 m d'elle, de son côté.
   - Le pilote de test suit la voiture noire à 20 m au moins, sans chercher à la doubler. Sur trois graines, il ne la perd jamais et finit la course avec 37 à 40 s de marge.
   - **À régler avec Mathieu** : l'allure de la voiture noire (`NOIRE.croisiere`), les distances où on la voit et la perd, les lignes de la voix, le minutage de la fin (`FIN`).
+
+- **Étape 7, faite pour les images reçues** : `src/route/images.ts` ; les planches dans `scripts/couches.mjs` (`planches`) et `scripts/planches.mjs` (`extraire`) ; `assets/route/couches.json` ; le chargement dans `BootScene` et `RouteScene` ; le relief des images et les poses du volant à fond dans `rendu.ts` ; test `route-images`.
+  - Les seize images déjà reçues sont dans le jeu, par la planche assemblée `assets/route/planches/existantes.png` : la voiture de Peter en 2026 (bleue) et en 1996 (jaune), cinq poses chacune ; le grand et le petit sapin, le piquet, la congère, le panneau de virage, le chalet. Le reste garde son dessin, jusqu'aux planches P1 à P4.
+  - Une planche se convertit d'un coup : `npm run couches -- assets/route/couches.json` la découpe image par image (une tache d'un seul tenant sur le magenta), nomme chaque image par sa place, et cale sa carte de relief sur la planche jumelle. Une planche pas encore reçue est sautée, en le disant.
+  - La palette : les 71 teintes des dessins, puis les 149 des images, puis une copie des rouges des feux et des bleus des vitres (moins de 255 en tout). Les feux arrière des voitures s'allument avec ceux des dessins ; un rouge presque noir n'est pas un feu (il bordait les grilles du pare-chocs de 1996). Les vitres « bleu nuit uni » de la maison du village (planche P3) s'allumeront la nuit ; celles du chalet reçu sont brunes, elles restent noires.
+  - La taille : chaque image garde la hauteur dans le monde et la forme (ronde ou plate) du dessin qu'elle remplace. La voiture de Peter fait 1,85 m de large : sa pose droite fait 66 pixels à l'écran, sa taille dans l'image. Ses poses suivent la même échelle.
+  - Les poses : relues à l'œil, les images « tourne à gauche » montraient le flanc droit (la voiture tourne à droite) ; les noms sont corrigés dans `couches.json`. Le flanc se montre quand le volant passe 0,3, davantage au-delà de 0,75 (`VOLANT`).
+  - Le relief : la carte de relief de l'image si Gemini l'a faite (`assets/route/relief/`), sa clarté sinon. Il se pose sur la forme du dessin : un sapin reste un cône, et ses branches prennent la lumière. Sa force (`RELIEF_DE_LA_ROUTE`, 4) reste discrète : comparé avec et sans, au soleil bas et à la lune, le relief ajoute du modelé sans bruit.
+  - Les couleurs des voitures dessinées suivent les images : bleue en 2026, jaune en 1996.
+  - Le temps de l'image avec les images : de 2,6 à 6 ms.
+  - Attendent leur planche : les voitures de Peter de 2016, 2006 et 1986 (P1) ; la circulation, la voiture noire et le chasse-neige (P2, déjà branchés par leur nom) ; le bord (P3, déjà branché, les lampadaires et les abris d'autrefois à part) ; le portique (P4, branché) ; l'entrée du tunnel, le passage à niveau et le train (P4, à brancher quand on verra leur forme) ; les lointains (P5) ; toutes les cartes de relief (R0 à R4).
+  - **À juger par Mathieu** : chaque image dans l'écran, de jour et de nuit (`?etape=0#route` pour 2026, `?etape=3#route` pour 1996).

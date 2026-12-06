@@ -1,0 +1,59 @@
+{
+  "palette": "assets/route/palette.json",
+  "tailles": "assets/route/tailles.json",
+  "total": 150,
+  "chaudes": 12,
+  "fixes": ["#eeeeff", "#000000"],
+  "planches": [
+    {
+      "source": "assets/route/planches/existantes.png",
+      "relief": "assets/sources/route-planche-existantes-relief-gemini.jpg",
+      "rangees": [
+        { "noms": ["peter-1996-tout-droit", "peter-1996-droite", "peter-1996-gauche"], "hauteur": 53 },
+        { "noms": ["peter-1996-gauche-fort", "peter-1996-droite-fort"], "hauteur": 53 },
+        { "noms": ["peter-2026-tout-droit", "peter-2026-droite", "peter-2026-gauche"], "hauteur": 48 },
+        { "noms": ["peter-2026-gauche-fort", "peter-2026-droite-fort"], "hauteur": 48 },
+        {
+          "noms": ["sapin", "petit-sapin", "piquet", "congere", "panneau-virage", "chalet"],
+          "hauteurs": { "sapin": 80, "petit-sapin": 40, "piquet": 28, "congere": 24, "panneau-virage": 36, "chalet": 56 }
+        }
+      ]
+    },
+    {
+      "source": "assets/sources/route-planche-peter-gemini.jpg",
+      "relief": "assets/sources/route-planche-peter-relief-gemini.jpg",
+      "rangees": [
+        { "noms": ["peter-2016-tout-droit", "peter-2016-gauche", "peter-2016-droite"], "hauteur": 46 },
+        { "noms": ["peter-2006-tout-droit", "peter-2006-gauche", "peter-2006-droite"], "hauteur": 46 },
+        { "noms": ["peter-1986-tout-droit", "peter-1986-gauche", "peter-1986-droite"], "hauteur": 46 }
+      ]
+    },
+    {
+      "source": "assets/sources/route-planche-circulation-gemini.jpg",
+      "relief": "assets/sources/route-planche-circulation-relief-gemini.jpg",
+      "rangees": [
+        { "noms": ["dos-2026", "dos-2016", "dos-2006", "dos-1996", "dos-1986"], "hauteur": 34 },
+        { "noms": ["face-2026", "face-2016", "face-2006", "face-1996", "face-1986"], "hauteur": 34 },
+        { "noms": ["noire", "chasse-neige"], "hauteurs": { "noire": 36, "chasse-neige": 60 } }
+      ]
+    },
+    {
+      "source": "assets/sources/route-planche-bord-gemini.jpg",
+      "relief": "assets/sources/route-planche-bord-relief-gemini.jpg",
+      "rangees": [
+        { "noms": ["tronc", "bouleau", "rocher", "poteau"], "hauteurs": { "tronc": 20, "bouleau": 72, "rocher": 32, "poteau": 72 } },
+        { "noms": ["lampadaire-2026", "abri-2026", "panneau-2026", "glissiere"], "hauteurs": { "lampadaire-2026": 64, "abri-2026": 40, "panneau-2026": 36, "glissiere": 16 } },
+        { "noms": ["lampadaire-1986", "abri-1986", "borne", "maison"], "hauteurs": { "lampadaire-1986": 64, "abri-1986": 40, "borne": 16, "maison": 56 } }
+      ]
+    },
+    {
+      "source": "assets/sources/route-planche-grandes-gemini.jpg",
+      "relief": "assets/sources/route-planche-grandes-relief-gemini.jpg",
+      "rangees": [
+        { "noms": ["portique", "tunnel"], "hauteurs": { "portique": 96, "tunnel": 120 } },
+        { "noms": ["croix-du-passage", "barriere"], "hauteurs": { "croix-du-passage": 64, "barriere": 12 } },
+        { "noms": ["train"], "hauteur": 48 }
+      ]
+    }
+  ]
+}

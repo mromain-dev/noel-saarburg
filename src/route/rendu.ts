@@ -23,6 +23,7 @@ import { traceEnCours } from './conduite';
 import { PASSAGE, TRAIN, barrieresBaissees, feuxDuPassage, passageANiveau, railsDe, sensDuTrain, teteDuTrain } from './dangers';
 import { C, type Dessin, type Dessins, GRANDE_MAISON, LARGEUR_DU_LOINTAIN, PALETTE, VIDE, cretes, dessins } from './dessins';
 import { NeigeQuiFile } from './effets';
+import { PREMIERE_ETAPE_D_AUTREFOIS } from './images';
 import { PAS_PAR_SECONDE, type EtatDeLaRoute } from './etat';
 import { AMBIANCE_DU_TUNNEL, GENRE, GYROPHARE, LAMPADAIRE, LAMPE_DU_TUNNEL, couleurDesPhares, phares } from './lumiere';
 import { EFFETS, type EffetsDuTemps, effetsDuMoment, partDeLAnnonce, souffle } from './meteo';
@@ -60,6 +61,18 @@ const SORTIE_DU_TUNNEL = { force: 0.55, metres: 45 } as const;
 const PHARES_D_EN_FACE = { force: 0.22, distance: 30 } as const;
 /** La force du soleil sur ce qui est debout, et l'ombre la plus sombre qu'il laisse (une part de l'ambiance). */
 const SOLEIL = { force: 0.7, seuil: 0.2, ombre: 0.65 } as const;
+
+/** La voiture de Peter montre son flanc quand le volant passe `tourne`, davantage au-delà de `fort` (les images ont cette pose). */
+export const VOLANT = { tourne: 0.3, fort: 0.75 } as const;
+
+/** La pose de la voiture de Peter pour ce volant (de −1 à 1) : le flanc se montre du côté où elle tourne. */
+export function poseDuVolant(poses: Dessins['voitures'][number], volant: number): Dessin {
+  if (volant < -VOLANT.fort && poses['gauche-fort']) return poses['gauche-fort'];
+  if (volant > VOLANT.fort && poses['droite-fort']) return poses['droite-fort'];
+  if (volant < -VOLANT.tourne) return poses.gauche;
+  if (volant > VOLANT.tourne) return poses.droite;
+  return poses['tout-droit'];
+}
 
 /** Les réglages du rendu, à allumer et éteindre (le banc de la route, « ?banc#route »). */
 export interface ReglagesDuRendu {
@@ -177,6 +190,8 @@ export class RenduDeLaRoute {
   private readonly prof = new Float32Array(W * H);
   /** Pour ce qui est rond : de −127 (son bord gauche) à 127 (son bord droit). */
   private readonly cote = new Int8Array(W * H);
+  /** Pour ce qui est rond, la pente où il regarde, de −127 (vers le bas) à 127 (vers le haut) : le relief des images. */
+  private readonly pente = new Int8Array(W * H);
   private readonly route = new RouteProjetee();
   private readonly d: Dessins;
   private readonly palette: readonly Rgb[];
@@ -229,6 +244,11 @@ export class RenduDeLaRoute {
     return this.cote;
   }
 
+  /** La pente où regarde chaque pixel rond de la dernière image, de −127 à 127 (pour les tests). */
+  get pentes(): Int8Array {
+    return this.pente;
+  }
+
   /** La profondeur de chaque pixel de la dernière image, en mètres (pour les tests). */
   get profondeurs(): Float32Array {
     return this.prof;
@@ -268,6 +288,9 @@ export class RenduDeLaRoute {
     this.etat = e;
     this.effets = this.reglages.meteo ? effetsDuMoment(e) : EFFETS.eclaircie;
     this.remap = allumeesSurLaRoute(e, nuit(heure), voitureAuTunnel, this.effets.voile);
+    // Les feux arrière des images de voitures et les vitres des images de maisons s'allument avec ceux des dessins.
+    if (this.remap[C.feuEteint] === C.feu) for (const i of this.d.feux) this.remap[i] = C.feu;
+    if (this.remap[C.vitre] === C.fenetre) for (const i of this.d.vitres) this.remap[i] = C.fenetre;
     // En sortant du tunnel, le jour : l'œil n'est pas encore fait à la lumière.
     const apres = tunnel ? z - tunnel.fin : -1;
     this.eblouir =
@@ -372,6 +395,7 @@ export class RenduDeLaRoute {
     genre.fill(GENRE.sol, HORIZON * W, H * W);
     prof.fill(LOIN, 0, H * W);
     this.cote.fill(0);
+    this.pente.fill(0);
     let cr = this.cretes.get(t.reglages.decor);
     if (!cr) {
       cr = cretes(t.reglages.decor);
@@ -703,10 +727,11 @@ export class RenduDeLaRoute {
       else if (g.type === 'congere') poser(g.z, g.x, this.d.congere);
     }
     const fin = premierApres(t.bord, zA + TRONCON);
+    const autrefois = (this.etat?.etape ?? 0) >= PREMIERE_ETAPE_D_AUTREFOIS;
     // Du plus loin du milieu au plus près : à la même distance, rien ne se cache, mais l'ordre reste stable.
     for (let i = premierApres(t.bord, zA); i < fin; i++) {
       const o = t.bord[i];
-      const d = o.type === 'panneau-virage' && o.x > 0 ? this.d.panneauGauche : this.d.bord[o.type];
+      const d = o.type === 'panneau-virage' && o.x > 0 ? this.d.panneauGauche : (autrefois && this.d.bordAutrefois[o.type]) || this.d.bord[o.type];
       poser(o.z, o.x, d);
     }
     const e = this.etat;
@@ -770,9 +795,11 @@ export class RenduDeLaRoute {
     const lp = Math.max(1, Math.round(largeur));
     const hp = Math.max(1, Math.round(hauteur));
     if (x0 >= W || x0 + lp <= 0 || y0 >= VUE_H || y0 + hp <= 0) return;
-    const { ib, palier, genre, prof, cote } = this;
+    const { ib, palier, genre, prof, cote, pente } = this;
     const rond = d.forme === 'rond';
-    const g = rond ? GENRE.rond : GENRE.plat;
+    // Une image a son relief : il se pose sur sa forme, et ce qui est plat regarde alors de côté par endroits.
+    const N = d.normales;
+    const g = rond || N ? GENRE.rond : GENRE.plat;
     const colonne = (i: number) => Math.min(d.largeur - 1, Math.floor((i * d.largeur) / lp));
     for (let j = Math.max(0, -y0); j < hp && y0 + j < VUE_H; j++) {
       const sy = Math.min(d.hauteur - 1, Math.floor((j * d.hauteur) / hp));
@@ -793,15 +820,24 @@ export class RenduDeLaRoute {
         palier[q] = p;
         genre[q] = g;
         prof[q] = profondeur;
-        cote[q] = rond ? Math.round((((i - a + 0.5) / (b - a + 1)) * 2 - 1) * 127) : 0;
+        const bx = rond ? ((i - a + 0.5) / (b - a + 1)) * 2 - 1 : 0;
+        if (N) {
+          // La normale de l'image (x à droite, y en bas, z vers nous), tournée comme la forme à cet endroit (autour de l'axe vertical).
+          const s = ligne + colonne(i);
+          const cz = Math.sqrt(1 - bx * bx);
+          cote[q] = Math.round(Math.max(-1, Math.min(1, N.nx[s] * cz + N.nz[s] * bx)) * 127);
+          pente[q] = Math.round(-N.ny[s] * 127);
+        } else {
+          cote[q] = Math.round(bx * 127);
+          pente[q] = 0;
+        }
       }
     }
   }
 
   /** La voiture de Peter, au milieu, à sa taille (un pixel du dessin pour un pixel de l'écran). */
   private laVoiture(e: EtatDeLaRoute): void {
-    const poses = this.d.voitures[e.etape] ?? this.d.voitures[0];
-    const pose = e.volant < -0.3 ? poses.gauche : e.volant > 0.3 ? poses.droite : poses['tout-droit'];
+    const pose = poseDuVolant(this.d.voitures[e.etape] ?? this.d.voitures[0], e.volant);
     const bas = Math.round(ligneAPlat(RECUL));
     const secoue = (e.hors && e.vitesse > 2 && (e.pas >> 1) % 2 === 0 ? 1 : 0) + (e.mode === 'choc' && e.attente > 80 ? (e.pas % 2) * 2 - 1 : 0);
     const hauteur = Math.round((pose.metres * FOCALE) / RECUL);
@@ -870,7 +906,7 @@ export class RenduDeLaRoute {
    * la lumière pliée (jamais plus que la couleur du dessin), puis le brouillard par paliers.
    */
   private couleurs(sortie: Uint32Array, e: EtatDeLaRoute, t: Trace, heure: number, voitureAuTunnel: boolean): void {
-    const { ib, palier, genre, prof, cote, ciel, remap, estBrille, teintes, teintesDuTunnel, palette, lampes, premiereLampe } = this;
+    const { ib, palier, genre, prof, cote, pente, ciel, remap, estBrille, teintes, teintesDuTunnel, palette, lampes, premiereLampe } = this;
     const reg = this.reglages;
     const n = nuit(heure);
     const amb = ambiance(heure);
@@ -922,7 +958,8 @@ export class RenduDeLaRoute {
           nz = 0;
         } else if (g === GENRE.rond) {
           nx = cote[j] / 127;
-          nz = -Math.sqrt(Math.max(0, 1 - nx * nx));
+          ny = pente[j] / 127;
+          nz = -Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
         } else if (g === GENRE.paroiGauche) {
           nx = 1;
           nz = 0;

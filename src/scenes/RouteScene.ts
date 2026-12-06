@@ -10,6 +10,8 @@ import { avancer, reprendre, traceEnCours } from '../route/conduite';
 import { feuxDuPassage, passageANiveau, railsDe } from '../route/dangers';
 import { type EtatDeLaRoute, etatDeDepart } from '../route/etat';
 import { METEOS, type Meteo, effetsDuMoment, souffle } from '../route/meteo';
+import { type Dessins, PALETTE, dessins } from '../route/dessins';
+import { type ImageDeLaRoute, dessinsAvecImages } from '../route/images';
 import { partDuNoir } from '../route/poursuite';
 import { RenduDeLaRoute } from '../route/rendu';
 import type { DonneesDuGuru } from './GuruScene';
@@ -22,6 +24,12 @@ import { ouvrirLeBancDeLaRoute } from './bancDeLaRoute';
  * On y entre par l'adresse terminée par « #route » (en attendant le poste radio de la chambre) ;
  * « ?code=XXXXXXXX » court une autre route, « ?etape=3 » commence plus loin, « ?banc » ouvre le banc de la lumière.
  */
+/** La palette des images de la route (assets/route/palette.json), si elles ont été converties. */
+const PALETTE_DES_IMAGES = import.meta.glob<{ palette: string[] }>('../../assets/route/palette.json', { eager: true, import: 'default' });
+
+/** Les dessins de la route avec ses images, faits une fois pour tout le jeu. */
+let dessinsDuJeu: { dessins: Dessins; palette: string[] } | null = null;
+
 export class RouteScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
   etat: EtatDeLaRoute = etatDeDepart(GRAINE_DU_JEU);
@@ -40,6 +48,35 @@ export class RouteScene extends Phaser.Scene {
 
   constructor() {
     super('route');
+  }
+
+  /** Les pixels d'une image chargée (RGBA), ou rien. */
+  private pixelsDe(cle: string): ImageData | undefined {
+    if (!this.textures.exists(cle)) return undefined;
+    const source = this.textures.get(cle).getSourceImage() as HTMLImageElement;
+    const tampon = document.createElement('canvas');
+    tampon.width = source.width;
+    tampon.height = source.height;
+    const tctx = tampon.getContext('2d', { willReadFrequently: true })!;
+    tctx.drawImage(source, 0, 0);
+    return tctx.getImageData(0, 0, source.width, source.height);
+  }
+
+  /** Les dessins de la route, avec les images reçues (`route-<nom>`) et leurs cartes de relief (`route-relief-<nom>`). */
+  private dessinsDesImages(): { dessins: Dessins; palette: string[] } {
+    if (dessinsDuJeu) return dessinsDuJeu;
+    const palette = PALETTE_DES_IMAGES['../../assets/route/palette.json']?.palette;
+    if (!palette) return (dessinsDuJeu = { dessins: dessins(), palette: [...PALETTE] });
+    const images: Record<string, ImageDeLaRoute> = {};
+    for (const cle of this.textures.getTextureKeys()) {
+      if (!cle.startsWith('route-') || cle.startsWith('route-relief-')) continue;
+      const nom = cle.slice('route-'.length);
+      const p = this.pixelsDe(cle);
+      if (!p) continue;
+      const r = this.pixelsDe(`route-relief-${nom}`);
+      images[nom] = { largeur: p.width, hauteur: p.height, rgba: p.data, relief: r && r.width === p.width && r.height === p.height ? r.data : undefined };
+    }
+    return (dessinsDuJeu = dessinsAvecImages(images, palette));
   }
 
   create(): void {
@@ -64,7 +101,8 @@ export class RouteScene extends Phaser.Scene {
     if (this.textures.exists('route')) this.textures.remove('route');
     this.surcouche = this.textures.addCanvas('route', canvas)!;
     this.add.image(0, 0, 'route').setOrigin(0);
-    this.rendu = new RenduDeLaRoute();
+    const { dessins: d, palette } = this.dessinsDesImages();
+    this.rendu = new RenduDeLaRoute(d, palette);
     // Le banc de la route, seulement avec l'adresse « ?banc » : la lumière et l'heure à régler (src/scenes/bancDeLaRoute.ts).
     if (params.has('banc')) {
       const fermer = ouvrirLeBancDeLaRoute(this.rendu.reglages, () => this.tempsDeLImage, () => this.etat.heure, window.location.search, {

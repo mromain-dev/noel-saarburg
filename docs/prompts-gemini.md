@@ -1043,7 +1043,7 @@ Avec le bloc de style et le fond magenta de la partie N.
 | P3 | `route-planche-bord-gemini.jpg` | douze objets du bord de la route, des deux époques | 3 rangées de 4 | `route-bord-gemini.jpg` | à demander |
 | P4 | `route-planche-grandes-gemini.jpg` | le portique, l'entrée du tunnel, le passage à niveau, le train | 2, 2, puis 1 | `route-bord-gemini.jpg` | à demander |
 | P5 | `route-planche-lointains-gemini.jpg` | trois panoramas lointains, l'un sous l'autre | 3 rangées de 1 | `route-montagne-gemini.jpg` | à demander |
-| R0 | `route-planche-existantes-relief-gemini.jpg` | le relief des seize images déjà reçues | 3, 2, 3, 2, 6 | `assets/route/planches/existantes.png` (assemblée par le code) | à demander |
+| R0 | `route-planche-existantes-relief-gemini.jpg` | le relief des seize images déjà reçues | 3, 2, 3, 2, 6 | `assets/route/planches/existantes.png` (assemblée par le code ; ses images sont dans le jeu depuis le 6 décembre 2026) | à demander |
 | R1 à R4 | `route-planche-peter-relief-gemini.jpg`, `-circulation-`, `-bord-`, `-grandes-` | le relief de P1 à P4 | la même que leur planche | la planche reçue | après P1 à P4 |
 
 Les lointains (P5) n'ont pas de relief : ils sont trop loin pour la lumière.
@@ -1061,7 +1061,7 @@ Même style pixel art en aplats que l'image jointe, même angle de vue (exacteme
 
 [les règles de toutes les planches]
 
-Trois rangées de trois voitures. Dans chaque rangée, la même voiture en trois poses, de gauche à droite : 1. elle roule tout droit ; 2. elle tourne à gauche, la caisse penchée ; 3. elle tourne à droite, la caisse penchée.
+Trois rangées de trois voitures. Dans chaque rangée, la même voiture en trois poses, de gauche à droite : 1. elle roule tout droit, vue exactement de dos ; 2. elle tourne à gauche : son nez part vers la gauche de l'image, on voit un peu son flanc gauche et sa roue avant gauche, la caisse penchée ; 3. elle tourne à droite : son nez part vers la droite de l'image, on voit un peu son flanc droit et sa roue avant droite, la caisse penchée.
 - Rangée 1 : une voiture de sport des années 2010, d'après la Lotus Evora : un coupé bas et large, un toit qui descend en douceur, deux feux arrière ronds de chaque côté, un petit becquet, une sortie d'échappement au milieu. Orange vif.
 - Rangée 2 : une petite voiture de sport des années 2000, d'après la Lotus Exige : très basse et courte, un toit fermé avec une prise d'air dessus, un grand aileron arrière, quatre petits feux ronds, un diffuseur noir. Vert anglais, vif.
 - Rangée 3 : une voiture de sport des années 80, d'après la Lotus Esprit Turbo : une forme en coin, toute en lignes droites et en arêtes, très basse et très large, une lunette arrière à persiennes noires, de larges feux arrière rectangulaires, un pare-chocs noir. Rouge vif.

@@ -7,6 +7,7 @@
  */
 
 import { generateur } from '../core/hasard';
+import type { Normales } from '../gfx/lumiere';
 import type { TypeDeBord } from './trace';
 
 /** La palette de la route, dessinée de jour. L'indice 0 est le ciel (une teinte par ligne, par le copper). */
@@ -47,15 +48,15 @@ export const PALETTE = [
   '#f4f0dc', // 33 phare
   '#3a3e4e', // 34 vitre de voiture
   '#6a7088', // 35 vitre de voiture, le reflet
-  '#f5c451', // 36 voiture 2026 : or
+  '#2a5cc8', // 36 voiture 2026 : bleu (comme l'image)
   '#ff7a1a', // 37 voiture 2016 : orange
   '#1f8a3a', // 38 voiture 2006 : vert
-  '#2a5cc8', // 39 voiture 1996 : bleu
+  '#f5c451', // 39 voiture 1996 : or (comme l'image)
   '#d02030', // 40 voiture 1986 : rouge
-  '#b08a28', // 41 voiture 2026, l'ombre
+  '#1c3e8a', // 41 voiture 2026, l'ombre
   '#b8501a', // 42 voiture 2016, l'ombre
   '#14602a', // 43 voiture 2006, l'ombre
-  '#1c3e8a', // 44 voiture 1996, l'ombre
+  '#b08a28', // 44 voiture 1996, l'ombre
   '#8a1420', // 45 voiture 1986, l'ombre
   '#46424e', // 46 paroi du tunnel
   '#2c2a32', // 47 paroi du tunnel, l'ombre
@@ -163,6 +164,8 @@ export interface Dessin {
   metres: number;
   /** Pour la lumière : rond (un sapin, une voiture : il regarde de côté à ses bords) ou plat (un panneau, une façade). */
   forme: 'rond' | 'plat';
+  /** Le relief d'une image (src/route/images.ts), pixel par pixel : il se pose sur la forme. Les dessins faits par code n'en ont pas. */
+  normales?: Normales;
 }
 
 class Toile {
@@ -614,11 +617,13 @@ function barriere(baissee: boolean, cote: 'droite' | 'gauche'): Dessin {
 /** Les dessins du bord, par type ; certains ont deux sens. */
 export interface Dessins {
   bord: Record<TypeDeBord, Dessin>;
+  /** Ceux qui changent avec le temps (les lampadaires, les abris), tels qu'aux étapes d'autrefois ; seulement en images. */
+  bordAutrefois: Partial<Record<TypeDeBord, Dessin>>;
   panneauGauche: Dessin;
   tronc: Dessin;
   congere: Dessin;
-  /** La voiture de Peter : [étape][pose]. */
-  voitures: Record<'tout-droit' | 'gauche' | 'droite', Dessin>[];
+  /** La voiture de Peter : [étape][pose] ; les poses du volant à fond, seulement en images. */
+  voitures: (Record<'tout-droit' | 'gauche' | 'droite', Dessin> & Partial<Record<'gauche-fort' | 'droite-fort', Dessin>>)[];
   /** Les autres voitures : [étape][sens][couleur, de 0 à 4]. */
   autres: Record<'dos' | 'face', Dessin[]>[];
   chasseNeige: Dessin;
@@ -629,6 +634,10 @@ export interface Dessins {
   wagon: Dessin;
   /** Les barrières du passage à niveau : celle de notre côté (à droite) et celle d'en face (à gauche). */
   barrieres: Record<'droite' | 'gauche', { levee: Dessin; baissee: Dessin }>;
+  /** Les indices des feux arrière des images de voitures : ils s'allument avec ceux des dessins (`C.feuEteint`). */
+  feux: number[];
+  /** Les indices des vitres des images de maisons : elles s'allument la nuit avec celles des dessins (`C.vitre`). */
+  vitres: number[];
 }
 
 /** Les dessins, faits une fois. */
@@ -650,6 +659,7 @@ export function dessins(): Dessins {
       maison: maison(),
       portique: portique(),
     },
+    bordAutrefois: {},
     panneauGauche: panneauVirage('gauche'),
     tronc: tronc(),
     congere: congere(),
@@ -667,6 +677,8 @@ export function dessins(): Dessins {
       droite: { levee: barriere(false, 'droite'), baissee: barriere(true, 'droite') },
       gauche: { levee: barriere(false, 'gauche'), baissee: barriere(true, 'gauche') },
     },
+    feux: [],
+    vitres: [],
   };
 }
 

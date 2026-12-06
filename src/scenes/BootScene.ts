@@ -21,6 +21,9 @@ const IMAGES_DE_LA_VILLE = import.meta.glob<string>('../../assets/ville/*.png', 
 /** Les cartes de relief dessinées des faces de la ville et des maisons (en gris : clair = qui avance), pour la lumière de la nuit. */
 const RELIEFS = import.meta.glob<string>(['../../assets/ville/relief/*.png', '../../assets/marche/relief/*.png'], { eager: true, import: 'default' });
 const IMAGES_DE_LA_BOUTEILLE = import.meta.glob<string>('../../assets/bouteille/*.png', { eager: true, import: 'default' });
+/** Les images de la route, converties des planches de Gemini, et leurs cartes de relief (src/route/images.ts). */
+const IMAGES_DE_LA_ROUTE = import.meta.glob<string>('../../assets/route/*.png', { eager: true, import: 'default' });
+const RELIEFS_DE_LA_ROUTE = import.meta.glob<string>('../../assets/route/relief/*.png', { eager: true, import: 'default' });
 
 /** Le logo du studio : ses dix-sept lettres. */
 const LETTRES_DU_STUDIO = import.meta.glob<string>('../../assets/titre/lettre-*.png', { eager: true, import: 'default' });
@@ -47,6 +50,8 @@ export class BootScene extends Phaser.Scene {
     // Les faces de la ville (celles qui manquent sont dessinées par code).
     for (const [chemin, url] of Object.entries(IMAGES_DE_LA_VILLE)) this.load.image(`ville-${chemin.replace(/^.*\/(.*)\.png$/, '$1')}`, url);
     for (const [chemin, url] of Object.entries(RELIEFS)) this.load.image(`relief-${chemin.replace(/^.*\/(.*)\.png$/, '$1')}`, url);
+    for (const [chemin, url] of Object.entries(IMAGES_DE_LA_ROUTE)) this.load.image(`route-${chemin.replace(/^.*\/(.*)\.png$/, '$1')}`, url);
+    for (const [chemin, url] of Object.entries(RELIEFS_DE_LA_ROUTE)) this.load.image(`route-relief-${chemin.replace(/^.*\/(.*)\.png$/, '$1')}`, url);
     for (const nom of [...NOMS_DES_OBJETS, ...NOMS_DE_PETER]) this.load.image(`bouteille-${nom}`, IMAGES_DE_LA_BOUTEILLE[`../../assets/bouteille/${nom}.png`]);
   }
 

@@ -1,0 +1,66 @@
+{
+  "peter-1996-tout-droit": [
+    66,
+    46
+  ],
+  "peter-1996-droite": [
+    81,
+    53
+  ],
+  "peter-1996-gauche": [
+    81,
+    49
+  ],
+  "peter-1996-gauche-fort": [
+    96,
+    53
+  ],
+  "peter-1996-droite-fort": [
+    95,
+    53
+  ],
+  "peter-2026-tout-droit": [
+    66,
+    44
+  ],
+  "peter-2026-droite": [
+    82,
+    46
+  ],
+  "peter-2026-gauche": [
+    76,
+    48
+  ],
+  "peter-2026-gauche-fort": [
+    85,
+    48
+  ],
+  "peter-2026-droite-fort": [
+    89,
+    48
+  ],
+  "sapin": [
+    45,
+    80
+  ],
+  "petit-sapin": [
+    23,
+    40
+  ],
+  "piquet": [
+    14,
+    28
+  ],
+  "congere": [
+    32,
+    24
+  ],
+  "panneau-virage": [
+    15,
+    36
+  ],
+  "chalet": [
+    76,
+    56
+  ]
+}

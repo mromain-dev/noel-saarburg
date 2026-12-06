@@ -210,12 +210,12 @@ Les commandes de la ville rendent une action par appui. Ici, il faut savoir ce q
 
 ## Les images
 
-Toutes sur une palette, celle de la route, dessinées **de jour** : les heures viennent des tables. Détail et prompts : partie N de [prompts-gemini.md](prompts-gemini.md).
+Toutes sur une palette, celle de la route, dessinées **de jour** : les heures viennent des tables. Elles se demandent à Gemini en **planches** : plusieurs images sur une seule, et leurs cartes de relief sur une planche jumelle (partie P de [prompts-gemini.md](prompts-gemini.md) ; la partie N garde le style).
 
 | Image | Taille dans le jeu |
 | --- | --- |
 | La forêt du col, les crêtes, les collines, le plateau, la vallée et Saarburg au loin, deux plans chacun | 640 × 80 chacun |
-| La voiture de Peter, une par époque : droite, tourne à gauche, tourne à droite | environ 64 × 38 |
+| La voiture de Peter, une par époque : droite, tourne à gauche, tourne à droite (et, pour 2026 et 1996, les deux poses du volant à fond) | 66 × 46 environ, un pixel de l'image pour un pixel de l'écran |
 | Les voitures des cinq époques, de dos et de face | environ 56 × 36 au plus près |
 | La voiture noire, de dos | environ 60 × 38 |
 | Le chasse-neige, de dos | environ 70 × 48 |

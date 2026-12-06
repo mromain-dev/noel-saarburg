@@ -30,12 +30,15 @@
 //     voir docs/prompts-gemini.md, partie O). Calée sur la source par le contour du magenta, découpée et réduite comme elle,
 //     écrite en gris dans `relief/<nom>.png` à côté de l'image, retournée avec elle si elle a un miroir.
 //     La lumière y lit la vraie hauteur de chaque point.
+// - planches : des sources qui portent plusieurs images en rangées sur le magenta, et leur relief en planche jumelle
+//   (voir deplierLesPlanches plus bas, et docs/prompts-gemini.md, partie P).
 // Avec `reprendre` (une palette déjà faite, celle de l'écran où vont les images), il ne calcule pas de palette.
 // Il écrit aussi, si `tailles` est donné, la taille de chaque image (le jeu s'en sert pour poser la rue).
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { PNG } from 'pngjs';
+import { decouperLaPlanche, extraire, nommerLaPlanche } from './planches.mjs';
 import { coupeMediane, dedoublonner, depuisHex, estChaud, estMagenta, lireImage, plusProche, raviverPixels, recadrer, reduire, reduireParVote, versHex } from './outils-images.mjs';
 
 const chemin = process.argv[2];
@@ -44,20 +47,6 @@ if (!chemin) {
   process.exit(1);
 }
 const reglages = JSON.parse(readFileSync(chemin, 'utf8'));
-// --seulement nom1,nom2 : ne refait que ces images, sur la palette déjà écrite ; les autres images, la palette, les tailles
-// et les points des autres ne bougent pas. Pour reprendre un décor sans toucher aux personnages qui partagent sa palette.
-const iSeulement = process.argv.indexOf('--seulement');
-const seulement = iSeulement > 0 ? new Set(process.argv[iSeulement + 1].split(',')) : null;
-if (seulement) {
-  const inconnus = [...seulement].filter((n) => !reglages.couches.some((c) => c.nom === n));
-  if (inconnus.length) {
-    console.error(`Images inconnues dans ${chemin} : ${inconnus.join(', ')}`);
-    process.exit(1);
-  }
-  reglages.couches = reglages.couches.filter((c) => seulement.has(c.nom));
-  reglages.reprendre ??= reglages.palette;
-}
-const dejaEcrit = (fichier) => (seulement && fichier ? JSON.parse(readFileSync(fichier, 'utf8')) : {});
 const dossier = dirname(chemin);
 const BRUME = depuisHex(reglages.brume ?? '#141a4a');
 
@@ -87,11 +76,14 @@ function auPlusProche(img, tw, th, estFond) {
  * et celui de la carte se répondent ; la partie prise (`vue`) s'y reporte à l'échelle. Rend un gris par pixel (NaN : le fond).
  */
 function reliefDe(c, cadre, vue, largeur, hauteur) {
-  if (c.zone || c.rotation) throw new Error(`${c.nom} : le relief ne suit pas encore une zone ni une rotation.`);
+  if (c.rotation || (c.zone && !c.zoneDuRelief)) throw new Error(`${c.nom} : le relief ne suit pas encore une rotation, ni une zone hors d'une planche.`);
   const carte = lire(c.relief);
   // Trois pixels de bord laissés de côté : une capture d'écran y laisse parfois une ligne (verte, noire) qui fausserait le cadre.
+  // Dans une planche jumelle, la carte de l'image se cale par son propre contour, dans sa zone.
   const B = 3;
-  const cr = c.rogner ? cadreDuSujet(carte, B, B, carte.width - 2 * B, carte.height - 2 * B, fondDe(c)) : { x0: 0, y0: 0, w: carte.width, h: carte.height };
+  const z = c.zoneDuRelief;
+  const base = z ? { x0: z[0], y0: z[1], w: z[2], h: z[3] } : { x0: B, y0: B, w: carte.width - 2 * B, h: carte.height - 2 * B };
+  const cr = c.rogner || z ? cadreDuSujet(carte, base.x0, base.y0, base.w, base.h, fondDe(c)) : { x0: 0, y0: 0, w: carte.width, h: carte.height };
   const ecart = Math.abs(cr.w / cr.h / (cadre.w / cadre.h) - 1);
   if (ecart > 0.02) console.warn(`${c.nom} : le relief n'a pas les proportions de l'image (${Math.round(ecart * 100)} % d'écart) : vérifier le calage.`);
   const kx = cr.w / cadre.w;
@@ -117,6 +109,80 @@ const lire = (s) => {
   if (!sources.has(s)) sources.set(s, lireImage(s));
   return sources.get(s);
 };
+
+/** Le fichier tel quel, ou le même avec l'autre extension (.png pour .jpg, et l'inverse) s'il n'existe que celui-là. */
+function trouver(fichier) {
+  if (existsSync(fichier)) return fichier;
+  const autre = fichier.replace(/\.(png|jpe?g)$/i, (x) => (x.toLowerCase() === '.png' ? '.jpg' : '.png'));
+  return existsSync(autre) ? autre : fichier;
+}
+
+/**
+ * Les planches (docs/prompts-gemini.md, partie P) : plusieurs images sur une seule source, et leur carte de relief
+ * sur une planche jumelle, rangée pareil. Chaque image devient une couche : isolée de ses voisines, découpée, rognée.
+ * Une rangée donne sa `hauteur` en pixels de jeu : la plus haute de la rangée la prend, les autres suivent à la même
+ * échelle ; `hauteurs` en donne une à une image seule. `reglages` s'ajoute à chaque couche de la planche.
+ * Une planche pas encore reçue est sautée (ses images attendront) ; un relief pas encore reçu aussi (la lumière fait
+ * alors sans, à la façon de chaque écran).
+ */
+function deplierLesPlanches(planches) {
+  const out = [];
+  for (const planche of planches ?? []) {
+    // Gemini rend du PNG ou du JPEG : l'une ou l'autre extension.
+    const p = { ...planche, source: trouver(planche.source), relief: planche.relief && trouver(planche.relief) };
+    const noms = p.rangees.map((r) => r.noms);
+    if (!existsSync(p.source)) {
+      console.log(`${p.source} : pas encore reçue ; ${noms.flat().filter(Boolean).length} images attendront.`);
+      continue;
+    }
+    const fond = p.reglages?.fondSombre ? estMagentaSombre : estMagenta;
+    const img = lire(p.source);
+    const rangees = decouperLaPlanche(img, { fond });
+    console.log(`${p.source} : ${rangees.length} rangées de ${rangees.map((r) => r.length).join(', ')} images.`);
+    const taches = nommerLaPlanche(rangees, noms, p.source);
+    let reliefs = null;
+    if (p.relief && existsSync(p.relief)) {
+      const rr = decouperLaPlanche(lire(p.relief), { fond });
+      console.log(`${p.relief} : ${rr.length} rangées de ${rr.map((r) => r.length).join(', ')} cartes.`);
+      reliefs = nommerLaPlanche(rr, noms, p.relief);
+    } else if (p.relief) console.log(`${p.relief} : pas encore reçue ; la lumière fera sans (chaque écran a sa façon).`);
+    for (const r of p.rangees) {
+      const plusHaute = Math.max(...r.noms.filter(Boolean).map((nom) => taches[nom].cadre[3]));
+      for (const nom of r.noms) {
+        if (!nom) continue;
+        const t = taches[nom];
+        const cle = `${p.source}#${nom}`;
+        sources.set(cle, extraire(img, t));
+        const seule = r.hauteurs?.[nom];
+        const couche = { ...(p.reglages ?? {}), nom, source: cle, zone: [0, 0, t.cadre[2], t.cadre[3]], rogner: true, ...(seule ? { hauteur: seule } : { echelle: r.hauteur / plusHaute }) };
+        if (reliefs) {
+          const cr = `${p.relief}#${nom}`;
+          sources.set(cr, extraire(lire(p.relief), reliefs[nom]));
+          couche.relief = cr;
+          couche.zoneDuRelief = [0, 0, reliefs[nom].cadre[2], reliefs[nom].cadre[3]];
+        }
+        out.push(couche);
+      }
+    }
+  }
+  return out;
+}
+reglages.couches = [...deplierLesPlanches(reglages.planches), ...(reglages.couches ?? [])];
+
+// --seulement nom1,nom2 : ne refait que ces images, sur la palette déjà écrite ; les autres images, la palette, les tailles
+// et les points des autres ne bougent pas. Pour reprendre un décor sans toucher aux personnages qui partagent sa palette.
+const iSeulement = process.argv.indexOf('--seulement');
+const seulement = iSeulement > 0 ? new Set(process.argv[iSeulement + 1].split(',')) : null;
+if (seulement) {
+  const inconnus = [...seulement].filter((n) => !reglages.couches.some((c) => c.nom === n));
+  if (inconnus.length) {
+    console.error(`Images inconnues dans ${chemin} : ${inconnus.join(', ')}`);
+    process.exit(1);
+  }
+  reglages.couches = reglages.couches.filter((c) => seulement.has(c.nom));
+  reglages.reprendre ??= reglages.palette;
+}
+const dejaEcrit = (fichier) => (seulement && fichier ? JSON.parse(readFileSync(fichier, 'utf8')) : {});
 
 /** Le cadre du sujet : les lignes et colonnes où il y a assez de pixels qui ne sont pas du fond. */
 function cadreDuSujet(img, x0, y0, w, h, fond = estMagenta) {
@@ -294,7 +360,7 @@ for (const c of couches) {
 }
 
 const hex = palette.map(versHex);
-const lesSources = [...new Set(reglages.couches.map((c) => c.source))];
+const lesSources = [...new Set(reglages.couches.map((c) => c.source.split('#')[0]))];
 if (reglages.reprendre) console.log(`Palette reprise de ${reglages.reprendre} : ${hex.length} couleurs.`);
 else {
   writeFileSync(
