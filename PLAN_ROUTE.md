@@ -381,4 +381,19 @@ Le 6 décembre 2026, à la demande de Mathieu (« on lance le développement com
   - Le critère « l'ombre change de côté quand une lampe passe » est tenu par la voiture : juste avant la lampe, son dos est sombre ; juste après, il s'éclaire.
   - Restent pour plus tard : les flocons dans le faisceau (étape 4), les phares d'en face, les feux arrière des autres voitures et le gyrophare (étape 5), l'éclair (étape 4).
   - **À régler avec Mathieu, sur le banc** : les quatre ciels et leurs ambiances, la force du soleil, l'éventail des phares, les lampes.
+- **Étape 4, faite** : `src/route/meteo.ts`, `src/route/effets.ts`, `src/route/camera.ts` ; la météo dans `conduite.ts`, `rendu.ts`, `RouteScene` et le banc ; les brouillons `npm run brouillons -- route-neige` ; tests `route-meteo`.
+  - Chaque étape a sa suite de temps, tirée de la graine et de l'étape : la même graine donne la même suite, quoi que fasse le joueur. Les changements comptent en secondes de course : le premier dix à vingt secondes après le départ de l'étape, puis toutes les vingt à quarante secondes. Annonce cinq secondes avant (`meteo-annoncee`), fondu de trois secondes (`meteo`). Au changement d'année, un temps que l'étape ne permet pas s'en va d'un coup, sous l'éclat blanc.
+  - La fin de l'étape 5 (à partir de 72 % de sa longueur) impose la neige, annoncée comme les autres.
+  - La neige au sol monte sous la neige (vite sous la grosse neige), fond au soleil, et ne bouge pas dans le tunnel. L'adhérence ne dépend que d'elle (le tunnel est sec), plus les plaques de verglas quand il gèle : ce qu'on voit est ce qui glisse.
+  - La route blanchit par taches posées sur elle, avec un grain de deux pixels de près comme de loin ; les ornières restent sombres. Les plaques de verglas, à leur place dans le tracé, ne se montrent que quand il gèle, avec des reflets qui scintillent au soleil et dans les phares.
+  - Le brouillard de chaque temps a sa distance (`vueDebut`, `vueFin`) et sa force (`voile`). Le ciel se couvre et grise ; pendant l'annonce, le temps qui vient se voit déjà au loin. Les étoiles se cachent sous les nuages.
+  - La neige qui file vers nous : des flocons en mètres devant la caméra, qui naissent au loin et passent la caméra ; la grosse neige en traits. Chaque pixel sait sa profondeur : ce qui est devant un flocon le cache. Un flocon prend la lumière de l'endroit où il est (il brille dans les phares et sous les lampadaires).
+  - Dans le brouillard et la grosse neige, la nuit, les faisceaux se voient dans l'air.
+  - Le vent : un sens qui tourne lentement et des rafales (`souffle`). Le même nombre pousse la voiture, couche la neige et fait le bruit du vent.
+  - Les temps de l'étape 2 remontés à 34 + 16 s par point : le pilote de test, parti sous une route toute blanche, n'avait que 3,6 s de marge ; il en a 8,6.
+  - En passant : les phares coupent à 26 m, en fondu sur 30 m (sans quoi la neige s'éclairait jusqu'à l'horizon, en rectangle) ; le sol se projette plus près (une bande de neige restait parfois sous la route, en bas de l'écran).
+  - Le banc a un bouton « Météo » et les six temps à imposer ; l'adresse prend `&meteo=grosse-neige` (ou un autre temps).
+  - Le temps de l'image : de 1,3 à 7 ms (le brouillard de nuit, avec les faisceaux dans l'air, est le plus cher).
+  - Restent pour plus tard : la neige qui tient sur les lutins (avec les images, étape 7), la voix qui annonce le temps (étape 6), l'éclair.
+  - **À choisir par Mathieu** : la façon des flocons sur les brouillons (`essais/brouillons-route-neige.png`), puis chaque temps sur le banc.
 

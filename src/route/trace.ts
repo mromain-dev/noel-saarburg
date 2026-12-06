@@ -89,7 +89,7 @@ export const ETAPES: readonly ReglagesDEtape[] = [
     dangers: { troncs: 0, congeres: 3, plaques: 2, chasseNeige: 0 },
     circulation: { meme: 4, face: 7 },
     decor: 'cretes',
-    temps: { depart: 32, parControle: 15 },
+    temps: { depart: 34, parControle: 16 },
     controles: 7,
     meteos: ['eclaircie', 'neige', 'vent'],
     imposes: [{ type: 'tunnel', a: 0.42, longueur: 600, droit: false }],

@@ -8,6 +8,7 @@ import { pollPads, rumble } from '../input/gamepad';
 import { GRAINE_DU_JEU, graineDuCode } from '../route/code';
 import { avancer, reprendre } from '../route/conduite';
 import { type EtatDeLaRoute, etatDeDepart } from '../route/etat';
+import { METEOS, type Meteo, effetsDuMoment, souffle } from '../route/meteo';
 import { RenduDeLaRoute } from '../route/rendu';
 import type { DonneesDuGuru } from './GuruScene';
 import { ouvrirLeBancDeLaRoute } from './bancDeLaRoute';
@@ -32,6 +33,8 @@ export class RouteScene extends Phaser.Scene {
   private guruLance = false;
   /** Le temps moyen de calcul d'une image, en millisecondes. */
   tempsDeLImage = 0;
+  /** Un temps imposé (le banc, l'adresse « ?meteo=brouillard »), ou null : celui de la course. */
+  meteoImposee: Meteo | null = null;
 
   constructor() {
     super('route');
@@ -43,6 +46,8 @@ export class RouteScene extends Phaser.Scene {
     const etape = Math.max(0, Math.min(4, Number(params.get('etape') ?? 0) || 0));
     this.horloge = new PasFixe(PAS);
     this.etat = etatDeDepart(graine, etape);
+    const meteo = params.get('meteo') as Meteo | null;
+    this.meteoImposee = meteo && METEOS.includes(meteo) ? meteo : null;
     this.memoire = memoireDeConduite();
     this.touches.clear();
     this.guruLance = false;
@@ -60,7 +65,12 @@ export class RouteScene extends Phaser.Scene {
     this.rendu = new RenduDeLaRoute();
     // Le banc de la route, seulement avec l'adresse « ?banc » : la lumière et l'heure à régler (src/scenes/bancDeLaRoute.ts).
     if (params.has('banc')) {
-      const fermer = ouvrirLeBancDeLaRoute(this.rendu.reglages, () => this.tempsDeLImage, () => this.etat.heure, window.location.search);
+      const fermer = ouvrirLeBancDeLaRoute(this.rendu.reglages, () => this.tempsDeLImage, () => this.etat.heure, window.location.search, {
+        lire: () => this.meteoImposee,
+        imposer: (m) => {
+          this.meteoImposee = m;
+        },
+      });
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, fermer);
     }
 
@@ -115,6 +125,13 @@ export class RouteScene extends Phaser.Scene {
       return;
     }
     const conduite = lireLaConduite(this.memoire, this.touches, pollPads(), this.doigts());
+    // Un temps imposé ne change plus.
+    if (this.meteoImposee) {
+      this.etat.meteo = this.meteoImposee;
+      this.etat.suivante = null;
+      this.etat.fondu = 0;
+      this.etat.avantChangement = 1e9;
+    }
     for (const ev of avancer(this.etat, conduite)) {
       if (ev === 'compte') audio.tic(0.12);
       else if (ev === 'partez') audio.cloche(587, 0.25);
@@ -129,6 +146,10 @@ export class RouteScene extends Phaser.Scene {
       else if (ev === 'defaite') audio.cloche(73.4, 0.4);
       else if (ev === 'arrivee') audio.cloche(196, 0.5);
     }
+    this.rendu.pasDesEffets(this.etat);
+    // Le vent qu'on entend est celui qui pousse la voiture et couche la neige ; la neige qui tombe souffle un peu aussi.
+    const effets = effetsDuMoment(this.etat);
+    if (this.etat.pas % 5 === 0) audio.vent(Math.min(1, Math.abs(souffle(this.etat)) * 0.9 + effets.flocons * 0.12), 0.8);
   }
 
   /** La défaite : l'écran « Guru Meditation » passe devant, la route attend derrière, en pause. */

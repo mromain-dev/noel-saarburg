@@ -5,11 +5,13 @@
  * et de l'étape (`traceDe`), toujours le même.
  */
 
+import { PAS_PAR_SECONDE } from '../config';
 import { melange } from '../core/hasard';
+import { type Meteo, entrerDansLEtape } from './meteo';
 import { ETAPES } from './trace';
 
-/** Les pas fixes par seconde. */
-export const PAS_PAR_SECONDE = 50;
+/** Les pas fixes par seconde (src/config.ts). */
+export { PAS_PAR_SECONDE };
 
 /** Ce qui se passe en ce moment. */
 export type Mode =
@@ -57,8 +59,18 @@ export interface EtatDeLaRoute {
   annee: number;
   /** L'horloge du ciel, de 0 à 1,5 pour toute la course (voir `heureDe`). */
   heure: number;
-  /** De 0 à 1 : la neige sur la route. Elle blanchit la chaussée et baisse l'adhérence (étape 4). */
+  /** De 0 à 1 : la neige sur la route. Elle blanchit la chaussée, baisse l'adhérence et la pointe. */
   neigeAuSol: number;
+  /** Le temps qu'il fait (pendant un fondu : celui qui s'en va). */
+  meteo: Meteo;
+  /** Le temps annoncé, qui vient, ou null. */
+  suivante: Meteo | null;
+  /** Les pas de course avant le prochain changement de temps (l'annonce part cinq secondes avant). */
+  avantChangement: number;
+  /** Les pas déjà faits du fondu en cours, ou 0. */
+  fondu: number;
+  /** Le hasard de la météo de l'étape (`pasDuHasard`) : sa propre suite, la même pour une graine, quoi que fasse le joueur. */
+  hasardMeteo: number;
   /** La station de la radio (étape 8). */
   station: number;
   /** Les pas qui restent à l'éclat blanc du changement d'année. */
@@ -78,7 +90,7 @@ export function heureDe(etape: number, part: number): number {
 /** Le départ de la course. `etape` : pour commencer plus loin (les tests, l'adresse `#route-3`). */
 export function etatDeDepart(graine: number, etape = 0): EtatDeLaRoute {
   const r = ETAPES[etape];
-  return {
+  const e: EtatDeLaRoute = {
     graine,
     hasard: melange(graine, 99),
     pas: 0,
@@ -97,8 +109,15 @@ export function etatDeDepart(graine: number, etape = 0): EtatDeLaRoute {
     annee: r.annee,
     heure: heureDe(etape, 0),
     neigeAuSol: 0,
+    meteo: r.meteos[0],
+    suivante: null,
+    avantChangement: 0,
+    fondu: 0,
+    hasardMeteo: 1,
     station: 0,
     eclat: 0,
     defaites: 0,
   };
+  entrerDansLEtape(e);
+  return e;
 }

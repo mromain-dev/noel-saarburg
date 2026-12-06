@@ -16,12 +16,14 @@ import { H, W } from '../config';
 import type { Rgb } from '../gfx/copper';
 import { glyphPixels } from '../gfx/glyphs';
 import { enPaliers } from '../gfx/lumiere';
-import { rgb } from '../gfx/palette';
+import { bayer, rgb } from '../gfx/palette';
 import { ETOILES, ambiance, couleurDuCiel, nuit, plier, soleil } from './ciel';
 import { traceEnCours } from './conduite';
 import { C, type Dessin, type Dessins, LARGEUR_DU_LOINTAIN, PALETTE, VIDE, cretes, dessins } from './dessins';
+import { NeigeQuiFile } from './effets';
 import { PAS_PAR_SECONDE, type EtatDeLaRoute } from './etat';
 import { AMBIANCE_DU_TUNNEL, GENRE, LAMPADAIRE, LAMPE_DU_TUNNEL, couleurDesPhares, phares } from './lumiere';
+import { EFFETS, type EffetsDuTemps, effetsDuMoment, partDeLAnnonce, souffle } from './meteo';
 import { CAMERA_H, type Camera, FOCALE, HORIZON, RECUL, RouteProjetee, VUE_H, cameraDerriere, ligneAPlat } from './projection';
 import { DEMI_ROUTE, ETAPES, type PassagePose, TRONCON, type Trace, premierApres } from './trace';
 
@@ -54,11 +56,20 @@ export interface ReglagesDuRendu {
   phares: boolean;
   /** Les lampes du tunnel et les lampadaires des villages. */
   lampes: boolean;
+  /** La météo à l'écran : les flocons, le ciel couvert, la route qui blanchit, les plaques de verglas, les faisceaux dans le brouillard. */
+  meteo: boolean;
   /** Une heure imposée (de 0 à 1,5), ou null : celle de la course. */
   heure: number | null;
 }
 
-export const REGLAGES_DU_JEU: Readonly<ReglagesDuRendu> = { brouillard: true, soleil: true, phares: true, lampes: true, heure: null };
+export const REGLAGES_DU_JEU: Readonly<ReglagesDuRendu> = { brouillard: true, soleil: true, phares: true, lampes: true, meteo: true, heure: null };
+
+/** La teinte d'un ciel tout gris (la neige, le brouillard), de jour : la nuit, l'ambiance l'assombrit. */
+const GRIS: Rgb = [196, 202, 218];
+/** La teinte d'un flocon. */
+const FLOCON: Rgb = [238, 238, 255];
+/** Les faisceaux se voient dans l'air quand le voile dépasse ce seuil (le brouillard, la grosse neige). */
+const VOILE_DES_FAISCEAUX = 0.7;
 
 /** Les teintes qui brillent seules : la lumière ne les change pas. */
 export const BRILLE: ReadonlySet<number> = new Set([C.fenetre, C.feu, C.lampe, C.phare]);
@@ -80,6 +91,21 @@ function bruit2(x: number, y: number): number {
   let h = Math.imul(x, 374761393) + Math.imul(y, 668265263);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/** Un bruit lisse de 0 à 1 : des taches douces, toujours les mêmes pour un endroit. */
+function bruitLisse(x: number, y: number): number {
+  const xi = Math.floor(x);
+  const yi = Math.floor(y);
+  const fx = x - xi;
+  const fy = y - yi;
+  const sx = fx * fx * (3 - 2 * fx);
+  const sy = fy * fy * (3 - 2 * fy);
+  const a = bruit2(xi, yi);
+  const b = bruit2(xi + 1, yi);
+  const c = bruit2(xi, yi + 1);
+  const d = bruit2(xi + 1, yi + 1);
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
 }
 
 const emballer = (c: Rgb) => (255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0];
@@ -121,6 +147,15 @@ export class RenduDeLaRoute {
   private readonly lampes: LampeVue[] = [];
   /** Pour chaque mètre de profondeur (décalé de RAYON_MAX), la première lampe qui peut y porter. */
   private readonly premiereLampe = new Int16Array(PORTEE_DES_LUMIERES + 2 * RAYON_MAX + 4);
+  /** Les effets de la météo dans l'image en cours, et la neige sur la route. */
+  private effets: EffetsDuTemps = EFFETS.eclaircie;
+  private blanc = 0;
+  /** La teinte du brouillard, et la part de ciel couvert. */
+  private brume: Rgb = [0, 0, 0];
+  private pas = 0;
+  /** Les flocons : nés de la graine de la course. */
+  private neige: NeigeQuiFile | null = null;
+  private graineDeLaNeige = -1;
   reglages: ReglagesDuRendu = { ...REGLAGES_DU_JEU };
 
   constructor(d: Dessins = dessins(), palette: readonly string[] = PALETTE) {
@@ -181,8 +216,11 @@ export class RenduDeLaRoute {
     const tunnel = t.passages.find((p) => p.type === 'tunnel');
     const voitureAuTunnel = !!tunnel && e.z >= tunnel.debut && e.z < tunnel.fin;
     this.remap = allumees(nuit(heure), voitureAuTunnel);
+    this.effets = this.reglages.meteo ? effetsDuMoment(e) : EFFETS.eclaircie;
+    this.blanc = this.reglages.meteo ? e.neigeAuSol : 0;
+    this.pas = e.pas;
 
-    this.preparerLesTeintes(heure);
+    this.preparerLesTeintes(heure, e);
     this.fond(t, z, heure);
     this.laRoute(t, this.camera.z);
     this.laVoiture(e);
@@ -190,16 +228,51 @@ export class RenduDeLaRoute {
     const sortie = new Uint32Array(rgba.buffer, rgba.byteOffset, W * H);
     this.couleurs(sortie, e, t, heure, voitureAuTunnel);
     this.leCiel(sortie, e, heure);
+    if (this.reglages.meteo) this.lesFlocons(sortie, e, t, heure, voitureAuTunnel);
     this.laBande(sortie, e);
     this.leHaut(sortie, e);
   }
 
+  /** Les flocons de la course `e`, nés de sa graine. */
+  private flocons(e: EtatDeLaRoute): NeigeQuiFile {
+    if (!this.neige || this.graineDeLaNeige !== e.graine) {
+      this.neige = new NeigeQuiFile(e.graine);
+      this.graineDeLaNeige = e.graine;
+    }
+    return this.neige;
+  }
+
+  /** Un pas des effets de la météo (les flocons bougent par pas fixes, comme la course). */
+  pasDesEffets(e: EtatDeLaRoute): void {
+    const t = traceEnCours(e);
+    const tunnel = t.passages.find((p) => p.type === 'tunnel');
+    const effets = effetsDuMoment(e);
+    const roule = e.mode === 'course' || e.mode === 'arrivee';
+    // Dans le tunnel, il ne neige pas : les flocons qui restent finissent leur course, aucun ne naît.
+    const abrite = !!tunnel && e.z >= tunnel.debut && e.z < tunnel.fin;
+    this.flocons(e).regler({ vitesse: roule ? e.vitesse : 0, densite: abrite ? 0 : effets.flocons, traits: effets.traits, vent: souffle(e) });
+    this.flocons(e).pas();
+  }
+
   /** Le ciel, ligne par ligne, et les teintes de chaque palier de brouillard, sous l'ambiance de l'heure et sous celle du tunnel. */
-  private preparerLesTeintes(heure: number): void {
-    for (let y = 0; y < H; y++) this.ciel[y] = emballer(couleurDuCiel(heure, y));
-    const brume = couleurDuCiel(heure, HORIZON);
-    const force = this.reglages.brouillard ? 0.6 : 0;
+  private preparerLesTeintes(heure: number, e: EtatDeLaRoute): void {
     const amb = ambiance(heure);
+    const ef = this.effets;
+    // Le ciel couvert : la brume prend le gris des nuages (assombri la nuit) ; pendant l'annonce, le ciel change d'abord au loin.
+    const gris: Rgb = [GRIS[0] * plier(amb[0]), GRIS[1] * plier(amb[1]), GRIS[2] * plier(amb[2])];
+    const horizon = couleurDuCiel(heure, HORIZON);
+    const couvert = ef.couvert;
+    const brume: Rgb = [horizon[0] + (gris[0] - horizon[0]) * couvert, horizon[1] + (gris[1] - horizon[1]) * couvert, horizon[2] + (gris[2] - horizon[2]) * couvert];
+    this.brume = brume;
+    const annonce = this.reglages.meteo ? partDeLAnnonce(e) : 0;
+    const couvertQuiVient = e.suivante ? EFFETS[e.suivante].couvert : couvert;
+    for (let y = 0; y < H; y++) {
+      const c = couleurDuCiel(heure, y);
+      const v = Math.min(1, y / HORIZON);
+      const k = (couvert + (couvertQuiVient - couvert) * annonce * v * v) * (0.35 + 0.65 * v);
+      this.ciel[y] = emballer3(c[0] + (gris[0] - c[0]) * k, c[1] + (gris[1] - c[1]) * k, c[2] + (gris[2] - c[2]) * k);
+    }
+    const force = this.reglages.brouillard ? ef.voile : 0;
     const ambiances = [amb, AMBIANCE_DU_TUNNEL].map((a) => [plier(a[0]), plier(a[1]), plier(a[2])]);
     for (let p = 0; p < PALIERS; p++) {
       const k = (force * p) / (PALIERS - 1);
@@ -223,10 +296,10 @@ export class RenduDeLaRoute {
     }
   }
 
-  /** Le palier de brouillard à la profondeur d (en mètres). */
+  /** Le palier de brouillard à la profondeur d (en mètres) : la météo dit où l'air commence à voiler, et où il voile tout. */
   private palierA(d: number): number {
-    const debut = 160;
-    const fin = 600;
+    const debut = this.effets.vueDebut;
+    const fin = this.effets.vueFin;
     if (d <= debut) return 0;
     return Math.min(PALIERS - 1, Math.floor(((d - debut) / (fin - debut)) * PALIERS));
   }
@@ -299,6 +372,7 @@ export class RenduDeLaRoute {
       // L'entrée du tunnel vue du dehors : la montagne, percée.
       if (tunnel && zCamera < tunnel.debut && Math.abs(zA + TRONCON - tunnel.debut) < 0.01) this.montagneDuTunnel(k + 1, p);
       this.sol(k, j, passage, p);
+      this.plaques(t, k, zA);
       if (passage?.type === 'tunnel') this.voute(k, j, p);
       // Les points de contrôle : la poutre du portique, en travers.
       for (const c of t.controles) if (c >= zA && c < zA + TRONCON) this.poutre(k, (c - zA) / TRONCON, p);
@@ -366,9 +440,77 @@ export class RenduDeLaRoute {
         remplir(0.88, 0.93, C.ligne);
         if (tiret) remplir(-0.025, 0.025, C.ligne);
       }
+      // La neige sur la route (dans le tunnel, la route est sèche).
+      if (this.blanc > 0 && passage?.type !== 'tunnel') this.blanchir(o, cx, dm, (j - 1 + f) * TRONCON, d);
       // Le passage à niveau : deux rails en travers.
       if (passage?.type === 'passage-a-niveau' && (j * TRONCON - passage.debut) % 30 < TRONCON && (j * TRONCON - passage.debut) >= 27 && f > 0.3 && f < 0.6)
         remplir(-1.6, 1.6, C.metalSombre);
+    }
+  }
+
+  /**
+   * La neige sur une ligne de chaussée : elle la blanchit par taches posées sur la route (elles défilent avec elle),
+   * d'autant plus que la neige au sol monte ; les ornières des voitures passées restent plus sombres.
+   */
+  private blanchir(o: number, cx: number, dm: number, z: number, d: number): void {
+    const s = this.blanc;
+    const x0 = Math.max(0, Math.round(cx - dm));
+    const x1 = Math.min(W, Math.round(cx + dm));
+    // Le grain fait environ deux pixels, de près comme de loin : ses cases se comptent par puissances de deux,
+    // les lignes voisines partagent les mêmes.
+    const nu = 1 << Math.max(4, Math.min(8, Math.round(Math.log2(Math.max(1, dm / 2)))));
+    const lignesParMetre = (FOCALE * CAMERA_H) / Math.max(1, d * d);
+    const nz = 1 << Math.max(0, Math.min(6, Math.round(Math.log2(Math.max(1, lignesParMetre / 2)))));
+    const zg = Math.floor(z * nz);
+    const zt = z * 0.12;
+    for (let x = x0; x < x1; x++) {
+      const u = (x - cx) / dm;
+      const a = Math.abs(u);
+      // Les ornières : deux traces par voie, où la neige est tassée.
+      const t1 = (a - 0.28) / 0.08;
+      const t2 = (a - 0.72) / 0.08;
+      const creux = Math.max(0, 1 - t1 * t1) + Math.max(0, 1 - t2 * t2);
+      const seuil = s * 1.15 - creux * 0.75;
+      // De larges taches douces, et un grain fin par-dessus.
+      const b = 0.65 * bruitLisse(u * 3 + 40, zt) + 0.35 * bruit2(Math.floor(u * nu) + nu * 31, zg);
+      if (b < seuil - 0.1) this.ib[o + x] = C.routeBlanche;
+      else if (b < seuil) this.ib[o + x] = C.neigeOmbre;
+    }
+  }
+
+  /** Les plaques de verglas d'un tronçon : elles ont leur place dans le tracé, et ne se voient que quand il gèle. */
+  private plaques(t: Trace, k: number, zA: number): void {
+    const presence = this.effets.verglas;
+    const r = this.route;
+    if (presence <= 0 || k + 1 >= r.combien) return;
+    const zB = zA + TRONCON;
+    const { ib } = this;
+    const ya = r.y[k];
+    const yb = r.y[k + 1];
+    if (ya <= yb) return;
+    for (let i = premierApres(t.dangers, zA - 80); i < t.dangers.length && t.dangers[i].z < zB; i++) {
+      const g = t.dangers[i];
+      if (g.type !== 'plaque' || g.z + g.longueur <= zA) continue;
+      const f0 = Math.max(0, (g.z - zA) / TRONCON);
+      const f1 = Math.min(1, (g.z + g.longueur - zA) / TRONCON);
+      const bas = Math.min(VUE_H, Math.ceil(ya + (yb - ya) * f0));
+      for (let y = Math.max(0, Math.ceil(ya + (yb - ya) * f1)); y < bas; y++) {
+        const f = (ya - y) / (ya - yb);
+        const cx = r.x[k] + (r.x[k + 1] - r.x[k]) * f;
+        const dm = r.demi[k] + (r.demi[k + 1] - r.demi[k]) * f;
+        const zc = Math.floor((zA + f * TRONCON) * 2);
+        // Des bords irréguliers, toujours les mêmes pour une plaque.
+        const bord = (bruit2(zc, i) - 0.5) * 0.25;
+        const x0 = Math.max(0, Math.round(cx + Math.max(-1.02, g.x - g.largeur / 2 + bord) * dm));
+        const x1 = Math.min(W, Math.round(cx + Math.min(1.02, g.x + g.largeur / 2 - bord) * dm));
+        const o = y * W;
+        for (let x = x0; x < x1; x++) {
+          if (bayer(x, y) >= presence) continue;
+          // Des éclats qui scintillent : posés sur la plaque, ils défilent avec elle.
+          const eclat = bruit2(Math.floor(((x - cx) / dm) * 14) + 7, zc * 31 + (this.pas >> 3)) > 0.95;
+          ib[o + x] = eclat ? C.glace : C.verglas;
+        }
+      }
     }
   }
 
@@ -634,8 +776,8 @@ export class RenduDeLaRoute {
     const ll = LAMPADAIRE;
     this.poserLesLampes(t, n);
     const nbLampes = lampes.length;
-    const brume = couleurDuCiel(heure, HORIZON);
-    const force = reg.brouillard ? 0.6 : 0;
+    const brume = this.brume;
+    const force = reg.brouillard ? this.effets.voile : 0;
     for (let y = 0; y < VUE_H; y++) {
       const o = y * W;
       const cy = (y + 0.5 - HORIZON) / FOCALE;
@@ -646,12 +788,15 @@ export class RenduDeLaRoute {
           sortie[j] = ciel[y];
           continue;
         }
-        const i = remap[ib[j]];
+        // Un éclat de verglas ne brille que s'il renvoie une lumière : le jour, ou dans les phares ; sinon, c'est la plaque.
+        const eclat = ib[j] === C.glace;
+        const i = eclat ? C.verglas : remap[ib[j]];
         const p = palier[j];
         if (estBrille[i]) {
           sortie[j] = teintes[p][i];
           continue;
         }
+        let reflet = eclat && reg.soleil ? 1 - n : 0;
         const d = prof[j];
         const zAbs = camZ + d;
         const dansLeTunnel = (g >= GENRE.paroiGauche && g <= GENRE.voute) || (zAbs >= tDebut && zAbs < tFin);
@@ -698,6 +843,7 @@ export class RenduDeLaRoute {
               lr += pc[0] * q;
               lg += pc[1] * q;
               lb += pc[2] * q;
+              if (eclat) reflet = Math.max(reflet, v);
             }
           }
           if (nbLampes > 0) {
@@ -732,6 +878,10 @@ export class RenduDeLaRoute {
             }
           }
         }
+        if (reflet > 0.35) {
+          sortie[j] = teintes[p][C.glace] | 0;
+          continue;
+        }
         if (lr === 0 && lg === 0 && lb === 0 && ombre === 1) {
           sortie[j] = (dansLeTunnel ? teintesDuTunnel : teintes)[p][i];
           continue;
@@ -750,11 +900,113 @@ export class RenduDeLaRoute {
         sortie[j] = emballer3(r, v, b);
       }
     }
+    // Dans le brouillard et la grosse neige, les faisceaux se voient dans l'air.
+    const ef = this.effets;
+    if (allumerPhares && reg.meteo && reg.brouillard && ef.voile > VOILE_DES_FAISCEAUX) this.faisceauxDansLAir(sortie, pc, (ef.voile - VOILE_DES_FAISCEAUX) / (1 - VOILE_DES_FAISCEAUX));
+  }
+
+  /**
+   * Les faisceaux dans l'air : le long du regard de chaque pixel, jusqu'à ce qu'il touche quelque chose,
+   * on additionne la lumière des phares qu'il traverse ; l'air la renvoie, le pixel s'éclaire de la couleur des phares.
+   */
+  private faisceauxDansLAir(sortie: Uint32Array, pc: Rgb, densite: number): void {
+    const { prof } = this;
+    const PRISES = [6.5, 9, 12, 16, 21, 27, 35, 45, 58];
+    const cible = [255 * Math.min(1, pc[0]), 255 * Math.min(1, pc[1]), 255 * Math.min(1, pc[2])];
+    for (let y = HORIZON - 30; y < 212; y++) {
+      const cy = (y + 0.5 - HORIZON) / FOCALE;
+      for (let x = 60; x < W - 60; x++) {
+        const j = y * W + x;
+        const d = prof[j];
+        let somme = 0;
+        let avant = 4.5;
+        for (const Z of PRISES) {
+          if (Z >= d) break;
+          const X = ((x + 0.5 - W / 2) * Z) / FOCALE;
+          somme += phares(X, CAMERA_H - cy * Z, Z, 0, 0, -1) * (Z - avant);
+          avant = Z;
+        }
+        if (somme <= 0) continue;
+        const k = Math.min(0.4, somme * 0.0065 * densite);
+        const s = sortie[j];
+        const r = s & 255;
+        const g = (s >> 8) & 255;
+        const b = (s >> 16) & 255;
+        sortie[j] = emballer3(r + (cible[0] - r) * k, g + (cible[1] - g) * k, b + (cible[2] - b) * k);
+      }
+    }
+  }
+
+  /** Les flocons, en profondeur : ce qui est devant les cache ; chacun prend la lumière de l'endroit où il est. */
+  private lesFlocons(sortie: Uint32Array, e: EtatDeLaRoute, t: Trace, heure: number, voitureAuTunnel: boolean): void {
+    const neige = this.flocons(e);
+    const { prof, lampes } = this;
+    const reg = this.reglages;
+    const amb = ambiance(heure);
+    const n = nuit(heure);
+    const allumerPhares = reg.phares && (n > 0.25 || voitureAuTunnel);
+    const pc = couleurDesPhares(e.annee);
+    const tunnel = t.passages.find((p) => p.type === 'tunnel');
+    const tDebut = tunnel ? tunnel.debut : Number.POSITIVE_INFINITY;
+    const tFin = tunnel ? tunnel.fin : Number.NEGATIVE_INFINITY;
+    const camZ = this.camera.z;
+    const brume = this.brume;
+    const voile = reg.brouillard ? this.effets.voile : 0;
+    let dernierX = Number.NaN;
+    let dernierY = Number.NaN;
+    let cr = 0;
+    let cg = 0;
+    let cb = 0;
+    neige.dessinerEnProfondeur((x, y, Z, presence, X, Y) => {
+      if (x < 0 || x >= W || y < 0 || y >= VUE_H) return;
+      const j = y * W + x;
+      if (prof[j] <= Z) return;
+      const zAbs = camZ + Z;
+      if (zAbs >= tDebut && zAbs < tFin) return;
+      if (X !== dernierX || Y !== dernierY) {
+        dernierX = X;
+        dernierY = Y;
+        // La lumière du flocon : l'ambiance, les phares (il brille dans le faisceau), les lampadaires.
+        let lr = amb[0];
+        let lg = amb[1];
+        let lb = amb[2];
+        if (allumerPhares) {
+          const v = phares(X, Y, Z, 0, 0, -1);
+          lr += pc[0] * v;
+          lg += pc[1] * v;
+          lb += pc[2] * v;
+        }
+        for (const l of lampes) {
+          if (l.sorte !== 1) continue;
+          const d2 = (l.X - X) ** 2 + (l.Y - Y) ** 2 + (l.Z - Z) ** 2;
+          const r2 = LAMPADAIRE.rayon * LAMPADAIRE.rayon;
+          if (d2 >= r2) continue;
+          const a = (1 - d2 / r2) ** 2 * LAMPADAIRE.force;
+          lr += LAMPADAIRE.couleur[0] * a;
+          lg += LAMPADAIRE.couleur[1] * a;
+          lb += LAMPADAIRE.couleur[2] * a;
+        }
+        cr = FLOCON[0] * plier(lr);
+        cg = FLOCON[1] * plier(lg);
+        cb = FLOCON[2] * plier(lb);
+        // Au loin, le flocon se perd dans le brouillard comme le reste.
+        const k = (voile * this.palierA(Z)) / (PALIERS - 1);
+        cr += (brume[0] - cr) * k;
+        cg += (brume[1] - cg) * k;
+        cb += (brume[2] - cb) * k;
+      }
+      const s = sortie[j];
+      const r = s & 255;
+      const g = (s >> 8) & 255;
+      const b = (s >> 16) & 255;
+      sortie[j] = emballer3(r + (cr - r) * presence, g + (cg - g) * presence, b + (cb - b) * presence);
+    });
   }
 
   /** La nuit : les étoiles et la lune, dans le ciel seulement (devant, les montagnes les cachent). */
   private leCiel(sortie: Uint32Array, e: EtatDeLaRoute, heure: number): void {
-    const n = nuit(heure);
+    // Sous les nuages, ni étoiles ni lune.
+    const n = nuit(heure) * Math.max(0, 1 - this.effets.couvert * 1.6);
     if (n <= 0.3) return;
     const { ib, genre } = this;
     const etoile: Rgb = [238, 238, 255];

@@ -69,6 +69,7 @@ export const PALETTE = [
   '#2c3a5c', // 55 bord de la bande
   '#1a3a5a', // 56 eau de la rivière
   '#33ccff', // 57 glace qui brille
+  '#9fc0d8', // 58 plaque de verglas
 ] as const;
 
 /** Les indices nommés. */
@@ -123,6 +124,7 @@ export const C = {
   bordDeBande: 55,
   eau: 56,
   glace: 57,
+  verglas: 58,
 } as const;
 
 /** Transparent. */

@@ -11,23 +11,21 @@
 
 import { W } from '../config';
 import { DEMI_ROUTE, TRONCON, type Trace, altitudeA } from './trace';
+import { CAMERA_H, FOCALE, HORIZON, RECUL, VUE_H } from './camera';
 
-/** La hauteur de la vue : en dessous, la bande de la voix. */
-export const VUE_H = 232;
-/** La ligne de l'horizon dans la vue (la route à plat, à l'infini). */
-export const HORIZON = 96;
-/** La focale, en pixels : la taille à l'écran d'un mètre à un mètre de distance. */
-export const FOCALE = 150;
-/** La hauteur de la caméra au-dessus de la route, en mètres. */
-export const CAMERA_H = 3;
-/** La caméra est à cette distance derrière la voiture, en mètres : la voiture fait ainsi 64 pixels de large. */
-export const RECUL = 4.2;
+export { CAMERA_H, FOCALE, HORIZON, RECUL, VUE_H };
+
 /** Les tronçons dessinés devant la caméra : 600 mètres. */
 export const PROFONDEUR = 200;
 /** Le décalage d'un virage : chaque tronçon d'un virage de courbure 1 courbe la route de tant de mètres de plus. */
 export const VIRAGE_VU = 0.12;
-/** La profondeur la plus proche qu'on projette, en mètres (devant, la route sort de l'écran). */
+/** La profondeur la plus proche où l'on pose un objet, en mètres (devant, il sort de l'écran). */
 const D_MIN = 0.8;
+/**
+ * La profondeur la plus proche où l'on projette le sol. Plus courte que `D_MIN` : le premier point doit tomber sous le bas
+ * de la vue (à moins de 3,3 m), sinon une bande de neige restait sous la route, à certaines places de la caméra.
+ */
+const D_MIN_SOL = 0.25;
 
 /** La caméra, en mètres : z depuis le départ de l'étape, x de côté, y en hauteur. */
 export interface Camera {
@@ -93,7 +91,7 @@ export class RouteProjetee {
         xm += dx;
         dx += t.courbure[i] * VIRAGE_VU;
       }
-      if (d < D_MIN) continue;
+      if (d < D_MIN_SOL) continue;
       const ym = altitudeA(t, z);
       const e = FOCALE / d;
       this.troncon[k] = j;

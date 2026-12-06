@@ -6,12 +6,14 @@
  * - Le volant de la voiture suit celui du joueur avec retard, plus encore quand ça glisse.
  * - Un sapin, un tronc, une congère : arrêt net, deux secondes, puis on repart au milieu de la route.
  * - Les points de contrôle rendent du temps ; le dernier de l'étape fait reculer l'année.
+ * - La météo : la neige au sol baisse l'adhérence et la pointe, le verglas fait glisser sur ses plaques, le vent pousse.
  *
  * Toutes les constantes sont en tête, nommées, avec leur unité.
  */
 
 import type { Conduite } from '../input/conduite';
 import { COMPTE_A_REBOURS, type EtatDeLaRoute, PAS_PAR_SECONDE, heureDe } from './etat';
+import { FONDU, avancerLaMeteo, effetsDuMoment, entrerDansLEtape, souffle } from './meteo';
 import { ETAPES, type Trace, courbureA, passageA, penteA, premierApres, traceDe } from './trace';
 
 /** La durée d'un pas, en secondes. */
@@ -71,19 +73,48 @@ export type Evenement =
   | 'station'
   | 'defaite'
   | 'arrivee'
-  | 'fini';
+  | 'fini'
+  /** Le temps va changer dans cinq secondes (la voix, le ciel au loin). */
+  | 'meteo-annoncee'
+  /** Le temps change (trois secondes de fondu). */
+  | 'meteo';
 
 /** Le nombre de stations de la radio : la musique de l'époque, celle d'une autre, le moteur seul. */
 export const STATIONS = 3;
 
-/** L'adhérence en ce moment, de 0 à 1 : la neige au sol la baisse (ce qu'on voit est ce qui glisse). */
-export function adherence(e: EtatDeLaRoute): number {
-  return 1 - 0.4 * e.neigeAuSol;
+/** L'adhérence d'une plaque de verglas, quand il gèle. */
+export const GLACE = 0.12;
+/** La poussée du vent à pleine rafale, en demi-largeurs de route par seconde (lancée ; à l'arrêt, rien). */
+export const POUSSEE_DU_VENT = 0.35;
+/** Ce que la neige au sol ôte à l'adhérence et à la pointe, quand la route est toute blanche. */
+const NEIGE_ADHERENCE = 0.4;
+const NEIGE_POINTE = 0.2;
+
+/** La voiture est sur une plaque de verglas (qu'il gèle ou non). */
+export function surUnePlaque(t: Trace, z: number, x: number): boolean {
+  for (let i = premierApres(t.dangers, z - 80); i < t.dangers.length && t.dangers[i].z <= z; i++) {
+    const d = t.dangers[i];
+    if (d.type === 'plaque' && z < d.z + d.longueur && Math.abs(d.x - x) < d.largeur / 2 + DEMI_VOITURE * 0.5) return true;
+  }
+  return false;
 }
 
-/** La vitesse de pointe en ce moment : elle baisse quand la route blanchit. */
+/**
+ * L'adhérence en ce moment, de 0 à 1 : la neige au sol la baisse (ce qu'on voit est ce qui glisse ; dans le tunnel,
+ * la route est sèche), et une plaque de verglas, quand il gèle, la fait tomber presque à rien.
+ */
+export function adherence(e: EtatDeLaRoute): number {
+  const t = traceEnCours(e);
+  const abrite = passageA(t, e.z)?.type === 'tunnel';
+  const neige = abrite ? 1 : 1 - NEIGE_ADHERENCE * e.neigeAuSol;
+  const gel = effetsDuMoment(e).verglas;
+  if (gel <= 0 || !surUnePlaque(t, e.z, e.x)) return neige;
+  return neige * (1 - gel) + GLACE * gel;
+}
+
+/** La vitesse de pointe en ce moment : elle baisse quand la route blanchit, et par grosse neige. */
 export function pointe(e: EtatDeLaRoute): number {
-  return POINTE * (1 - 0.2 * e.neigeAuSol);
+  return POINTE * (1 - NEIGE_POINTE * e.neigeAuSol) * effetsDuMoment(e).pointe;
 }
 
 /** Le tracé de l'étape en cours. */
@@ -134,6 +165,7 @@ export function avancer(e: EtatDeLaRoute, c: Conduite): Evenement[] {
       return ev;
     case 'choc':
       e.attente--;
+      meteo(e, ev);
       tic(e, ev);
       if (e.attente <= 0 && e.mode === 'choc') {
         e.mode = 'course';
@@ -181,7 +213,9 @@ export function avancer(e: EtatDeLaRoute, c: Conduite): Evenement[] {
   const courbure = courbureA(t, e.z);
   const pousse = courbure * allure * allure * CENTRIFUGE;
   const tourne = e.volant * DIRECTION * allure * adh;
-  e.x += (tourne - pousse) * DT;
+  // Le vent pousse par rafales, d'autant plus fort qu'on va vite (à l'arrêt, les pneus tiennent).
+  const vent = souffle(e) * POUSSEE_DU_VENT * Math.min(1, v / 10);
+  e.x += (tourne - pousse + vent) * DT;
   e.glisse = Math.min(1, Math.abs(c.volant - e.volant) * (1 - adh) * 2 + Math.max(0, Math.abs(pousse) - DIRECTION * allure * adh * 0.8));
   // Le dérapage ne sonne qu'au début.
   const derape = e.glisse > 0.3 && !hors;
@@ -237,11 +271,20 @@ export function avancer(e: EtatDeLaRoute, c: Conduite): Evenement[] {
     // Chaque étape a son propre temps : le reste de la précédente ne se garde pas, la tension revient à chaque décennie.
     e.temps = ETAPES[e.etape].temps.depart * PAS_PAR_SECONDE;
     e.eclat = DUREE_DE_L_ECLAT;
+    entrerDansLEtape(e);
     ev.push('annee');
     break;
   }
+  meteo(e, ev);
   tic(e, ev);
   return ev;
+}
+
+/** La météo, à chaque pas de course. */
+function meteo(e: EtatDeLaRoute, ev: Evenement[]): void {
+  const t = traceEnCours(e);
+  const m = avancerLaMeteo(e, e.z / t.longueur, passageA(t, e.z)?.type === 'tunnel');
+  if (m) ev.push(m);
 }
 
 /** Le chronomètre et l'horloge du ciel, à chaque pas de course. */
@@ -268,6 +311,8 @@ export function reprendre(e: EtatDeLaRoute): void {
   e.hors = false;
   e.derape = false;
   e.temps = ETAPES[e.etape].temps.depart * PAS_PAR_SECONDE;
+  // Un changement de temps en cours s'achève.
+  if (e.fondu > 0) e.fondu = FONDU;
   e.mode = 'depart';
   e.attente = COMPTE_A_REBOURS;
   e.heure = heureDe(e.etape, e.z / t.longueur);

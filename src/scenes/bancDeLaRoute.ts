@@ -1,19 +1,38 @@
+import { METEOS, type Meteo } from '../route/meteo';
 import { REGLAGES_DU_JEU, type ReglagesDuRendu } from '../route/rendu';
 
 /**
  * Le banc de la route : des interrupteurs par-dessus la course, pour juger à l'œil la lumière (le soleil, les phares,
  * les lampes du tunnel et des villages), le brouillard, et l'heure, dans le vrai jeu, avec le temps de calcul de l'image.
- * Il ne s'ouvre qu'avec l'adresse « ?banc#route » ; « &lumiere=soleil,phares » n'allume que celles-là, « &heure=0.5 » impose la nuit.
+ * Il ne s'ouvre qu'avec l'adresse « ?banc#route » ; « &lumiere=soleil,phares » n'allume que celles-là, « &heure=0.5 » impose la nuit,
+ * « &meteo=brouillard » impose un temps (l'adresse le fait aussi sans le banc).
  * Les réglages se gardent d'une visite à l'autre (dans le navigateur).
  */
 
-type Interrupteur = 'soleil' | 'phares' | 'lampes' | 'brouillard';
+type Interrupteur = 'soleil' | 'phares' | 'lampes' | 'brouillard' | 'meteo';
 const INTERRUPTEURS: readonly { cle: Interrupteur; nom: string; aide: string }[] = [
   { cle: 'soleil', nom: 'Soleil', aide: 'le soleil, ou la lune, éclaire un côté de ce qui est debout ; l’autre passe à l’ombre' },
   { cle: 'phares', nom: 'Phares', aide: 'la nuit et dans le tunnel, l’éventail des phares devant la voiture (jaunes avant 1993)' },
   { cle: 'lampes', nom: 'Lampes', aide: 'les lampes orange du tunnel, et la nuit les lampadaires des villages' },
   { cle: 'brouillard', nom: 'Brouillard', aide: 'l’air au loin se fond dans le ciel, par paliers' },
+  { cle: 'meteo', nom: 'Météo', aide: 'les flocons, le ciel couvert, la route qui blanchit, les plaques de verglas, les faisceaux dans le brouillard' },
 ];
+
+/** Les noms des temps, pour le banc. */
+const NOMS_DES_TEMPS: Record<Meteo, string> = {
+  eclaircie: 'Éclaircie',
+  neige: 'Neige',
+  'grosse-neige': 'Grosse neige',
+  brouillard: 'Brouillard',
+  verglas: 'Verglas',
+  vent: 'Vent',
+};
+
+/** Le temps imposé par le banc : le lire, l'imposer (null : celui de la course). */
+export interface TempsDuBanc {
+  lire: () => Meteo | null;
+  imposer: (m: Meteo | null) => void;
+}
 
 /** Les repères de l'horloge, pour lire le curseur. */
 const MOMENTS = ['jour', 'soir', 'nuit', 'aube', 'jour', 'soir', 'nuit'];
@@ -51,7 +70,13 @@ export function nomDeLHeure(heure: number): string {
  * Ouvre le banc ; `mesure` rend le temps moyen de calcul d'une image, en millisecondes ; `heureDeLaCourse` celle de la course.
  * Rend de quoi le fermer.
  */
-export function ouvrirLeBancDeLaRoute(reglages: ReglagesDuRendu, mesure: () => number, heureDeLaCourse: () => number, adresse: string): () => void {
+export function ouvrirLeBancDeLaRoute(
+  reglages: ReglagesDuRendu,
+  mesure: () => number,
+  heureDeLaCourse: () => number,
+  adresse: string,
+  temps?: TempsDuBanc,
+): () => void {
   // Les réglages gardés, puis ceux de l'adresse.
   try {
     const lu = JSON.parse(localStorage.getItem(MEMOIRE) ?? 'null') as Partial<ReglagesDuRendu> | null;
@@ -88,6 +113,7 @@ export function ouvrirLeBancDeLaRoute(reglages: ReglagesDuRendu, mesure: () => n
       <div class="puces"><button type="button" data-tout>Tout</button><button type="button" data-rien>Rien</button><button type="button" data-copier>Copier mes réglages</button></div>
       <p style="margin:0">Image : <span class="ms" data-ms>…</span> par image (le jeu vise moins de 10 ms).</p>
       <label>Heure <span class="ms" data-v="heure"></span><input type="range" data-r="heure" min="-1" max="24" step="1"></label>
+      ${temps ? `<div class="puces" aria-label="Le temps"><button type="button" data-temps="">Celui de la course</button>${METEOS.map((m) => `<button type="button" data-temps="${m}">${NOMS_DES_TEMPS[m]}</button>`).join('')}</div>` : ''}
       <ul>${INTERRUPTEURS.map((i) => `<li><b>${i.nom}</b> : ${i.aide}.</li>`).join('')}<li>Heure tout à gauche : celle de la course (le jour au départ, la nuit à la fin).</li></ul>
       <p style="margin:0;color:#44ccbb" data-message aria-live="polite"></p>
     </div>`;
@@ -97,8 +123,10 @@ export function ouvrirLeBancDeLaRoute(reglages: ReglagesDuRendu, mesure: () => n
   const curseur = banc.querySelector<HTMLInputElement>('input[data-r="heure"]')!;
   const valeur = banc.querySelector<HTMLElement>('[data-v="heure"]')!;
   const texteDeLHeure = () => (reglages.heure === null ? `celle de la course (${nomDeLHeure(heureDeLaCourse())})` : nomDeLHeure(reglages.heure));
+  const boutonsDuTemps = [...banc.querySelectorAll<HTMLButtonElement>('button[data-temps]')];
   const montrer = () => {
     for (const b of boutons) b.setAttribute('aria-pressed', String(reglages[b.dataset.cle as Interrupteur]));
+    for (const b of boutonsDuTemps) b.setAttribute('aria-pressed', String((temps?.lire() ?? '') === b.dataset.temps));
     // Le curseur va par seizièmes d'heure : 24 crans pour 1,5.
     curseur.value = String(reglages.heure === null ? -1 : Math.round(reglages.heure * 16));
     valeur.textContent = texteDeLHeure();
@@ -108,6 +136,11 @@ export function ouvrirLeBancDeLaRoute(reglages: ReglagesDuRendu, mesure: () => n
       const cle = b.dataset.cle as Interrupteur;
       reglages[cle] = !reglages[cle];
       garder();
+      montrer();
+    });
+  for (const b of boutonsDuTemps)
+    b.addEventListener('click', () => {
+      temps?.imposer((b.dataset.temps || null) as Meteo | null);
       montrer();
     });
   const tous = (v: boolean) => {
@@ -133,7 +166,8 @@ export function ouvrirLeBancDeLaRoute(reglages: ReglagesDuRendu, mesure: () => n
   // Copier les réglages, pour les renvoyer dans la conversation.
   banc.querySelector('[data-copier]')!.addEventListener('click', async () => {
     const oui = (v: boolean) => (v ? 'oui' : 'non');
-    const texte = `Route : soleil ${oui(reglages.soleil)}, phares ${oui(reglages.phares)}, lampes ${oui(reglages.lampes)}, brouillard ${oui(reglages.brouillard)} ; heure ${texteDeLHeure()} ; ${mesure().toFixed(1).replace('.', ',')} ms par image.`;
+    const impose = temps?.lire();
+    const texte = `Route : soleil ${oui(reglages.soleil)}, phares ${oui(reglages.phares)}, lampes ${oui(reglages.lampes)}, brouillard ${oui(reglages.brouillard)}, météo ${oui(reglages.meteo)} ; heure ${texteDeLHeure()} ; temps ${impose ? NOMS_DES_TEMPS[impose] : 'celui de la course'} ; ${mesure().toFixed(1).replace('.', ',')} ms par image.`;
     const message = banc.querySelector<HTMLElement>('[data-message]')!;
     try {
       await navigator.clipboard.writeText(texte);

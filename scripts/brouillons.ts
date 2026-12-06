@@ -3,6 +3,7 @@
 //   npm run brouillons -- neige            écrit essais/brouillons-neige.png (animé) et essais/brouillons-neige-image.png (fixe)
 //   npm run brouillons -- neige --secondes 8 --zoom 3
 //   npm run brouillons -- lumiere          la façade de la ville éclairée par une lanterne, neuf façons (scripts/brouillons-lumiere.ts)
+//   npm run brouillons -- route-neige      la neige qui file vers nous sur la route, six façons (scripts/brouillons-route.ts)
 // L'image animée (APNG) s'ouvre dans un navigateur. L'image fixe montre le milieu de la séquence.
 // Chaque case montre un fond de nuit, un sol, et un personnage en ombre : on voit ce qui passe derrière lui et devant lui.
 // Pour essayer un nouvel effet : ajouter une entrée à BROUILLONS, avec cinq à dix variantes franchement différentes.
@@ -16,6 +17,7 @@ import { glyphPixels } from '../src/gfx/glyphs.ts';
 import { neige } from '../src/gfx/neige.ts';
 import { VARIANTES_DE_BRUME, brume, fondDeLaBrume } from './brouillons-brume.ts';
 import { CASE_DE_LA_LUMIERE, VARIANTES_DE_LUMIERE, lumiere } from './brouillons-lumiere.ts';
+import { CASE_DE_LA_ROUTE, VARIANTES_DE_LA_ROUTE, fondDeLaRoute, neigeDeLaRoute } from './brouillons-route.ts';
 
 type Rgb = readonly [number, number, number];
 
@@ -47,13 +49,15 @@ const BROUILLONS: Record<string, Variante[]> = {
   brume: VARIANTES_DE_BRUME.map((v) => ({ nom: v.nom, effet: (lire) => brume(v.facon, lire) })),
   // La lumière qui simule le relief : la façade de la ville, une lanterne qui passe (scripts/brouillons-lumiere.ts).
   lumiere: VARIANTES_DE_LUMIERE.map((v) => ({ nom: v.nom, effet: () => lumiere(v.facon) })),
+  // La neige de la route : les flocons du jeu, autrement réglés (scripts/brouillons-route.ts).
+  'route-neige': VARIANTES_DE_LA_ROUTE.map((v) => ({ nom: v.nom, effet: (lire) => neigeDeLaRoute(v, lire) })),
 };
 
 /** La taille des cases, quand ce n'est pas un demi-écran ; `personnage: false` : la variante dessine sa propre scène. */
-const CASES: Record<string, { l: number; h: number; personnage: boolean }> = { lumiere: CASE_DE_LA_LUMIERE };
+const CASES: Record<string, { l: number; h: number; personnage: boolean }> = { lumiere: CASE_DE_LA_LUMIERE, 'route-neige': CASE_DE_LA_ROUTE };
 
 /** Le fond des cases, quand ce n'est pas la nuit en bandes. */
-const FONDS: Record<string, (x: number, y: number) => Rgb> = { brume: fondDeLaBrume };
+const FONDS: Record<string, (x: number, y: number) => Rgb> = { brume: fondDeLaBrume, 'route-neige': fondDeLaRoute };
 
 function options(argv: string[]) {
   const o = { nom: '', secondes: 5, zoom: 2 };
@@ -117,7 +121,7 @@ function main() {
         if (x < 0 || y < 0 || x >= cl - 1 || y >= ch - 1) return;
         rgba.set([c[0], c[1], c[2], 255], ((oy + y) * largeur + ox + x) * 4);
       };
-      if (personnage) for (let y = 0; y < ch - 1; y++) for (let x = 0; x < cl - 1; x++) poser(x, y, leFond(x, y));
+      if (personnage || FONDS[o.nom]) for (let y = 0; y < ch - 1; y++) for (let x = 0; x < cl - 1; x++) poser(x, y, leFond(x, y));
       effet.dessiner(poser, 'derriere');
       if (personnage) for (let y = 60; y < HAUT; y++) for (let x = 90; x < 110; x++) if (dansLePersonnage(x, y)) poser(x, y, [7, 6, 13]);
       effet.dessiner(poser, 'devant');

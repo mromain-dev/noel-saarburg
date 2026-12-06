@@ -34,8 +34,10 @@ export const PHARES = { z: 5.5, ecart: 0.62, hauteur: 0.65 } as const;
  * (`angle`, en tangente), les deux axes s'écartent à peine (`divergence`), il monte en force sur les premiers mètres (`pied`),
  * puis faiblit (`portee` : la distance où il a perdu la moitié de sa force).
  * Le 6 décembre, dans le jeu : le pied raccourci et la portée allongée (vu de derrière la voiture, le faisceau semblait court).
+ * Puis la coupure des feux de croisement (`coupure`, en mètres, puis `fondu`) : sans elle, la neige s'éclairait jusqu'à
+ * l'horizon, en un rectangle.
  */
-export const FAISCEAU = { angle: 0.22, divergence: 0.05, pied: 1.5, portee: 38, force: 0.95 } as const;
+export const FAISCEAU = { angle: 0.22, divergence: 0.05, pied: 1.5, portee: 38, force: 0.95, coupure: 26, fondu: 30 } as const;
 
 /** La couleur des phares : blancs, puis jaunes avant 1993 (en France, ils étaient jaunes). */
 export function couleurDesPhares(annee: number): Rgb {
@@ -66,8 +68,12 @@ export function phares(X: number, Y: number, Z: number, nx: number, ny: number, 
   const surLAxe = ax * ax < largeurDeLAxe * largeurDeLAxe ? 1 - (ax * ax) / (largeurDeLAxe * largeurDeLAxe) : 0;
   const travers = (1 - u * u) * (0.75 + 0.25 * surLAxe);
   const pied = Math.min(1, dz / FAISCEAU.pied);
+  // Les feux de croisement visent bas : passé la coupure, la route retombe dans le noir, en douceur.
+  const c = (dz - FAISCEAU.coupure) / FAISCEAU.fondu;
+  const coupe = c <= 0 ? 1 : c >= 1 ? 0 : 1 - c * c * (3 - 2 * c);
+  if (coupe <= 0) return 0;
   const loin = 1 / (1 + (dz / FAISCEAU.portee) * (dz / FAISCEAU.portee));
-  return 2 * FAISCEAU.force * travers * pied * loin * haut;
+  return 2 * FAISCEAU.force * travers * pied * loin * haut * coupe;
 }
 
 /** Une lampe posée dans le monde, vue de la caméra. */
