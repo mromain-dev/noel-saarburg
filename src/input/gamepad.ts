@@ -34,6 +34,9 @@ export interface PadState {
   r1: boolean;
   /** Gâchette droite : tirer aussi. */
   r2: boolean;
+  /** Les gâchettes, en continu, de 0 à 1 (la route : l'accélérateur et le frein). Absentes si la manette ne les donne pas. */
+  gachetteDroite?: number;
+  gachetteGauche?: number;
   start: boolean;
   select: boolean;
 }
@@ -57,6 +60,13 @@ export function familyOf(id: string): PadFamily {
 }
 
 const pressed = (b: GamepadButton | undefined, threshold = 0.5) => !!b && (b.pressed || b.value > threshold);
+
+/** Une gâchette, de 0 à 1, une petite zone morte retirée. */
+const gachette = (b: GamepadButton | undefined) => {
+  if (!b) return 0;
+  const v = b.value > 0 ? b.value : b.pressed ? 1 : 0;
+  return v < 0.08 ? 0 : Math.min(1, (v - 0.08) / 0.92);
+};
 
 /** Lit une manette, quelle que soit sa disposition. */
 export function readPad(p: Gamepad): PadState {
@@ -85,6 +95,8 @@ export function readPad(p: Gamepad): PadState {
       l1: pressed(b[4]),
       r1: pressed(b[5]),
       r2: pressed(b[7], 0.3),
+      gachetteDroite: gachette(b[7]),
+      gachetteGauche: gachette(b[6]),
       start: pressed(b[9]),
       select: pressed(b[8]),
     };
@@ -161,8 +173,14 @@ export function pollPads(): PadState {
     if (Math.abs(s.x) > Math.abs(out.x)) out.x = s.x;
     if (Math.abs(s.y) > Math.abs(out.y)) out.y = s.y;
     let any = s.x !== 0 || s.y !== 0;
+    for (const g of ['gachetteDroite', 'gachetteGauche'] as const) {
+      const v = s[g];
+      if (v === undefined) continue;
+      out[g] = Math.max(out[g] ?? 0, v);
+      if (v > 0) any = true;
+    }
     for (const k of Object.keys(s) as (keyof PadState)[]) {
-      if (k === 'x' || k === 'y') continue;
+      if (k === 'x' || k === 'y' || k === 'gachetteDroite' || k === 'gachetteGauche') continue;
       if (s[k]) {
         (out[k] as boolean) = true;
         any = true;

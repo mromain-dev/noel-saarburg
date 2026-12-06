@@ -353,3 +353,14 @@ Les questions sont à la fin de [docs/route.md](docs/route.md). Deux comptent po
 4. **La fin sous la neige**, imposée (proposé), ou laissée au hasard.
 
 L'étape 1 peut commencer sans ces réponses.
+
+## 9. Où en est la programmation
+
+Le 6 décembre 2026, à la demande de Mathieu (« on lance le développement complet »), les étapes s'enchaînent dans la même session. Les questions de [docs/route.md](docs/route.md) restent ouvertes : le code suit les propositions (une seule horloge, l'année qui recule au bout de l'étape, un code fixe, la neige imposée à la fin, les cinq visages).
+
+- **Étape 1, faite** : `src/route/code.ts`, `trace.ts`, `etat.ts`, `conduite.ts`, `meteo.ts` (les temps seulement), `src/input/conduite.ts` ; tests `route-trace`, `route-conduite`, `conduite`, et le pilote de test (`tests/route-pilote.ts`).
+  - Le code de la partie normale est `SAARBURG` (à confirmer par Mathieu).
+  - Chaque étape a son propre temps : le reste de l'étape d'avant ne se garde pas, la tension revient à chaque décennie.
+  - Après un choc, la voiture repart au milieu de la route, ou du côté libre si un tronc la barre.
+  - Le pilote de test, sans faute, finit chaque étape avec environ vingt secondes de marge au plus juste ; un pilote qui ne tourne pas perd avant le premier point de contrôle.
+

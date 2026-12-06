@@ -1,0 +1,274 @@
+/**
+ * La conduite : un pas fixe de la course. Volontairement simple, réglée à la main (voir PLAN_ROUTE.md, « La physique »).
+ *
+ * - La vitesse monte vers la pointe, tombe au frein, tombe fort hors de la route.
+ * - `x` change selon le volant, la vitesse et l'adhérence ; le virage pousse vers l'extérieur, d'autant plus qu'on va vite.
+ * - Le volant de la voiture suit celui du joueur avec retard, plus encore quand ça glisse.
+ * - Un sapin, un tronc, une congère : arrêt net, deux secondes, puis on repart au milieu de la route.
+ * - Les points de contrôle rendent du temps ; le dernier de l'étape fait reculer l'année.
+ *
+ * Toutes les constantes sont en tête, nommées, avec leur unité.
+ */
+
+import type { Conduite } from '../input/conduite';
+import { COMPTE_A_REBOURS, type EtatDeLaRoute, PAS_PAR_SECONDE, heureDe } from './etat';
+import { ETAPES, type Trace, courbureA, passageA, penteA, premierApres, traceDe } from './trace';
+
+/** La durée d'un pas, en secondes. */
+const DT = 1 / PAS_PAR_SECONDE;
+
+/** La vitesse de pointe sur route sèche, en m/s (165 km/h). */
+export const POINTE = 46;
+/** L'accélération à l'arrêt, en m/s² ; elle baisse avec la vitesse (`ESSOUFFLEMENT`). */
+export const ACCELERATION = 10;
+/** La part de l'accélération perdue à la vitesse de pointe. */
+export const ESSOUFFLEMENT = 0.75;
+/** Le ralentissement sans gaz, en m/s². */
+export const FROTTEMENT = 2;
+/** Le freinage, en m/s². */
+export const FREIN = 16;
+/** Hors de la route, la vitesse ne dépasse pas cette part de la pointe… */
+export const POINTE_HORS = 0.3;
+/** … et tombe vers elle à ce rythme, en m/s². */
+export const FREIN_HORS = 14;
+/** La pente freine ou pousse : la part de la gravité qui compte (9,8 m/s² par unité de pente). */
+export const PENTE = 0.5 * 9.8;
+
+/** La vitesse de côté au volant à fond, à la vitesse de pointe, en demi-largeurs de route par seconde. */
+export const DIRECTION = 2.2;
+/** La poussée du virage le plus serré à la vitesse de pointe, en demi-largeurs de route par seconde. */
+export const CENTRIFUGE = 1.8;
+/** La part du volant rattrapée à chaque pas sur route sèche (le clavier tout ou rien s'en trouve adouci). */
+export const REACTION = 0.3;
+/** La même sur le verglas : la voiture répond en retard. */
+export const REACTION_GLACE = 0.03;
+/** Au-delà, la forêt : la voiture ne va pas plus loin de côté. */
+export const X_MAX = 3.6;
+/** La demi-largeur de la voiture, en demi-largeurs de route (1,8 mètre de large). */
+export const DEMI_VOITURE = 0.22;
+/** Dans le tunnel et sur le pont, les parois : la voiture les frotte et ralentit. */
+export const PAROI = 1.05;
+/** Le frottement contre une paroi, en m/s². */
+export const FREIN_PAROI = 10;
+
+/** La durée d'un choc, en pas : deux secondes. */
+export const DUREE_DU_CHOC = 2 * PAS_PAR_SECONDE;
+/** La durée de l'éclat blanc quand l'année change, en pas. */
+export const DUREE_DE_L_ECLAT = 25;
+/** La durée de la fin avant `fini`, en pas (l'étape 6 la remplit). */
+export const DUREE_DE_L_ARRIVEE = 4 * PAS_PAR_SECONDE;
+
+/** Ce qui s'est passé pendant un pas : l'écran en tire les sons et les images. */
+export type Evenement =
+  | 'compte'
+  | 'partez'
+  | 'derape'
+  | 'sort'
+  | 'frole'
+  | 'choc'
+  | 'controle'
+  | 'annee'
+  | 'station'
+  | 'defaite'
+  | 'arrivee'
+  | 'fini';
+
+/** Le nombre de stations de la radio : la musique de l'époque, celle d'une autre, le moteur seul. */
+export const STATIONS = 3;
+
+/** L'adhérence en ce moment, de 0 à 1 : la neige au sol la baisse (ce qu'on voit est ce qui glisse). */
+export function adherence(e: EtatDeLaRoute): number {
+  return 1 - 0.4 * e.neigeAuSol;
+}
+
+/** La vitesse de pointe en ce moment : elle baisse quand la route blanchit. */
+export function pointe(e: EtatDeLaRoute): number {
+  return POINTE * (1 - 0.2 * e.neigeAuSol);
+}
+
+/** Le tracé de l'étape en cours. */
+export function traceEnCours(e: EtatDeLaRoute): Trace {
+  return traceDe(e.graine, e.etape);
+}
+
+/** Ce qui arrête la voiture entre z0 et z1 (exclu, inclus), à sa place x : un objet du bord dur, un tronc, une congère. */
+function heurte(t: Trace, z0: number, z1: number, x: number): boolean {
+  for (let i = premierApres(t.bord, z0); i < t.bord.length && t.bord[i].z <= z1; i++) {
+    const o = t.bord[i];
+    if (o.z > z0 && o.dur && Math.abs(o.x - x) < o.largeur / 2 + DEMI_VOITURE) return true;
+  }
+  for (let i = premierApres(t.dangers, z0 - 10); i < t.dangers.length && t.dangers[i].z <= z1; i++) {
+    const d = t.dangers[i];
+    if ((d.type === 'tronc' || d.type === 'congere') && d.z + d.longueur > z0 && d.z <= z1 && Math.abs(d.x - x) < d.largeur / 2 + DEMI_VOITURE) return true;
+  }
+  return false;
+}
+
+/**
+ * Où repartir après un choc : au milieu de la route, ou, si un tronc ou une congère y barre la route juste devant,
+ * au milieu de la moitié libre.
+ */
+export function placeLibre(t: Trace, z: number): number {
+  for (const x of [0, 0.55, -0.55]) if (!heurte(t, z - 1, z + 12, x)) return x;
+  return 0;
+}
+
+/** Un pas fixe de la course. Rend ce qui s'est passé. */
+export function avancer(e: EtatDeLaRoute, c: Conduite): Evenement[] {
+  const ev: Evenement[] = [];
+  e.pas++;
+  if (e.eclat > 0) e.eclat--;
+  if (c.radio && e.mode !== 'defaite' && e.mode !== 'fini') {
+    e.station = (e.station + 1) % STATIONS;
+    ev.push('station');
+  }
+
+  switch (e.mode) {
+    case 'depart':
+      if (e.attente % PAS_PAR_SECONDE === 0 && e.attente > 0) ev.push('compte');
+      e.attente--;
+      if (e.attente <= 0) {
+        e.mode = 'course';
+        ev.push('partez');
+      }
+      return ev;
+    case 'choc':
+      e.attente--;
+      tic(e, ev);
+      if (e.attente <= 0 && e.mode === 'choc') {
+        e.mode = 'course';
+        e.x = placeLibre(traceEnCours(e), e.z);
+        e.volant = 0;
+      }
+      return ev;
+    case 'arrivee':
+      // La voiture roule sur sa lancée et s'arrête (l'étape 6 y mettra la voiture noire et Saarburg).
+      e.vitesse = Math.max(0, e.vitesse - FREIN * 0.5 * DT);
+      e.z += e.vitesse * DT;
+      e.attente--;
+      if (e.attente <= 0) {
+        e.mode = 'fini';
+        ev.push('fini');
+      }
+      return ev;
+    case 'defaite':
+    case 'fini':
+      return ev;
+    case 'course':
+      break;
+  }
+
+  const t = traceEnCours(e);
+  const p = pointe(e);
+  const adh = adherence(e);
+
+  // Le volant : la voiture suit le joueur, en retard quand ça glisse.
+  const reaction = REACTION * adh + REACTION_GLACE * (1 - adh);
+  e.volant += (c.volant - e.volant) * reaction;
+
+  // La vitesse.
+  const hors = Math.abs(e.x) > 1 + DEMI_VOITURE * 0.5;
+  let v = e.vitesse;
+  if (c.gaz > 0 && v < p * c.gaz) v = Math.min(p * c.gaz, v + ACCELERATION * c.gaz * (1 - (ESSOUFFLEMENT * v) / p) * DT);
+  else if (v > p * c.gaz) v = Math.max(p * c.gaz, v - FROTTEMENT * DT);
+  if (c.frein > 0) v -= FREIN * c.frein * DT;
+  v -= PENTE * penteA(t, e.z) * DT;
+  if (hors && v > p * POINTE_HORS) v = Math.max(p * POINTE_HORS, v - FREIN_HORS * DT);
+  v = Math.max(0, Math.min(p, v));
+
+  // Le côté : le volant, la poussée du virage.
+  const allure = v / POINTE;
+  const courbure = courbureA(t, e.z);
+  const pousse = courbure * allure * allure * CENTRIFUGE;
+  const tourne = e.volant * DIRECTION * allure * adh;
+  e.x += (tourne - pousse) * DT;
+  e.glisse = Math.min(1, Math.abs(c.volant - e.volant) * (1 - adh) * 2 + Math.max(0, Math.abs(pousse) - DIRECTION * allure * adh * 0.8));
+  // Le dérapage ne sonne qu'au début.
+  const derape = e.glisse > 0.3 && !hors;
+  if (derape && !e.derape) ev.push('derape');
+  e.derape = derape;
+
+  // Les parois du tunnel et du pont.
+  const ici = passageA(t, e.z);
+  if (ici && (ici.type === 'tunnel' || ici.type === 'pont') && Math.abs(e.x) > PAROI - DEMI_VOITURE) {
+    e.x = Math.sign(e.x) * (PAROI - DEMI_VOITURE);
+    v = Math.max(0, v - FREIN_PAROI * DT);
+    if (e.pas % 10 === 0) ev.push('frole');
+  }
+  e.x = Math.max(-X_MAX, Math.min(X_MAX, e.x));
+
+  if (hors && !e.hors) ev.push('sort');
+  e.hors = hors;
+
+  // On avance ; un choc arrête net.
+  const z0 = e.z;
+  const z1 = e.z + v * DT;
+  if (heurte(t, z0, z1, e.x)) {
+    e.vitesse = 0;
+    e.mode = 'choc';
+    e.attente = DUREE_DU_CHOC;
+    ev.push('choc');
+    tic(e, ev);
+    return ev;
+  }
+  e.vitesse = v;
+  e.z = z1;
+
+  // Les points de contrôle.
+  const r = ETAPES[e.etape];
+  while (e.controles < t.controles.length && e.z >= t.controles[e.controles]) {
+    e.controles++;
+    ev.push('controle');
+    if (e.controles < t.controles.length) {
+      e.temps += r.temps.parControle * PAS_PAR_SECONDE;
+      continue;
+    }
+    // Le dernier de l'étape : l'année recule, ou c'est la fin.
+    if (e.etape >= ETAPES.length - 1) {
+      e.mode = 'arrivee';
+      e.attente = DUREE_DE_L_ARRIVEE;
+      ev.push('arrivee');
+      return ev;
+    }
+    e.z -= t.longueur;
+    e.etape++;
+    e.controles = 0;
+    e.annee = ETAPES[e.etape].annee;
+    // Chaque étape a son propre temps : le reste de la précédente ne se garde pas, la tension revient à chaque décennie.
+    e.temps = ETAPES[e.etape].temps.depart * PAS_PAR_SECONDE;
+    e.eclat = DUREE_DE_L_ECLAT;
+    ev.push('annee');
+    break;
+  }
+  tic(e, ev);
+  return ev;
+}
+
+/** Le chronomètre et l'horloge du ciel, à chaque pas de course. */
+function tic(e: EtatDeLaRoute, ev: Evenement[]): void {
+  const t = traceEnCours(e);
+  e.heure = heureDe(e.etape, e.z / t.longueur);
+  e.temps--;
+  if (e.temps <= 0) {
+    e.temps = 0;
+    e.mode = 'defaite';
+    e.defaites++;
+    ev.push('defaite');
+  }
+}
+
+/** Après la défaite : on reprend au dernier point de contrôle passé, avec le temps de l'étape, après le compte à rebours. */
+export function reprendre(e: EtatDeLaRoute): void {
+  const t = traceEnCours(e);
+  e.z = e.controles > 0 ? t.controles[e.controles - 1] : 0;
+  e.x = 0;
+  e.vitesse = 0;
+  e.volant = 0;
+  e.glisse = 0;
+  e.hors = false;
+  e.derape = false;
+  e.temps = ETAPES[e.etape].temps.depart * PAS_PAR_SECONDE;
+  e.mode = 'depart';
+  e.attente = COMPTE_A_REBOURS;
+  e.heure = heureDe(e.etape, e.z / t.longueur);
+}

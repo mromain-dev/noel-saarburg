@@ -1,0 +1,104 @@
+/**
+ * L'état d'une course sur la route : tout ce qu'il faut pour la reprendre ou la rejouer.
+ * Des nombres simples, sans Phaser, sans horloge : la logique avance par pas fixes de 1/50 s (`pas` les compte)
+ * et garde son hasard dans `hasard` (un état du générateur à graine). Le tracé ne s'y trouve pas : il naît de la graine
+ * et de l'étape (`traceDe`), toujours le même.
+ */
+
+import { melange } from '../core/hasard';
+import { ETAPES } from './trace';
+
+/** Les pas fixes par seconde. */
+export const PAS_PAR_SECONDE = 50;
+
+/** Ce qui se passe en ce moment. */
+export type Mode =
+  /** Le compte à rebours avant de partir (au départ et à la reprise). */
+  | 'depart'
+  | 'course'
+  /** La voiture a heurté un sapin, un tronc, une congère : arrêt, deux secondes. */
+  | 'choc'
+  /** Le temps est à zéro : l'écran « Guru Meditation » passe devant, la route attend `reprendre`. */
+  | 'defaite'
+  /** Le dernier point de contrôle de la dernière étape est passé : la fin se joue. */
+  | 'arrivee'
+  | 'fini';
+
+export interface EtatDeLaRoute {
+  graine: number;
+  /** L'état du générateur à graine (`pasDuHasard`). */
+  hasard: number;
+  pas: number;
+  mode: Mode;
+  /** Les pas qui restent dans le mode en cours (le compte à rebours, le choc, la fin). */
+  attente: number;
+
+  /** L'étape, de 0 (2026) à 4 (1986). */
+  etape: number;
+  /** En mètres depuis le départ de l'étape. */
+  z: number;
+  /** De −1 à 1 : les deux bords de la route ; au-delà, la neige du bas-côté. */
+  x: number;
+  /** En mètres par seconde. */
+  vitesse: number;
+  /** Le volant tel que la voiture le suit : en retard sur celui du joueur, d'autant plus que ça glisse. */
+  volant: number;
+  /** De 0 à 1 : combien la voiture glisse en ce moment (pour le bruit des pneus et la voix). */
+  glisse: number;
+  /** La voiture est hors de la route. */
+  hors: boolean;
+  /** La voiture dérape (le bruit des pneus ne part qu'au début). */
+  derape: boolean;
+
+  /** Les pas qui restent au chronomètre. */
+  temps: number;
+  /** Les points de contrôle passés dans l'étape. */
+  controles: number;
+  annee: number;
+  /** L'horloge du ciel, de 0 à 1,5 pour toute la course (voir `heureDe`). */
+  heure: number;
+  /** De 0 à 1 : la neige sur la route. Elle blanchit la chaussée et baisse l'adhérence (étape 4). */
+  neigeAuSol: number;
+  /** La station de la radio (étape 8). */
+  station: number;
+  /** Les pas qui restent à l'éclat blanc du changement d'année. */
+  eclat: number;
+  defaites: number;
+}
+
+/** Les pas du compte à rebours : trois secondes. */
+export const COMPTE_A_REBOURS = 3 * PAS_PAR_SECONDE;
+
+/** L'horloge du ciel : un quart par étape, de jour (0) au soir (0,25), à la nuit (0,5), à l'aube (0,75), au jour (1) ; la dernière va du jour à la nuit tombée (1,5). */
+export function heureDe(etape: number, part: number): number {
+  const p = Math.max(0, Math.min(1, part));
+  return etape < 4 ? etape * 0.25 + 0.25 * p : 1 + 0.5 * p;
+}
+
+/** Le départ de la course. `etape` : pour commencer plus loin (les tests, l'adresse `#route-3`). */
+export function etatDeDepart(graine: number, etape = 0): EtatDeLaRoute {
+  const r = ETAPES[etape];
+  return {
+    graine,
+    hasard: melange(graine, 99),
+    pas: 0,
+    mode: 'depart',
+    attente: COMPTE_A_REBOURS,
+    etape,
+    z: 0,
+    x: 0,
+    vitesse: 0,
+    volant: 0,
+    glisse: 0,
+    hors: false,
+    derape: false,
+    temps: r.temps.depart * PAS_PAR_SECONDE,
+    controles: 0,
+    annee: r.annee,
+    heure: heureDe(etape, 0),
+    neigeAuSol: 0,
+    station: 0,
+    eclat: 0,
+    defaites: 0,
+  };
+}

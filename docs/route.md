@@ -5,7 +5,7 @@ Le design du niveau. Demandé par Mathieu le 2 décembre 2026, avec deux ajouts 
 Le plan de programmation, étape par étape : [PLAN_ROUTE.md](../PLAN_ROUTE.md). Les prompts des images : partie N de [prompts-gemini.md](prompts-gemini.md).
 D'où l'on vient : la chambre ([hub.md](hub.md)). Pourquoi une course : [mondes.md](mondes.md).
 
-Rien n'est programmé. Tout ce qui suit est **proposé par Claude**, sauf ce qui est marqué « décidé ».
+**En cours de programmation** depuis le 6 décembre 2026 (voir la partie 9 de [PLAN_ROUTE.md](../PLAN_ROUTE.md)). Ce qui suit est **proposé par Claude**, sauf ce qui est marqué « décidé ». Les questions de la fin attendent Mathieu : le code suit les propositions en attendant.
 
 ## Décidé par Mathieu
 
