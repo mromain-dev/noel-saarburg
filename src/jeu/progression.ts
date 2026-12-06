@@ -1,0 +1,151 @@
+/**
+ * Le fil du jeu : l'ordre des haltes, et où en est le joueur. Commun à tout le jeu, sans Phaser.
+ * La route est le fil rouge : après chacune de ses cinq étapes, une épreuve. Voir docs/progression.md.
+ *
+ * Une halte, c'est un morceau du jeu qui se finit : la ville, la chambre, une étape de la route, une épreuve.
+ * La partie tient en un nombre : le rang de la halte à jouer. C'est tout ce que la sauvegarde garde.
+ */
+
+/** Les six épreuves, dans l'ordre où on les joue. */
+export const EPREUVES = ['relais', 'chalet', 'etangs', 'plaine', 'evasion', 'parc'] as const;
+export type Epreuve = (typeof EPREUVES)[number];
+
+/** Les haltes, dans l'ordre. La dernière, « fin », n'est pas un écran : y être, c'est avoir fini le jeu. */
+export const FIL = [
+  'ville',
+  'chambre',
+  'route-1',
+  'relais',
+  'route-2',
+  'chalet',
+  'route-3',
+  'etangs',
+  'route-4',
+  'plaine',
+  'route-5',
+  'evasion',
+  'parc',
+  'fin',
+] as const;
+export type Halte = (typeof FIL)[number];
+
+/** Le numéro de la disquette demandée avant chaque épreuve (la ville et la route tiennent sur la première). */
+export const DISQUETTE: Readonly<Record<Epreuve, number>> = { relais: 2, chalet: 3, etangs: 4, plaine: 5, evasion: 6, parc: 7 };
+
+/** Ce qu'on touche dans la chambre, et la halte où chacun mène une fois le jeu fini. Le poste mène à la route entière. */
+export const JOUETS = {
+  chat: 'ville',
+  poste: 'route-1',
+  micro: 'relais',
+  boule: 'chalet',
+  toupie: 'etangs',
+  dinosaure: 'plaine',
+  navette: 'evasion',
+  fenetre: 'parc',
+} as const satisfies Record<string, Halte>;
+export type Jouet = keyof typeof JOUETS;
+
+/**
+ * L'état d'un jouet dans la chambre :
+ * - endormi : sa halte n'est pas faite, il est là, immobile ;
+ * - appelle : le poste, tant que le jeu n'est pas fini : c'est par lui qu'on repart sur la route ;
+ * - eveille : sa halte est faite, il porte sa trace, mais on ne rejoue pas encore ;
+ * - ouvert : le jeu est fini, le toucher mène droit à sa halte.
+ */
+export type EtatDuJouet = 'endormi' | 'appelle' | 'eveille' | 'ouvert';
+
+export interface Progression {
+  /** Le rang, dans le fil, de la halte à jouer. Au dernier rang (« fin »), le jeu est fini. */
+  rang: number;
+}
+
+const DERNIER = FIL.length - 1;
+
+/** Une partie neuve : tout commence par la ville. */
+export function partieNeuve(): Progression {
+  return { rang: 0 };
+}
+
+/** La halte à jouer. */
+export function halteEnCours(progression: Progression): Halte {
+  return FIL[borner(progression.rang)];
+}
+
+/** Le jeu est fini : la chambre est ouverte, chaque jouet mène à sa halte. */
+export function jeuFini(progression: Progression): boolean {
+  return borner(progression.rang) === DERNIER;
+}
+
+/** Cette halte est derrière nous. */
+export function estFaite(progression: Progression, halte: Halte): boolean {
+  return FIL.indexOf(halte) < borner(progression.rang);
+}
+
+/**
+ * Une halte vient d'être finie. On n'avance que si c'était la halte en cours :
+ * rejouer une halte déjà faite, ou en finir une ouverte par son adresse, ne change rien.
+ */
+export function finir(progression: Progression, halte: Halte): Progression {
+  if (halte === 'fin' || halte !== halteEnCours(progression)) return progression;
+  return { rang: progression.rang + 1 };
+}
+
+/**
+ * Saute les haltes qui n'existent pas encore : le jeu se joue du début à la fin à tout moment du chantier.
+ * `existe` dit si une halte a son écran. La « fin » existe toujours.
+ */
+export function sauter(progression: Progression, existe: (halte: Halte) => boolean): Progression {
+  let rang = borner(progression.rang);
+  while (rang < DERNIER && !existe(FIL[rang])) rang++;
+  return rang === progression.rang ? progression : { rang };
+}
+
+/** L'étape de la route d'une halte, de 0 à 4 ; null si ce n'est pas la route. */
+export function etapeDeLaRoute(halte: Halte): number | null {
+  const trouve = /^route-([1-5])$/.exec(halte);
+  return trouve ? Number(trouve[1]) - 1 : null;
+}
+
+/** L'épreuve d'une halte ; null si ce n'en est pas une. */
+export function epreuveDe(halte: Halte): Epreuve | null {
+  return (EPREUVES as readonly string[]).includes(halte) ? (halte as Epreuve) : null;
+}
+
+/**
+ * L'heure à la fenêtre de la chambre, de 0 à 3 : la nuit de Noël sous la neige, la nuit claire (le chalet fait),
+ * l'aube (la plaine faite), le matin de Noël (l'évasion faite). Voir docs/hub.md.
+ */
+export function heure(progression: Progression): 0 | 1 | 2 | 3 {
+  if (estFaite(progression, 'evasion')) return 3;
+  if (estFaite(progression, 'plaine')) return 2;
+  if (estFaite(progression, 'chalet')) return 1;
+  return 0;
+}
+
+/** L'état d'un jouet de la chambre. */
+export function etatDuJouet(progression: Progression, jouet: Jouet): EtatDuJouet {
+  if (jeuFini(progression)) return 'ouvert';
+  if (jouet === 'poste') return 'appelle';
+  return estFaite(progression, JOUETS[jouet]) ? 'eveille' : 'endormi';
+}
+
+const MARQUE = 'fil1:';
+
+/** La partie, en texte, pour la garder. */
+export function enTexte(progression: Progression): string {
+  return MARQUE + halteEnCours(progression);
+}
+
+/**
+ * La partie, relue. On garde le nom de la halte, pas son rang : si le fil change un jour, une partie gardée
+ * retombe sur la bonne halte. Un texte vide, abîmé ou d'une halte inconnue rend une partie neuve.
+ */
+export function depuisLeTexte(texte: string | null | undefined): Progression {
+  if (typeof texte !== 'string' || !texte.startsWith(MARQUE)) return partieNeuve();
+  const rang = (FIL as readonly string[]).indexOf(texte.slice(MARQUE.length));
+  return rang < 0 ? partieNeuve() : { rang };
+}
+
+function borner(rang: number): number {
+  return Number.isInteger(rang) ? Math.max(0, Math.min(DERNIER, rang)) : 0;
+}
