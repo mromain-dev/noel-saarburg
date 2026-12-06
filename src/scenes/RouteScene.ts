@@ -6,7 +6,8 @@ import { PasFixe } from '../core/pasFixe';
 import { type Doigt, lireLaConduite, memoireDeConduite } from '../input/conduite';
 import { pollPads, rumble } from '../input/gamepad';
 import { GRAINE_DU_JEU, graineDuCode } from '../route/code';
-import { avancer, reprendre } from '../route/conduite';
+import { avancer, reprendre, traceEnCours } from '../route/conduite';
+import { feuxDuPassage, passageANiveau, railsDe } from '../route/dangers';
 import { type EtatDeLaRoute, etatDeDepart } from '../route/etat';
 import { METEOS, type Meteo, effetsDuMoment, souffle } from '../route/meteo';
 import { RenduDeLaRoute } from '../route/rendu';
@@ -145,11 +146,27 @@ export class RouteScene extends Phaser.Scene {
       else if (ev === 'station') audio.tic(0.1);
       else if (ev === 'defaite') audio.cloche(73.4, 0.4);
       else if (ev === 'arrivee') audio.cloche(196, 0.5);
+      else if (ev === 'touche') {
+        audio.choc(0.2);
+        rumble(0.5, 0.4, 160);
+      } else if (ev === 'train') {
+        audio.corneDuTrain(0.16 * this.presDuPassage());
+        rumble(0.4, 0.2, 900);
+      }
     }
+    // La sonnerie du passage à niveau, tant que ses feux clignotent : plus fort de près.
+    if (feuxDuPassage(this.etat) !== 0 && this.etat.pas % 12 === 0) audio.sonnerie(0.09 * this.presDuPassage());
     this.rendu.pasDesEffets(this.etat);
     // Le vent qu'on entend est celui qui pousse la voiture et couche la neige ; la neige qui tombe souffle un peu aussi.
     const effets = effetsDuMoment(this.etat);
     if (this.etat.pas % 5 === 0) audio.vent(Math.min(1, Math.abs(souffle(this.etat)) * 0.9 + effets.flocons * 0.12), 0.8);
+  }
+
+  /** Combien on est près du passage à niveau, pour son volume : de 0,15 (loin) à 1 (dessus). */
+  private presDuPassage(): number {
+    const p = passageANiveau(traceEnCours(this.etat));
+    if (!p) return 0;
+    return Math.max(0.15, 1 - Math.abs(railsDe(p) - this.etat.z) / 300);
   }
 
   /** La défaite : l'écran « Guru Meditation » passe devant, la route attend derrière, en pause. */

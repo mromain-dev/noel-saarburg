@@ -70,6 +70,14 @@ export const PALETTE = [
   '#1a3a5a', // 56 eau de la rivière
   '#33ccff', // 57 glace qui brille
   '#9fc0d8', // 58 plaque de verglas
+  '#c8c8be', // 59 phare éteint (les autres voitures)
+  '#ffd84a', // 60 phare jaune (avant 1993)
+  '#ff9a1a', // 61 gyrophare allumé
+  '#7a4a14', // 62 gyrophare éteint
+  '#e8901a', // 63 chasse-neige
+  '#a8601a', // 64 chasse-neige, l'ombre
+  '#4a1010', // 65 feu du passage à niveau, éteint (le premier)
+  '#4a1010', // 66 feu du passage à niveau, éteint (le second : ils clignotent l'un après l'autre)
 ] as const;
 
 /** Les indices nommés. */
@@ -125,6 +133,14 @@ export const C = {
   eau: 56,
   glace: 57,
   verglas: 58,
+  phareEteint: 59,
+  phareJaune: 60,
+  gyro: 61,
+  gyroEteint: 62,
+  chasseNeige: 63,
+  chasseNeigeOmbre: 64,
+  signalA: 65,
+  signalB: 66,
 } as const;
 
 /** Transparent. */
@@ -369,6 +385,148 @@ function voiture(etape: number, pose: 'droite' | 'gauche' | 'tout-droit'): Dessi
   return t.dessin(0.84);
 }
 
+/** L'allure d'une voiture selon l'époque : basse et ronde aujourd'hui, haute et carrée en 1986. */
+const ALLURES = [
+  { cabine: 0.42, toit: 0.5, carre: 0, feux: 'barre' },
+  { cabine: 0.44, toit: 0.52, carre: 0.2, feux: 'barre' },
+  { cabine: 0.46, toit: 0.56, carre: 0.4, feux: 'coins' },
+  { cabine: 0.5, toit: 0.62, carre: 0.7, feux: 'coins' },
+  { cabine: 0.54, toit: 0.66, carre: 1, feux: 'carres' },
+] as const;
+
+/**
+ * Une autre voiture, de l'époque de l'étape : de dos (dans notre sens) ou de face (en face), d'une couleur parmi
+ * les cinq des époques. 1,8 mètre de large, 1,2 de haut. Ses feux et ses phares s'allument la nuit.
+ */
+function autreVoiture(etape: number, sens: 'dos' | 'face', couleur: number): Dessin {
+  const l = 45;
+  const h = 30;
+  const t = new Toile(l, h);
+  const a = ALLURES[etape];
+  const caisse = C.carrosserie + couleur;
+  const ombre = C.carrosserieOmbre + couleur;
+  const bas = h - 7;
+  const haut = Math.round(h * (1 - a.toit));
+  const ceinture = Math.round(h * (1 - a.cabine));
+  // Les pneus.
+  t.rect(4, bas, 7, 7, C.noir);
+  t.rect(l - 11, bas, 7, 7, C.noir);
+  // La caisse.
+  for (let y = ceinture; y < bas + 3; y++) {
+    const arrondi = y === ceinture ? Math.round(3 * (1 - a.carre)) : 0;
+    t.rect(1 + arrondi, y, l - 2 - 2 * arrondi, 1, y > bas - 1 ? ombre : caisse);
+  }
+  // La cabine : plus droite en 1986.
+  for (let y = haut; y < ceinture; y++) {
+    const pente = (1 - a.carre) * 0.8 + 0.3;
+    const retrait = Math.round(6 + (ceinture - y) * pente);
+    t.rect(retrait, y, l - 2 * retrait, 1, y === haut ? caisse : C.vitreAuto);
+  }
+  t.rect(Math.round(l / 2) - 6, haut + 2, 5, 1, C.refletAuto);
+  t.rect(Math.round(l / 2) - 8, haut - 1, 16, 1, C.neige);
+  // Les feux (de dos) ou les phares (de face).
+  const lampe = sens === 'dos' ? C.feuEteint : C.phareEteint;
+  const yl = ceinture + 2;
+  if (a.feux === 'barre') {
+    t.rect(3, yl, l - 6, 1, lampe);
+    t.rect(3, yl, 6, 2, lampe);
+    t.rect(l - 9, yl, 6, 2, lampe);
+  } else if (a.feux === 'coins') {
+    t.rect(3, yl, 7, 3, lampe);
+    t.rect(l - 10, yl, 7, 3, lampe);
+  } else {
+    t.rect(3, yl, 6, 4, lampe);
+    t.rect(l - 9, yl, 6, 4, lampe);
+  }
+  // De face, la calandre ; de dos, la plaque sans rien. Le pare-chocs chromé avant 2000.
+  if (sens === 'face') t.rect(13, yl + 1, l - 26, 3, C.metalSombre);
+  else t.rect(17, yl + 4, l - 34, 3, C.ligne);
+  t.rect(1, bas + 1, l - 2, 1, a.carre > 0.5 ? C.metalClair : ombre);
+  return t.dessin(1.2);
+}
+
+/** Le chasse-neige, de dos : un camion orange, sa lame qui dépasse, le gyrophare sur la cabine. 2,5 m de large, 3,3 m de haut. */
+function chasseNeige(): Dessin {
+  const t = new Toile(42, 56);
+  // La lame, en avant, dépasse des deux côtés.
+  t.rect(0, 44, 42, 6, C.metalSombre);
+  t.rect(0, 44, 42, 1, C.neige);
+  // Les roues.
+  t.rect(3, 46, 9, 10, C.noir);
+  t.rect(30, 46, 9, 10, C.noir);
+  // La benne de sel.
+  t.rect(4, 18, 34, 28, C.chasseNeige);
+  t.rect(4, 18, 6, 28, C.chasseNeigeOmbre);
+  for (let y = 22; y < 44; y += 6) t.rect(6, y, 30, 1, C.chasseNeigeOmbre);
+  t.rect(4, 17, 34, 2, C.neige);
+  // La cabine, derrière la benne (on la voit dépasser).
+  t.rect(9, 6, 24, 12, C.chasseNeige);
+  t.rect(12, 8, 18, 6, C.vitreAuto);
+  // Le gyrophare et ses bandes.
+  t.rect(17, 2, 8, 4, C.gyroEteint);
+  t.rect(19, 1, 4, 1, C.gyroEteint);
+  for (let x = 6; x < 36; x += 8) t.rect(x, 40, 4, 3, C.ligne);
+  // Les feux.
+  t.rect(5, 38, 4, 3, C.feuEteint);
+  t.rect(33, 38, 4, 3, C.feuEteint);
+  return t.dessin(3.3);
+}
+
+/** La locomotive, de côté : rouge et grise, son nez vers `vers`. 18 m de long, 4 m de haut. */
+function locomotive(vers: 'gauche' | 'droite'): Dessin {
+  const l = 72;
+  const h = 16;
+  const t = new Toile(l, h);
+  const m = (x: number) => (vers === 'droite' ? x : l - 1 - x);
+  for (let x = 0; x < l; x++) {
+    const nez = x > l - 10 ? x - (l - 10) : 0;
+    for (let y = 2 + Math.round(nez * 0.6); y < h - 3; y++) t.point(m(x), y, y < 6 ? C.metal : y < 11 ? C.rouge : C.metalSombre);
+  }
+  for (let x = 6; x < l - 14; x += 9) t.rect(m(x) - (vers === 'droite' ? 0 : 4), 4, 5, 3, C.vitre);
+  t.rect(m(l - 8) - 1, 4, 3, 3, C.vitreAuto);
+  for (const x of [6, 16, 52, 62]) t.ovale(m(x), h - 2, 2.5, 2, C.noir);
+  t.rect(0, 1, l - 10, 1, C.neige);
+  return t.dessin(4, 'plat');
+}
+
+/** Un wagon, de côté. 19 m de long, 4 m de haut. */
+function wagon(): Dessin {
+  const l = 76;
+  const h = 16;
+  const t = new Toile(l, h);
+  t.rect(1, 2, l - 2, h - 5, C.metalSombre);
+  t.rect(1, 2, l - 2, 2, C.metal);
+  for (let x = 6; x < l - 6; x += 8) t.rect(x, 5, 5, 4, C.vitre);
+  t.rect(1, 1, l - 2, 1, C.neige);
+  for (const x of [8, 16, 60, 68]) t.ovale(x, h - 2, 2.5, 2, C.noir);
+  return t.dessin(4, 'plat');
+}
+
+/**
+ * La barrière du passage à niveau, levée ou baissée, avec son poteau et ses deux feux qui clignotent.
+ * Baissée, elle couvre la moitié droite de la route (5,6 m) ; levée, c'est une perche dressée.
+ */
+function barriere(baissee: boolean, cote: 'droite' | 'gauche'): Dessin {
+  if (!baissee) {
+    const t = new Toile(8, 52);
+    t.rect(3, 30, 2, 22, C.metalSombre);
+    t.rect(1, 30, 3, 3, C.signalA);
+    t.rect(4, 30, 3, 3, C.signalB);
+    for (let y = 0; y < 30; y++) t.rect(3, y, 2, 1, Math.floor(y / 4) % 2 ? C.ligne : C.rouge);
+    return t.dessin(5.2, 'plat');
+  }
+  const l = 56;
+  const t = new Toile(l, 13);
+  const m = (x: number) => (cote === 'droite' ? x : l - 1 - x);
+  // Le poteau au bord, la barre en travers.
+  for (let y = 4; y < 13; y++) t.point(m(l - 3), y, C.metalSombre);
+  for (let y = 4; y < 13; y++) t.point(m(l - 2), y, C.metalSombre);
+  t.rect(Math.min(m(l - 6), m(l - 4)), 3, 3, 2, C.signalA);
+  t.rect(Math.min(m(l - 3), m(l - 1)), 3, 3, 2, C.signalB);
+  for (let x = 0; x < l - 3; x++) t.rect(m(x), 6, 1, 2, Math.floor(x / 5) % 2 ? C.ligne : C.rouge);
+  return t.dessin(1.3, 'plat');
+}
+
 /** Les dessins du bord, par type ; certains ont deux sens. */
 export interface Dessins {
   bord: Record<TypeDeBord, Dessin>;
@@ -377,6 +535,13 @@ export interface Dessins {
   congere: Dessin;
   /** La voiture de Peter : [étape][pose]. */
   voitures: Record<'tout-droit' | 'gauche' | 'droite', Dessin>[];
+  /** Les autres voitures : [étape][sens][couleur, de 0 à 4]. */
+  autres: Record<'dos' | 'face', Dessin[]>[];
+  chasseNeige: Dessin;
+  locomotive: Record<'gauche' | 'droite', Dessin>;
+  wagon: Dessin;
+  /** Les barrières du passage à niveau : celle de notre côté (à droite) et celle d'en face (à gauche). */
+  barrieres: Record<'droite' | 'gauche', { levee: Dessin; baissee: Dessin }>;
 }
 
 /** Les dessins, faits une fois. */
@@ -402,6 +567,17 @@ export function dessins(): Dessins {
     tronc: tronc(),
     congere: congere(),
     voitures: [0, 1, 2, 3, 4].map((e) => ({ 'tout-droit': voiture(e, 'tout-droit'), gauche: voiture(e, 'gauche'), droite: voiture(e, 'droite') })),
+    autres: [0, 1, 2, 3, 4].map((e) => ({
+      dos: [0, 1, 2, 3, 4].map((c) => autreVoiture(e, 'dos', c)),
+      face: [0, 1, 2, 3, 4].map((c) => autreVoiture(e, 'face', c)),
+    })),
+    chasseNeige: chasseNeige(),
+    locomotive: { gauche: locomotive('gauche'), droite: locomotive('droite') },
+    wagon: wagon(),
+    barrieres: {
+      droite: { levee: barriere(false, 'droite'), baissee: barriere(true, 'droite') },
+      gauche: { levee: barriere(false, 'gauche'), baissee: barriere(true, 'gauche') },
+    },
   };
 }
 

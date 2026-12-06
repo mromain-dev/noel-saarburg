@@ -18,11 +18,13 @@ import { glyphPixels } from '../gfx/glyphs';
 import { enPaliers } from '../gfx/lumiere';
 import { bayer, rgb } from '../gfx/palette';
 import { ETOILES, ambiance, couleurDuCiel, nuit, plier, soleil } from './ciel';
+import { sensDe } from './circulation';
 import { traceEnCours } from './conduite';
+import { PASSAGE, TRAIN, barrieresBaissees, feuxDuPassage, passageANiveau, railsDe, sensDuTrain, teteDuTrain } from './dangers';
 import { C, type Dessin, type Dessins, LARGEUR_DU_LOINTAIN, PALETTE, VIDE, cretes, dessins } from './dessins';
 import { NeigeQuiFile } from './effets';
 import { PAS_PAR_SECONDE, type EtatDeLaRoute } from './etat';
-import { AMBIANCE_DU_TUNNEL, GENRE, LAMPADAIRE, LAMPE_DU_TUNNEL, couleurDesPhares, phares } from './lumiere';
+import { AMBIANCE_DU_TUNNEL, GENRE, GYROPHARE, LAMPADAIRE, LAMPE_DU_TUNNEL, couleurDesPhares, phares } from './lumiere';
 import { EFFETS, type EffetsDuTemps, effetsDuMoment, partDeLAnnonce, souffle } from './meteo';
 import { CAMERA_H, type Camera, FOCALE, HORIZON, RECUL, RouteProjetee, VUE_H, cameraDerriere, ligneAPlat } from './projection';
 import { DEMI_ROUTE, ETAPES, type PassagePose, TRONCON, type Trace, premierApres } from './trace';
@@ -42,7 +44,18 @@ const LOIN = 5000;
 /** Au-delà, en mètres, ni les phares ni les lampes n'éclairent plus rien (leur palier tombe à zéro). */
 export const PORTEE_DES_LUMIERES = 160;
 /** Le plus grand rayon d'une lampe, en mètres. */
-const RAYON_MAX = Math.max(LAMPE_DU_TUNNEL.rayon, LAMPADAIRE.rayon);
+const RAYON_MAX = Math.max(LAMPE_DU_TUNNEL.rayon, LAMPADAIRE.rayon, GYROPHARE.rayon);
+/** Les lueurs (phares, feux, gyrophare) se voient jusqu'à tant de mètres. */
+const PORTEE_DES_LUEURS = 420;
+/** Les barrières levées se dressent au bord, à tant de demi-largeurs du milieu ; baissées, elles couvrent une moitié. */
+const BORD_DES_BARRIERES = 1.3;
+const MILIEU_DES_BARRIERES = 0.6;
+/** Les feux du passage à niveau, sur le poteau : à tant de mètres du sol (levée) ou de la barre (baissée). */
+const FEUX_DU_PASSAGE = { levee: 2.05, baissee: 1.0 } as const;
+/** L'éblouissement en sortant du tunnel, le jour : sa force, et sur combien de mètres il passe. */
+const SORTIE_DU_TUNNEL = { force: 0.55, metres: 45 } as const;
+/** L'éblouissement des phares d'en face, la nuit : sa force au plus près, et d'où il commence, en mètres. */
+const PHARES_D_EN_FACE = { force: 0.22, distance: 30 } as const;
 /** La force du soleil sur ce qui est debout, et l'ombre la plus sombre qu'il laisse (une part de l'ambiance). */
 const SOLEIL = { force: 0.7, seuil: 0.2, ombre: 0.65 } as const;
 
@@ -72,7 +85,7 @@ const FLOCON: Rgb = [238, 238, 255];
 const VOILE_DES_FAISCEAUX = 0.7;
 
 /** Les teintes qui brillent seules : la lumière ne les change pas. */
-export const BRILLE: ReadonlySet<number> = new Set([C.fenetre, C.feu, C.lampe, C.phare]);
+export const BRILLE: ReadonlySet<number> = new Set([C.fenetre, C.feu, C.lampe, C.phare, C.phareJaune, C.gyro]);
 
 /**
  * Ce qui s'allume : la nuit, les vitres des maisons deviennent des fenêtres allumées ; la nuit ou dans le tunnel,
@@ -83,6 +96,33 @@ export function allumees(n: number, voitureAuTunnel: boolean): Uint8Array {
   for (let i = 0; i < 256; i++) r[i] = i;
   if (n > 0.4) r[C.vitre] = C.fenetre;
   if (n > 0.4 || voitureAuTunnel) r[C.feuEteint] = C.feu;
+  return r;
+}
+
+/** Le gyrophare tourne : allumé un huitième de seconde sur deux (environ trois éclats par seconde). */
+export function gyrophareAllume(pas: number): boolean {
+  return (pas >> 3) % 2 === 0;
+}
+
+/** Les autres voitures allument leurs phares la nuit, dans le tunnel, et par mauvais temps (le brouillard, la grosse neige). */
+export function pharesDesAutres(n: number, voitureAuTunnel: boolean, voile: number): boolean {
+  return n > 0.25 || voitureAuTunnel || voile >= 0.8;
+}
+
+/**
+ * Tout ce qui s'allume sur la route : les fenêtres et les feux (`allumees`), les phares des autres (jaunes avant 1993),
+ * le gyrophare qui tourne, les deux feux du passage à niveau qui clignotent chacun leur tour.
+ */
+export function allumeesSurLaRoute(e: EtatDeLaRoute, n: number, voitureAuTunnel: boolean, voile: number): Uint8Array {
+  const r = allumees(n, voitureAuTunnel);
+  if (pharesDesAutres(n, voitureAuTunnel, voile)) {
+    r[C.phareEteint] = e.annee < 1993 ? C.phareJaune : C.phare;
+    r[C.feuEteint] = C.feu;
+  }
+  if (gyrophareAllume(e.pas)) r[C.gyroEteint] = C.gyro;
+  const f = feuxDuPassage(e);
+  if (f === 1) r[C.signalA] = C.feu;
+  if (f === 2) r[C.signalB] = C.feu;
   return r;
 }
 
@@ -112,12 +152,12 @@ const emballer = (c: Rgb) => (255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0];
 const emballer3 = (r: number, g: number, b: number) =>
   (255 << 24) | (Math.min(255, Math.max(0, Math.round(b))) << 16) | (Math.min(255, Math.max(0, Math.round(g))) << 8) | Math.min(255, Math.max(0, Math.round(r)));
 
-/** Une lampe de l'image : où elle est, vue de la caméra, et sa sorte (0 : le tunnel, 1 : un lampadaire). */
+/** Une lampe de l'image : où elle est, vue de la caméra, et sa sorte (0 : le tunnel, 1 : un lampadaire, 2 : un gyrophare). */
 interface LampeVue {
   X: number;
   Y: number;
   Z: number;
-  sorte: 0 | 1;
+  sorte: 0 | 1 | 2;
 }
 
 export class RenduDeLaRoute {
@@ -155,6 +195,10 @@ export class RenduDeLaRoute {
   private pas = 0;
   /** Les flocons : nés de la graine de la course. */
   private neige: NeigeQuiFile | null = null;
+  /** L'état dessiné (les véhicules, le passage à niveau). */
+  private etat: EtatDeLaRoute | null = null;
+  /** L'éblouissement de l'image, de 0 à 1 : la sortie du tunnel, les phares d'en face. */
+  private eblouir = 0;
   private graineDeLaNeige = -1;
   reglages: ReglagesDuRendu = { ...REGLAGES_DU_JEU };
 
@@ -215,8 +259,13 @@ export class RenduDeLaRoute {
     const heure = this.heureDe(e);
     const tunnel = t.passages.find((p) => p.type === 'tunnel');
     const voitureAuTunnel = !!tunnel && e.z >= tunnel.debut && e.z < tunnel.fin;
-    this.remap = allumees(nuit(heure), voitureAuTunnel);
+    this.etat = e;
     this.effets = this.reglages.meteo ? effetsDuMoment(e) : EFFETS.eclaircie;
+    this.remap = allumeesSurLaRoute(e, nuit(heure), voitureAuTunnel, this.effets.voile);
+    // En sortant du tunnel, le jour : l'œil n'est pas encore fait à la lumière.
+    const apres = tunnel ? z - tunnel.fin : -1;
+    this.eblouir =
+      this.reglages.lampes && apres >= 0 && apres < SORTIE_DU_TUNNEL.metres ? SORTIE_DU_TUNNEL.force * (1 - nuit(heure)) * (1 - apres / SORTIE_DU_TUNNEL.metres) ** 2 : 0;
     this.blanc = this.reglages.meteo ? e.neigeAuSol : 0;
     this.pas = e.pas;
 
@@ -228,6 +277,7 @@ export class RenduDeLaRoute {
     const sortie = new Uint32Array(rgba.buffer, rgba.byteOffset, W * H);
     this.couleurs(sortie, e, t, heure, voitureAuTunnel);
     this.leCiel(sortie, e, heure);
+    if (this.reglages.lampes) this.lesLueurs(sortie, e, t, nuit(heure), voitureAuTunnel);
     if (this.reglages.meteo) this.lesFlocons(sortie, e, t, heure, voitureAuTunnel);
     this.laBande(sortie, e);
     this.leHaut(sortie, e);
@@ -627,7 +677,7 @@ export class RenduDeLaRoute {
       }
   }
 
-  /** Les lutins d'un tronçon : les objets du bord, les troncs, les congères. */
+  /** Les lutins d'un tronçon : les objets du bord, les troncs, les congères, les véhicules, le passage à niveau. */
   private lutins(t: Trace, k: number, zA: number, zCamera: number, p: number): void {
     const r = this.route;
     if (k + 1 >= r.combien) return;
@@ -651,6 +701,46 @@ export class RenduDeLaRoute {
       const o = t.bord[i];
       const d = o.type === 'panneau-virage' && o.x > 0 ? this.d.panneauGauche : this.d.bord[o.type];
       poser(o.z, o.x, d);
+    }
+    const e = this.etat;
+    if (!e) return;
+    // Les véhicules : de dos ceux qu'on suit, de face ceux qu'on croise, au modèle de l'année.
+    const autres = this.d.autres[e.etape] ?? this.d.autres[0];
+    for (const v of e.vehicules) {
+      if (v.z < zA || v.z >= zA + TRONCON) continue;
+      poser(v.z, v.x, v.sorte === 'chasse-neige' ? this.d.chasseNeige : autres[sensDe(v) > 0 ? 'dos' : 'face'][v.couleur % autres.dos.length]);
+    }
+    this.lePassage(t, e, zA, poser);
+  }
+
+  /** Le passage à niveau dans ce tronçon : la barrière d'en face, le train sur les rails, la barrière de notre côté. */
+  private lePassage(t: Trace, e: EtatDeLaRoute, zA: number, poser: (z: number, x: number, d: Dessin) => void): void {
+    const p = passageANiveau(t);
+    if (!p) return;
+    const rails = railsDe(p);
+    const dans = (z: number) => z >= zA && z < zA + TRONCON;
+    const baissees = barrieresBaissees(e);
+    const loin = rails + PASSAGE.barriere;
+    const pres = rails - PASSAGE.barriere;
+    if (dans(loin)) {
+      const b = this.d.barrieres.gauche;
+      poser(loin, baissees ? -MILIEU_DES_BARRIERES : -BORD_DES_BARRIERES, baissees ? b.baissee : b.levee);
+    }
+    const tete = teteDuTrain(e);
+    if (tete !== null && dans(rails)) {
+      const sens = sensDuTrain(e.graine);
+      // La locomotive devant, les wagons derrière elle ; chacun à sa place le long des rails, en travers de la route.
+      let avant = tete;
+      for (let i = 0; i <= TRAIN.wagons; i++) {
+        const longueur = i === 0 ? TRAIN.locomotive : TRAIN.wagon;
+        const x = (sens * (avant - longueur / 2)) / DEMI_ROUTE;
+        if (Math.abs(x) < 40) poser(rails, x, i === 0 ? this.d.locomotive[sens > 0 ? 'droite' : 'gauche'] : this.d.wagon);
+        avant -= longueur;
+      }
+    }
+    if (dans(pres)) {
+      const b = this.d.barrieres.droite;
+      poser(pres, baissees ? MILIEU_DES_BARRIERES : BORD_DES_BARRIERES, baissees ? b.baissee : b.levee);
     }
   }
 
@@ -741,6 +831,14 @@ export class RenduDeLaRoute {
         const [X, Y] = this.ouEstLaRoute(o.z);
         L.push({ X: X + o.x * DEMI_ROUTE + 0.5, Y: Y + LAMPADAIRE.hauteur, Z: o.z - camZ, sorte: 1 });
       }
+    // Le gyrophare du chasse-neige éclaire la neige autour de lui, la nuit et par mauvais temps.
+    const e = this.etat;
+    if (e && gyrophareAllume(e.pas) && (n > 0.25 || this.effets.voile >= 0.8))
+      for (const v of e.vehicules) {
+        if (v.sorte !== 'chasse-neige' || v.z < camZ - RAYON_MAX || v.z > fin) continue;
+        const [X, Y] = this.ouEstLaRoute(v.z);
+        L.push({ X: X + v.x * DEMI_ROUTE, Y: Y + GYROPHARE.hauteur, Z: v.z - camZ, sorte: 2 });
+      }
     L.sort((a, b) => a.Z - b.Z);
     // Pour chaque mètre de profondeur m (décalé de RAYON_MAX), la première lampe dont le rayon peut l'atteindre.
     const T = this.premiereLampe;
@@ -774,6 +872,7 @@ export class RenduDeLaRoute {
     const pc = couleurDesPhares(e.annee);
     const lt = LAMPE_DU_TUNNEL;
     const ll = LAMPADAIRE;
+    const gy = GYROPHARE;
     this.poserLesLampes(t, n);
     const nbLampes = lampes.length;
     const brume = this.brume;
@@ -849,6 +948,7 @@ export class RenduDeLaRoute {
           if (nbLampes > 0) {
             let vt = 0;
             let vl = 0;
+            let vg = 0;
             const fin = d + RAYON_MAX;
             for (let k = premiereLampe[Math.floor(d) + RAYON_MAX]; k < nbLampes && lampes[k].Z < fin; k++) {
               const l = lampes[k];
@@ -856,13 +956,20 @@ export class RenduDeLaRoute {
               const dy = l.Y - Y;
               const dz = l.Z - d;
               const d2 = dx * dx + dy * dy + dz * dz;
-              const rayon = l.sorte === 0 ? lt.rayon : ll.rayon;
+              const rayon = l.sorte === 0 ? lt.rayon : l.sorte === 1 ? ll.rayon : gy.rayon;
               if (d2 >= rayon * rayon) continue;
               const a = 1 - d2 / (rayon * rayon);
               const cos = (dx * nx + dy * ny + dz * nz) / (Math.sqrt(d2) || 1);
               if (cos <= 0) continue;
               if (l.sorte === 0) vt += lt.force * a * a * cos;
-              else vl += ll.force * a * a * cos;
+              else if (l.sorte === 1) vl += ll.force * a * a * cos;
+              else vg += gy.force * a * a * cos;
+            }
+            if (vg > 0) {
+              const q = enPaliers(vg, x, y);
+              lr += gy.couleur[0] * q;
+              lg += gy.couleur[1] * q;
+              lb += gy.couleur[2] * q;
             }
             if (vt > 0) {
               const q = enPaliers(vt, x, y);
@@ -1045,14 +1152,104 @@ export class RenduDeLaRoute {
     }
   }
 
+  /**
+   * Les lueurs : les phares de ceux qu'on croise, les feux de ceux qu'on suit, le gyrophare du chasse-neige,
+   * les feux du passage à niveau. Elles bavent autour de la lampe (plus dans la brume), et une lampe cachée
+   * (derrière une côte, une voiture) ne luit pas. La nuit, les phares d'en face éblouissent quand ils approchent.
+   */
+  private lesLueurs(sortie: Uint32Array, e: EtatDeLaRoute, t: Trace, n: number, voitureAuTunnel: boolean): void {
+    const ef = this.effets;
+    const brume = this.reglages.meteo ? Math.max(0, Math.min(1, (ef.voile - 0.6) / 0.3)) : 0;
+    const allumes = pharesDesAutres(n, voitureAuTunnel, ef.voile);
+    const camZ = this.camera.z;
+    const pc = couleurDesPhares(e.annee);
+    const phare: Rgb = [255 * Math.min(1, pc[0]), 255 * pc[1], 255 * pc[2]];
+    const rouge: Rgb = [255, 46, 30];
+    const orange: Rgb = [255 * GYROPHARE.couleur[0], 255 * GYROPHARE.couleur[1], 255 * GYROPHARE.couleur[2]];
+    // Le jour, une lueur se voit moins : le ciel est clair.
+    const jour = 1 - 0.65 * (1 - Math.max(n, voitureAuTunnel ? 1 : 0, brume));
+    for (const v of e.vehicules) {
+      const d = v.z - camZ;
+      if (d < 1.5 || d > PORTEE_DES_LUEURS) continue;
+      if (v.sorte === 'chasse-neige') {
+        if (gyrophareAllume(e.pas)) this.lueur(sortie, v.z, v.x, GYROPHARE.hauteur, d, orange, 0.95, 0.55 + brume, brume, 2);
+        if (allumes) for (const s of [-1, 1]) this.lueur(sortie, v.z, v.x + s * 0.33, 0.7, d, rouge, 0.45 * jour, 0.16 + 0.14 * brume, brume, 1);
+        continue;
+      }
+      if (!allumes) continue;
+      if (sensDe(v) < 0) {
+        for (const s of [-1, 1]) this.lueur(sortie, v.z, v.x + s * 0.17, 0.6, d, phare, 0.9 * jour, 0.45 + 0.4 * brume, brume, 1.5);
+        // Elle approche, en face, la nuit : on est ébloui (moins si elle est loin de notre axe).
+        if (n > 0.25 && d < PHARES_D_EN_FACE.distance) {
+          const axe = Math.max(0, 1 - Math.abs(v.x - e.x) / 1.5);
+          this.eblouir = Math.max(this.eblouir, PHARES_D_EN_FACE.force * axe * (1 - d / PHARES_D_EN_FACE.distance));
+        }
+      } else for (const s of [-1, 1]) this.lueur(sortie, v.z, v.x + s * 0.15, 0.6, d, rouge, 0.45 * jour, 0.14 + 0.14 * brume, brume, 1);
+    }
+    // Les feux du passage à niveau, sur le poteau de chaque barrière, chacun son tour.
+    const f = feuxDuPassage(e);
+    const p = passageANiveau(t);
+    if (f && p) {
+      const rails = railsDe(p);
+      const baissees = barrieresBaissees(e);
+      const h = baissees ? FEUX_DU_PASSAGE.baissee : FEUX_DU_PASSAGE.levee;
+      for (const [z, cote] of [[rails - PASSAGE.barriere, 1], [rails + PASSAGE.barriere, -1]] as const) {
+        const d = z - camZ;
+        if (d < 1.5 || d > PORTEE_DES_LUEURS) continue;
+        // Les deux feux côte à côte, près du poteau : le premier, puis le second.
+        const x = cote * (BORD_DES_BARRIERES - (f === 1 ? 0.06 : 0)) - cote * 0.04;
+        this.lueur(sortie, z, x, h, d, rouge, 0.9 * jour, 0.35 + 0.4 * brume, brume, 1.5);
+      }
+    }
+  }
+
+  /**
+   * Une lueur en un point du monde (z, x en demi-largeurs, à `hauteur` mètres du sol), à la profondeur d :
+   * un disque doux qui s'ajoute à l'image, de rayon `taille` mètres (au moins `minimum` pixels, qu'une lampe lointaine
+   * scintille encore) ; la brume l'étale et l'éteint au loin.
+   */
+  private lueur(sortie: Uint32Array, z: number, x: number, hauteur: number, d: number, c: Rgb, force: number, taille: number, brume: number, minimum: number): void {
+    const s = this.route.surLaRoute(z, x, hauteur);
+    if (!s) return;
+    const cx = Math.round(s.x);
+    const cy = Math.round(s.y);
+    if (cx < 0 || cx >= W || cy < 0 || cy >= VUE_H) return;
+    // Cachée par ce qui est devant elle : rien.
+    const j = cy * W + cx;
+    if (this.genre[j] !== GENRE.ciel && this.prof[j] < d - 2.5) return;
+    // Au loin, dans la brume, elle pâlit et s'étale.
+    const loin = Math.min(1, d / Math.max(30, this.effets.vueFin));
+    const k = force * (1 - 0.75 * brume * loin);
+    const r = Math.min(30, Math.max(minimum, taille * s.echelle * (1 + 1.5 * brume * loin)));
+    if (k <= 0.02) return;
+    const x0 = Math.max(0, Math.floor(s.x - r));
+    const x1 = Math.min(W - 1, Math.ceil(s.x + r));
+    const y0 = Math.max(0, Math.floor(s.y - r));
+    const y1 = Math.min(VUE_H - 1, Math.ceil(s.y + r));
+    const r2 = r * r;
+    for (let y = y0; y <= y1; y++) {
+      const dy = y + 0.5 - s.y;
+      for (let xx = x0; xx <= x1; xx++) {
+        const dx = xx + 0.5 - s.x;
+        const q = (dx * dx + dy * dy) / r2;
+        if (q >= 1) continue;
+        const a = k * (1 - q) * (1 - q);
+        const o = y * W + xx;
+        const v = sortie[o];
+        sortie[o] = emballer3((v & 255) + c[0] * a, ((v >> 8) & 255) + c[1] * a, ((v >> 16) & 255) + c[2] * a);
+      }
+    }
+  }
+
   /** La bande de la voix, en bas, et l'éclat blanc par-dessus la vue. */
   private laBande(sortie: Uint32Array, e: EtatDeLaRoute): void {
     const bande = emballer(this.palette[C.bande]);
     const bord = emballer(this.palette[C.bordDeBande]);
     sortie.fill(bord, VUE_H * W, (VUE_H + 1) * W);
     sortie.fill(bande, (VUE_H + 1) * W, H * W);
-    if (e.eclat > 0) {
-      const k = e.eclat / 25;
+    // L'éclat blanc du changement d'année, ou l'éblouissement (la sortie du tunnel, les phares d'en face) : le plus fort.
+    const k = Math.min(1, Math.max(e.eclat / 25, this.eblouir));
+    if (k > 0) {
       const u8 = new Uint8Array(sortie.buffer, sortie.byteOffset, W * VUE_H * 4);
       for (let i = 0; i < u8.length; i += 4) {
         u8[i] += (255 - u8[i]) * k;

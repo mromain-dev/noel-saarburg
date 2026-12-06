@@ -89,7 +89,8 @@ export const ETAPES: readonly ReglagesDEtape[] = [
     dangers: { troncs: 0, congeres: 3, plaques: 2, chasseNeige: 0 },
     circulation: { meme: 4, face: 7 },
     decor: 'cretes',
-    temps: { depart: 34, parControle: 16 },
+    // Une seconde de plus que les autres : beaucoup de voitures en face, et le tunnel, où l'on double mal.
+    temps: { depart: 35, parControle: 17 },
     controles: 7,
     meteos: ['eclaircie', 'neige', 'vent'],
     imposes: [{ type: 'tunnel', a: 0.42, longueur: 600, droit: false }],
@@ -129,9 +130,9 @@ export const ETAPES: readonly ReglagesDEtape[] = [
     virages: { nombre: 9, serre: 0.6 },
     cotes: { nombre: 4, hauteur: 10 },
     dangers: { troncs: 0, congeres: 2, plaques: 2, chasseNeige: 0 },
-    circulation: { meme: 7, face: 7 },
+    circulation: { meme: 6, face: 6 },
     decor: 'vallee',
-    temps: { depart: 30, parControle: 14 },
+    temps: { depart: 34, parControle: 16 },
     controles: 8,
     meteos: ['eclaircie', 'neige'],
     imposes: [

@@ -5,15 +5,20 @@
  * - `x` change selon le volant, la vitesse et l'adhérence ; le virage pousse vers l'extérieur, d'autant plus qu'on va vite.
  * - Le volant de la voiture suit celui du joueur avec retard, plus encore quand ça glisse.
  * - Un sapin, un tronc, une congère : arrêt net, deux secondes, puis on repart au milieu de la route.
- * - Les points de contrôle rendent du temps ; le dernier de l'étape fait reculer l'année.
+ * - Les points de contrôle rendent du temps ; le dernier de l'étape fait reculer l'année (`controle.ts`).
  * - La météo : la neige au sol baisse l'adhérence et la pointe, le verglas fait glisser sur ses plaques, le vent pousse.
+ * - La circulation (`circulation.ts`) : toucher une voiture coûte de la vitesse ; le passage à niveau (`dangers.ts`) :
+ *   ses barrières baissées et son train arrêtent net, comme un sapin.
  *
  * Toutes les constantes sont en tête, nommées, avec leur unité.
  */
 
 import type { Conduite } from '../input/conduite';
+import { DEMI_VOITURE, avancerLaCirculation, reprendreLaCirculation, toucherLesVehicules } from './circulation';
+import { DUREE_DE_L_ARRIVEE, DUREE_DE_L_ECLAT, passerLesControles } from './controle';
+import { avancerLePassage, barreLePassage, reprendreLePassage } from './dangers';
 import { COMPTE_A_REBOURS, type EtatDeLaRoute, PAS_PAR_SECONDE, heureDe } from './etat';
-import { FONDU, avancerLaMeteo, effetsDuMoment, entrerDansLEtape, souffle } from './meteo';
+import { FONDU, avancerLaMeteo, effetsDuMoment, souffle } from './meteo';
 import { ETAPES, type Trace, courbureA, passageA, penteA, premierApres, traceDe } from './trace';
 
 /** La durée d'un pas, en secondes. */
@@ -46,19 +51,19 @@ export const REACTION = 0.3;
 export const REACTION_GLACE = 0.03;
 /** Au-delà, la forêt : la voiture ne va pas plus loin de côté. */
 export const X_MAX = 3.6;
-/** La demi-largeur de la voiture, en demi-largeurs de route (1,8 mètre de large). */
-export const DEMI_VOITURE = 0.22;
+/** La demi-largeur de la voiture, en demi-largeurs de route (1,8 mètre de large) : dans `circulation.ts`. */
+export { DEMI_VOITURE };
 /** Dans le tunnel et sur le pont, les parois : la voiture les frotte et ralentit. */
 export const PAROI = 1.05;
 /** Le frottement contre une paroi, en m/s². */
 export const FREIN_PAROI = 10;
 
+/** Plus lente que ça (en m/s), la voiture qui touche une barrière baissée s'arrête sans choc. */
+export const ARRET_SANS_CHOC = 3;
 /** La durée d'un choc, en pas : deux secondes. */
 export const DUREE_DU_CHOC = 2 * PAS_PAR_SECONDE;
-/** La durée de l'éclat blanc quand l'année change, en pas. */
-export const DUREE_DE_L_ECLAT = 25;
-/** La durée de la fin avant `fini`, en pas (l'étape 6 la remplit). */
-export const DUREE_DE_L_ARRIVEE = 4 * PAS_PAR_SECONDE;
+/** La durée de l'éclat blanc et celle de la fin : dans `controle.ts`. */
+export { DUREE_DE_L_ARRIVEE, DUREE_DE_L_ECLAT };
 
 /** Ce qui s'est passé pendant un pas : l'écran en tire les sons et les images. */
 export type Evenement =
@@ -77,7 +82,12 @@ export type Evenement =
   /** Le temps va changer dans cinq secondes (la voix, le ciel au loin). */
   | 'meteo-annoncee'
   /** Le temps change (trois secondes de fondu). */
-  | 'meteo';
+  | 'meteo'
+  /** La voiture touche une autre voiture, ou le chasse-neige. */
+  | 'touche'
+  /** Le passage à niveau : les feux clignotent, la sonnerie part ; puis le train arrive. */
+  | 'sonnerie'
+  | 'train';
 
 /** Le nombre de stations de la radio : la musique de l'époque, celle d'une autre, le moteur seul. */
 export const STATIONS = 3;
@@ -165,6 +175,7 @@ export function avancer(e: EtatDeLaRoute, c: Conduite): Evenement[] {
       return ev;
     case 'choc':
       e.attente--;
+      autour(e, 0, ev);
       meteo(e, ev);
       tic(e, ev);
       if (e.attente <= 0 && e.mode === 'choc') {
@@ -177,6 +188,7 @@ export function avancer(e: EtatDeLaRoute, c: Conduite): Evenement[] {
       // La voiture roule sur sa lancée et s'arrête (l'étape 6 y mettra la voiture noire et Saarburg).
       e.vitesse = Math.max(0, e.vitesse - FREIN * 0.5 * DT);
       e.z += e.vitesse * DT;
+      autour(e, e.vitesse * DT, ev);
       e.attente--;
       if (e.attente <= 0) {
         e.mode = 'fini';
@@ -234,10 +246,18 @@ export function avancer(e: EtatDeLaRoute, c: Conduite): Evenement[] {
   if (hors && !e.hors) ev.push('sort');
   e.hors = hors;
 
-  // On avance ; un choc arrête net.
+  // On avance ; un choc arrête net (un sapin, un tronc, une congère, une barrière baissée, le train).
   const z0 = e.z;
   const z1 = e.z + v * DT;
-  if (heurte(t, z0, z1, e.x)) {
+  // Au pas, contre une barrière baissée : la voiture s'arrête, sans choc.
+  if (v < ARRET_SANS_CHOC && barreLePassage(e, t, z0, z1, e.x, DEMI_VOITURE)) {
+    e.vitesse = 0;
+    meteo(e, ev);
+    autour(e, 0, ev);
+    tic(e, ev);
+    return ev;
+  }
+  if (heurte(t, z0, z1, e.x) || barreLePassage(e, t, z0, z1, e.x, DEMI_VOITURE)) {
     e.vitesse = 0;
     e.mode = 'choc';
     e.attente = DUREE_DU_CHOC;
@@ -248,36 +268,25 @@ export function avancer(e: EtatDeLaRoute, c: Conduite): Evenement[] {
   e.vitesse = v;
   e.z = z1;
 
+  // Les autres véhicules avancent ; les toucher coûte de la vitesse.
+  autour(e, z1 - z0, ev);
+  if (toucherLesVehicules(e)) ev.push('touche');
+
   // Les points de contrôle.
-  const r = ETAPES[e.etape];
-  while (e.controles < t.controles.length && e.z >= t.controles[e.controles]) {
-    e.controles++;
-    ev.push('controle');
-    if (e.controles < t.controles.length) {
-      e.temps += r.temps.parControle * PAS_PAR_SECONDE;
-      continue;
-    }
-    // Le dernier de l'étape : l'année recule, ou c'est la fin.
-    if (e.etape >= ETAPES.length - 1) {
-      e.mode = 'arrivee';
-      e.attente = DUREE_DE_L_ARRIVEE;
-      ev.push('arrivee');
-      return ev;
-    }
-    e.z -= t.longueur;
-    e.etape++;
-    e.controles = 0;
-    e.annee = ETAPES[e.etape].annee;
-    // Chaque étape a son propre temps : le reste de la précédente ne se garde pas, la tension revient à chaque décennie.
-    e.temps = ETAPES[e.etape].temps.depart * PAS_PAR_SECONDE;
-    e.eclat = DUREE_DE_L_ECLAT;
-    entrerDansLEtape(e);
-    ev.push('annee');
-    break;
-  }
+  const controles = passerLesControles(e, t);
+  ev.push(...controles);
+  if (controles.includes('arrivee')) return ev;
   meteo(e, ev);
   tic(e, ev);
   return ev;
+}
+
+/** Ce qui bouge autour de Peter : la circulation (`dz` : les mètres qu'il vient de faire), le passage à niveau. */
+function autour(e: EtatDeLaRoute, dz: number, ev: Evenement[]): void {
+  const t = traceEnCours(e);
+  avancerLaCirculation(e, t, dz);
+  const p = avancerLePassage(e, t);
+  if (p) ev.push(p);
 }
 
 /** La météo, à chaque pas de course. */
@@ -313,6 +322,9 @@ export function reprendre(e: EtatDeLaRoute): void {
   e.temps = ETAPES[e.etape].temps.depart * PAS_PAR_SECONDE;
   // Un changement de temps en cours s'achève.
   if (e.fondu > 0) e.fondu = FONDU;
+  // La route se vide ; le passage à niveau revient à son début s'il est devant.
+  reprendreLaCirculation(e, t);
+  reprendreLePassage(e, t);
   e.mode = 'depart';
   e.attente = COMPTE_A_REBOURS;
   e.heure = heureDe(e.etape, e.z / t.longueur);

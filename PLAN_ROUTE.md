@@ -396,4 +396,19 @@ Le 6 décembre 2026, à la demande de Mathieu (« on lance le développement com
   - Le temps de l'image : de 1,3 à 7 ms (le brouillard de nuit, avec les faisceaux dans l'air, est le plus cher).
   - Restent pour plus tard : la neige qui tient sur les lutins (avec les images, étape 7), la voix qui annonce le temps (étape 6), l'éclair.
   - **À choisir par Mathieu** : la façon des flocons sur les brouillons (`essais/brouillons-route-neige.png`), puis chaque temps sur le banc.
+- **Étape 5, faite** : `src/route/circulation.ts`, `dangers.ts`, `controle.ts` ; les véhicules, le train et les barrières dans `dessins.ts` et `rendu.ts` ; les sons dans `RouteScene` et `src/audio/audio.ts` ; test `route-circulation`.
+  - Les voitures naissent toujours au-delà de la route dessinée (620 m devant), selon les mètres faits. Leur nombre suit l'étape (`circulation`) et le flot (`FLOT`). Par temps de neige, moins de monde : la neige au sol retire jusqu'à 40 % du flot.
+  - Elles suivent celle de devant, restent derrière Peter, s'arrêtent au passage à niveau. Leur modèle est celui de l'année ; au changement d'année, sous l'éclat blanc, elles disparaissent.
+  - Toucher une voiture : par l'arrière, on reste derrière elle, à 80 % de sa vitesse ; de côté, on est poussé ; de face, on perd plus de la moitié de sa vitesse et on est rejeté dans sa voie. Jamais la partie.
+  - Le chasse-neige (étape 3) : suivi de près pendant trois secondes, il se range sur le bas-côté et ralentit. Son gyrophare tourne ; la nuit et par mauvais temps, il éclaire la neige autour de lui.
+  - Le passage à niveau (étape 5) : l'alerte part entre 140 et 260 m des rails (tiré de la graine), trois secondes de feux et de sonnerie, puis la barrière descend en une seconde. Le train passe (une locomotive et trois wagons, dans un sens tiré de la graine), puis tout remonte.
+  - Peter occupe de z (son arrière) à z + 4,2 m (son nez). La barrière arrête le nez. Elle ne descend jamais sur la voiture : si la voiture est entre les barrières, ou y arrive pendant la descente, elle l'attend ; si la voiture s'y glisse quand même, elle remonte.
+  - Les points de contrôle (`controle.ts`) : le temps rendu ; au dernier de l'étape, l'année recule de dix ans dans l'éclat blanc.
+  - La lumière : les phares des autres (jaunes avant 1993) s'allument la nuit, dans le tunnel et par mauvais temps, avec leurs feux arrière. Leurs lueurs bavent dans la brume ; une lampe cachée (derrière une côte, une voiture) ne luit pas. La nuit, les phares d'en face éblouissent un peu. En sortant du tunnel le jour, l'image est d'abord trop claire.
+  - Les sons, fabriqués par calcul : la sonnerie du passage à niveau (plus fort de près), la corne du train et son roulement, le petit choc d'une voiture touchée (la manette tremble).
+  - Le pilote de test double à gauche, à droite seulement s'il reste sur la chaussée. Il ne rattrape pas la voiture qu'il double tant qu'il n'est pas sorti de sa voie, et freine juste ce qu'il faut pour s'arrêter au passage à niveau. Sur vingt graines et tous les temps permis, il finit chaque étape ; la marge la plus juste est d'une seconde (étape 2).
+  - Les temps de l'étape 2 remontés à 35 + 17 s par point (beaucoup de voitures en face, et le tunnel, où l'on double mal) ; ceux de l'étape 5 à 34 + 16 s.
+  - Les voitures sont petites à l'écran : la caméra voit large (`FOCALE`). À vingt mètres, une voiture fait une vingtaine de pixels de large.
+  - Le temps de l'image avec la circulation : de 2 à 7 ms.
+  - **À régler avec Mathieu** : le nombre de voitures (`FLOT`, la `circulation` de chaque étape), les temps de chaque étape, la force des lueurs et de l'éblouissement (`PHARES_D_EN_FACE`, `SORTIE_DU_TUNNEL` dans `rendu.ts`).
 

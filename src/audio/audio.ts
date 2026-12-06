@@ -323,6 +323,41 @@ class Audio {
     }
   }
 
+  /** Un coup de la sonnerie du passage à niveau : une clochette électrique, brève et métallique. */
+  sonnerie(volume = 0.08): void {
+    this.note('triangle', 1480, 0.14, volume);
+    this.note('sine', 2230, 0.09, volume * 0.5);
+    this.note('square', 740, 0.05, volume * 0.12);
+  }
+
+  /** La corne du train : deux notes ensemble, rauques, qui baissent un peu en passant ; et le roulement des roues. */
+  corneDuTrain(volume = 0.16): void {
+    const s = this.sortie;
+    if (!s) return;
+    const { ctx, out } = s;
+    const t = ctx.currentTime;
+    const filtre = ctx.createBiquadFilter();
+    filtre.type = 'lowpass';
+    filtre.frequency.value = 1400;
+    filtre.connect(out);
+    for (const f of [370, 466]) {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(f, t);
+      osc.frequency.setValueAtTime(f, t + 0.7);
+      osc.frequency.exponentialRampToValueAtTime(f * 0.94, t + 1.3);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(volume * 0.5, t + 0.06);
+      g.gain.setValueAtTime(volume * 0.5, t + 1.1);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
+      osc.connect(g).connect(filtre);
+      osc.start(t);
+      osc.stop(t + 1.45);
+    }
+    this.souffle(3.2, 160, 0.7, volume * 0.6, 'lowpass', 0.6, 90);
+  }
+
   private piedGauche = false;
 
   /** Un pas dans la neige tassée : un crissement sourd et bref, un peu différent pour chaque pied. */

@@ -91,6 +91,8 @@ export interface Lampe {
 export const LAMPE_DU_TUNNEL = { couleur: [1.0, 0.62, 0.25] as Rgb, rayon: 14, force: 1.4, hauteur: 5.2, ecart: 15 } as const;
 /** Les lampadaires des villages, la nuit. */
 export const LAMPADAIRE = { couleur: [1.0, 0.8, 0.45] as Rgb, rayon: 12, force: 1.2, hauteur: 5.5 } as const;
+/** Le gyrophare du chasse-neige : orange, sur la cabine ; il éclaire la neige autour de lui quand il tourne. */
+export const GYROPHARE = { couleur: [1.0, 0.5, 0.1] as Rgb, rayon: 10, force: 1.5, hauteur: 3.25 } as const;
 /** L'ambiance dans le tunnel, quelle que soit l'heure. */
 export const AMBIANCE_DU_TUNNEL: Rgb = [0.16, 0.15, 0.18];
 

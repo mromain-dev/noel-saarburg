@@ -7,11 +7,38 @@
 
 import { PAS_PAR_SECONDE } from '../config';
 import { melange } from '../core/hasard';
+import { entrerDansLaCirculation } from './circulation';
 import { type Meteo, entrerDansLEtape } from './meteo';
 import { ETAPES } from './trace';
 
 /** Les pas fixes par seconde (src/config.ts). */
 export { PAS_PAR_SECONDE };
+
+/** Un véhicule sur la route : une voiture (dans notre sens ou en face), le chasse-neige. */
+export interface Vehicule {
+  sorte: 'voiture' | 'chasse-neige';
+  /** En mètres depuis le départ de l'étape (le milieu du véhicule). */
+  z: number;
+  /** Sa place, en demi-largeurs de route (à droite : notre voie ; à gauche : celle d'en face). */
+  x: number;
+  /** En mètres par seconde : positive dans notre sens, négative en face. */
+  v: number;
+  /** La vitesse où il revient après un coup de frein (négative en face). */
+  croisiere: number;
+  /** Sa couleur, de 0 à 4 (celle d'une des cinq époques, jamais celle de Peter). */
+  couleur: number;
+  /** L'année de son modèle : celle de l'étape où il est né. */
+  annee: number;
+  /** Les pas qui restent avant qu'un nouveau contact compte (un choc ne sonne qu'une fois). */
+  contact: number;
+  /** Chasse-neige : les pas où quelqu'un le suit de près ; au bout de quelques secondes, il se range. */
+  suivi: number;
+  /** Chasse-neige : il s'est rangé sur le bas-côté. */
+  range: boolean;
+}
+
+/** Le passage à niveau : loin, l'alerte (les feux clignotent), fermé, le train passe, ça rouvre, passé. */
+export type PhaseDuPassage = 'loin' | 'alerte' | 'fermee' | 'train' | 'rouvre' | 'fini';
 
 /** Ce qui se passe en ce moment. */
 export type Mode =
@@ -71,6 +98,18 @@ export interface EtatDeLaRoute {
   fondu: number;
   /** Le hasard de la météo de l'étape (`pasDuHasard`) : sa propre suite, la même pour une graine, quoi que fasse le joueur. */
   hasardMeteo: number;
+  /** Les véhicules autour de Peter. */
+  vehicules: Vehicule[];
+  /** Les mètres avant la prochaine voiture dans notre sens, et en face. */
+  avantMeme: number;
+  avantFace: number;
+  /** Le prochain chasse-neige de l'étape à sortir (son rang parmi les dangers de type chasse-neige). */
+  chasseNeige: number;
+  /** Le hasard de la circulation (`pasDuHasard`) : sa propre suite, reprise à chaque étape. */
+  hasardCirculation: number;
+  /** Le passage à niveau de l'étape, et les pas passés dans sa phase. */
+  passage: PhaseDuPassage;
+  passagePas: number;
   /** La station de la radio (étape 8). */
   station: number;
   /** Les pas qui restent à l'éclat blanc du changement d'année. */
@@ -114,10 +153,18 @@ export function etatDeDepart(graine: number, etape = 0): EtatDeLaRoute {
     avantChangement: 0,
     fondu: 0,
     hasardMeteo: 1,
+    vehicules: [],
+    avantMeme: 0,
+    avantFace: 0,
+    chasseNeige: 0,
+    hasardCirculation: 1,
+    passage: 'loin',
+    passagePas: 0,
     station: 0,
     eclat: 0,
     defaites: 0,
   };
   entrerDansLEtape(e);
+  entrerDansLaCirculation(e);
   return e;
 }
