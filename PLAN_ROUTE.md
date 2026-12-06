@@ -450,7 +450,11 @@ Le 6 décembre 2026, à la demande de Mathieu (« on lance le développement com
   - Le relief : la carte de relief de l'image si Gemini l'a faite (`assets/route/relief/`), sa clarté sinon. Il se pose sur la forme du dessin : un sapin reste un cône, et ses branches prennent la lumière. Sa force (`RELIEF_DE_LA_ROUTE`, 4) reste discrète : comparé avec et sans, au soleil bas et à la lune, le relief ajoute du modelé sans bruit.
   - Les couleurs des voitures dessinées suivent les images : bleue en 2026, jaune en 1996.
   - Le temps de l'image avec les images : de 2,6 à 6 ms.
-  - Attendent leur planche : les voitures de Peter de 2016, 2006 et 1986 (P1) ; la circulation, la voiture noire et le chasse-neige (P2, déjà branchés par leur nom) ; le bord (P3, déjà branché, les lampadaires et les abris d'autrefois à part) ; le portique (P4, branché) ; l'entrée du tunnel, le passage à niveau et le train (P4, à brancher quand on verra leur forme) ; les lointains (P5) ; toutes les cartes de relief (R0 à R4).
+  - Toutes les planches sont reçues (6 décembre 2026), avec leurs reliefs : P1 à P5, R0 à R4. Plus rien n'attend.
+  - L'entrée du tunnel : l'image se pose sur la pente de la montagne, son trou à la largeur du tunnel ; on voit dedans par le trou, et le noir du rocher au-dessus de la voûte (`creuserLeTunnel`).
+  - Le passage à niveau : la barrière de Gemini est baissée ; levée, sa lisse tourne d'un quart de tour (`leverLaBarriere`) ; la nôtre est son miroir. Une croix à deux feux près de chaque barrière, ses lueurs sur ses bras. La cloche sur poteau, en plus sur la planche, n'est pas posée.
+  - Le train : l'image (locomotive et wagon attachés) est coupée à l'attelage (`couperLeTrain`) ; un petit train de campagne, haut de 4,4 m, une locomotive et quatre wagons (`TRAIN`, src/route/dangers.ts, suit leur longueur dessinée).
+  - Les lointains : la montagne (N6) pour la forêt et les crêtes, un panorama de P5 pour les collines, le plateau et la vallée ; posé sur l'horizon, répété en miroir, il glisse dans les virages. Les nuages de neige du plateau ont pris un peu de rose du fond magenta.
   - **À juger par Mathieu** : chaque image dans l'écran, de jour et de nuit (`?etape=0#route` pour 2026, `?etape=3#route` pour 1996).
 
 - **Étape 8, faite** : le code affiché, la radio.

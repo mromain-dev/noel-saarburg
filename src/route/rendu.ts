@@ -57,6 +57,8 @@ const BORD_DES_BARRIERES = 1.3;
 const MILIEU_DES_BARRIERES = 0.6;
 /** Les feux du passage à niveau, sur le poteau : à tant de mètres du sol (levée) ou de la barre (baissée). */
 const FEUX_DU_PASSAGE = { levee: 2.05, baissee: 1.0 } as const;
+/** Les feux de la croix du passage (son image) : leur hauteur, en mètres, et leur écart au poteau, en demi-largeurs de route. */
+const FEUX_DE_LA_CROIX = { hauteur: 1.75, ecart: 0.105 } as const;
 /** L'éblouissement en sortant du tunnel, le jour : sa force, et sur combien de mètres il passe. */
 const SORTIE_DU_TUNNEL = { force: 0.55, metres: 45 } as const;
 /** L'éblouissement des phares d'en face, la nuit : sa force au plus près, et d'où il commence, en mètres. */
@@ -429,6 +431,26 @@ export class RenduDeLaRoute {
     this.glisseDuCiel = Math.round(glisse * 0.3);
     const loin = (x: number) => cr.loin[(((x + offLoin) % L) + L) % L];
     const pres = (x: number) => cr.pres[(((x + offPres) % L) + L) % L];
+    // Le lointain en image : un panorama posé sur l'horizon, répété en miroir (ses deux bords ne se raccordent pas).
+    const panorama = this.d.lointains[t.reglages.decor];
+    if (panorama) {
+      const { largeur: pl, hauteur: ph, px } = panorama;
+      const off = Math.round(glisse * 0.8);
+      for (let x = 0; x < W; x++) {
+        const k = (((x + off) % (2 * pl)) + 2 * pl) % (2 * pl);
+        const u = k < pl ? k : 2 * pl - 1 - k;
+        for (let v = 0; v < ph; v++) {
+          const c = px[v * pl + u];
+          const y = HORIZON - ph + v;
+          if (c === VIDE || y < 0) continue;
+          const j = y * W + x;
+          ib[j] = c;
+          palier[j] = PALIERS - 2;
+          genre[j] = GENRE.sol;
+        }
+      }
+      return;
+    }
     // Les ombres des montagnes tombent à l'opposé du soleil (ou de la lune).
     const sens = soleil(heure).vers[0] >= 0 ? 1 : -1;
     for (let x = 0; x < W; x++) {
@@ -676,6 +698,20 @@ export class RenduDeLaRoute {
     const trou = y - TUNNEL_H * e;
     // Juste devant l'entrée : la montagne est dehors, à la lumière du jour.
     const d = r.d[k] - 0.05;
+    // L'image de l'entrée, si elle est là : son trou a la largeur du tunnel, posé sur la route.
+    const entree = this.d.entreeDuTunnel;
+    const im = entree?.image;
+    const creux = entree?.trou;
+    const s = im && creux ? (2 * demi) / (creux.x1 - creux.x0) : 0;
+    const ix0 = im && creux ? cx - ((creux.x0 + creux.x1) / 2) * s : 0;
+    const iy0 = im ? y - im.hauteur * s : 0;
+    /** Le pixel de l'image sous le point de l'écran, ou -1. */
+    const dansLImage = (x: number, yy: number) => {
+      if (!im) return -1;
+      const u = Math.floor((x + 0.5 - ix0) / s);
+      const v = Math.floor((yy + 0.5 - iy0) / s);
+      return u >= 0 && u < im.largeur && v >= 0 && v < im.hauteur ? v * im.largeur + u : -1;
+    };
     for (let x = 0; x < W; x++) {
       // La pente : haute au-dessus du trou, qui descend vers les côtés (en demi-largeurs de route).
       const u = Math.abs(x - cx) / r.demi[k];
@@ -684,7 +720,19 @@ export class RenduDeLaRoute {
       const haut = Math.max(0, Math.ceil(y - h * e));
       for (let yy = haut; yy < Math.min(VUE_H, Math.ceil(y)); yy++) {
         const dx = Math.abs(x - cx);
-        const dansLeTrou = yy >= trou && dx < demi;
+        if (im && creux) {
+          const q = dansLImage(x, yy);
+          if (q >= 0 && creux.dedans[q]) {
+            // Le trou de l'image : on voit dedans. Plus haut que la voûte, c'est le noir du rocher.
+            if (yy < y - TUNNEL_H * e) this.peindre(yy * W + x, C.noir, p, d);
+            continue;
+          }
+          if (q >= 0 && im.px[q] !== VIDE) {
+            this.peindre(yy * W + x, im.px[q], p, d);
+            continue;
+          }
+        }
+        const dansLeTrou = !im && yy >= trou && dx < demi;
         // L'arche : les coins du haut arrondis.
         const coin = yy < trou + demi * 0.35 && dx > demi * (0.65 + (0.35 * (yy - trou)) / (demi * 0.35));
         if (dansLeTrou && !coin) continue;
@@ -701,6 +749,14 @@ export class RenduDeLaRoute {
         prof[i] = d;
       }
     }
+  }
+
+  /** Un pixel de décor plat, à la profondeur d. */
+  private peindre(i: number, c: number, p: number, d: number): void {
+    this.ib[i] = c;
+    this.palier[i] = p;
+    this.genre[i] = GENRE.plat;
+    this.prof[i] = d;
   }
 
   /** La poutre d'un portique de point de contrôle, en travers de la route, à la part f du tronçon k. */
@@ -790,11 +846,19 @@ export class RenduDeLaRoute {
       // La locomotive devant, les wagons derrière elle ; chacun à sa place le long des rails, en travers de la route.
       let avant = tete;
       for (let i = 0; i <= TRAIN.wagons; i++) {
-        const longueur = i === 0 ? TRAIN.locomotive : TRAIN.wagon;
+        const piece = i === 0 ? this.d.locomotive[sens > 0 ? 'droite' : 'gauche'] : this.d.wagon;
+        // Chaque pièce garde sa longueur dessinée ; celle du jeu (`TRAIN`) la suit.
+        const longueur = (piece.metres * piece.largeur) / piece.hauteur;
         const x = (sens * (avant - longueur / 2)) / DEMI_ROUTE;
-        if (Math.abs(x) < 40) poser(rails, x, i === 0 ? this.d.locomotive[sens > 0 ? 'droite' : 'gauche'] : this.d.wagon);
+        if (Math.abs(x) < 40) poser(rails, x, piece);
         avant -= longueur;
       }
+    }
+    // La croix, plantée derrière le boîtier de chaque barrière, au bord de la route.
+    const croix = this.d.croix;
+    if (croix) {
+      if (dans(loin + 0.5)) poser(loin + 0.5, -BORD_DES_BARRIERES - 0.25, croix);
+      if (dans(pres + 0.5)) poser(pres + 0.5, BORD_DES_BARRIERES + 0.25, croix);
     }
     if (dans(pres)) {
       const b = this.d.barrieres.droite;
@@ -1279,12 +1343,16 @@ export class RenduDeLaRoute {
     if (f && p) {
       const rails = railsDe(p);
       const baissees = barrieresBaissees(e);
-      const h = baissees ? FEUX_DU_PASSAGE.baissee : FEUX_DU_PASSAGE.levee;
-      for (const [z, cote] of [[rails - PASSAGE.barriere, 1], [rails + PASSAGE.barriere, -1]] as const) {
+      const croix = !!this.d.croix;
+      const h = croix ? FEUX_DE_LA_CROIX.hauteur : baissees ? FEUX_DU_PASSAGE.baissee : FEUX_DU_PASSAGE.levee;
+      for (const [zb, cote] of [[rails - PASSAGE.barriere, 1], [rails + PASSAGE.barriere, -1]] as const) {
+        const z = croix ? zb + 0.5 : zb;
         const d = z - camZ;
         if (d < 1.5 || d > PORTEE_DES_LUEURS) continue;
-        // Les deux feux côte à côte, près du poteau : le premier, puis le second.
-        const x = cote * (BORD_DES_BARRIERES - (f === 1 ? 0.06 : 0)) - cote * 0.04;
+        // Les deux feux côte à côte : sur les bras de la croix, ou près du poteau de la barrière ; le premier, puis le second.
+        const x = croix
+          ? cote * (BORD_DES_BARRIERES + 0.25) + (f === 1 ? -1 : 1) * FEUX_DE_LA_CROIX.ecart
+          : cote * (BORD_DES_BARRIERES - (f === 1 ? 0.06 : 0)) - cote * 0.04;
         this.lueur(sortie, z, x, h, d, rouge, 0.9 * jour, 0.35 + 0.4 * brume, brume, 1.5);
       }
     }

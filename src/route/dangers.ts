@@ -74,10 +74,10 @@ export const LONGUEUR_VOITURE = 4.2;
 export const TRAIN = {
   /** En m/s (115 km/h). */
   vitesse: 32,
-  /** En mètres. */
-  locomotive: 18,
-  wagon: 19,
-  wagons: 3,
+  /** En mètres : ceux de l'image de Gemini (src/route/images.ts, `HAUTEUR_DU_TRAIN`), un petit train de campagne. */
+  locomotive: 9.7,
+  wagon: 9.35,
+  wagons: 4,
   /** Il part de si loin du milieu de la route, et va aussi loin de l'autre côté. */
   depart: 40,
 } as const;

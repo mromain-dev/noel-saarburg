@@ -18,7 +18,7 @@ import { indexer } from '../gfx/cycle';
 import { carteDeRelief, normalesDe, normalesDuRelief } from '../gfx/lumiere';
 import { rgb } from '../gfx/palette';
 import { type Dessin, type Dessins, PALETTE, VIDE, dessins } from './dessins';
-import type { TypeDeBord } from './trace';
+import type { Decor, TypeDeBord } from './trace';
 
 /** Une image reçue : ses pixels (RGBA) et, si Gemini l'a faite, sa carte de relief en gris, de la même taille. */
 export interface ImageDeLaRoute {
@@ -87,6 +87,124 @@ export function estUneVitre(r: number, g: number, b: number): boolean {
 
 /** Les images dont les vitres s'allument la nuit. Le chalet n'en est pas : ses fenêtres sont brunes, et ses bleus sont des ombres de neige. */
 const AUX_VITRES = new Set(['maison']);
+
+/** Une part d'un dessin, des colonnes x0 à x1 (exclue), retournée en miroir si `miroir` ; même hauteur dans le monde. */
+export function partDuDessin(d: Dessin, x0: number, x1: number, miroir = false): Dessin {
+  const l = x1 - x0;
+  const px = new Uint8Array(l * d.hauteur);
+  const N = d.normales;
+  const nx = new Float32Array(l * d.hauteur);
+  const ny = new Float32Array(l * d.hauteur);
+  const nz = new Float32Array(l * d.hauteur);
+  for (let y = 0; y < d.hauteur; y++)
+    for (let x = 0; x < l; x++) {
+      const s = y * d.largeur + x0 + (miroir ? l - 1 - x : x);
+      const o = y * l + x;
+      px[o] = d.px[s];
+      if (N) {
+        nx[o] = miroir ? -N.nx[s] : N.nx[s];
+        ny[o] = N.ny[s];
+        nz[o] = N.nz[s];
+      }
+    }
+  return { largeur: l, hauteur: d.hauteur, px, metres: d.metres, forme: d.forme, normales: N ? { nx, ny, nz } : undefined };
+}
+
+/** Le dessin retourné en miroir. */
+export function enMiroir(d: Dessin): Dessin {
+  return partDuDessin(d, 0, d.largeur, true);
+}
+
+/** Les colonnes d'un dessin qui ont au moins un pixel. */
+function colonnesPleines(d: Dessin): number[] {
+  const n = new Array<number>(d.largeur).fill(0);
+  for (let y = 0; y < d.hauteur; y++) for (let x = 0; x < d.largeur; x++) if (d.px[y * d.largeur + x] !== VIDE) n[x]++;
+  return n;
+}
+
+/**
+ * Le train de Gemini, d'un seul tenant : la locomotive à gauche (son nez vers la gauche), le wagon à droite, attachés par
+ * l'attelage. On les sépare à l'attelage : la colonne la plus vide entre le tiers et les quatre cinquièmes.
+ */
+export function couperLeTrain(d: Dessin): { locomotive: Dessin; wagon: Dessin } {
+  const n = colonnesPleines(d);
+  let coupe = Math.round(d.largeur / 2);
+  for (let x = Math.round(d.largeur / 3); x < Math.round((d.largeur * 4) / 5); x++) if (n[x] < n[coupe]) coupe = x;
+  return { locomotive: partDuDessin(d, 0, coupe), wagon: partDuDessin(d, coupe, d.largeur) };
+}
+
+/**
+ * La barrière de Gemini est baissée : son boîtier à gauche, sa lisse vers la droite. Levée, la lisse se dresse au-dessus
+ * du boîtier : on la fait tourner d'un quart de tour autour de son pied.
+ */
+export function leverLaBarriere(d: Dessin): Dessin {
+  const n = colonnesPleines(d);
+  // La lisse commence où les colonnes deviennent minces (moins du tiers de la plus pleine).
+  const max = Math.max(...n);
+  let pied = d.largeur - 1;
+  for (let x = 0; x < d.largeur; x++)
+    if (n[x] > 0 && n[x] < max / 3 && n.slice(x).every((v) => v < max / 3)) {
+      pied = x;
+      break;
+    }
+  // Le haut et le bas de la lisse, à son pied.
+  let haut = d.hauteur;
+  let bas = -1;
+  for (let y = 0; y < d.hauteur; y++)
+    if (d.px[y * d.largeur + pied] !== VIDE) {
+      haut = Math.min(haut, y);
+      bas = Math.max(bas, y);
+    }
+  const longueur = d.largeur - pied;
+  const largeur = Math.max(pied, pied - (bas - haut + 1) + 1, 1);
+  const hauteur = d.hauteur + longueur;
+  const px = new Uint8Array(largeur * hauteur).fill(VIDE);
+  // Le boîtier, en bas.
+  for (let y = 0; y < d.hauteur; y++) for (let x = 0; x < pied && x < largeur; x++) px[(y + longueur) * largeur + x] = d.px[y * d.largeur + x];
+  // La lisse, dressée : le point (pied + k, haut + j) monte à (pied - 1 - j, haut + longueur - k).
+  for (let k = 0; k < longueur; k++)
+    for (let j = 0; j <= bas - haut; j++) {
+      const c = d.px[(haut + j) * d.largeur + pied + k];
+      const x = pied - 1 - j;
+      const y = haut + longueur - 1 - k;
+      if (c !== VIDE && x >= 0 && x < largeur) px[y * largeur + x] = c;
+    }
+  return { largeur, hauteur, px, metres: (d.metres * hauteur) / d.hauteur, forme: 'plat' };
+}
+
+/** Le trou d'une entrée de tunnel : les colonnes du bas presque noires, et jusqu'où ce noir monte. Ses pixels deviennent vides. */
+export function creuserLeTunnel(d: Dessin, noir: (indice: number) => boolean): { x0: number; x1: number; haut: number; dedans: Uint8Array } {
+  const bas = (d.hauteur - 1) * d.largeur;
+  const milieu = Math.round(d.largeur / 2);
+  let x0 = milieu;
+  let x1 = milieu;
+  while (x0 > 0 && noir(d.px[bas + x0 - 1])) x0--;
+  while (x1 < d.largeur && noir(d.px[bas + x1])) x1++;
+  let haut = d.hauteur;
+  const dedans = new Uint8Array(d.largeur * d.hauteur);
+  for (let x = x0; x < x1; x++) {
+    let y = d.hauteur - 1;
+    while (y >= 0 && noir(d.px[y * d.largeur + x])) {
+      d.px[y * d.largeur + x] = VIDE;
+      dedans[y * d.largeur + x] = 1;
+      y--;
+    }
+    haut = Math.min(haut, y + 1);
+  }
+  return { x0, x1, haut, dedans };
+}
+
+/** Le lointain de chaque décor : la montagne pour la forêt et les crêtes, un panorama pour chacun des autres. */
+const LOINTAINS: Readonly<Record<Decor, string>> = {
+  foret: 'lointain-montagne',
+  cretes: 'lointain-montagne',
+  collines: 'lointain-collines',
+  plateau: 'lointain-plateau',
+  vallee: 'lointain-vallee',
+};
+
+/** La hauteur de la locomotive et du wagon, en mètres (le haut de la cheminée compris). */
+export const HAUTEUR_DU_TRAIN = 4.4;
 
 /** Les dessins de la route avec les images reçues à la place des leurs, et la palette qui va avec. */
 export function dessinsAvecImages(images: ImagesDeLaRoute, paletteDesImages: readonly string[]): { dessins: Dessins; palette: string[] } {
@@ -171,6 +289,37 @@ export function dessinsAvecImages(images: ImagesDeLaRoute, paletteDesImages: rea
   // Le panneau de virage de Gemini n'a pas de flèche : le même des deux côtés.
   if (images['panneau-virage']) d.panneauGauche = d.bord['panneau-virage'];
   d.tronc = aLaPlace('tronc', d.tronc);
+
+  // Le passage à niveau : la barrière de Gemini est celle d'en face (son boîtier à gauche) ; la nôtre est son miroir.
+  const barriere = enDessin('barriere', d.barrieres.droite.baissee.metres, 'plat', false);
+  if (barriere) {
+    // Baissée, elle couvre la même longueur de route que le dessin qu'elle remplace.
+    const ancien = d.barrieres.droite.baissee;
+    barriere.metres = (ancien.metres * ancien.largeur * barriere.hauteur) / (ancien.hauteur * barriere.largeur);
+    const levee = leverLaBarriere(barriere);
+    d.barrieres = { gauche: { baissee: barriere, levee }, droite: { baissee: enMiroir(barriere), levee: enMiroir(levee) } };
+  }
+  d.croix = enDessin('croix-du-passage', 3.2, 'plat', false);
+  const train = enDessin('train', HAUTEUR_DU_TRAIN, 'plat', false);
+  if (train) {
+    const { locomotive, wagon } = couperLeTrain(train);
+    d.locomotive = { gauche: locomotive, droite: enMiroir(locomotive) };
+    d.wagon = wagon;
+  }
+  // L'entrée du tunnel : la hauteur de l'image se règle au rendu, sur le trou (src/route/rendu.ts).
+  const tunnel = enDessin('tunnel', 1, 'plat', false);
+  if (tunnel) {
+    const noir = (i: number) => {
+      if (i === VIDE) return false;
+      const [r, g, b] = rgb(palette[i]);
+      return r + g + b < 90;
+    };
+    d.entreeDuTunnel = { image: tunnel, trou: creuserLeTunnel(tunnel, noir) };
+  }
+  for (const [decor, nom] of Object.entries(LOINTAINS) as [Decor, string][]) {
+    const im = enDessin(nom, 1, 'plat', false);
+    if (im) d.lointains[decor] = im;
+  }
   d.congere = aLaPlace('congere', d.congere);
 
   if (palette.length > VIDE) throw new Error(`La palette de la route a ${palette.length} couleurs : ${VIDE} au plus (la dernière est le vide).`);

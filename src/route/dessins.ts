@@ -8,7 +8,7 @@
 
 import { generateur } from '../core/hasard';
 import type { Normales } from '../gfx/lumiere';
-import type { TypeDeBord } from './trace';
+import type { Decor, TypeDeBord } from './trace';
 
 /** La palette de la route, dessinée de jour. L'indice 0 est le ciel (une teinte par ligne, par le copper). */
 export const PALETTE = [
@@ -634,6 +634,12 @@ export interface Dessins {
   wagon: Dessin;
   /** Les barrières du passage à niveau : celle de notre côté (à droite) et celle d'en face (à gauche). */
   barrieres: Record<'droite' | 'gauche', { levee: Dessin; baissee: Dessin }>;
+  /** La croix du passage à niveau, plantée près de chaque barrière ; seulement en image. */
+  croix: Dessin | null;
+  /** L'entrée du tunnel, en image : l'arche et ses sapins, et le trou (en pixels de l'image), par où l'on voit dedans. */
+  entreeDuTunnel: { image: Dessin; trou: { x0: number; x1: number; haut: number; dedans: Uint8Array } } | null;
+  /** Le lointain de chaque décor, en image : un panorama posé sur l'horizon, qui se répète en miroir. */
+  lointains: Partial<Record<Decor, Dessin>>;
   /** Les indices des feux arrière des images de voitures : ils s'allument avec ceux des dessins (`C.feuEteint`). */
   feux: number[];
   /** Les indices des vitres des images de maisons : elles s'allument la nuit avec celles des dessins (`C.vitre`). */
@@ -677,6 +683,9 @@ export function dessins(): Dessins {
       droite: { levee: barriere(false, 'droite'), baissee: barriere(true, 'droite') },
       gauche: { levee: barriere(false, 'gauche'), baissee: barriere(true, 'gauche') },
     },
+    croix: null,
+    entreeDuTunnel: null,
+    lointains: {},
     feux: [],
     vitres: [],
   };

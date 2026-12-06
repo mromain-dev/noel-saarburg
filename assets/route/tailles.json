@@ -218,5 +218,21 @@
   "barriere": [
     63,
     12
+  ],
+  "lointain-montagne": [
+    220,
+    64
+  ],
+  "lointain-collines": [
+    394,
+    52
+  ],
+  "lointain-plateau": [
+    337,
+    56
+  ],
+  "lointain-vallee": [
+    376,
+    64
   ]
 }
