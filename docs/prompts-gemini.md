@@ -1170,6 +1170,42 @@ Même format que la planche jointe, en PNG.
 
 Une conversation par planche en couleur, et son relief à la suite. Si Gemini change le nombre d'images ou en colle deux, redemander dans une nouvelle conversation.
 
+## Q. Les virages de Peter, en cinq poses (6 décembre 2026)
+
+Demandé par Mathieu le 6 décembre 2026, après l'essai sur téléphone : la voiture tournait trop d'un coup, il manquait des étapes. Le jeu penche pour l'instant la pose droite par crans (`virerLaPose`). Ces planches donnent de vraies poses.
+
+Une planche par voiture, une conversation Gemini chacune. Une seule rangée de cinq poses : la voiture pivote peu à peu vers la droite, comme sur un plateau tournant. Le virage à gauche est le miroir, fait par le code. Pas de relief : la voiture de Peter n'en prend plus.
+
+| Année | Fichier | Image à joindre |
+| --- | --- | --- |
+| 2026 | `route-virage-2026-gemini.jpg` | `route-voiture-emira-gemini.jpg` |
+| 1996 | `route-virage-1996-gemini.jpg` | `route-voiture-elise-gemini.jpg` |
+| 2016 | `route-virage-2016-gemini.jpg` | `route-planche-peter-gemini.jpg` (rangée 1) |
+| 2006 | `route-virage-2006-gemini.jpg` | `route-planche-peter-gemini.jpg` (rangée 2) |
+| 1986 | `route-virage-1986-gemini.jpg` | `route-planche-peter-gemini.jpg` (rangée 3) |
+
+Le prompt, où `[VOITURE]` devient la description de la voiture (voir N1 et P1) :
+
+```text
+Prends la voiture [VOITURE] de l'image jointe. Même style pixel art en aplats, même couleur, même angle de vue (de dos, d'un peu au-dessus), même taille.
+
+C'est une planche de sprites pour un jeu de course. Une seule rangée de cinq images de cette voiture, de gauche à droite, chacune seule dans sa case. De larges bandes de magenta les séparent : aucune image ne touche une autre ni le bord. Les cinq voitures ont exactement la même taille, les roues arrière posées sur la même ligne. Aucune ombre portée, aucun sol.
+
+La voiture pivote peu à peu sur elle-même, comme sur un plateau tournant, son nez part vers la droite de l'image :
+1. exactement de dos, tout droit ;
+2. à peine tournée, environ 5 degrés : presque la même que la 1 ;
+3. un peu tournée, environ 12 degrés ;
+4. tournée, environ 20 degrés ;
+5. bien tournée, environ 30 degrés, comme dans un virage serré.
+Chaque image change très peu de la précédente : ce sont les étapes d'une animation.
+
+Un peu de neige sur le toit. Feux arrière éteints, d'un rouge bien net. Sans aucun logo, sans écusson, sans nom, sans plaque lisible.
+
+Pixel art 16 bits, comme un jeu de course Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou. Couleurs vives et saturées. Plein jour d'hiver. Aucun texte, aucune lettre, aucun chiffre. Tout autour et entre elles : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 21:9.
+```
+
+À vérifier en recevant : cinq voitures sur une rangée, à la même taille ; la 2 presque pareille à la 1 ; le nez qui part toujours du même côté.
+
 ## Avant de m'envoyer les images
 
 Pour chaque image, vérifier :
