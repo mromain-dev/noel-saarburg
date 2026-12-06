@@ -1206,6 +1206,12 @@ Pixel art 16 bits, comme un jeu de course Amiga 1200 de 1993. Gros pixels carré
 
 À vérifier en recevant : cinq voitures sur une rangée, à la même taille ; la 2 presque pareille à la 1 ; le nez qui part toujours du même côté.
 
+**Le guide des angles** (ajouté le 6 décembre 2026, sur l'idée de Mathieu). Gemini comprend mieux avec une planche d'un vieux jeu de course sous les yeux, qui montre la voiture qui pivote. Cette planche est celle d'un jeu d'origine : elle ne sert que de guide pour les angles, jamais de modèle. On la joint **une seule fois**, pour la voiture de 2026. Les quatre autres prennent comme guide la planche de 2026 reçue, à la place. La voiture de 1986 ne la voit jamais : c'est la même forme de voiture, Gemini risquerait de la recopier. Le paragraphe à mettre en tête du prompt :
+
+```text
+J'ai joint deux images. La première est la voiture à dessiner. La seconde n'est qu'un guide pour les angles : elle montre comment une voiture pivote, pose après pose, dans un jeu de course. N'en copie rien d'autre : ni la voiture, ni ses couleurs, ni son dessin, ni le texte. Reprends seulement l'idée des étapes, de face à bien tournée.
+```
+
 ## Avant de m'envoyer les images
 
 Pour chaque image, vérifier :
