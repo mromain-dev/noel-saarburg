@@ -25,7 +25,7 @@ import { traceEnCours } from './conduite';
 import { PASSAGE, TRAIN, barrieresBaissees, feuxDuPassage, passageANiveau, railsDe, sensDuTrain, teteDuTrain } from './dangers';
 import { C, type Dessin, type Dessins, GRANDE_MAISON, LARGEUR_DU_LOINTAIN, PALETTE, VIDE, cretes, dessins } from './dessins';
 import { NeigeQuiFile } from './effets';
-import { PREMIERE_ETAPE_D_AUTREFOIS } from './images';
+import { PREMIERE_ETAPE_D_AUTREFOIS, virerLaPose } from './images';
 import { PAS_PAR_SECONDE, type EtatDeLaRoute } from './etat';
 import { AMBIANCE_DU_TUNNEL, GENRE, GYROPHARE, LAMPADAIRE, LAMPE_DU_TUNNEL, couleurDesPhares, phares } from './lumiere';
 import { EFFETS, type EffetsDuTemps, effetsDuMoment, partDeLAnnonce, souffle } from './meteo';
@@ -69,14 +69,36 @@ const SOLEIL = { force: 0.7, seuil: 0.2, ombre: 0.65 } as const;
 /** La voiture de Peter montre son flanc quand le volant passe `tourne`, davantage au-delà de `fort` (les images ont cette pose). */
 export const VOLANT = { tourne: 0.3, fort: 0.75 } as const;
 
-/** La pose de la voiture de Peter pour ce volant (de −1 à 1) : le flanc se montre du côté où elle tourne. */
-export function poseDuVolant(poses: Dessins['voitures'][number], volant: number): Dessin {
-  if (volant < -VOLANT.fort && poses['gauche-fort']) return poses['gauche-fort'];
-  if (volant > VOLANT.fort && poses['droite-fort']) return poses['droite-fort'];
-  if (volant < -VOLANT.tourne) return poses.gauche;
-  if (volant > VOLANT.tourne) return poses.droite;
-  return poses['tout-droit'];
+/**
+ * Les crans du virage (6 décembre 2026, Mathieu : « le sprite tourne beaucoup trop, il manque des étapes ») : passé
+ * chaque seuil du volant, la pose droite tourne d'un cran de plus, son haut glissant de `decalage` pixels par cran.
+ * Les poses tournées de Gemini ne servent plus qu'aux grandes glissades (`glisse`).
+ */
+export const VIRAGE = { seuils: [0.12, 0.35, 0.6, 0.85], decalage: 2, glisse: 0.6 } as const;
+
+/** La pose de la voiture de Peter, et de combien de crans la tourner (négatif : à gauche). */
+export interface PoseDeLaVoiture {
+  pose: Dessin;
+  cran: number;
 }
+
+/**
+ * La pose de la voiture de Peter pour ce volant (de −1 à 1) et cette glissade (de 0 à 1). En virage, la pose droite
+ * tourne cran par cran ; quand la voiture glisse fort, le flanc se montre du côté où elle tourne (les poses de Gemini).
+ */
+export function poseDuVolant(poses: Dessins['voitures'][number], volant: number, glisse = 0): PoseDeLaVoiture {
+  if (glisse >= VIRAGE.glisse) {
+    if (volant < -VOLANT.fort && poses['gauche-fort']) return { pose: poses['gauche-fort'], cran: 0 };
+    if (volant > VOLANT.fort && poses['droite-fort']) return { pose: poses['droite-fort'], cran: 0 };
+    if (volant < -VOLANT.tourne) return { pose: poses.gauche, cran: 0 };
+    if (volant > VOLANT.tourne) return { pose: poses.droite, cran: 0 };
+  }
+  const crans = VIRAGE.seuils.filter((s) => Math.abs(volant) >= s).length;
+  return { pose: poses['tout-droit'], cran: crans === 0 ? 0 : Math.sign(volant) * crans };
+}
+
+/** L'ombre sous la voiture de Peter : sa force au plus sombre, sa largeur (en largeurs de voiture), sa hauteur sous et sur les roues, en pixels. */
+export const OMBRE_DE_LA_VOITURE = { force: 0.6, largeur: 0.56, dessous: 3, dessus: 9 } as const;
 
 /** Les réglages du rendu, à allumer et éteindre (le banc de la route, « ?banc#route »). */
 export interface ReglagesDuRendu {
@@ -90,11 +112,13 @@ export interface ReglagesDuRendu {
   lampes: boolean;
   /** La météo à l'écran : les flocons, le ciel couvert, la route qui blanchit, les plaques de verglas, les faisceaux dans le brouillard. */
   meteo: boolean;
+  /** L'ombre sous la voiture de Peter, qui la pose sur la route. */
+  ombre: boolean;
   /** Une heure imposée (de 0 à 1,5), ou null : celle de la course. */
   heure: number | null;
 }
 
-export const REGLAGES_DU_JEU: Readonly<ReglagesDuRendu> = { brouillard: true, soleil: true, phares: true, lampes: true, meteo: true, heure: null };
+export const REGLAGES_DU_JEU: Readonly<ReglagesDuRendu> = { brouillard: true, soleil: true, phares: true, lampes: true, meteo: true, ombre: true, heure: null };
 
 /** La teinte d'un ciel tout gris (la neige, le brouillard), de jour : la nuit, l'ambiance l'assombrit. */
 const GRIS: Rgb = [196, 202, 218];
@@ -213,6 +237,10 @@ export class RenduDeLaRoute {
   private readonly cote = new Int8Array(W * H);
   /** Pour ce qui est rond, la pente où il regarde, de −127 (vers le bas) à 127 (vers le haut) : le relief des images. */
   private readonly pente = new Int8Array(W * H);
+  /** L'ombre posée sur chaque pixel, de 0 (aucune) à 255 (la plus sombre) : celle sous la voiture de Peter. */
+  private readonly ombrage = new Uint8Array(W * H);
+  /** Les poses tournées de la voiture, faites une fois : par pose droite, par cran. */
+  private readonly virees = new Map<Dessin, Map<number, Dessin>>();
   private readonly route = new RouteProjetee();
   private readonly d: Dessins;
   private readonly palette: readonly Rgb[];
@@ -416,6 +444,7 @@ export class RenduDeLaRoute {
     genre.fill(GENRE.sol, HORIZON * W, H * W);
     prof.fill(LOIN, 0, H * W);
     this.cote.fill(0);
+    this.ombrage.fill(0);
     this.pente.fill(0);
     let cr = this.cretes.get(t.reglages.decor);
     if (!cr) {
@@ -903,6 +932,7 @@ export class RenduDeLaRoute {
         palier[q] = p;
         genre[q] = g;
         prof[q] = profondeur;
+        this.ombrage[q] = 0;
         const bx = rond ? ((i - a + 0.5) / (b - a + 1)) * 2 - 1 : 0;
         if (N) {
           // La normale de l'image (x à droite, y en bas, z vers nous), tournée comme la forme à cet endroit (autour de l'axe vertical).
@@ -920,11 +950,40 @@ export class RenduDeLaRoute {
 
   /** La voiture de Peter, au milieu, à sa taille (un pixel du dessin pour un pixel de l'écran). */
   private laVoiture(e: EtatDeLaRoute): void {
-    const pose = poseDuVolant(this.d.voitures[e.etape] ?? this.d.voitures[0], e.volant);
+    const choix = poseDuVolant(this.d.voitures[e.etape] ?? this.d.voitures[0], e.volant, e.glisse);
+    const pose = this.tournee(choix.pose, choix.cran);
     const bas = Math.round(ligneAPlat(RECUL));
     const secoue = (e.hors && e.vitesse > 2 && (e.pas >> 1) % 2 === 0 ? 1 : 0) + (e.mode === 'choc' && e.attente > 80 ? (e.pas % 2) * 2 - 1 : 0);
     const hauteur = Math.round((pose.metres * FOCALE) / RECUL);
-    this.dessin(pose, W / 2 + (e.mode === 'choc' ? secoue : 0), bas + (e.mode === 'choc' ? 0 : secoue), hauteur, 0, RECUL);
+    const x = W / 2 + (e.mode === 'choc' ? secoue : 0);
+    const y = bas + (e.mode === 'choc' ? 0 : secoue);
+    // L'ombre d'abord, sous la caisse et entre les roues : elle pose la voiture sur la route. La voiture l'efface là où elle se dessine.
+    if (this.reglages.ombre) this.ombreSous(x, bas, (choix.pose.largeur * hauteur) / choix.pose.hauteur);
+    this.dessin(pose, x, y, hauteur, 0, RECUL);
+  }
+
+  /** La pose droite tournée de `cran` crans (faite une fois). */
+  private tournee(pose: Dessin, cran: number): Dessin {
+    if (cran === 0) return pose;
+    let parCran = this.virees.get(pose);
+    if (!parCran) this.virees.set(pose, (parCran = new Map()));
+    let d = parCran.get(cran);
+    if (!d) parCran.set(cran, (d = virerLaPose(pose, cran * VIRAGE.decalage)));
+    return d;
+  }
+
+  /** L'ombre douce sous la voiture : une ellipse aplatie, centrée sur le bas des roues, de la largeur de la caisse. */
+  private ombreSous(cx: number, bas: number, largeur: number): void {
+    const o = OMBRE_DE_LA_VOITURE;
+    const rx = largeur * o.largeur;
+    for (let y = Math.max(0, bas - o.dessus); y < Math.min(VUE_H, bas + o.dessous); y++) {
+      const dy = (y + 0.5 - bas) / (y < bas ? o.dessus : o.dessous);
+      for (let x = Math.max(0, Math.floor(cx - rx)); x < Math.min(W, Math.ceil(cx + rx)); x++) {
+        const dx = (x + 0.5 - cx) / rx;
+        const t = 1 - dx * dx - dy * dy;
+        if (t > 0) this.ombrage[y * W + x] = Math.round(255 * Math.min(1, 2 * t));
+      }
+    }
   }
 
   /** Le milieu de la route (X) et le sol (Y), en mètres vus de la caméra, à la distance z du départ de l'étape. */
@@ -1118,6 +1177,16 @@ export class RenduDeLaRoute {
               lb += ll.couleur[2] * q;
             }
           }
+        }
+        // L'ombre sous la voiture assombrit tout ce qui tombe dessous, la lumière des phares comprise.
+        const om = this.ombrage[j];
+        if (om > 0) {
+          const f = 1 - (OMBRE_DE_LA_VOITURE.force * om) / 255;
+          ombre *= f;
+          lr *= f;
+          lg *= f;
+          lb *= f;
+          reflet = 0;
         }
         if (reflet > 0.35) {
           sortie[j] = teintes[p][C.glace] | 0;

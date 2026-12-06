@@ -88,6 +88,19 @@ describe('l’image de la route (src/route/rendu.ts)', () => {
     expect(VUE_H).toBeLessThan(H);
   });
 
+  it('pose la voiture sur son ombre : la route est plus sombre juste sous les roues qu’à côté', () => {
+    const rendu = new RenduDeLaRoute();
+    const rgba = new Uint8ClampedArray(W * H * 4);
+    rendu.dessiner(etat(0, 900), 0, rgba);
+    const y = Math.round(ligneAPlat(4.2)) + 1;
+    const clarte = (x: number) => {
+      const i = (y * W + x) * 4;
+      return rgba[i] + rgba[i + 1] + rgba[i + 2];
+    };
+    expect(clarte(W / 2 + 20)).toBeLessThan(0.8 * clarte(W / 2 + 70));
+    expect(clarte(W / 2 - 20)).toBeLessThan(0.8 * clarte(W / 2 - 70));
+  });
+
   it('dessine le même état deux fois de la même façon', () => {
     const rendu = new RenduDeLaRoute();
     const a = new Uint8ClampedArray(W * H * 4);

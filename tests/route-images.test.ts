@@ -6,9 +6,9 @@ import { rgb } from '../src/gfx/palette';
 import { GRAINE_DU_JEU } from '../src/route/code';
 import { C, PALETTE, VIDE, dessins } from '../src/route/dessins';
 import { type EtatDeLaRoute, etatDeDepart } from '../src/route/etat';
-import { type ImageDeLaRoute, type ImagesDeLaRoute, LARGEUR_DE_LA_VOITURE, dessinsAvecImages, estUnFeu, estUneVitre } from '../src/route/images';
+import { type ImageDeLaRoute, type ImagesDeLaRoute, LARGEUR_DE_LA_VOITURE, dessinsAvecImages, estUnFeu, estUneVitre, virerLaPose } from '../src/route/images';
 import { FOCALE, RECUL } from '../src/route/projection';
-import { RenduDeLaRoute, VOLANT, poseDuVolant } from '../src/route/rendu';
+import { RenduDeLaRoute, VIRAGE, VOLANT, poseDuVolant } from '../src/route/rendu';
 import { ETAPES, tracer } from '../src/route/trace';
 import { LONG, maxCouleursParLigne } from './couleurs';
 
@@ -149,16 +149,40 @@ describe('les images à la place des dessins (src/route/images.ts)', () => {
 });
 
 describe('la pose de la voiture (src/route/rendu.ts)', () => {
-  it('montre le flanc du côté où elle tourne, davantage le volant à fond s’il y a la pose', () => {
+  it('reste de face et penche par crans, du côté où elle tourne', () => {
     const { voitures } = dessins();
     const sans = voitures[0];
-    expect(poseDuVolant(sans, 0)).toBe(sans['tout-droit']);
-    expect(poseDuVolant(sans, -0.5)).toBe(sans.gauche);
-    expect(poseDuVolant(sans, 1)).toBe(sans.droite);
+    expect(poseDuVolant(sans, 0)).toEqual({ pose: sans['tout-droit'], cran: 0 });
+    expect(poseDuVolant(sans, 0.05).cran).toBe(0);
+    expect(poseDuVolant(sans, -0.2)).toEqual({ pose: sans['tout-droit'], cran: -1 });
+    expect(poseDuVolant(sans, 0.5).cran).toBe(2);
+    expect(poseDuVolant(sans, -0.7).cran).toBe(-3);
+    expect(poseDuVolant(sans, 1)).toEqual({ pose: sans['tout-droit'], cran: VIRAGE.seuils.length });
+  });
+
+  it('montre le flanc seulement quand elle glisse fort, davantage le volant à fond s’il y a la pose', () => {
+    const { voitures } = dessins();
+    const sans = voitures[0];
+    const g = VIRAGE.glisse;
+    expect(poseDuVolant(sans, -0.5, g)).toEqual({ pose: sans.gauche, cran: 0 });
+    expect(poseDuVolant(sans, 1, g).pose).toBe(sans.droite);
+    expect(poseDuVolant(sans, 1, g / 2).pose).toBe(sans['tout-droit']);
     const avec = { ...sans, 'gauche-fort': dessins().bord.sapin, 'droite-fort': dessins().bord.rocher };
-    expect(poseDuVolant(avec, -(VOLANT.tourne + VOLANT.fort) / 2)).toBe(avec.gauche);
-    expect(poseDuVolant(avec, -1)).toBe(avec['gauche-fort']);
-    expect(poseDuVolant(avec, 1)).toBe(avec['droite-fort']);
+    expect(poseDuVolant(avec, -(VOLANT.tourne + VOLANT.fort) / 2, g).pose).toBe(avec.gauche);
+    expect(poseDuVolant(avec, -1, g).pose).toBe(avec['gauche-fort']);
+    expect(poseDuVolant(avec, 1, g).pose).toBe(avec['droite-fort']);
+  });
+
+  it('penche le haut de l’image et laisse les roues en place', () => {
+    const d = { largeur: 2, hauteur: 5, px: new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), metres: 1, forme: 'rond' as const };
+    const v = virerLaPose(d, 2);
+    expect(v.largeur).toBe(6);
+    expect(v.hauteur).toBe(5);
+    // La ligne du bas ne bouge pas (au milieu de la marge) ; celle du haut part de 2 pixels vers la droite.
+    expect(Array.from(v.px.subarray(4 * 6, 5 * 6))).toEqual([VIDE, VIDE, 9, 10, VIDE, VIDE]);
+    expect(Array.from(v.px.subarray(0, 6))).toEqual([VIDE, VIDE, VIDE, VIDE, 1, 2]);
+    const g = virerLaPose(d, -2);
+    expect(Array.from(g.px.subarray(0, 6))).toEqual([1, 2, VIDE, VIDE, VIDE, VIDE]);
   });
 });
 

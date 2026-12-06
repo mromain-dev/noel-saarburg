@@ -9,13 +9,14 @@ import { REGLAGES_DU_JEU, type ReglagesDuRendu } from '../route/rendu';
  * Les réglages se gardent d'une visite à l'autre (dans le navigateur).
  */
 
-type Interrupteur = 'soleil' | 'phares' | 'lampes' | 'brouillard' | 'meteo';
+type Interrupteur = 'soleil' | 'phares' | 'lampes' | 'brouillard' | 'meteo' | 'ombre';
 const INTERRUPTEURS: readonly { cle: Interrupteur; nom: string; aide: string }[] = [
   { cle: 'soleil', nom: 'Soleil', aide: 'le soleil, ou la lune, éclaire un côté de ce qui est debout ; l’autre passe à l’ombre' },
   { cle: 'phares', nom: 'Phares', aide: 'la nuit et dans le tunnel, l’éventail des phares devant la voiture (jaunes avant 1993)' },
   { cle: 'lampes', nom: 'Lampes', aide: 'les lampes orange du tunnel, et la nuit les lampadaires des villages' },
   { cle: 'brouillard', nom: 'Brouillard', aide: 'l’air au loin se fond dans le ciel, par paliers' },
   { cle: 'meteo', nom: 'Météo', aide: 'les flocons, le ciel couvert, la route qui blanchit, les plaques de verglas, les faisceaux dans le brouillard' },
+  { cle: 'ombre', nom: 'Ombre', aide: 'l’ombre douce sous la voiture de Peter, qui la pose sur la route' },
 ];
 
 /** Les noms des temps, pour le banc. */
@@ -167,7 +168,7 @@ export function ouvrirLeBancDeLaRoute(
   banc.querySelector('[data-copier]')!.addEventListener('click', async () => {
     const oui = (v: boolean) => (v ? 'oui' : 'non');
     const impose = temps?.lire();
-    const texte = `Route : soleil ${oui(reglages.soleil)}, phares ${oui(reglages.phares)}, lampes ${oui(reglages.lampes)}, brouillard ${oui(reglages.brouillard)}, météo ${oui(reglages.meteo)} ; heure ${texteDeLHeure()} ; temps ${impose ? NOMS_DES_TEMPS[impose] : 'celui de la course'} ; ${mesure().toFixed(1).replace('.', ',')} ms par image.`;
+    const texte = `Route : soleil ${oui(reglages.soleil)}, phares ${oui(reglages.phares)}, lampes ${oui(reglages.lampes)}, brouillard ${oui(reglages.brouillard)}, météo ${oui(reglages.meteo)}, ombre ${oui(reglages.ombre)} ; heure ${texteDeLHeure()} ; temps ${impose ? NOMS_DES_TEMPS[impose] : 'celui de la course'} ; ${mesure().toFixed(1).replace('.', ',')} ms par image.`;
     const message = banc.querySelector<HTMLElement>('[data-message]')!;
     try {
       await navigator.clipboard.writeText(texte);

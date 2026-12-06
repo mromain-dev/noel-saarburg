@@ -164,7 +164,7 @@ describe('la lumière de la route (src/route/lumiere.ts, src/route/rendu.ts)', (
   });
 
   it('tout éteint, l’image est exactement celle des tables de l’heure', { timeout: LONG }, () => {
-    const eteint = { soleil: false, phares: false, lampes: false, brouillard: false };
+    const eteint = { soleil: false, phares: false, lampes: false, brouillard: false, ombre: false };
     for (const heure of [0, 0.25, 0.5, 0.75, 1.1]) {
       const { rgba, rendu } = rendre(etat(0, 700), { ...eteint, heure });
       const table = tableDeLHeure(palette, heure, BRILLE);

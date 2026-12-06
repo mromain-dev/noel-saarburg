@@ -110,6 +110,22 @@ export function partDuDessin(d: Dessin, x0: number, x1: number, miroir = false):
   return { largeur: l, hauteur: d.hauteur, px, metres: d.metres, forme: d.forme, normales: N ? { nx, ny, nz } : undefined };
 }
 
+/**
+ * La voiture qui tourne un peu, faite de sa pose droite : le haut de l'image (le toit, le capot au loin) glisse de
+ * `decalage` pixels du côté où elle tourne, les roues restent en place. L'image s'élargit des deux côtés : centrée,
+ * elle garde ses roues au même endroit. Les poses de Gemini tournaient trop pour un virage ordinaire.
+ */
+export function virerLaPose(d: Dessin, decalage: number): Dessin {
+  const marge = Math.abs(decalage);
+  const largeur = d.largeur + 2 * marge;
+  const px = new Uint8Array(largeur * d.hauteur).fill(VIDE);
+  for (let y = 0; y < d.hauteur; y++) {
+    const dx = marge + Math.round((decalage * (d.hauteur - 1 - y)) / Math.max(1, d.hauteur - 1));
+    px.set(d.px.subarray(y * d.largeur, (y + 1) * d.largeur), y * largeur + dx);
+  }
+  return { largeur, hauteur: d.hauteur, px, metres: d.metres, forme: d.forme };
+}
+
 /** Le dessin retourné en miroir. */
 export function enMiroir(d: Dessin): Dessin {
   return partDuDessin(d, 0, d.largeur, true);
@@ -257,7 +273,10 @@ export function dessinsAvecImages(images: ImagesDeLaRoute, paletteDesImages: rea
     const parPixel = LARGEUR_DE_LA_VOITURE / droite.largeur;
     const pose = (p: (typeof POSES)[number]) => {
       const im = images[`peter-${an}-${p}`];
-      return im ? enDessin(`peter-${an}-${p}`, parPixel * im.hauteur, 'rond', true) : null;
+      // Sans relief pour l'instant (demandé par Mathieu le 6 décembre 2026) : la voiture prend la lumière comme un volume rond.
+      const dessin = im ? enDessin(`peter-${an}-${p}`, parPixel * im.hauteur, 'rond', true) : null;
+      if (dessin) dessin.normales = undefined;
+      return dessin;
     };
     const tout = pose('tout-droit') as Dessin;
     d.voitures[e] = {

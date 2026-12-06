@@ -37,7 +37,10 @@ export const PHARES = { z: 5.5, ecart: 0.62, hauteur: 0.65 } as const;
  * Puis la coupure des feux de croisement (`coupure`, en mètres, puis `fondu`) : sans elle, la neige s'éclairait jusqu'à
  * l'horizon, en un rectangle.
  */
-export const FAISCEAU = { angle: 0.22, divergence: 0.05, pied: 1.5, portee: 38, force: 0.95, coupure: 26, fondu: 30 } as const;
+// Le 6 décembre au soir, vu par Mathieu sur son téléphone : le faisceau semblait monter vers le ciel. Un éventail qui
+// s'ouvre peu garde la même largeur à l'écran jusqu'à l'horizon : une colonne. Plus ouvert (`angle` 0,6) et coupé plus
+// tôt, il s'étale sur la route, plus large que la voiture, et reste collé au sol (essai : cinq réglages comparés).
+export const FAISCEAU = { angle: 0.6, divergence: 0.05, pied: 1.5, portee: 26, force: 0.95, coupure: 14, fondu: 16 } as const;
 
 /** La couleur des phares : blancs, puis jaunes avant 1993 (en France, ils étaient jaunes). */
 export function couleurDesPhares(annee: number): Rgb {
