@@ -1,6 +1,7 @@
 # La route (niveau 2, le poste radio)
 
 Le design du niveau. Demandé par Mathieu le 2 décembre 2026, avec deux ajouts : **un cycle du jour et de la nuit**, et **une météo au hasard, qui change pendant la course**.
+**Refait le 6 décembre 2026**, à la demande de Mathieu, en s'inspirant du travail de Magnetic Fields, le studio de Shaun Southern et Andrew Morris (les trois jeux de course de la série Lotus, de 1990 à 1992), et de ce que la ville a appris sur la lumière et le relief.
 Le plan de programmation, étape par étape : [PLAN_ROUTE.md](../PLAN_ROUTE.md). Les prompts des images : partie N de [prompts-gemini.md](prompts-gemini.md).
 D'où l'on vient : la chambre ([hub.md](hub.md)). Pourquoi une course : [mondes.md](mondes.md).
 
@@ -13,114 +14,165 @@ Rien n'est programmé. Tout ce qui suit est **proposé par Claude**, sauf ce qui
 - Le niveau a un cycle du jour et de la nuit.
 - La météo est tirée au hasard et change pendant la course.
 - Les images et les lutins se testent d'abord dans Gemini, prompt par prompt.
+- Une voiture de Peter par époque (2 décembre 2026, voir « Questions »).
+- Le 6 décembre 2026 : tout refaire en s'inspirant de Magnetic Fields.
 
 ## En bref
 
 Une course contre la montre, vue de derrière la voiture, sur une route d'hiver qui descend de la montagne vers Saarburg.
-Cinq étapes. À chaque point de contrôle, l'année recule de dix ans : 2026, 2016, 2006, 1996, 1986.
-Le jour et la nuit tournent. La météo change sans prévenir : neige, grosse neige, brouillard, verglas, éclaircie.
-À la dernière étape, le soir du 24 décembre 1986, une voiture noire roule devant, phares allumés. Peter la suit jusqu'à la grande maison.
+Cinq étapes, une par décennie : 2026, 2016, 2006, 1996, 1986. **Chaque étape a son visage et son danger**, comme les parcours d'un jeu de Magnetic Fields : la forêt, la nuit, le brouillard, la tempête, la vallée. La météo tirée au hasard joue à l'intérieur de ce visage.
+Dans chaque étape, six à huit points de contrôle rendent du temps. Au bout de l'étape, l'année recule de dix ans.
+Une seule horloge du ciel tourne pendant toute la course : le jour, le soir, la nuit, l'aube, puis le soir du 24 décembre 1986.
+À la dernière étape, une voiture noire roule devant, phares allumés. Peter la suit jusqu'à la grande maison.
 
 Durée : dix minutes environ, deux minutes par étape. Personne n'est blessé : un choc fait perdre de la vitesse, donc du temps.
+
+## Ce qu'on prend à Magnetic Fields
+
+On reprend des idées et des sensations. Aucun nom, circuit, image ou musique de leurs jeux.
+
+| Chez eux | Chez nous |
+| --- | --- |
+| **Un parcours, un visage.** Le deuxième Lotus a huit parcours, chacun avec son décor et sa difficulté : la forêt, la nuit, le brouillard, la neige, le désert, l'autoroute, le marais, l'orage. | Cinq étapes, cinq visages d'hiver. La météo au hasard (décidée par Mathieu) ne tire que parmi les temps de l'étape. On sait où l'on est au premier coup d'œil. |
+| **Les points de contrôle comptés.** Cinq à dix par parcours, chacun rend du temps. | Six à huit par étape. Le compteur est en haut de l'écran. Le dernier fait reculer l'année. |
+| **Les dangers du décor** : les tunnels, les ponts, les passages à niveau, la circulation, les flaques, les troncs. | Un danger « maison » par étape : les troncs tombés, le tunnel, le chasse-neige dans le brouillard, les congères et le verglas, le passage à niveau. |
+| **Le circuit tiré d'un code.** Le troisième Lotus fabrique un circuit à partir de quelques réglages (virages, collines, obstacles, décor, adversaires), rangés dans un code de lettres et de chiffres. | Notre hasard à graine fait la même chose : la course naît d'un code de huit signes. Le même code donne la même course. Il s'affiche à la fin et sur l'écran de défaite. |
+| **Le moteur à la place de la musique.** Dans le deuxième Lotus, on entend le moteur en course, pas de musique. | Le poste radio est dans la voiture. Un bouton change de station : une musique par époque, ou le moteur seul. |
+| **L'écran partagé.** Le premier Lotus coupe l'écran en deux, même seul ; le deuxième relie deux machines pour un plein écran chacun. | Un mode à deux, écran coupé en deux, en bonus (voir « Questions »). |
+| **La vitesse avant tout.** | Une route lisse, à 50 images par seconde, des bandes qui défilent, des côtes qui cachent la suite. Réglée en premier, avec Mathieu. |
+
+On ne reprend pas : la course contre vingt adversaires (ici, c'est contre la montre, au milieu de la circulation), le carburant, les noms, les circuits.
+
+## Les cinq étapes
+
+| Étape | Année | Le visage | Le danger maison | Les temps possibles | L'heure (une seule horloge) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 2026 | **La forêt du col.** Des sapins serrés, la route qui descend. | Des troncs et des branches tombés sous la neige, des congères au bord. | éclaircie, neige | le jour, jusqu'au soir |
+| 2 | 2016 | **La nuit des crêtes.** On ne voit que dans les phares. | Le tunnel : ses lampes orange défilent ; à la sortie, on est ébloui. Les phares d'en face aveuglent. | éclaircie, neige, vent | le soir, puis la nuit |
+| 3 | 2006 | **Le brouillard des collines.** Un village, des virages mal annoncés. | Le chasse-neige, lent, devant : son gyrophare orange perce le brouillard avant lui. | brouillard, neige, éclaircie qui troue le brouillard | la nuit, jusqu'à l'aube |
+| 4 | 1996 | **La tempête sur le plateau.** Le blanc avale tout. | Le verglas qui brille, les rafales qui poussent, les congères qui se forment sur la route. De rares éclairs d'orage de neige. | grosse neige, vent, verglas | l'aube, puis le jour |
+| 5 | 1986 | **La vallée de la Sarre**, le soir du 24 décembre. Des villages, des guirlandes. | Le passage à niveau (les barrières tombent, le train passe), le pont, la circulation, la voiture noire à ne pas perdre. | neige (imposée à la fin) | le jour, puis le soir, puis la nuit tombée |
+
+**Peter change de voiture** à la fin de chaque étape, dans un éclat blanc (une par époque, voir « Questions »). Au bord de la route, tout vieillit à rebours : les panneaux, les lampadaires, les abris de bus. Les phares passent du blanc au jaune : en France, ils étaient jaunes jusqu'en 1993.
+
+**La fin.** La voiture noire entre dans Saarburg. Le pont, la cascade, la grande maison. Elle s'arrête. Peter s'arrête plus loin. Une fenêtre s'allume en haut. Noir, un coup de cloche, la chambre.
 
 ## Ce qu'on fait
 
 | Geste | Effet |
 | --- | --- |
-| Accélérer, freiner | La voiture monte jusqu'à sa vitesse de pointe, qui dépend de la météo. |
+| Accélérer, freiner | La voiture monte jusqu'à sa vitesse de pointe, qui baisse quand la route blanchit. |
 | Tourner | La voiture glisse de côté. Dans un virage, la route la pousse vers l'extérieur. |
-| Sortir de la route | Dans la neige du bas-côté : la vitesse tombe. Un sapin, une congère : arrêt net, deux secondes perdues. |
+| Sortir de la route | Dans la neige du bas-côté : la vitesse tombe. Un sapin, un tronc, une congère : arrêt net, deux secondes perdues. |
 | Toucher une autre voiture | Un coup de frein, un peu de temps perdu. |
-| Passer un point de contrôle | Du temps est rendu. L'année recule de dix ans. |
+| Passer un point de contrôle | Du temps est rendu. Au dernier de l'étape, l'année recule de dix ans. |
+| Changer de station | La musique de l'époque, une autre, ou le moteur seul. |
 | Le temps tombe à zéro | L'écran « Guru Meditation », puis reprise au dernier point de contrôle. |
 
-**Le chronomètre compte des années.** En haut de l'écran, l'année en cours, en grand, et le temps qui reste. Le temps est ce qui sépare Peter de l'enfant.
+**Le chronomètre compte des années.** En haut de l'écran, l'année en cours, en grand, le temps qui reste et les points de contrôle passés. Le temps est ce qui sépare Peter de l'enfant.
 
-**La voix.** Le poste est posé à l'avant. La voix de l'enfant s'écrit en une ligne, en bas (« Attention, ça glisse ! », « Ils tournent à gauche, après le pont ! »). Elle annonce la météo qui vient et les virages durs. Elle dit « tu ».
+**La voix.** Le poste est posé à l'avant. La voix de l'enfant s'écrit en une ligne, en bas (« Attention, ça glisse ! », « Un tunnel, allume tes yeux ! »). Elle annonce la météo qui vient, les virages durs et le danger de l'étape. Elle dit « tu ».
 
-## Les cinq étapes
+## Ce qu'on voit est ce qui glisse
 
-| Étape | Année | Le décor au loin | Sur la route | Ce qui la rend à part |
-| --- | --- | --- | --- | --- |
-| 1 | 2026 | La montagne, les sapins | Voitures d'aujourd'hui, phares blancs | On apprend à conduire. Météo douce. Peter roule dans la voiture de 2026 ; elle change à chaque étape (voir « Questions »). |
-| 2 | 2016 | La montagne, plus loin | Voitures des années 2010 | Premiers virages serrés. |
-| 3 | 2006 | Les collines, un village | Voitures des années 2000 | Première grosse neige. |
-| 4 | 1996 | Les collines, la vallée | Voitures des années 90, phares jaunes | Verglas, brouillard. |
-| 5 | 1986 | La vallée de la Sarre, puis Saarburg | Voitures des années 80 ; la voiture noire | La poursuite. Le soir tombe pour de bon. |
+La règle qui tient la météo, la lumière et la conduite ensemble. **Un seul nombre décide de ce qu'on voit, de ce qu'on entend et de ce qu'on sent au volant**, comme le vent de la ville, qui pousse la neige et fait le bruit avec le même calcul.
 
-Au bord de la route, tout vieillit à rebours : les panneaux, les lampadaires, les abris de bus. Les phares passent du blanc au jaune : en France, ils étaient jaunes jusqu'en 1993.
+- **La neige au sol.** Un nombre de 0 à 1, qui monte sous la neige et fond à l'éclaircie. Il blanchit la chaussée, efface les bandes, entasse la neige sur les panneaux et les abris (la neige qui tient de la ville). Il baisse aussi l'adhérence et la vitesse de pointe. Une route blanche glisse ; une route noire tient.
+- **Le verglas.** Des plaques tirées par la graine, qui brillent sous les phares et le soleil (les reflets de la ville). On les voit, donc on peut les éviter. Dessus, le volant répond en retard.
+- **Le vent.** Les mêmes rafales poussent la neige à l'écran, font le bruit et poussent la voiture de côté.
+- **Le brouillard.** La distance de vue décide du brouillard à l'écran et du moment où les voitures apparaissent.
 
-**La fin.** La voiture noire entre dans Saarburg. Le pont, la cascade, la grande maison. Elle s'arrête. Peter s'arrête plus loin. Une fenêtre s'allume en haut. Noir, un coup de cloche, la chambre.
+Le joueur apprend en regardant : il n'y a pas de règle cachée.
 
 ## Le jour et la nuit
 
-Une horloge du ciel tourne pendant la course. Elle ne s'arrête jamais et ne dépend pas de la météo.
+**Une seule horloge pour toute la course** (proposé le 6 décembre 2026, à la place d'un tour par étape). Elle tourne d'un quart à chaque étape : le jour en 2026, le soir et la nuit en 2016, l'aube dans le brouillard de 2006, le jour dans la tempête de 1996, puis le soir du 24 décembre 1986, qui tombe pour de bon. Chaque étape a donc toujours la même heure, ce qui lui donne son visage, et le ciel ne cesse jamais de tourner.
 
 | Heure | Le ciel (copper) | La route | Les lumières |
 | --- | --- | --- | --- |
-| Le jour | bleu clair, blanc à l'horizon | neige blanche, ombres bleues | aucune |
-| Le soir | orange, rose, violet | neige rose, ombres longues | les fenêtres s'allument (cycle) |
-| La nuit | bleu roi, étoiles, lune | bleu sombre | phares, lampadaires, fenêtres |
-| L'aube | violet, rose, or | neige mauve | tout s'éteint |
+| Le jour | bleu clair, blanc à l'horizon | neige blanche, ombres bleues | le soleil bas d'hiver |
+| Le soir | orange, rose, violet | neige rose, ombres longues | le soleil rasant, les fenêtres qui s'allument |
+| La nuit | bleu roi, étoiles, lune | bleu sombre | phares, lampadaires, tunnel, fenêtres |
+| L'aube | violet, rose, or | neige mauve | tout s'éteint, le gyrophare dans le brouillard |
 
-- **Un tour du ciel dure une étape** (deux minutes). Chaque étape commence à une heure tirée au hasard, sauf la dernière.
-- **La dernière étape** commence l'après-midi et finit à la nuit tombée : c'est le soir du 24 décembre. Imposé, pour l'histoire.
-- **Comment.** Le ciel est une liste copper, une teinte par ligne, mêlée entre quatre ciels. Le décor et les lutins sont dessinés de jour ; une table par heure donne à chaque teinte sa teinte du soir, de la nuit, de l'aube. C'est la méthode du « soir qui tombe » de la marche (`teintesDuSoir`, `src/marche/decor.ts`), poussée à quatre heures.
-- **Les phares et les lampes** : voir « La lumière calculée », juste dessous.
+Le ciel est une liste copper, une teinte par ligne, mêlée entre quatre ciels. Le décor et les lutins sont dessinés de jour ; une table par heure donne à chaque teinte sa teinte du soir, de la nuit, de l'aube (la méthode du « soir qui tombe » de la marche, `teintesDuSoir`, `src/marche/decor.ts`).
 
-### La lumière calculée
+## La lumière
 
-Demandée par Mathieu le 3 décembre 2026 : la nuit par simple teinte ne convainc pas. La lumière est donc calculée par le code, image par image. C'est permis : les effets de lumière font partie de ce que le code a le droit de dessiner ([effets.md](effets.md)).
-
-![La nuit par teinte, puis la nuit éclairée](route-nuit.png)
-
-À gauche, l'ancienne nuit. À droite, l'essai : `node scripts/essai-nuit-route.mjs` (il écrit aussi une version qui bouge dans `essais/route/`).
-
-**Le principe.** La scène se peint en teintes de jour. Chaque pixel reçoit une quantité de lumière, de 0 à 1. À la fin, il va de sa teinte de nuit à sa teinte éclairée, par **six paliers plats** ; la trame ne joue que sur le liseré entre deux paliers. Pas de dégradé lisse : l'essai tient 213 teintes au plus sur une ligne. Depuis le 4 décembre 2026, les effets calculés n'ont plus de limite de couleurs : un dégradé lisse est permis. Les paliers deviennent un choix, à comparer au lisse sur les brouillons.
+La lumière de la ville, reprise et poussée. Le moteur existe et tient le budget : le tampon de lumière (`src/ville/lumiere.ts`), les normales tirées des cartes de relief, les paliers, la lumière pliée qui ne brûle jamais le dessin, le halo, les reflets, et les quatre effets du relief (`src/gfx/relief.ts`). Voir [effets.md](effets.md), partie « La lumière ».
 
 **Ce qui éclaire :**
 
-- les phares de Peter : deux faisceaux qui s'ouvrent et faiblissent avec la distance, et qui suivent la voiture dans les virages ;
-- les voitures d'en face : deux points qui grossissent, leur halo, et la neige qu'ils éclairent autour d'eux ;
-- les feux arrière : rouges, ils bavent un peu sur la route ;
-- la lune et son halo ; elle éclaire à peine les neiges de la montagne ;
-- plus tard : les lampadaires, les fenêtres des chalets, le portique, les éclairs de la cloche.
+- **le soleil**, une lumière venue d'une direction, que donne l'horloge : haut et doux le jour, rasant et orange le soir. Avec les cartes de relief, les sapins, les panneaux et les voitures ont du volume même de jour ;
+- **les phares de Peter** : deux faisceaux calculés au sol, en mètres, vus de dessus, puis projetés (l'essai du 3 décembre 2026 : `node scripts/essai-nuit-route.mjs`, image `route-nuit.png`). Dans un virage, la route tourne et les faisceaux vont tout droit ;
+- **les lampes du tunnel**, une rangée qui défile au-dessus de la voiture : la lumière passe d'un côté à l'autre des objets, les ombres du relief se voient enfin ;
+- **les voitures d'en face** : deux points qui grossissent, leur halo, la neige qu'ils éclairent ;
+- **les feux arrière**, rouges, qui bavent un peu sur la route ; ceux de la voiture noire, en 1986, qu'on suit dans la nuit ;
+- **le gyrophare** du chasse-neige, orange, qui tourne et balaie le brouillard ;
+- **les lampadaires et les fenêtres** des villages ; les guirlandes de 1986 ;
+- **la lune**, qui éclaire à peine les neiges ;
+- **l'éclair**, rare, dans la tempête de 1996 : une image où tout le paysage s'allume d'un coup, relief compris.
 
-**Ce qui prend la lumière :** la route, la neige du bas-côté, les lutins (un sapin s'allume quand le faisceau l'atteint), et les flocons, qui brillent en traversant le faisceau. C'est ce dernier point qui fait le plus croire à la lumière.
+**Ce qui prend la lumière :** la route, la neige du bas-côté, les lutins (un sapin s'allume quand le faisceau l'atteint) et les flocons, qui brillent en traversant le faisceau. C'est ce dernier point qui fait le plus croire à la lumière.
 
-**Les deux faisceaux** (refaits le 3 décembre 2026, d'après une vue de dessus donnée par Mathieu). Ils partent des phares eux-mêmes, étroits, à 62 cm de part et d'autre du milieu de la voiture ; ils s'ouvrent, se recouvrent et se fondent en une seule nappe, qui faiblit avec la distance. Ils sont calculés au sol, en mètres, vus de dessus, puis projetés : dans un virage, la route tourne et les faisceaux vont tout droit, comme en vrai.
+**Ce que la ville nous a appris**, à garder :
 
-**Tout l'essai est en mètres** : la route, les objets du bord, la voiture d'en face, les flocons. Ils avancent donc tous à la même vitesse, celle de la voiture. Les premiers essais, posés à l'œil, ne faisaient pas vrai : c'est la remarque de Mathieu. La session qui programmera la route doit garder cette règle : une seule caméra, une seule projection, pour tout ce qui est à l'écran.
+- une lampe près de l'œil ne montre pas d'ombres : elles tombent derrière ce qui les fait. Les phares de Peter feront peu d'ombres ; le soleil, le tunnel, les lampadaires et les voitures d'en face, si ;
+- la lumière se plie et ne dépasse jamais la couleur du dessin ; ce qui brille seul garde sa couleur ;
+- chaque effet s'essaie sur un banc, dans le vrai jeu, avec le temps de l'image affiché. Mathieu choisit à l'œil ;
+- le budget : la ville tient en environ 13 ms par image avec la lumière et les quatre effets du relief.
 
-**Les particules** (retravaillées le 3 décembre 2026) : la neige sur trois plans, chaque flocon avec son poids au vent et son balancement ; tout près, les flocons deviennent des traits ; derrière les roues arrière, une gerbe de poudreuse, rosie par les feux ; sur la chaussée, les traces de pneus. Le détail et l'exemple qui a servi : [effets.md](effets.md).
+**Dans le brouillard**, les faisceaux deviennent visibles : deux cônes de lumière devant la voiture, et un grand halo autour des phares d'en face. Permis depuis que les effets calculés n'ont plus de limite de couleurs.
 
-**À régler avec Mathieu**, sur des brouillons : la portée des faisceaux, sa teinte (blanche en 2026, jaune en 1986), le nombre de paliers, ou le lisse.
-- **Ce que la nuit change au jeu** : on voit moins loin. Les voitures se voient d'abord à leurs feux.
+**Les traces de pneus** dans la neige sont de petits sillons : ils accrochent la lumière des phares (les creux de la ville).
+
+**Tout est en mètres** : la route, les objets du bord, les voitures, les flocons, la lumière. Une seule caméra, une seule projection pour tout ce qui est à l'écran. C'est la remarque de Mathieu sur les premiers essais.
 
 ## La météo
 
-Elle est tirée au hasard, par la graine de la partie. La même graine donne la même course : c'est ce qui permet de la tester.
+Elle est tirée au hasard, par la graine de la partie, **parmi les temps de l'étape**. La même graine donne la même course : c'est ce qui permet de la tester.
 
-| Temps | À l'écran | Au volant |
-| --- | --- | --- |
-| Éclaircie | ciel net, soleil ou lune | adhérence pleine, vitesse de pointe |
-| Neige | flocons sur trois plans, qui filent vers nous | adhérence un peu moindre |
-| Grosse neige | beaucoup de flocons, en traits ; la route blanchit | vitesse de pointe réduite ; on voit moins loin |
-| Brouillard | le lointain se fond par paliers, comme dans la ville | on ne voit qu'à quelques secondes |
-| Verglas | la route brille, des plaques bleues | la voiture glisse : elle répond en retard |
-| Vent | la neige de travers, les sapins qui penchent | la voiture est poussée de côté par rafales |
+| Temps | À l'écran | Au volant | La lumière |
+| --- | --- | --- | --- |
+| Éclaircie | ciel net, soleil ou lune ; la neige au sol fond | adhérence pleine | le soleil fait le relief, les ombres sont nettes |
+| Neige | flocons sur trois plans, qui filent vers nous ; la neige au sol monte | un peu moins d'adhérence | les flocons brillent dans les faisceaux |
+| Grosse neige | beaucoup de flocons, en traits ; la route blanchit vite | pointe réduite ; on voit moins loin | la lumière se perd dans le blanc |
+| Brouillard | le lointain se fond par paliers, comme dans la ville | on ne voit qu'à quelques secondes | les faisceaux se voient, les halos grandissent |
+| Verglas | des plaques qui brillent | la voiture répond en retard | les reflets des phares et du soleil sur les plaques |
+| Vent | la neige de travers, les sapins qui penchent | la voiture est poussée par rafales | rien de plus |
 
-- **Elle change toutes les vingt à quarante secondes.** Le passage dure trois secondes : la neige s'épaissit, le brouillard monte.
-- **Pas n'importe comment.** Un tableau dit ce qui peut suivre quoi : après l'éclaircie, la neige ; après la grosse neige, le brouillard ou le verglas ; jamais deux fois le verglas de suite.
+- **Elle change toutes les vingt à quarante secondes.** Le passage dure trois secondes.
+- **Un tableau dit ce qui peut suivre quoi** : après la grosse neige, le brouillard ou le verglas ; jamais deux fois le verglas de suite.
 - **Elle prévient.** Cinq secondes avant, la voix l'annonce et le ciel change au loin.
-- **Elle monte avec les étapes.** L'étape 1 ne tire que l'éclaircie et la neige ; le verglas n'arrive qu'à l'étape 4.
-- **Le bruit suit l'image** : le même calcul donne le vent qu'on voit et celui qu'on entend, comme dans la ville (`audio.vent`).
+- **La fin de l'étape 5 impose la neige**, pour l'histoire.
+- **Le bruit suit l'image** : le même calcul donne le vent qu'on voit et celui qu'on entend (`audio.vent`).
+
+## Le code de la course
+
+Chaque course naît d'un **code de huit signes** (des lettres et des chiffres faciles à lire, sans O ni 0). Il donne la graine, d'où sortent le tracé de chaque étape, la météo, la circulation, les dangers.
+
+Le tracé n'est pas tiré n'importe comment : chaque étape a ses **réglages**, comme le générateur du troisième Lotus.
+
+| Réglage | Ce qu'il donne |
+| --- | --- |
+| Virages | combien, et combien serrés |
+| Côtes | combien, et combien hautes (une côte cache la suite) |
+| Dangers | combien de troncs, de congères, de plaques, de chasse-neige |
+| Circulation | combien de voitures, dans chaque sens |
+| Décor | la forêt, les crêtes, les collines, le plateau, la vallée |
+| Temps donné | le temps au départ et à chaque point de contrôle |
+
+Les passages imposés par l'histoire sont posés à la main dans le tracé tiré : le tunnel de 2016, le village de 2006, le passage à niveau, le pont et l'entrée dans Saarburg en 1986.
+
+- La partie normale prend un code fixe, choisi par Mathieu : tout le monde court la même course.
+- Le code s'affiche à la fin et sur l'écran de défaite.
+- En bonus, plus tard : taper un code pour courir une autre route.
 
 ## L'écran
 
 ```
  ┌────────────────────────────────────────┐
- │ 2016          TEMPS 47        86 KM/H  │  le haut : l'année, le temps, la vitesse
+ │ 2016    TEMPS 47    ◆◆◆◇◇◇    86 KM/H  │  le haut : l'année, le temps, les points de contrôle, la vitesse
  │                                        │
  │        le ciel copper, le lointain     │  le lointain : deux plans qui glissent dans les virages
  │ ─────────────── horizon ───────────────│  l'horizon monte et descend avec les côtes
@@ -129,31 +181,32 @@ Elle est tirée au hasard, par la graine de la partie. La même graine donne la 
  │              \   voiture /             │
  │               \  [====] /              │  la voiture de Peter, vue de dos
  ├────────────────────────────────────────┤
- │ « Ils tournent à gauche, après le pont »│  la voix, une ligne
+ │ « Un tunnel, allume tes yeux ! »        │  la voix, une ligne
  └────────────────────────────────────────┘
 ```
 
-- La vue : 320 × 232. Une bande de deux lignes en bas pour la voix, comme dans la chambre.
+- La vue : 320 × 232. Une bande en bas pour la voix, comme dans la chambre.
 - La route est dessinée ligne par ligne, du fond vers nous. Chaque ligne a sa largeur, son décalage (le virage) et sa hauteur (la côte).
-- Les bandes de la route alternent tous les trois mètres : c'est ce qui donne la vitesse.
+- Les bandes de la route alternent tous les trois mètres : c'est ce qui donne la vitesse. Sous la neige, elles s'effacent.
 - Les lutins du bord (sapins, panneaux, voitures) sont réduits au plus proche pixel selon la distance, comme dans la ville.
+- **À deux** (bonus) : deux vues de 320 × 112, l'une sur l'autre, la bande de la voix au milieu.
 
 ## Les commandes
 
-| | Tourner | Accélérer | Freiner |
-| --- | --- | --- | --- |
-| Clavier | flèches gauche et droite, ou Q et D | flèche haut, Z ou Espace | flèche bas ou S |
-| Manette | croix ou stick | bouton du bas, ou gâchette droite | bouton de gauche, ou gâchette gauche |
-| Doigt | toucher la moitié gauche ou droite de l'écran | automatique | toucher le bas de l'écran, à deux doigts |
+| | Tourner | Accélérer | Freiner | La radio |
+| --- | --- | --- | --- | --- |
+| Clavier | flèches gauche et droite, ou Q et D | flèche haut, Z ou Espace | flèche bas ou S | R |
+| Manette | croix ou stick | bouton du bas, ou gâchette droite | bouton de gauche, ou gâchette gauche | bouton du haut |
+| Doigt | toucher la moitié gauche ou droite de l'écran | automatique | toucher le bas de l'écran, à deux doigts | toucher le poste, en haut |
 
-Au doigt, la voiture accélère seule : on ne fait que tourner et freiner. Pencher le téléphone viendra peut-être plus tard.
+Au doigt, la voiture accélère seule : on ne fait que tourner et freiner.
 
 Les commandes de la ville rendent une action par appui. Ici, il faut savoir ce qui est **tenu** : une nouvelle lecture, `src/input/conduite.ts`, à côté de `actions.ts`.
 
 ## Le son
 
-- **La musique** sort du poste : un morceau rapide, à écrire ([composer.md](composer.md)). Proposé : elle change de couleur à chaque décennie, sur le même air.
-- **Les bruitages**, calculés : le moteur (sa hauteur suit la vitesse), les pneus sur la neige, le dérapage, le choc, le vent, le point de contrôle (un coup de cloche), le grésillement du poste avant la voix.
+- **La radio** : une musique par époque, sur le même air, qui change de couleur à chaque décennie ([composer.md](composer.md)). Le bouton passe à la station suivante ; la dernière est le silence, et on n'entend plus que le moteur.
+- **Les bruitages**, calculés : le moteur (sa hauteur suit la vitesse), les pneus sur la neige et sur le sec, le dérapage, le choc, le vent, le tunnel (le moteur résonne), le train et la sonnerie du passage à niveau, le point de contrôle (un coup de cloche), le grésillement du poste avant la voix.
 
 ## Les images
 
@@ -161,29 +214,43 @@ Toutes sur une palette, celle de la route, dessinées **de jour** : les heures v
 
 | Image | Taille dans le jeu |
 | --- | --- |
-| La montagne au loin, deux plans | 640 × 80 chacun |
-| Les collines et le village, deux plans | 640 × 80 |
-| La vallée et Saarburg au loin | 640 × 80 |
-| La voiture de Peter, de dos, en deux versions (d'après l'Elise, d'après l'Emira) : droite, tourne à gauche, tourne à droite | environ 64 × 38 |
+| La forêt du col, les crêtes, les collines, le plateau, la vallée et Saarburg au loin, deux plans chacun | 640 × 80 chacun |
+| La voiture de Peter, une par époque : droite, tourne à gauche, tourne à droite | environ 64 × 38 |
 | Les voitures des cinq époques, de dos et de face | environ 56 × 36 au plus près |
 | La voiture noire, de dos | environ 60 × 38 |
-| Le bord de la route : sapins, panneaux, bornes, lampadaires, abri de bus, congère, maison | de 16 à 96 de haut |
+| Le chasse-neige, de dos | environ 70 × 48 |
+| Le bord de la route : sapins, troncs tombés, panneaux, bornes, lampadaires, abri de bus, congère, maison | de 16 à 96 de haut |
+| Le tunnel : l'entrée, la paroi, les lampes | à préciser |
+| Le passage à niveau : les barrières, le train | à préciser |
 | La fin : Saarburg, le pont, la grande maison | reprise de la marche |
+
+**Chaque lutin a sa carte de relief**, en gris, faite avec Gemini à partir de l'image, comme les faces de la ville ([prompts-gemini.md](prompts-gemini.md), partie O pour la méthode). Sans carte, la lumière lit la clarté de l'image : le niveau marche quand même.
 
 Chaque image a un remplacement dessiné par code : le niveau se joue avant d'avoir une seule image.
 
 ## Les droits
 
-On reprend le genre : la course à points de contrôle, la météo. Aucun nom, circuit, image ou musique de Lotus.
+On reprend le genre et des idées de Magnetic Fields : la course à points de contrôle, un visage par parcours, le circuit tiré d'un code, la météo. Aucun nom, circuit, image ou musique de leurs jeux.
 Les voitures évoquent une époque, pas un modèle : aucune marque, aucun logo, aucune plaque lisible.
-Une exception voulue par Mathieu : la voiture de Peter reprend la forme de deux vraies voitures de sport, l'Elise et l'Emira. C'est un clin d'œil au jeu évoqué. La forme d'une voiture est protégée : sans logo ni nom, dans un jeu offert et sans commerce, le risque est faible, mais il existe. À Mathieu de le garder en tête si le jeu est publié plus largement.
+Une exception voulue par Mathieu : la voiture de Peter reprend la forme de vraies voitures de sport. C'est un clin d'œil au jeu évoqué. La forme d'une voiture est protégée : sans logo ni nom, dans un jeu offert et sans commerce, le risque est faible, mais il existe. À Mathieu de le garder en tête si le jeu est publié plus largement.
 
 ## Questions pour Mathieu
 
-- **D'où part la route ?** Proposé : de la montagne (Lure, les Vosges) vers Saarburg. Un col, un village, un pont à y mettre ?
-- **La voiture de Peter** : décidé le 2 décembre 2026, deux versions, d'après la Lotus Elise et d'après la Lotus Emira. Puis, le même jour : une voiture par époque, une Lotus chaque fois. Proposé : l'Emira en 2026, l'Evora en 2016, l'Exige en 2006, l'Elise en 1996, l'Esprit Turbo en 1986. On change de voiture au point de contrôle, dans un éclat blanc. Restent à trancher : les couleurs.
+- **Le visage des étapes** : la forêt, la nuit, le brouillard, la tempête, la vallée. D'accord, ou un autre ordre, un autre décor ?
+- **Une seule horloge** pour la course, qui donne à chaque étape toujours la même heure ? Elle remplace la proposition d'un tour par étape, à une heure tirée au hasard.
+- **Les points de contrôle** : l'année recule au bout de l'étape (proposé), plus à chaque point de contrôle.
+- **Le code de la course** : un code fixe pour la partie normale, et le code affiché à la fin ? Taper un code, en bonus ?
+- **À deux** : l'écran coupé en deux, pour courir avec ton frère ? Ou le garder pour le parc ([mondes.md](mondes.md)) ?
+- **D'où part la route ?** Proposé : de la montagne (Lure, les Vosges) vers Saarburg. Un col, un village, un pont précis à y mettre ?
+- **La voiture de Peter** : décidé le 2 décembre 2026, une voiture par époque, sur le modèle de vraies voitures de sport. Restent à trancher : les couleurs.
 - **La voiture noire** : une grosse berline des années 80, sans marque. Un souvenir précis ?
-- **Le jour et la nuit** : un tour par étape (deux minutes), comme proposé ? Ou un seul tour pour toute la course ?
-- **La météo et l'histoire** : la dernière étape doit-elle finir sous la neige, quoi que tire le hasard ? Proposé : oui.
 - **La pluie** : elle manque à la liste, c'est l'hiver. La veux-tu, en neige fondue ?
-- **À deux** : l'écran partagé de Lotus 2 n'est pas prévu. Le parc sera le niveau à deux ([mondes.md](mondes.md)).
+
+## Sources
+
+Ce qui est dit de Magnetic Fields vient de ces pages, lues le 6 décembre 2026 :
+
+- [Magnetic Fields (video game developer)](https://en.wikipedia.org/wiki/Magnetic_Fields_(video_game_developer)), Wikipédia : les auteurs, la liste des jeux.
+- [Lotus (video game series)](https://en.wikipedia.org/wiki/Lotus_(video_game_series)), Wikipédia : le contre-la-montre par parcours, le moteur à la place de la musique, l'écran entier au lieu de la moitié, le jeu à deux par liaison.
+- [Lotus III: The Ultimate Challenge](https://en.wikipedia.org/wiki/Lotus_III:_The_Ultimate_Challenge), Wikipédia : le générateur de circuits, ses réglages, le code de lettres et de chiffres.
+- [Le manuel Amiga du deuxième Lotus](https://www.lemonamiga.com/doc/lotus-turbo-challenge-2/1025) (Lemon Amiga), et des sites d'amateurs ([Speedrun.com](https://www.speedrun.com/lotus2/levels), [OpenRetro](https://openretro.org/amiga/lotus-turbo-challenge-2)) : les huit parcours, le nombre de points de contrôle, les dangers (tunnels, ponts, passages à niveau, circulation, foudre).

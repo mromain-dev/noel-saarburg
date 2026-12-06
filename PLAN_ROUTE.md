@@ -1,6 +1,7 @@
 # Plan de la route (niveau 2)
 
 Écrit le 2 décembre 2026, à la demande de Mathieu, pour être repris par une autre session. Aucun fichier du jeu n'est modifié par ce plan.
+**Refait le 6 décembre 2026** avec le design : chaque étape a son visage et son danger, la course naît d'un code, une seule horloge, la neige au sol qui décide de l'adhérence, la lumière de la ville reprise (voir [docs/route.md](docs/route.md), « Ce qu'on prend à Magnetic Fields »).
 Le design : [docs/route.md](docs/route.md). Les prompts des images : partie N de [docs/prompts-gemini.md](docs/prompts-gemini.md). Le modèle : [PLAN_LEVEL_1.md](PLAN_LEVEL_1.md).
 
 ## Pour la session qui programme
@@ -19,9 +20,9 @@ Les règles qui ne se discutent pas :
 8. Tout en français : code, commentaires, tests, commits. Phrases courtes.
 9. Chaque étape met à jour `docs/route.md`, `CLAUDE.md` (« Où sont les choses ») et la partie 7 de ce plan.
 
-Ce qu'il ne faut pas faire : ajouter une dépendance ; dessiner avec les objets de Phaser (tout passe par le tampon de pixels) ; poser une lueur en dégradé lisse ; reprendre un nom, un circuit ou une image de Lotus.
+Ce qu'il ne faut pas faire : ajouter une dépendance ; dessiner avec les objets de Phaser (tout passe par le tampon de pixels) ; écrire un second moteur de lumière (on reprend celui de la ville) ; reprendre un nom, un circuit ou une image des jeux de Magnetic Fields.
 
-**Avant la route : la chambre.** On entre dans ce niveau par le poste de la chambre ([PLAN_HUB.md](PLAN_HUB.md)). Les étapes 1 et 2 de la chambre peuvent se faire avant ou après : jusqu'à l'étape 8 de ce plan, la route s'ouvre par l'adresse `#route`.
+**Avant la route : la chambre.** On entre dans ce niveau par le poste de la chambre ([PLAN_HUB.md](PLAN_HUB.md)). Les étapes 1 et 2 de la chambre peuvent se faire avant ou après : jusqu'à l'étape 10 de ce plan, la route s'ouvre par l'adresse `#route`.
 
 ## 1. Ce qu'on reprend, ce qui manque
 
@@ -37,32 +38,48 @@ Ce qu'il ne faut pas faire : ajouter une dépendance ; dessiner avec les objets 
 | La défaite | `src/scenes/GuruScene.ts`, `docs/defaite.md` | Le temps à zéro. |
 | La cloche | `assets/bruitages/` | Le point de contrôle. |
 | La manette | `pollPads()` (`src/input/gamepad.ts`) | Stick, gâchettes, boutons. |
+| La lumière | `src/ville/lumiere.ts` (`TamponDeLumiere`, `eclairer`), `src/gfx/lumiere.ts` | Le tampon, les normales, les paliers, la lumière pliée, le halo, les reflets. Le tampon est à sortir de la ville vers `src/gfx/` quand la route s'en sert (le même code pour les deux niveaux). |
+| Le relief au-delà de la lumière | `src/gfx/relief.ts` | Les creux, la neige qui tient (pilotée par la neige au sol), les ombres du relief. |
+| Le banc dans le vrai jeu | `src/scenes/bancDuRelief.ts` | Le modèle du banc de la route (`?banc#route`) : chaque effet à allumer, le temps de l'image. |
+| Les cartes de relief | `scripts/couches.mjs` (réglage `relief`) | Une carte par lutin, calée sur son image. |
 
-Ce qui manque : une lecture des commandes **tenues** (`src/input/conduite.ts`) ; le tracé d'une route ; sa physique ; son image ligne par ligne ; l'horloge du ciel ; la météo.
+Ce qui manque : une lecture des commandes **tenues** (`src/input/conduite.ts`) ; le code de la course et le tracé qui en naît ; sa physique ; son image ligne par ligne ; l'horloge du ciel ; la météo et la neige au sol ; le soleil et les lampes de la route.
 
 ## 2. Le niveau, en données
 
-### Le tracé (`src/route/trace.ts`)
+### Le code et le tracé (`src/route/code.ts`, `src/route/trace.ts`)
 
-La route est une suite de **tronçons** de 3 mètres. Chacun a une courbure (de −1 à 1) et une pente.
-On l'écrit en morceaux lisibles, pas tronçon par tronçon :
+**Le code** : huit signes pris dans un alphabet sans signes qui se confondent (pas de O, 0, I, 1). `graineDuCode(code)` et `codeDeLaGraine(graine)` vont de l'un à l'autre. La partie normale prend `CODE_DU_JEU`, choisi par Mathieu.
+
+**Le tracé** est une suite de **tronçons** de 3 mètres. Chacun a une courbure (de −1 à 1) et une pente. Il est **tiré** à partir de la graine et des **réglages de l'étape**, comme le générateur du troisième Lotus :
 
 ```ts
-/** Un morceau de route : sa longueur en tronçons, son virage (négatif : à gauche), sa pente, ce qui borde la route. */
-interface Morceau { longueur: number; virage: number; pente: number; bord: Bord }
-type Bord = 'sapins' | 'village' | 'champs' | 'pont' | 'ville';
-
-const ETAPES: readonly { annee: number; morceaux: readonly Morceau[]; temps: number; meteos: readonly Meteo[] }[]
+/** Ce que le tirage du tracé respecte, étape par étape. */
+interface ReglagesDEtape {
+  annee: number;
+  virages: { nombre: number; serre: number };   // serre : de 0 à 1
+  cotes: { nombre: number; hauteur: number };   // hauteur en mètres
+  dangers: { troncs: number; congeres: number; plaques: number; chasseNeige: number };
+  circulation: { meme: number; face: number };  // voitures par kilomètre
+  decor: Decor;                                  // 'foret' | 'cretes' | 'collines' | 'plateau' | 'vallee'
+  temps: { depart: number; parControle: number };
+  controles: number;                             // de 6 à 8
+  meteos: readonly Meteo[];                      // les temps permis
+  imposes: readonly Passage[];                   // posés à la main : le tunnel, le village, le passage à niveau, le pont, Saarburg
+}
+const ETAPES: readonly ReglagesDEtape[]
 ```
 
-`tronconA(z)` rend le tronçon à la distance z. Entrées et sorties de virage en douceur (une rampe sur dix tronçons).
+`tracer(graine, etape)` rend les morceaux de l'étape : des virages et des côtes tirés, avec les passages imposés posés à leur place. `tronconA(z)` rend le tronçon à la distance z. Entrées et sorties de virage en douceur (une rampe sur dix tronçons).
 Une étape fait environ 3 600 mètres : deux minutes à 110 km/h.
 
 ### L'état (`src/route/etat.ts`)
 
 - `z` (mètres depuis le départ), `x` (de −1 à 1 : le bord gauche et le bord droit de la route), `vitesse`, `glisse` (le retard de la direction sur le verglas) ;
-- `etape` (0 à 4), `temps` (pas fixes restants), `annee` ;
-- `heure` (0 à 1 : le tour du ciel) ;
+- `etape` (0 à 4), `controles` (passés dans l'étape), `temps` (pas fixes restants), `annee` ;
+- `heure` (de 0 à 1,5 : une seule horloge pour la course, un quart par étape) ;
+- `neigeAuSol` (de 0 à 1 : elle blanchit la route et baisse l'adhérence) ;
+- `station` (la musique de la radio, ou le moteur seul) ;
 - `meteo` : le temps qu'il fait, celui qui vient, le fondu entre les deux (0 à 1), les pas avant le prochain changement ;
 - `voitures` : chacune a son `z`, son `x`, sa vitesse, son modèle, son sens ;
 - `noire` : la voiture noire (étape 5), ou null ;
@@ -70,12 +87,12 @@ Une étape fait environ 3 600 mètres : deux minutes à 110 km/h.
 - `mode` : `depart`, `course`, `choc`, `controle`, `defaite`, `arrivee`, `fini` ;
 - `defaites`, `graine`, `pas`.
 
-`avancer(etat, commandes)` fait un pas et rend les événements : `moteur`, `derape`, `sort`, `choc`, `frole`, `controle`, `annee`, `meteo-annoncee`, `meteo`, `voix`, `noire-en-vue`, `defaite`, `arrivee`, `fini`.
+`avancer(etat, commandes)` fait un pas et rend les événements : `moteur`, `derape`, `sort`, `choc`, `frole`, `controle`, `annee`, `tunnel`, `barrieres`, `train`, `eclair`, `station`, `meteo-annoncee`, `meteo`, `voix`, `noire-en-vue`, `defaite`, `arrivee`, `fini`.
 
 ### Les commandes (`src/input/conduite.ts`)
 
 ```ts
-interface Conduite { volant: number /* −1 à 1 */; gaz: number /* 0 à 1 */; frein: number /* 0 à 1 */ }
+interface Conduite { volant: number /* −1 à 1 */; gaz: number /* 0 à 1 */; frein: number /* 0 à 1 */; radio: boolean /* un appui */ }
 lireLaConduite(touches, manette, doigts): Conduite
 ```
 
@@ -83,10 +100,10 @@ Clavier : tout ou rien, adouci par la physique. Manette : le stick et les gâche
 
 ### L'horloge du ciel (`src/route/ciel.ts`)
 
-`heure` avance d'un tour par étape. Quatre repères : jour (0), soir (0,25), nuit (0,5), aube (0,75).
+**Une seule horloge** pour la course : `heure` avance d'un quart par étape. Quatre repères : jour (0), soir (0,25), nuit (0,5), aube (0,75), puis jour (1) et soir (1,25). L'étape 1 va du jour au soir, la 2 du soir à la nuit, la 3 de la nuit à l'aube, la 4 de l'aube au jour, la 5 du jour à la nuit tombée (de 1 à 1,5).
 `ciel(heure)` rend les teintes du ciel, ligne par ligne, mêlées entre les deux repères voisins.
-`tableDeLHeure(palette, heure)` rend, pour chaque teinte de la palette, sa teinte à cette heure : mêlée entre deux tables fixes, puis ramenée à huit paliers pour ne pas multiplier les teintes.
-L'étape 5 part de 0,15 et finit à 0,5 : le soir tombe pour de bon.
+`tableDeLHeure(palette, heure)` rend, pour chaque teinte de la palette, sa teinte à cette heure.
+`soleil(heure)` rend la direction et la couleur du soleil (ou de la lune) : la lumière directionnelle du rendu.
 
 ### La météo (`src/route/meteo.ts`)
 
@@ -101,6 +118,8 @@ const EFFETS: Record<Meteo, { adherence: number; pointe: number; vue: number; fl
 ```
 
 Tous les 20 à 40 secondes (tiré par la graine), `prochaine(etat)` tire le temps suivant parmi les suites permises **et** les temps permis à cette étape.
+`neigeAuSol` avance à chaque pas : elle monte sous la neige (vite sous la grosse neige), fond à l'éclaircie. C'est le même nombre qui blanchit la route, entasse la neige sur les lutins (`neigeDesRebords`, `src/gfx/relief.ts`) et baisse l'adhérence : ce qu'on voit est ce qui glisse.
+Les plaques de verglas sont tirées avec le tracé (elles ont une place), et ne se montrent que par verglas.
 Cinq secondes avant : l'événement `meteo-annoncee` (la voix, le ciel au loin). Puis trois secondes de fondu : les effets se mêlent entre les deux temps.
 La fin de l'étape 5 impose la neige.
 
@@ -108,11 +127,13 @@ La fin de l'étape 5 impose la neige.
 
 Volontairement simple, réglée à la main :
 
-- la vitesse monte vers `pointe × gaz`, tombe au frein, tombe fort hors de la route ;
+- la vitesse monte vers `pointe × gaz`, tombe au frein, tombe fort hors de la route ; la pointe et l'adhérence baissent avec `neigeAuSol` ;
 - `x` change selon le volant, la vitesse et l'adhérence ; le virage pousse vers l'extérieur, d'autant plus qu'on va vite ;
 - sur le verglas, le volant agit avec retard (`glisse`) ;
 - le vent pousse `x` par rafales (`vent`, `src/gfx/effets.ts`) ;
-- un choc (sapin, congère) : arrêt, deux secondes en mode `choc`, puis on repart au milieu de la route.
+- un choc (sapin, tronc, congère) : arrêt, deux secondes en mode `choc`, puis on repart au milieu de la route ;
+- le chasse-neige roule lentement ; le doubler demande de passer à gauche quand rien ne vient en face ;
+- au passage à niveau, les barrières tombent selon un minutage tiré par la graine : s'arrêter coûte du temps, passer à temps en fait gagner.
 
 Toutes les constantes en tête du fichier, nommées, avec leur unité.
 
@@ -126,18 +147,20 @@ Du fond vers l'avant :
 4. les lutins, du plus lointain au plus proche, coupés par les côtes ;
 5. la voiture de Peter ;
 6. la météo, en deux couches (derrière et devant la voiture) ;
-7. le brouillard par paliers ;
-8. le haut de l'écran et la ligne de la voix.
+7. la lumière : le tampon de la ville éclaire tout ce qui a été posé (soleil, phares, tunnel, lampes, gyrophare), puis les faisceaux visibles dans le brouillard ;
+8. le brouillard par paliers ;
+9. le haut de l'écran et la ligne de la voix.
 
 La projection : `y = horizon + hauteurDeCamera × echelle / z`. À écrire une fois (`projeter(z)`), à tester à part.
 
 ## 3. Les étapes
 
-### Étape 1 : le tracé, l'état, la physique (sans image)
+### Étape 1 : le code, le tracé, l'état, la physique (sans image)
 
 | Fichier | Contenu |
 | --- | --- |
-| `src/route/trace.ts` | Les cinq étapes en morceaux, `tronconA`, les points de contrôle. |
+| `src/route/code.ts` | Le code de huit signes, la graine. |
+| `src/route/trace.ts` | Les réglages des cinq étapes, `tracer`, les passages imposés, `tronconA`, les points de contrôle. |
 | `src/route/etat.ts` | `EtatDeLaRoute`, `etatDeDepart(graine)`. |
 | `src/route/conduite.ts` | `avancer` pour les modes `depart`, `course`, `choc`, `controle`. |
 | `src/input/conduite.ts` | `lireLaConduite`. |
@@ -146,6 +169,8 @@ La projection : `y = horizon + hauteurDeCamera × echelle / z`. À écrire une f
 Critères :
 
 - Chaque étape fait entre 3 000 et 4 500 mètres ; aucun virage ne passe de −1 à 1 sans rampe.
+- Le même code donne le même tracé ; sur cent codes, chaque étape respecte ses réglages (nombre de virages, de côtes, de dangers) et garde ses passages imposés.
+- `codeDeLaGraine(graineDuCode(c))` rend `c`.
 - Gaz à fond, tout droit, sur une route droite : la vitesse de pointe est atteinte en moins de dix secondes, jamais dépassée.
 - Sans toucher au volant dans un virage, la voiture sort de la route ; en tournant, elle y reste.
 - Hors de la route, la vitesse tombe sous le tiers de la pointe.
@@ -170,24 +195,30 @@ Critères :
 - Derrière une côte, un lutin est coupé.
 - À l'œil : captures en ligne droite, en virage, en côte ; essai au clavier, à la manette, au doigt. **La sensation de vitesse se règle ici, avec Mathieu, avant d'aller plus loin.**
 
-### Étape 3 : le jour et la nuit
+### Étape 3 : le jour, la nuit et la lumière
+
+D'abord, sortir le tampon de lumière de la ville vers `src/gfx/` (sans rien changer à la ville : ses tests le gardent). Puis :
 
 | Fichier | Contenu |
 | --- | --- |
-| `src/route/ciel.ts` | Les quatre ciels, `ciel(heure)`, `tableDeLHeure`, les étoiles, la lune, le soleil. |
-| `src/route/lumiere.ts` | La lumière calculée (demandée par Mathieu le 3 décembre 2026) : pour chaque pixel, la lumière reçue des phares, des voitures d'en face, des feux, de la lune ; six paliers plats au liseré tramé. Le modèle : `scripts/essai-nuit-route.mjs`. |
+| `src/route/ciel.ts` | Les quatre ciels, `ciel(heure)`, `tableDeLHeure`, `soleil(heure)`, les étoiles, la lune. |
+| `src/route/lumiere.ts` | Les lampes de la route, posées dans le tampon commun : le soleil, les phares (le modèle : `scripts/essai-nuit-route.mjs`), les voitures d'en face, les feux arrière, les lampes du tunnel, les lampadaires, le gyrophare, l'éclair. |
 | `src/route/rendu.ts` | Tout passe par la table de l'heure, puis par la lumière ; les lutins et les flocons prennent la lumière du sol à leur pied. |
-| `scripts/brouillons.ts` | `npm run brouillons -- ciel` : les quatre heures côte à côte, et trois façons de faire les phares. |
-| `tests/route-ciel.test.ts` | Les critères. |
+| `src/scenes/bancDeLaRoute.ts` | Le banc dans le vrai jeu (`?banc#route`), sur le modèle de celui du relief : chaque lumière et chaque effet à allumer, le temps de l'image. |
+| `tests/route-ciel.test.ts`, `tests/route-lumiere.test.ts` | Les critères. |
 
 Critères :
 
-- Un tour complet ramène au même ciel ; deux heures voisines ne diffèrent que d'un palier.
-- 256 couleurs au plus par ligne à seize heures du tour.
+- L'horloge va de 0 à 1,5 en cinq étapes ; deux heures voisines ne diffèrent que d'un palier.
+- 256 couleurs au plus par ligne pour le pixel art, à seize heures du tour.
 - La nuit, la route est plus claire devant la voiture qu'au loin ; un flocon dans le faisceau est plus clair qu'un flocon dehors.
-- La lumière, par paliers ou lisse, selon le choix de Mathieu sur les brouillons (les effets n'ont plus de limite de couleurs depuis le 4 décembre 2026).
+- Le soir, le côté d'un sapin tourné vers le soleil est plus clair que l'autre.
+- Dans le tunnel, l'ombre d'un objet change de côté quand une lampe passe.
+- Rien n'est brûlé : la lumière ne dépasse jamais la couleur du dessin.
+- Toute la lumière éteinte : l'image est celle des teintes seules, au pixel près.
 - L'étape 5 finit toujours de nuit.
-- À l'œil : Mathieu choisit les quatre ciels et les phares sur les brouillons.
+- Le temps de l'image se mesure contre l'image sans lumière (comme `tests/ville-lumiere-vitesse.test.ts`).
+- À l'œil : Mathieu choisit les ciels, les phares et les lampes sur le banc.
 
 ### Étape 4 : la météo
 
@@ -196,7 +227,7 @@ Avant de coder : `npm run brouillons -- meteo`, cinq à dix variantes par temps 
 | Fichier | Contenu |
 | --- | --- |
 | `src/route/meteo.ts` | Les temps, leurs suites, leurs effets, le tirage, l'annonce, le fondu. |
-| `src/route/effets.ts` | La neige qui file vers nous (elle part du point de fuite), la grosse neige en traits, les plaques de verglas, le brouillard par paliers, le vent. Au contrat de `src/gfx/effets.ts`. |
+| `src/route/effets.ts` | La neige qui file vers nous (elle part du point de fuite), la grosse neige en traits, les plaques de verglas et leurs reflets, la route qui blanchit, la neige qui tient sur les lutins, le brouillard par paliers, les faisceaux visibles dans le brouillard, le vent. Au contrat de `src/gfx/effets.ts`. |
 | `src/route/conduite.ts` | Les effets sur l'adhérence, la pointe, la poussée du vent. |
 | `src/audio/audio.ts` | Le vent suit la météo. |
 | `tests/route-meteo.test.ts` | Les critères. |
@@ -204,19 +235,21 @@ Avant de coder : `npm run brouillons -- meteo`, cinq à dix variantes par temps 
 Critères :
 
 - La même graine donne la même suite de temps.
+- La neige au sol monte sous la neige et fond à l'éclaircie ; à neige au sol égale, l'adhérence est la même quel que soit le temps qu'il fait.
 - Sur cent graines : aucun temps interdit à une étape ; jamais deux verglas de suite ; au moins deux changements par étape ; l'étape 5 finit sous la neige.
 - Chaque changement est annoncé cinq secondes avant et dure trois secondes.
 - Sur le verglas, la voiture met plus de temps à changer de côté ; par grosse neige, la pointe baisse.
 - Le pilote de test finit chaque étape, par chaque temps, sur vingt graines.
 - Le pixel art garde 256 couleurs au plus par ligne, par chaque temps, à chaque heure (les effets de la météo n'ont pas de limite).
 
-### Étape 5 : les voitures, les années, les points de contrôle
+### Étape 5 : les voitures, les dangers, les années, les points de contrôle
 
 | Fichier | Contenu |
 | --- | --- |
 | `src/route/circulation.ts` | Les voitures : celles qu'on double, celles qu'on croise ; leur modèle selon l'année ; les chocs. |
-| `src/route/controle.ts` | Le point de contrôle : le temps rendu, l'année qui recule, le portique. |
-| `src/route/rendu.ts` | Le haut de l'écran : l'année en grand, le temps, la vitesse. |
+| `src/route/dangers.ts` | Le danger de chaque étape : les troncs, le tunnel, le chasse-neige et son gyrophare, les congères, le passage à niveau et le train. |
+| `src/route/controle.ts` | Le point de contrôle : le temps rendu ; au dernier de l'étape, l'année qui recule et la voiture qui change. |
+| `src/route/rendu.ts` | Le haut de l'écran : l'année en grand, le temps, les points de contrôle, la vitesse. |
 | `src/scenes/RouteScene.ts` | Le temps à zéro : `GuruScene`, puis reprise au dernier point de contrôle. |
 | `tests/route-circulation.test.ts` | Les critères. |
 
@@ -224,7 +257,8 @@ Critères :
 
 - Aucune voiture ne naît dans le champ de vision, ni sur la voiture de Peter.
 - Toucher une voiture fait perdre de la vitesse, jamais la partie d'un coup.
-- L'année passe de 2026 à 1986 par pas de dix ans ; les modèles de voitures suivent.
+- L'année passe de 2026 à 1986 par pas de dix ans, au dernier point de contrôle de chaque étape ; les modèles de voitures suivent.
+- Le chasse-neige ne bloque jamais la route plus de quelques secondes ; les barrières du passage à niveau ne tombent jamais sur la voiture.
 - Le temps à zéro mène à la défaite ; la reprise rend le temps de l'étape.
 - **La course entière** : le pilote de test va de 2026 à 1986 sans défaite, sur cinq graines.
 
@@ -250,20 +284,30 @@ Critères :
 | `assets/sources/route-*.jpg` | Les images de Gemini, gardées par Mathieu (partie N des prompts). |
 | `assets/route/couches.json`, `assets/route/` | La conversion : une palette pour tout le niveau, dessinée de jour. |
 | `src/route/images.ts` | Les lutins, leurs points, leur taille à chaque distance. |
+| `assets/route/relief/` | La carte de relief de chaque lutin (réglage `relief` de `couches.json`), lue par la lumière ; sans carte, la clarté de l'image. |
 
 Critères :
 
 - Toutes les images sur une palette ; 256 couleurs au plus par ligne à chaque heure, par chaque temps.
-- Les tests passent avec ou sans images.
+- Les tests passent avec ou sans images. Avec ou sans cartes de relief.
 - À l'œil, à la taille du jeu : chaque image jugée par Mathieu dans l'écran, de jour et de nuit.
 
-### Étape 8 : brancher sur la chambre
+### Étape 8 : le code affiché, la radio
+
+- Le code de la course s'affiche à la fin et sur l'écran de défaite ; en bonus, un écran pour en taper un.
+- La radio : `station` change d'un appui ; les musiques par époque (partie 4), et le moteur seul.
+
+### Étape 9 (bonus, si Mathieu le veut) : à deux
+
+Deux vues de 320 × 112, l'une sur l'autre ; deux voitures sur la même route, la même météo. La lumière se calcule deux fois : mesurer le temps de l'image avant de garder.
+
+### Étape 10 : brancher sur la chambre
 
 `src/jeu/mondes.ts` : le poste mène à `route`. À la fin : `terminer(progression, 'poste')`, puis la chambre. Voir l'étape 5 de [PLAN_HUB.md](PLAN_HUB.md).
 
 ## 4. À côté des étapes : la musique et les sons
 
-- `src/music/route.ts` : un morceau rapide, composé par code. Lire [docs/composer.md](docs/composer.md), mesurer (`npm run ecoute`), faire écouter.
+- `src/music/route.ts` : la radio, un air rapide en cinq couleurs, une par époque, composé par code. Lire [docs/composer.md](docs/composer.md), mesurer (`npm run ecoute`), faire écouter.
 - `src/audio/audio.ts` : le moteur (hauteur selon la vitesse), les pneus, le dérapage, le choc, le grésillement avant la voix.
 
 ## 5. Tester les prompts dans Gemini
@@ -295,11 +339,17 @@ Le 2 décembre 2026 :
 - La météo est tirée au hasard et change pendant la course.
 - Les prompts des images et des lutins se testent dans Gemini avant d'être gardés.
 
+Le 6 décembre 2026 :
+
+- Tout refaire en s'inspirant de Magnetic Fields (fait dans ce plan et dans [docs/route.md](docs/route.md)).
+
 ## 8. À décider avant de commencer
 
 Les questions sont à la fin de [docs/route.md](docs/route.md). Deux comptent pour le code :
 
-1. **Le tour du ciel** : un par étape (proposé), ou un seul pour la course.
-2. **La fin sous la neige**, imposée (proposé), ou laissée au hasard.
+1. **Une seule horloge** pour la course (proposé le 6 décembre 2026), ou un tour par étape.
+2. **Le visage des étapes** et leurs réglages : la forêt, la nuit, le brouillard, la tempête, la vallée.
+3. **L'année** recule au bout de l'étape (proposé), plus à chaque point de contrôle.
+4. **La fin sous la neige**, imposée (proposé), ou laissée au hasard.
 
 L'étape 1 peut commencer sans ces réponses.
