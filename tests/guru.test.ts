@@ -28,6 +28,7 @@ import {
 } from '../src/guru/guru';
 import { ROUGE, RenduDuGuru } from '../src/guru/rendu';
 import { MORCEAU_DU_GURU } from '../src/guru/sons';
+import { CODE_DU_JEU, GRAINE_DU_JEU, recitDeLaDefaite } from '../src/route/code';
 import { DUREE, LIGNES_PAR_MESURE, MESURES, TEMPO, meditation } from '../src/music/meditation';
 import { TAS_MAX } from '../src/titre/neige';
 import { lieuEn } from '../src/ville/carte';
@@ -58,6 +59,24 @@ describe('le message du Guru Meditation', () => {
     }
     // Le récit est sous le cadre, dans le ciel, avec la place d'un tas de neige au-dessus.
     for (const { y } of pixelsDuRecit()) expect(y - TAS_MAX).toBeGreaterThanOrEqual(HAUT_DU_CIEL);
+  });
+
+  it('dit ce qui est arrivé sur la route, et le code de la course dessous', () => {
+    const recit = recitDeLaDefaite(GRAINE_DU_JEU);
+    expect(recit[0]).toMatch(/^TU /);
+    expect(recit[1]).toContain(CODE_DU_JEU);
+    for (const texte of recit) {
+      for (const ch of texte) expect(ch === ' ' || FONT_CHARS.includes(ch), ch).toBe(true);
+      expect(largeurDuTexte(texte)).toBeLessThanOrEqual(W - 16);
+    }
+    // Les deux lignes, l'une sous l'autre, avec la place d'un tas de neige entre elles et sous la nuit.
+    expect(RECIT.entre - 12).toBeGreaterThanOrEqual(TAS_MAX);
+    const pixels = pixelsDuRecit(recit);
+    expect(Math.max(...pixels.map((p) => p.y))).toBeLessThan(H - 2 * TAS_MAX);
+    const e = etatDuGuru(1, 1986, recit);
+    let surLaSeconde = 0;
+    for (let y = RECIT.haut + RECIT.entre; y < RECIT.haut + RECIT.entre + 12; y++) for (let x = 0; x < W; x++) if (e.lettres[y * W + x] === 2) surLaSeconde++;
+    expect(surLaSeconde).toBeGreaterThan(50);
     for (const { x, y } of pixelsDuMessage(255)) {
       // Les lettres, et les tas de neige au-dessus d'elles, restent dans le cadre, sans toucher son trait.
       expect(x).toBeGreaterThan(CADRE.x + CADRE.trait);

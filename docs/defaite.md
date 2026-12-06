@@ -14,7 +14,7 @@ Une première version, dessinée dans la ville (noir, cadre rouge, reprise seule
   ```
 
   Le numéro de l'erreur est la date de la lettre de l'enfant. Le second nombre compte les défaites, en hexadécimal, comme l'adresse d'une tâche : `00000001`, puis `00000002`… Rien ne l'explique.
-- **Au milieu de la nuit**, en pâle, ce qui est arrivé : « TU AS PERDU CONNAISSANCE DANS LA NEIGE. »
+- **Au milieu de la nuit**, en pâle, ce qui est arrivé : « TU AS PERDU CONNAISSANCE DANS LA NEIGE. » Chaque niveau peut dire le sien, sur plusieurs lignes : sur la route, « TU AS PERDU LA TRACE DANS LA NEIGE. », et le code de la course dessous (`recit` dans les données de `GuruScene`).
 - **La neige** tombe devant tout. Elle tient sur le dessus des lettres, celles du message et celles du récit (jusqu'à trois pixels de haut), puis au pied de l'écran. Le message blanchit en une dizaine de secondes. C'est la neige du logo du studio (`NeigeQuiTient`, `src/titre/neige.ts`).
 - **Derrière, la nuit** : noire sous le cadre, comme l'écran planté, puis bleu nuit vers le bas (dégradé copper). Soixante-dix étoiles scintillent.
 - **Une étoile filante** traverse le ciel, de droite à gauche, en descendant, sous le cadre : la première 2,5 s après l'arrivée, puis une toutes les 6 à 10 s. Sa traîne reprend celle de l'intro (blanc, or pâle, bleu, violet). Dans l'intro, l'étoile filante est le vœu de l'enfant.

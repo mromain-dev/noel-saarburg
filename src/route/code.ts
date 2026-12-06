@@ -43,3 +43,13 @@ export function codeDeLaGraine(graine: number): string {
 
 /** La graine de la partie normale. */
 export const GRAINE_DU_JEU = graineDuCode(CODE_DU_JEU) as number;
+
+/** La ligne qui montre le code d'une course : dans le noir de la fin, et sur l'écran de défaite. */
+export function ligneDuCode(graine: number): string {
+  return `CODE DE LA ROUTE : ${codeDeLaGraine(graine)}`;
+}
+
+/** Ce que dit l'écran de défaite quand le temps tombe à zéro sur la route, et le code de la course dessous. */
+export function recitDeLaDefaite(graine: number): string[] {
+  return ['TU AS PERDU LA TRACE DANS LA NEIGE.', ligneDuCode(graine)];
+}

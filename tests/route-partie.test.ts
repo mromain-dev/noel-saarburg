@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { H, W } from '../src/config';
 import type { Conduite } from '../src/input/conduite';
-import { GRAINE_DU_JEU } from '../src/route/code';
+import { CODE_DU_JEU, GRAINE_DU_JEU, ligneDuCode } from '../src/route/code';
 import { LARGEUR_VOITURE, LONGUEUR_VOITURE, sensDe } from '../src/route/circulation';
 import { type Evenement, reprendre, traceEnCours } from '../src/route/conduite';
 import { C } from '../src/route/dessins';
 import { type EtatDeLaRoute, PAS_PAR_SECONDE, etatDeDepart } from '../src/route/etat';
 import { FIN, NOIRE, apparitionDeLaNoire, arretDeLaNoire, arretDePeter } from '../src/route/poursuite';
 import { VUE_H } from '../src/route/projection';
-import { RenduDeLaRoute } from '../src/route/rendu';
+import { CODE_DANS_LE_NOIR, RenduDeLaRoute, codeAffiche } from '../src/route/rendu';
 import { APRES_LE_DERNIER_CONTROLE, ETAPES } from '../src/route/trace';
 import { LONG, maxCouleursParLigne } from './couleurs';
 import { pilote, rouler } from './route-pilote';
@@ -188,12 +188,35 @@ describe('la fin à l’écran', () => {
   });
 
   it('tombe dans le noir, tout l’écran', () => {
-    const { rgba } = rendre(fin(FIN.noir + FIN.dureeDuNoir));
-    for (let i = 0; i < rgba.length; i += 4) expect(rgba[i] + rgba[i + 1] + rgba[i + 2]).toBe(0);
+    // Tout est noir avec la cloche, sauf la ligne du code (le test suivant).
+    expect(FIN.noir + FIN.dureeDuNoir).toBeLessThanOrEqual(FIN.cloche);
+    const { rgba } = rendre(fin(FIN.cloche));
+    for (let y = 0; y < H; y++) {
+      if (y >= CODE_DANS_LE_NOIR && y < CODE_DANS_LE_NOIR + 13) continue;
+      for (let i = y * W * 4; i < (y + 1) * W * 4; i += 4) expect(rgba[i] + rgba[i + 1] + rgba[i + 2]).toBe(0);
+    }
     const { rgba: avant } = rendre(fin(FIN.noir - 1));
     let clair = 0;
     for (let i = 0; i < W * VUE_H * 4; i += 4) clair += avant[i] + avant[i + 1] + avant[i + 2];
     expect(clair).toBeGreaterThan(0);
+  });
+
+  it('écrit le code de la course dans le noir, avec la cloche, et rien d’autre', () => {
+    expect(codeAffiche(fin(FIN.cloche - 1))).toBe(false);
+    expect(codeAffiche(fin(FIN.cloche))).toBe(true);
+    const { rgba } = rendre(fin(FIN.cloche));
+    let lettres = 0;
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 4;
+        if (rgba[i] + rgba[i + 1] + rgba[i + 2] === 0) continue;
+        // Une ligne de la police, ombre comprise : douze pixels de haut, au milieu de l'écran.
+        expect(y).toBeGreaterThanOrEqual(CODE_DANS_LE_NOIR);
+        expect(y).toBeLessThan(CODE_DANS_LE_NOIR + 13);
+        lettres++;
+      }
+    expect(lettres).toBeGreaterThan(100);
+    expect(ligneDuCode(GRAINE_DU_JEU)).toBe(`CODE DE LA ROUTE : ${CODE_DU_JEU}`);
   });
 
   it('garde 256 couleurs par ligne au plus, sans les effets', () => {

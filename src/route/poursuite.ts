@@ -64,7 +64,8 @@ export const FIN = {
   noir: 200,
   dureeDuNoir: 75,
   cloche: 275,
-  fini: 375,
+  /** Le code de la course s'écrit dans le noir avec la cloche, et reste trois secondes. */
+  fini: 425,
 } as const;
 
 /** Ce que la poursuite et la fin font arriver. */

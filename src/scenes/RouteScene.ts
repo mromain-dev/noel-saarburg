@@ -5,7 +5,7 @@ import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
 import { type Doigt, lireLaConduite, memoireDeConduite } from '../input/conduite';
 import { pollPads, rumble } from '../input/gamepad';
-import { GRAINE_DU_JEU, graineDuCode } from '../route/code';
+import { GRAINE_DU_JEU, graineDuCode, recitDeLaDefaite } from '../route/code';
 import { avancer, reprendre, traceEnCours } from '../route/conduite';
 import { feuxDuPassage, passageANiveau, railsDe } from '../route/dangers';
 import { type EtatDeLaRoute, etatDeDepart } from '../route/etat';
@@ -220,7 +220,7 @@ export class RouteScene extends Phaser.Scene {
   private defaite(): void {
     if (this.guruLance) return;
     this.guruLance = true;
-    const donnees: DonneesDuGuru = { defaites: this.etat.defaites, reprendre: 'route' };
+    const donnees: DonneesDuGuru = { defaites: this.etat.defaites, reprendre: 'route', recit: recitDeLaDefaite(this.etat.graine) };
     audio.arreterLeVent();
     this.scene.launch('guru', donnees);
     this.scene.pause();

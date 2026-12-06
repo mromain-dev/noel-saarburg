@@ -19,6 +19,7 @@ import { enPaliers } from '../gfx/lumiere';
 import { bayer, rgb } from '../gfx/palette';
 import { ETOILES, ambiance, couleurDuCiel, nuit, plier, soleil } from './ciel';
 import { sensDe } from './circulation';
+import { ligneDuCode } from './code';
 import { traceEnCours } from './conduite';
 import { PASSAGE, TRAIN, barrieresBaissees, feuxDuPassage, passageANiveau, railsDe, sensDuTrain, teteDuTrain } from './dangers';
 import { C, type Dessin, type Dessins, GRANDE_MAISON, LARGEUR_DU_LOINTAIN, PALETTE, VIDE, cretes, dessins } from './dessins';
@@ -140,6 +141,14 @@ export function allumeesSurLaRoute(e: EtatDeLaRoute, n: number, voitureAuTunnel:
   if (f === 1) r[C.signalA] = C.feu;
   if (f === 2) r[C.signalB] = C.feu;
   return r;
+}
+
+/** La hauteur, dans le noir de la fin, de la ligne du code de la course. */
+export const CODE_DANS_LE_NOIR = 124;
+
+/** Le code de la course s'écrit dans le noir de la fin, avec la cloche. */
+export function codeAffiche(e: EtatDeLaRoute): boolean {
+  return e.finPas >= FIN.cloche;
 }
 
 /** La lucarne de la grande maison s'allume : sa lueur monte en tant de pas, jusqu'à cette force, de ce rayon (mètres). */
@@ -1342,6 +1351,11 @@ export class RenduDeLaRoute {
       u8[i] *= garde;
       u8[i + 1] *= garde;
       u8[i + 2] *= garde;
+    }
+    // Avec la cloche, le code de la course s'écrit dans le noir, pâle, au milieu.
+    if (codeAffiche(e)) {
+      const ligne = ligneDuCode(e.graine);
+      this.texte(sortie, ligne, Math.round((W - (ligne.length * 6 - 1)) / 2), CODE_DANS_LE_NOIR, emballer(this.palette[C.metal]));
     }
   }
 

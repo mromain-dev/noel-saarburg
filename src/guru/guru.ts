@@ -36,8 +36,11 @@ export function lignesDuMessage(defaites: number): readonly [string, string] {
   return ['ERREUR DE PETER.    APPUIE POUR CONTINUER.', `GURU MEDITATION ${numeroDuGuru(defaites)}`];
 }
 
-/** Sous le cadre, au milieu de la nuit, ce qui est arrivé, en pâle. La neige tient aussi sur ces lettres. */
-export const RECIT = { texte: 'TU AS PERDU CONNAISSANCE DANS LA NEIGE.', haut: 124 } as const;
+/**
+ * Sous le cadre, au milieu de la nuit, ce qui est arrivé, en pâle. La neige tient aussi sur ces lettres.
+ * Chaque niveau peut dire le sien, et ajouter des lignes dessous (`entre` pixels de l'une à l'autre) : la route y écrit son code.
+ */
+export const RECIT = { texte: 'TU AS PERDU CONNAISSANCE DANS LA NEIGE.', haut: 124, entre: 16 } as const;
 
 /** Le haut des lettres de chaque ligne : la même marge au-dessus de la première et sous la seconde. */
 export const HAUT_DES_LIGNES = [17, 31] as const;
@@ -60,9 +63,9 @@ export function pixelsDuMessage(defaites: number): { x: number; y: number }[] {
   return lignesDuMessage(defaites).flatMap((texte, n) => pixelsDuTexte(texte, HAUT_DES_LIGNES[n]));
 }
 
-/** Les pixels des lettres du récit, sous le cadre. */
-export function pixelsDuRecit(): { x: number; y: number }[] {
-  return pixelsDuTexte(RECIT.texte, RECIT.haut);
+/** Les pixels des lettres du récit, sous le cadre : une ligne sous l'autre. */
+export function pixelsDuRecit(lignes: readonly string[] = [RECIT.texte]): { x: number; y: number }[] {
+  return lignes.flatMap((texte, n) => pixelsDuTexte(texte, RECIT.haut + n * RECIT.entre));
 }
 
 /** Une étoile fixe du ciel : sa place, son éclat (0 à 1) et son scintillement. */
@@ -148,10 +151,10 @@ export interface EtatDuGuru {
 /** Le nombre de flocons. */
 export const FLOCONS = 260;
 
-export function etatDuGuru(defaites = 1, graine = 1986): EtatDuGuru {
+export function etatDuGuru(defaites = 1, graine = 1986, recit: readonly string[] = [RECIT.texte]): EtatDuGuru {
   const lettres = new Uint8Array(W * H);
   for (const { x, y } of pixelsDuMessage(defaites)) lettres[y * W + x] = 1;
-  for (const { x, y } of pixelsDuRecit()) lettres[y * W + x] = 2;
+  for (const { x, y } of pixelsDuRecit(recit)) lettres[y * W + x] = 2;
   // La neige tient sur les lettres, et au pied de l'écran.
   const obstacle = (x: number, y: number) => y >= H || lettres[y * W + x] > 0;
   return { pas: 0, defaites, lettres, neige: new NeigeQuiTient(W, H, obstacle, FLOCONS, graine), sortie: -1 };

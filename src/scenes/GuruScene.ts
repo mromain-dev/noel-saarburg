@@ -16,6 +16,8 @@ export interface DonneesDuGuru {
   reprendre?: string;
   /** Sinon, l'écran qui suit (l'écran titre par défaut, quand on arrive par l'adresse « #guru »). */
   suite?: string;
+  /** Ce qui est arrivé, une ligne sous l'autre (par défaut, celui de la ville : src/guru/guru.ts, `RECIT`). */
+  recit?: readonly string[];
 }
 
 /**
@@ -48,7 +50,7 @@ export class GuruScene extends Phaser.Scene {
 
   create(): void {
     this.horloge = new PasFixe(PAS);
-    this.etat = etatDuGuru(this.donnees.defaites ?? 1);
+    this.etat = etatDuGuru(this.donnees.defaites ?? 1, undefined, this.donnees.recit);
     this.sonParti = false;
     this.appui = false;
     // Un bouton encore enfoncé en arrivant ne compte pas : il faut le relâcher.

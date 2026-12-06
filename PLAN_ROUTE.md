@@ -432,3 +432,7 @@ Le 6 décembre 2026, à la demande de Mathieu (« on lance le développement com
   - Le temps de l'image avec les images : de 2,6 à 6 ms.
   - Attendent leur planche : les voitures de Peter de 2016, 2006 et 1986 (P1) ; la circulation, la voiture noire et le chasse-neige (P2, déjà branchés par leur nom) ; le bord (P3, déjà branché, les lampadaires et les abris d'autrefois à part) ; le portique (P4, branché) ; l'entrée du tunnel, le passage à niveau et le train (P4, à brancher quand on verra leur forme) ; les lointains (P5) ; toutes les cartes de relief (R0 à R4).
   - **À juger par Mathieu** : chaque image dans l'écran, de jour et de nuit (`?etape=0#route` pour 2026, `?etape=3#route` pour 1996).
+
+- **Étape 8, en cours** : le code affiché, la radio.
+  - Le code de la course : avec la cloche, il s'écrit pâle au milieu du noir de la fin (« CODE DE LA ROUTE : SAARBURG ») et reste trois secondes ; la chambre vient deux secondes plus tard qu'avant (`FIN.fini`, 8,5 s). Sur l'écran de défaite de la route, le récit dit « TU AS PERDU LA TRACE DANS LA NEIGE. », et le code dessous ; la neige tient sur les deux lignes (`recitDeLaDefaite`, `src/route/code.ts`).
+  - Taper un code pour courir une autre route reste en bonus : l'adresse `?code=` le fait déjà.
