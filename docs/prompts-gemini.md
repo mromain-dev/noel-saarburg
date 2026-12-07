@@ -1212,9 +1212,11 @@ Vrai pixel art 16 bits, comme un sprite de jeu de course Amiga de 1993 : chaque 
 
 À vérifier : les cinq à la même taille, vues de la même hauteur, rien qui se touche. Si une voiture rate, la redemander seule avec la planche jointe, « même taille, même vue que les autres ».
 
+**Reçue le 7 décembre 2026, au premier essai.** Les cinq roues sur la même ligne, pas d'ombre, un vrai pixel art à contour sombre. Les largeurs vont de 521 à 605 pixels : la verte et la jaune un peu plus étroites, comme les vraies (les plus petites voitures). Chaque voiture découpée, à joindre à l'étape 2 : `assets/route/guides/voiture-AAAA.png`.
+
 ### Étape 2 : les virages, une planche par voiture
 
-Une conversation Gemini par voiture. Joindre **deux images** : la voiture découpée de la planche de l'étape 1 (une capture de sa case suffit), puis le guide.
+Une conversation Gemini par voiture. Joindre **deux images** : la voiture découpée de la planche de l'étape 1 (`assets/route/guides/voiture-AAAA.png`), puis le guide (`assets/route/guides/guide-virages.png`).
 
 | Année | Fichier | Voiture (case de l'étape 1) |
 | --- | --- | --- |
