@@ -254,6 +254,66 @@
           "hauteur": 48
         }
       ]
+    },
+    {
+      "source": "assets/sources/route-virage-2016-gemini.jpg",
+      "rangees": [
+        {
+          "noms": [
+            "peter-2016-virage-0",
+            "peter-2016-virage-1",
+            "peter-2016-virage-2",
+            "peter-2016-virage-3",
+            "peter-2016-virage-4"
+          ],
+          "hauteur": 48
+        }
+      ]
+    },
+    {
+      "source": "assets/sources/route-virage-2006-gemini.jpg",
+      "rangees": [
+        {
+          "noms": [
+            "peter-2006-virage-0",
+            "peter-2006-virage-1",
+            "peter-2006-virage-2",
+            "peter-2006-virage-3",
+            "peter-2006-virage-4"
+          ],
+          "hauteur": 48
+        }
+      ]
+    },
+    {
+      "source": "assets/sources/route-virage-1996-gemini.jpg",
+      "rangees": [
+        {
+          "noms": [
+            "peter-1996-virage-0",
+            "peter-1996-virage-1",
+            "peter-1996-virage-2",
+            "peter-1996-virage-3",
+            "peter-1996-virage-4"
+          ],
+          "hauteur": 48
+        }
+      ]
+    },
+    {
+      "source": "assets/sources/route-virage-1986-gemini.jpg",
+      "rangees": [
+        {
+          "noms": [
+            "peter-1986-virage-0",
+            "peter-1986-virage-1",
+            "peter-1986-virage-2",
+            "peter-1986-virage-3",
+            "peter-1986-virage-4"
+          ],
+          "hauteur": 48
+        }
+      ]
     }
   ]
 }

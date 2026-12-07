@@ -1246,7 +1246,7 @@ Vrai pixel art 16 bits, comme un sprite de jeu de course Amiga de 1993 : la voit
 
 À vérifier en recevant : cinq poses toutes différentes, à pas égaux ; la même taille ; le nez toujours vers la droite ; pas d'ombre.
 
-**Reçue le 6 décembre 2026 : la planche de 2026** (premier essai, avec une planche d'un vieux jeu comme guide). Elle sert dans le jeu en attendant la nouvelle. Ses défauts sont ceux listés plus haut.
+**Reçues le 7 décembre 2026 : les cinq planches**, au premier essai, avec le guide. Les cinq voitures ont la même taille et la même vue ; à la taille du jeu, elles se lisent bien. Dans le jeu : `peter-AAAA-virage-0` à `-4`, pour les cinq époques. Reste un défaut : les poses 1 et 2 se ressemblent encore (la bleue, l'orange, la rouge) ; la rouge rapetisse un peu en tournant (de 48 à 45 pixels de haut).
 
 ## Avant de m'envoyer les images
 
