@@ -24,7 +24,8 @@ La chambre est en noir et blanc à l'arrivée et reprend des couleurs à chaque 
 - **Étape 2** : le gris, par une table de correspondance de la palette (32 gris). Les remplacements dessinés par code ont aussi leur carte des choses.
 - **Étape 3** : la carte des choses (à quelle chose appartient chaque pixel), relevée sur l'image gardée. Les formes de `scripts/maquette-chambre.ts` servent de départ.
 - **Étape 4** : le retour d'une couleur, en tramage ou en fondu de palette. Brouillons d'abord. La rampe de teintes chaudes d'un objet éveillé disparaît.
-- **Étape 5** : le regard de trois secondes après chaque épreuve, si Mathieu le veut. Il se branche sur le passage du fil (`src/scenes/fil.ts`, [PLAN_FIL.md](PLAN_FIL.md)).
+- **Étape 5** : le regard de trois secondes après chaque épreuve (décidé par Mathieu). Il se branche sur le passage du fil (`src/scenes/fil.ts`, [PLAN_FIL.md](PLAN_FIL.md)) : la chambre sans commandes, ce qui vient d'être rendu reprend ses couleurs. Une épreuve sautée n'en a pas.
+- **Le chat est sur le lit de droite** (Mathieu) : son rectangle et sa place se relèvent là, et il passe dans l'ordre du curseur après ce lit.
 
 ## En bref
 

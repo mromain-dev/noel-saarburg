@@ -44,12 +44,12 @@ const FENETRE: Rect = { x: 112, y: 20, largeur: 96, hauteur: 80 };
 /** Les huit choses à toucher, de gauche à droite : l'ordre du curseur, et des touches 1 à 8. */
 const ZONES: readonly { nom: string; rect: Rect }[] = [
   { nom: 'lit de gauche', rect: { x: 4, y: 108, largeur: 106, hauteur: 92 } },
-  { nom: 'chat', rect: { x: 48, y: 128, largeur: 28, hauteur: 38 } },
   { nom: 'dinosaure', rect: { x: 96, y: 158, largeur: 58, hauteur: 46 } },
   { nom: 'poste', rect: { x: 142, y: 96, largeur: 40, hauteur: 40 } },
   { nom: 'fenêtre', rect: FENETRE },
   { nom: 'navette', rect: { x: 162, y: 172, largeur: 68, hauteur: 34 } },
   { nom: 'lit de droite', rect: { x: 206, y: 108, largeur: 56, hauteur: 84 } },
+  { nom: 'chat', rect: { x: 222, y: 124, largeur: 28, hauteur: 38 } },
   { nom: 'armoire', rect: { x: 262, y: 6, largeur: 58, hauteur: 202 } },
 ];
 
@@ -289,7 +289,7 @@ function chambre(heure: number): Image {
   im.ellipse(162, 188, 74, 24, (x, y) => (((x - 162) ** 2 / 74 ** 2 + (y - 188) ** 2 / 24 ** 2 > 0.72) ? hex('#ffcc22') : hex('#1aa0a0')));
   dinosaure(im, 98, 160);
   navette(im, 164, 176);
-  chat(im, 62, 166);
+  chat(im, 236, 160);
   // La bande du journal.
   im.rect(0, IMAGE.hauteur, W, H - IMAGE.hauteur, hex('#0a0820'));
   im.rect(0, IMAGE.hauteur, W, 1, hex('#ffcc44'));
@@ -392,14 +392,14 @@ const RETOURS: readonly (readonly [Halte, readonly Element[]])[] = [
   ['route-1', ['parquet']],
   ['relais', ['poste']],
   ['route-2', ['coffre', 'chevets']],
-  ['chalet', ['boule', 'litGauche']],
+  ['chalet', ['boule', 'litDroit']],
   ['route-3', ['armoire']],
   ['etangs', ['toupie', 'tapis']],
   ['route-4', ['afficheDino']],
   ['plaine', ['dinosaure', 'lampes']],
   ['route-5', ['papier', 'afficheFusee']],
   ['evasion', ['navette']],
-  ['parc', ['fenetre', 'litDroit']],
+  ['parc', ['fenetre', 'litGauche']],
 ];
 
 type Forme = { poly: readonly (readonly [number, number])[] } | { ellipse: readonly [number, number, number, number] };
@@ -501,8 +501,8 @@ ZONES.forEach((z, i) => {
   zones.rect(z.rect.x, z.rect.y, 9, 11, hex('#ffff00'));
   zones.texte(String(i + 1), z.rect.x + 2, z.rect.y + 2, hex('#0a0820'), null);
 });
-zones.texte('1 LIT  2 CHAT  3 DINOSAURE  4 POSTE', 1, IMAGE.hauteur + 5, hex('#ffff00'));
-zones.texte('5 FENÊTRE  6 NAVETTE  7 LIT  8 ARMOIRE', 1, IMAGE.hauteur + 18, hex('#ffff00'));
+zones.texte('1 LIT  2 DINOSAURE  3 POSTE  4 FENÊTRE', 1, IMAGE.hauteur + 5, hex('#ffff00'));
+zones.texte('5 NAVETTE  6 LIT  7 CHAT  8 ARMOIRE', 1, IMAGE.hauteur + 18, hex('#ffff00'));
 zones.ecrire('docs/hub-zones.png');
 
 const marge = 8;
@@ -519,7 +519,7 @@ heures.ecrire('docs/hub-heures.png');
 // ---------- L'ébauche : l'image de Canva, le parc et les objets par code ----------
 
 /** Où poser les objets sur l'image de Canva (relevé à l'œil ; à refaire sur l'image gardée). */
-const PLACES = { dinosaure: [92, 150], navette: [150, 176], chat: [42, 152] } as const;
+const PLACES = { dinosaure: [92, 150], navette: [150, 176], chat: [250, 152] } as const;
 
 const CONVERSION = 'essais/hub/chambre.png';
 /** La planche des trois objets faite avec Canva (le poste, le dinosaure, la navette), sur fond uni. */
@@ -532,8 +532,8 @@ const PIEDS = [[172, 100], [118, 198], [192, 206]] as const;
 /** La planche du chat tout neuf faite avec Canva : quatre poses (yeux ouverts, fermés, tête penchée, queue de l'autre côté). */
 const CHAT = 'assets/sources/hub-chat-canva.png';
 const HAUTEUR_DU_CHAT = 34;
-/** Le chat se pose par son coin bas gauche, sur le lit de gauche. */
-const PLACE_DU_CHAT = [34, 138] as const;
+/** Le chat se pose par son coin bas gauche, sur le lit de droite. */
+const PLACE_DU_CHAT = [246, 138] as const;
 /** Les crochets des deux sièges sur l'image du parc (x, y), leur nombre de balancements par boucle, leur phase. */
 const SIEGES = [[770, 890, 2, 0], [1125, 890, 3, 1.7]] as const;
 

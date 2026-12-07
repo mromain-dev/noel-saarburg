@@ -85,7 +85,7 @@ Ce qui relie les haltes. Après lui, le jeu se joue de la ville à la fin, en sa
 
 | Fichier | Créer ou modifier | Contenu |
 | --- | --- | --- |
-| `src/passage/passage.ts` | créer | Sans Phaser. `planDuPassage(de, vers)` : la suite des temps d'un passage, en pas fixes. De la route vers une épreuve : le grésillement, la ligne de la voix, la cloche, la disquette (jusqu'à un appui), le noir. D'une épreuve vers la route : la cloche, le noir. Sinon : un fondu. `avancer(etat, appui)` rend les événements (`gresille`, `voix`, `cloche`, `disquette`, `fini`). |
+| `src/passage/passage.ts` | créer | Sans Phaser. `planDuPassage(de, vers)` : la suite des temps d'un passage, en pas fixes. De la route vers une épreuve : le grésillement, la ligne de la voix, la cloche, la disquette (jusqu'à un appui), le noir. D'une épreuve vers la route : la cloche, le regard sur la chambre (trois secondes, événement `regard` ; sauté tant que la chambre n'existe pas, [docs/hub.md](docs/hub.md), « Les couleurs qui reviennent »), le noir. Sinon : un fondu. `avancer(etat, appui)` rend les événements (`gresille`, `voix`, `cloche`, `disquette`, `fini`). |
 | `src/passage/textes.ts` | créer | La ligne de la voix avant chaque épreuve (une par épreuve, 53 lettres au plus). Elles sont dans chaque document d'épreuve, « Le passage ». |
 | `src/passage/rendu.ts` | créer | L'écran de la disquette, dessiné par code : fond bleu nuit, une disquette 3,5 pouces en pixels, « INSÈRE LA DISQUETTE 2 », la main qui la tend en trois poses, la neige derrière. Aucune marque. Le texte s'écrit avec `src/gfx/font.ts`. |
 | `src/scenes/PassageScene.ts` | créer | L'écran mince. Reçoit `{ de, vers }`. À `fini`, lance la halte `vers`. S'ouvre seul par `#passage` (de `route-1` vers `relais`). |

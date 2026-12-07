@@ -12,7 +12,7 @@ Le plan de travail, lot par lot, pour les sessions qui programment : [PLAN_FIL.m
 - **L'adulte va sauver l'enfant enlevé en 1986.** En chemin, il répare ses blessures.
 - **Rien n'est dit.** C'est discret, guérissant, joyeux. Ça ne se devine pas : ça se vit.
 - Les propositions de ce document (le parcours, les gestes, le relais, le chalet, un jouet par épreuve, l'enfant joué dès les étangs) sont validées.
-- **Le 7 décembre 2026 : la chambre reprend des couleurs à chaque niveau réussi.** Elle est en noir et blanc à l'arrivée. La liste des meubles et des objets, proposée : [hub.md](hub.md), « Les couleurs qui reviennent ».
+- **Le 7 décembre 2026 : la chambre reprend des couleurs à chaque niveau réussi.** Elle est en noir et blanc à l'arrivée. Après chaque épreuve, un regard de trois secondes sur la chambre montre les couleurs revenir. La liste des meubles et des objets, proposée : [hub.md](hub.md), « Les couleurs qui reviennent ».
 
 ## Le parcours
 
@@ -81,7 +81,8 @@ Entre une étape de la route et son épreuve :
 3. Un coup de cloche : le bruit du voyage dans le temps, dans tout le jeu.
 4. L'écran « Insère la disquette 2 » (3, 4…), un rituel Amiga prévu par la conception. Un appui.
 5. L'épreuve.
-6. Encore la cloche, le noir. Peter repart dans la voiture de l'époque suivante : le compte à rebours de l'étape.
+6. Encore la cloche. Le regard : la chambre, trois secondes, sans commandes. Ce que la route et l'épreuve ont rendu reprend ses couleurs ([hub.md](hub.md), « Les couleurs qui reviennent »).
+7. Le noir. Peter repart dans la voiture de l'époque suivante : le compte à rebours de l'étape.
 
 - **La défaite** dans une épreuve : l'écran « Guru Meditation » ([defaite.md](defaite.md)), puis on reprend l'épreuve à son dernier point de passage. Jamais la route.
 - **La défaite sur la route** : on reprend l'étape en cours, pas l'épreuve d'avant.
