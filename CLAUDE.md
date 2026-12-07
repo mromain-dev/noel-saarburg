@@ -67,6 +67,7 @@ npm run couches -- assets/ville/piece-couches.json   # le chat en peluche, sur l
 npm run couches -- assets/bouteille/couches.json   # les poses d'une planche : rotation, échelle commune, points (goulot, pieds…) ; peter.json reprend la palette de la marche
 node scripts/detourer.mjs <image> <sortie> --palette p.json --cadre "x,y,largeur"
 npm run planches -- assets/route/planches.json existantes   # assemble en une planche des images déjà reçues, pour demander leur relief à Gemini en une fois (assets/route/planches/, refaite à la demande)
+node scripts/guide-virages.mjs   # le guide des angles des virages de Peter, une maquette en blocs tournée par le code, à joindre à Gemini (assets/route/guides/, docs/prompts-gemini.md, partie Q)
 npm run couches -- assets/route/couches.json   # les images de la route, en planches : chaque planche découpée image par image (nommées par leur place), sa carte de relief calée sur la planche jumelle ; une planche pas encore reçue est sautée
 node scripts/lettres.mjs assets/sources/studio-logo-canva.png assets/titre --texte "INFINITE MEGA STARS" --largeur 264   # un logo sur magenta, découpé lettre par lettre
 node --no-warnings scripts/banc-lumiere.ts   # le banc de la lumière : essais/banc-lumiere.html, la lanterne au doigt, le relief, les reflets et les ombres à allumer, le temps de calcul affiché

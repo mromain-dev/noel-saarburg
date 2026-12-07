@@ -1170,49 +1170,81 @@ Même format que la planche jointe, en PNG.
 
 Une conversation par planche en couleur, et son relief à la suite. Si Gemini change le nombre d'images ou en colle deux, redemander dans une nouvelle conversation.
 
-## Q. Les virages de Peter, en cinq poses (6 décembre 2026)
+## Q. Les virages de Peter, en cinq poses (6 décembre 2026, refait le 7)
 
-Demandé par Mathieu le 6 décembre 2026, après l'essai sur téléphone : la voiture tournait trop d'un coup, il manquait des étapes. Le jeu penche pour l'instant la pose droite par crans (`virerLaPose`). Ces planches donnent de vraies poses.
+Demandé par Mathieu le 6 décembre 2026, après l'essai sur téléphone : la voiture tournait trop d'un coup, il manquait des étapes. Une pose par cran du volant, `peter-AAAA-virage-0` à `-4` ; le virage à gauche est le miroir, fait par le code. Pas de relief : la voiture de Peter n'en prend plus.
 
-Une planche par voiture, une conversation Gemini chacune. Une seule rangée de cinq poses : la voiture pivote peu à peu vers la droite, comme sur un plateau tournant. Le virage à gauche est le miroir, fait par le code. Pas de relief : la voiture de Peter n'en prend plus.
+### Ce qui n'allait pas (7 décembre 2026)
 
-| Année | Fichier | Image à joindre |
+La planche de 2026, regardée à la taille du jeu, à côté d'une planche d'un vieux jeu de course :
+
+- **Des pas inégaux.** Les poses 1 et 2 sont identiques (une pose perdue), la 3 saute d'un coup, la 4 et la 5 se ressemblent. Gemini ne sait pas compter des degrés.
+- **Les cinq voitures ne sont pas à la même échelle ni vues de la même hauteur.** La jaune est plus haute, la rouge plus plate et plus large, la verte vue de plus haut. D'une étape à l'autre, la voiture change de taille.
+- **Trop de détails fins.** Faux pixel art à 300 pixels de large : réduit à 66, le dessin se brouille. Dans le vieux jeu, la voiture est dessinée à sa vraie taille, avec un contour sombre et peu de couleurs.
+- **Vue trop basse.** On voit à peine le toit. D'un peu plus haut, on lit mieux le virage.
+- **Une ombre sous la voiture.** Mêlée au magenta, elle laisse un liseré violet sous les roues. Le jeu dessine déjà l'ombre.
+
+### La solution : un guide des angles fait par le code
+
+`node scripts/guide-virages.mjs` dessine `assets/route/guides/guide-virages.png` : une maquette de voiture en blocs gris, tournée de 0, 8, 16, 24 et 32 degrés, vue d'un peu au-dessus, les roues sur la même ligne. Ce n'est aucune voiture : Gemini « habille » chaque bloc. Les angles, la taille et la hauteur de vue deviennent les mêmes pour les cinq époques.
+
+Il remplace la planche du vieux jeu comme guide : plus rien d'un jeu d'origine n'est joint.
+
+### Étape 1 : les cinq voitures de dos, ensemble
+
+Une seule planche d'abord, pour que les cinq voitures aient la même échelle. Fichier : `route-voitures-de-dos-gemini.jpg`. Joindre le guide, puis :
+
+```text
+L'image jointe n'est qu'un guide : n'en reprends que la taille, la hauteur de vue et la place de la première maquette grise (tout droit, de dos). N'en copie ni la forme ni les couleurs.
+
+Une planche de sprites pour un jeu de course. Une seule rangée de cinq voitures de sport différentes, toutes vues exactement de dos, d'un peu au-dessus (on voit bien le toit), à la même échelle que la maquette, les roues arrière posées sur la même ligne. De larges bandes de magenta les séparent.
+1. Une voiture de sport d'aujourd'hui, d'après la Lotus Emira : basse et large, des hanches arrière musclées, de fins feux arrière en forme de C, un diffuseur noir. Bleu vif.
+2. Une voiture de sport des années 2010, d'après la Lotus Evora : un coupé bas et large, un toit qui descend en douceur, deux feux ronds de chaque côté, un petit becquet. Orange vif.
+3. Une petite voiture de sport des années 2000, d'après la Lotus Exige : très basse et courte, une prise d'air sur le toit, un grand aileron, quatre petits feux ronds. Vert anglais, vif.
+4. Une petite voiture de sport des années 90, d'après la Lotus Elise : très basse, courte, des ailes arrière rondes, quatre petits feux ronds, une lunette minuscule. Jaune vif.
+5. Une voiture de sport des années 80, d'après la Lotus Esprit Turbo : une forme en coin, toute en arêtes, très basse et très large, une lunette à persiennes noires, de larges feux rectangulaires. Rouge vif.
+Les cinq ont la même largeur à un ou deux pixels près, la même hauteur de toit à peu près.
+
+Un peu de neige sur le toit. Feux arrière éteints, d'un rouge bien net. Sans aucun logo, sans écusson, sans nom, sans plaque lisible. Aucune ombre sous les voitures : le magenta touche directement les pneus.
+
+Vrai pixel art 16 bits, comme un sprite de jeu de course Amiga de 1993 : chaque voiture dessinée sur environ 64 pixels de large, puis agrandie, chaque pixel un carré bien visible. Un contour sombre d'un pixel. Peu de couleurs, des aplats, pas de dégradé fin, aucun lissage. Couleurs vives. Plein jour d'hiver. Aucun texte. Fond : un aplat magenta pur #ff00ff, uni. Format 21:9.
+```
+
+À vérifier : les cinq à la même taille, vues de la même hauteur, rien qui se touche. Si une voiture rate, la redemander seule avec la planche jointe, « même taille, même vue que les autres ».
+
+### Étape 2 : les virages, une planche par voiture
+
+Une conversation Gemini par voiture. Joindre **deux images** : la voiture découpée de la planche de l'étape 1 (une capture de sa case suffit), puis le guide.
+
+| Année | Fichier | Voiture (case de l'étape 1) |
 | --- | --- | --- |
-| 2026 | `route-virage-2026-gemini.jpg` | `route-voiture-emira-gemini.jpg` |
-| 1996 | `route-virage-1996-gemini.jpg` | `route-voiture-elise-gemini.jpg` |
-| 2016 | `route-virage-2016-gemini.jpg` | `route-planche-peter-gemini.jpg` (rangée 1) |
-| 2006 | `route-virage-2006-gemini.jpg` | `route-planche-peter-gemini.jpg` (rangée 2) |
-| 1986 | `route-virage-1986-gemini.jpg` | `route-planche-peter-gemini.jpg` (rangée 3) |
-
-Le prompt, où `[VOITURE]` devient la description de la voiture (voir N1 et P1) :
+| 2026 | `route-virage-2026-gemini.jpg` | 1, bleue (à refaire) |
+| 2016 | `route-virage-2016-gemini.jpg` | 2, orange |
+| 2006 | `route-virage-2006-gemini.jpg` | 3, verte |
+| 1996 | `route-virage-1996-gemini.jpg` | 4, jaune |
+| 1986 | `route-virage-1986-gemini.jpg` | 5, rouge |
 
 ```text
-Prends la voiture [VOITURE] de l'image jointe. Même style pixel art en aplats, même couleur, même angle de vue (de dos, d'un peu au-dessus), même taille.
+J'ai joint deux images. La première est la voiture à dessiner. La seconde est un guide fait de maquettes grises : elle donne seulement la place, la taille et l'angle de chaque pose. N'en copie ni la forme ni les couleurs.
 
-C'est une planche de sprites pour un jeu de course. Une seule rangée de cinq images de cette voiture, de gauche à droite, chacune seule dans sa case. De larges bandes de magenta les séparent : aucune image ne touche une autre ni le bord. Les cinq voitures ont exactement la même taille, les roues arrière posées sur la même ligne. Aucune ombre portée, aucun sol.
+Une planche de sprites pour un jeu de course. Une seule rangée de cinq images de la voiture de la première image : chacune prend exactement la place, la taille et l'angle de la maquette grise qui lui correspond. Même style, même couleur, même hauteur de vue que la voiture jointe. Les roues arrière toutes sur la même ligne. De larges bandes de magenta les séparent.
 
-La voiture pivote peu à peu sur elle-même, comme sur un plateau tournant, son nez part vers la droite de l'image :
-1. exactement de dos, tout droit ;
-2. à peine tournée, environ 5 degrés : presque la même que la 1 ;
-3. un peu tournée, environ 12 degrés ;
-4. tournée, environ 20 degrés ;
-5. bien tournée, environ 30 degrés, comme dans un virage serré.
-Chaque image change très peu de la précédente : ce sont les étapes d'une animation.
+La voiture pivote sur elle-même, son nez part vers la droite de l'image, à pas réguliers, comme la maquette :
+1. exactement de dos : on ne voit aucun flanc ;
+2. on voit une fine bande de son flanc droit et le bord de la roue arrière droite ;
+3. le flanc droit se voit un peu plus, la roue avant droite apparaît à peine ;
+4. le flanc droit se voit bien, les deux roues droites aussi ;
+5. le flanc droit se voit largement : c'est un virage serré.
+Chaque pose est différente de la précédente, d'un pas égal. Aucune n'est identique à une autre.
 
-Un peu de neige sur le toit. Feux arrière éteints, d'un rouge bien net. Sans aucun logo, sans écusson, sans nom, sans plaque lisible.
+Un peu de neige sur le toit. Feux arrière éteints, d'un rouge bien net. Sans aucun logo, sans écusson, sans nom, sans plaque lisible. Aucune ombre sous la voiture : le magenta touche directement les pneus.
 
-Pixel art 16 bits, comme un jeu de course Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou. Couleurs vives et saturées. Plein jour d'hiver. Aucun texte, aucune lettre, aucun chiffre. Tout autour et entre elles : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 21:9.
+Vrai pixel art 16 bits, comme un sprite de jeu de course Amiga de 1993 : la voiture dessinée sur environ 64 pixels de large, puis agrandie, chaque pixel un carré bien visible. Un contour sombre d'un pixel. Peu de couleurs, des aplats, aucun lissage. Couleurs vives. Plein jour d'hiver. Aucun texte. Fond : un aplat magenta pur #ff00ff, uni. Format 21:9.
 ```
 
-À vérifier en recevant : cinq voitures sur une rangée, à la même taille ; la 2 presque pareille à la 1 ; le nez qui part toujours du même côté.
+À vérifier en recevant : cinq poses toutes différentes, à pas égaux ; la même taille ; le nez toujours vers la droite ; pas d'ombre.
 
-**Reçue le 6 décembre 2026 : la planche de 2026**, au premier essai avec le guide des angles. Les étapes sont douces, la 2 presque pareille à la 1. Dans le jeu : `peter-2026-virage-0` à `-4`, une pose par cran du volant ; la voiture passe de l'une à l'autre en une demi-seconde au plus (`PENCHE_PAR_PAS`).
-
-**Le guide des angles** (ajouté le 6 décembre 2026, sur l'idée de Mathieu). Gemini comprend mieux avec une planche d'un vieux jeu de course sous les yeux, qui montre la voiture qui pivote. Cette planche est celle d'un jeu d'origine : elle ne sert que de guide pour les angles, jamais de modèle. On la joint **une seule fois**, pour la voiture de 2026. Les quatre autres prennent comme guide la planche de 2026 reçue, à la place. La voiture de 1986 ne la voit jamais : c'est la même forme de voiture, Gemini risquerait de la recopier. Le paragraphe à mettre en tête du prompt :
-
-```text
-J'ai joint deux images. La première est la voiture à dessiner. La seconde n'est qu'un guide pour les angles : elle montre comment une voiture pivote, pose après pose, dans un jeu de course. N'en copie rien d'autre : ni la voiture, ni ses couleurs, ni son dessin, ni le texte. Reprends seulement l'idée des étapes, de face à bien tournée.
-```
+**Reçue le 6 décembre 2026 : la planche de 2026** (premier essai, avec une planche d'un vieux jeu comme guide). Elle sert dans le jeu en attendant la nouvelle. Ses défauts sont ceux listés plus haut.
 
 ## Avant de m'envoyer les images
 
