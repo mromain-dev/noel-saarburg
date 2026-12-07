@@ -12,6 +12,7 @@ Le plan de travail, lot par lot, pour les sessions qui programment : [PLAN_FIL.m
 - **L'adulte va sauver l'enfant enlevé en 1986.** En chemin, il répare ses blessures.
 - **Rien n'est dit.** C'est discret, guérissant, joyeux. Ça ne se devine pas : ça se vit.
 - Les propositions de ce document (le parcours, les gestes, le relais, le chalet, un jouet par épreuve, l'enfant joué dès les étangs) sont validées.
+- **Le 7 décembre 2026 : la chambre reprend des couleurs à chaque niveau réussi.** Elle est en noir et blanc à l'arrivée. La liste des meubles et des objets, proposée : [hub.md](hub.md), « Les couleurs qui reviennent ».
 
 ## Le parcours
 
@@ -65,7 +66,7 @@ Cette partie n'entre jamais dans le jeu. Elle guide ceux qui le font.
 
 1. **Un geste, pas une phrase.** Si une épreuve a besoin d'une ligne de texte pour qu'on comprenne ce qu'elle donne, c'est le geste qu'il faut refaire.
 2. **La voix change.** À l'étape 1, elle est hachée et elle a peur. Puis elle guide. Puis elle plaisante. À la fin, elle fredonne l'air de la route. Jamais elle ne dit merci, ni ce qu'elle ressent.
-3. **La chambre change.** Un jouet s'éveille après chaque épreuve et porte sa trace. La fenêtre avance vers le matin.
+3. **La chambre change.** Elle reprend des couleurs à chaque halte finie. Un jouet s'éveille après chaque épreuve : il reprend ses couleurs et porte sa trace. La fenêtre avance vers le matin.
 4. **Pas de méchant vaincu.** Les ombres se défont en neige, les machines tombent en pièces de jouet. Personne n'est blessé.
 5. **Chaque épreuve finit sur un sourire** : un détail tendre ou drôle, jamais solennel. Chaque document d'épreuve dit lequel.
 6. **Aucune morale, aucun texte à la fin.** Les mots « blessure », « guérir », « réparer », « enfance », « souvenir » n'apparaissent dans aucun texte du jeu. Un test le vérifie pour chaque épreuve.

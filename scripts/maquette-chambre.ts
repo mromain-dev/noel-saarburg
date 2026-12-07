@@ -12,6 +12,9 @@
 //                           le parc de Canva (assets/sources/hub-parc-canva.png) s'il existe, sinon dessiné par code ;
 //                           le chat encore dessiné par code. Seulement si la conversion existe :
 //                           npm run images -- assets/sources/hub-chambre-canva.png essais/hub/chambre --hauteur 224 --total 200 --fixes "#eeeeff,#ff00ff"
+//   docs/hub-couleurs.png   la chambre qui reprend ses couleurs (docs/hub.md, « Les couleurs qui reviennent ») : l'ébauche en noir et blanc
+//                           à l'arrivée, puis après chaque épreuve, à sa bonne heure ; la toupie et la boule à neige dessinées par code.
+//   essais/hub/couleurs-formes.png  les choses de la chambre, chacune de sa teinte, pour relever les formes de MEUBLES.
 // Les rectangles de ZONES sont ceux de docs/hub.md : les changer ici, relancer, puis reporter dans le document.
 // Syntaxe TypeScript effaçable uniquement : Node exécute ce fichier.
 
@@ -20,6 +23,7 @@ import { crc32 } from 'node:zlib';
 import { PNG } from 'pngjs';
 import { glyphPixels } from '../src/gfx/glyphs.ts';
 import { bayer } from '../src/gfx/palette.ts';
+import { FIL, heure, type Halte } from '../src/jeu/progression.ts';
 
 type Rgb = readonly [number, number, number];
 interface Rect {
@@ -59,10 +63,15 @@ class Image {
   readonly d: Uint8Array;
   readonly l: number;
   readonly h: number;
+  /** Pour la chambre qui reprend ses couleurs : à quelle chose appartient chaque pixel (voir ELEMENTS). */
+  readonly proprio: Uint8Array;
+  /** La chose qu'on dessine en ce moment : chaque pixel posé lui appartient. */
+  courant = 0;
   constructor(l: number, h: number) {
     this.l = l;
     this.h = h;
     this.d = new Uint8Array(l * h * 3);
+    this.proprio = new Uint8Array(l * h);
   }
   poser(x: number, y: number, c: Rgb, cadre?: Rect): void {
     x = Math.floor(x);
@@ -70,6 +79,7 @@ class Image {
     if (x < 0 || y < 0 || x >= this.l || y >= this.h) return;
     if (cadre && (x < cadre.x || y < cadre.y || x >= cadre.x + cadre.largeur || y >= cadre.y + cadre.hauteur)) return;
     this.d.set(c, (y * this.l + x) * 3);
+    this.proprio[y * this.l + x] = this.courant;
   }
   rect(x: number, y: number, l: number, h: number, c: Rgb, cadre?: Rect): void {
     for (let j = y; j < y + h; j++) for (let i = x; i < x + l; i++) this.poser(i, j, c, cadre);
@@ -360,6 +370,124 @@ function chat(im: Image, x: number, y: number): void {
   im.rect(x + 2, y - 3, 5, 3, clair);
 }
 
+// ---------- La chambre qui reprend ses couleurs ----------
+
+/**
+ * Les choses de la chambre qui passent du noir et blanc à la couleur (docs/hub.md, « Les couleurs qui reviennent »).
+ * La première, la vue par la fenêtre, est toujours en couleur, comme les ondes du poste et la bande du journal.
+ */
+const ELEMENTS = [
+  'vue', 'chat', 'parquet', 'poste', 'coffre', 'chevets', 'boule', 'litGauche', 'armoire', 'toupie', 'tapis',
+  'afficheDino', 'dinosaure', 'lampes', 'papier', 'afficheFusee', 'navette', 'fenetre', 'litDroit',
+] as const;
+type Element = (typeof ELEMENTS)[number];
+const numero = (e: Element) => ELEMENTS.indexOf(e);
+
+/**
+ * Ce qui reprend ses couleurs quand chaque halte est finie, dans l'ordre du fil. La route (le temps de l'adulte) colore
+ * le cadre de la chambre, du sol vers le plafond ; chaque épreuve (le monde de l'enfant), son jouet et ce qui console.
+ */
+const RETOURS: readonly (readonly [Halte, readonly Element[]])[] = [
+  ['ville', ['chat']],
+  ['route-1', ['parquet']],
+  ['relais', ['poste']],
+  ['route-2', ['coffre', 'chevets']],
+  ['chalet', ['boule', 'litGauche']],
+  ['route-3', ['armoire']],
+  ['etangs', ['toupie', 'tapis']],
+  ['route-4', ['afficheDino']],
+  ['plaine', ['dinosaure', 'lampes']],
+  ['route-5', ['papier', 'afficheFusee']],
+  ['evasion', ['navette']],
+  ['parc', ['fenetre', 'litDroit']],
+];
+
+type Forme = { poly: readonly (readonly [number, number])[] } | { ellipse: readonly [number, number, number, number] };
+
+/**
+ * Les meubles sur l'image de Canva de la chambre (relevés à l'œil ; à refaire sur l'image gardée). La première forme
+ * qui contient un pixel le prend : l'armoire passe devant le lit, les lits devant les tables de chevet.
+ * Ce qui reste est le parquet (sous la plinthe) ou le papier peint.
+ */
+const MEUBLES: readonly (readonly [Element, readonly Forme[]])[] = [
+  ['armoire', [{ poly: [[290, 26], [300, 21], [320, 17], [320, 212], [290, 192]] }]],
+  ['fenetre', [{ poly: [[100, 0], [209, 0], [209, 104], [190, 104], [190, 90], [118, 90], [118, 104], [100, 104]] }]],
+  ['lampes', [
+    { poly: [[76, 77], [89, 77], [92, 91], [74, 91]] },
+    { poly: [[77, 91], [89, 91], [89, 104], [77, 104]] },
+    { poly: [[212, 77], [225, 77], [228, 91], [210, 91]] },
+    { poly: [[213, 91], [225, 91], [225, 104], [213, 104]] },
+  ]],
+  ['litGauche', [{ poly: [[0, 108], [11, 100], [11, 82], [18, 82], [18, 86], [64, 86], [64, 82], [71, 82], [72, 100], [77, 110], [77, 146], [73, 163], [60, 166], [60, 187], [51, 187], [51, 175], [0, 175]] }]],
+  ['litDroit', [{ poly: [[229, 82], [236, 82], [236, 86], [282, 86], [282, 82], [290, 82], [290, 178], [247, 178], [247, 187], [239, 187], [239, 172], [226, 170], [223, 150], [224, 120], [229, 105]] }]],
+  ['chevets', [{ poly: [[71, 100], [97, 100], [97, 135], [71, 135]] }, { poly: [[205, 100], [231, 100], [231, 135], [205, 135]] }]],
+  ['coffre', [{ poly: [[115, 97], [193, 97], [193, 135], [115, 135]] }]],
+  ['afficheFusee', [{ poly: [[36, 18], [74, 18], [74, 69], [36, 69]] }]],
+  ['afficheDino', [{ poly: [[228, 18], [271, 18], [271, 69], [228, 69]] }]],
+  ['tapis', [{ ellipse: [152, 185, 70, 32] }]],
+];
+/** La plinthe : en dessous, le parquet. */
+const PLINTHE = 133;
+
+function dansLaForme(f: Forme, x: number, y: number): boolean {
+  if ('ellipse' in f) {
+    const [cx, cy, rx, ry] = f.ellipse;
+    return ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+  }
+  let dedans = false;
+  f.poly.forEach((a, i) => {
+    const b = f.poly[(i + 1) % f.poly.length];
+    if (a[1] > y !== b[1] > y && x < a[0] + ((y - a[1]) * (b[0] - a[0])) / (b[1] - a[1])) dedans = !dedans;
+  });
+  return dedans;
+}
+
+/** À quelle chose appartient un pixel du décor (hors des vitres). */
+function meubleEn(x: number, y: number): Element {
+  for (const [e, formes] of MEUBLES) if (formes.some((f) => dansLaForme(f, x + 0.5, y + 0.5))) return e;
+  return y >= PLINTHE ? 'parquet' : 'papier';
+}
+
+/** Le noir et blanc : la clarté de chaque pixel, en 32 gris (qui se comptent avec les 256 couleurs de la ligne). */
+function griser(im: Image, enCouleur: ReadonlySet<number>): void {
+  for (let i = 0; i < IMAGE.largeur * IMAGE.hauteur; i++) {
+    if (enCouleur.has(im.proprio[i])) continue;
+    const [r, g, b] = im.d.subarray(i * 3, i * 3 + 3);
+    const gris = Math.round((Math.round(((0.299 * r + 0.587 * g + 0.114 * b) / 255) * 31) * 255) / 31);
+    im.d.set([gris, gris, gris], i * 3);
+  }
+}
+
+/** Les choses en couleur une fois cette halte finie. */
+function enCouleurApres(halte: Halte): Set<number> {
+  const rang = RETOURS.findIndex(([h]) => h === halte);
+  return new Set([numero('vue'), ...RETOURS.slice(0, rang + 1).flatMap(([, es]) => es.map(numero))]);
+}
+
+/** La toupie (nouvelle, dessinée par code en attendant son image) : un pommeau, un corps à bandes, une pointe. Posée par le milieu de son bas. */
+function toupie(im: Image, x: number, bas: number): void {
+  im.rect(x - 1, bas - 14, 2, 4, hex('#c8c8d8'));
+  im.rect(x - 2, bas - 15, 4, 2, hex('#ff3344'));
+  im.poly([[x - 3, bas - 4], [x + 3, bas - 4], [x, bas]], hex('#888899'));
+  im.ellipse(x, bas - 7, 6, 4, (_, py) => (py < bas - 8 ? hex('#ff3344') : py < bas - 6 ? hex('#ffcc22') : hex('#1e73be')));
+  im.poser(x - 3, bas - 9, hex('#ffffff'));
+}
+
+/** La boule à neige (nouvelle, dessinée par code) : un socle, une bulle de verre, un petit chalet sans neige, sa fenêtre éteinte. */
+function bouleANeige(im: Image, x: number, bas: number): void {
+  im.poly([[x - 5, bas - 3], [x + 6, bas - 3], [x + 5, bas], [x - 4, bas]], hex('#8a3a2a'));
+  im.ellipse(x, bas - 8, 5, 5, hex('#9ad0f0'));
+  im.rect(x - 4, bas - 5, 9, 2, hex('#3a7a4a'));
+  im.rect(x - 2, bas - 8, 4, 3, hex('#8a4a22'));
+  im.poly([[x - 3, bas - 8], [x + 3, bas - 8], [x, bas - 11]], hex('#b03a2a'));
+  im.poser(x - 1, bas - 7, hex('#2a2a3a'));
+  im.poser(x - 3, bas - 11, hex('#ffffff'));
+}
+
+/** Où poser les deux jouets nouveaux : le milieu de leur bas. La boule sur le coffre (la table de chevet est prise par la lampe). */
+const PLACE_DE_LA_TOUPIE = [128, 213] as const;
+const PLACE_DE_LA_BOULE = [131, 100] as const;
+
 // ---------- Les trois images ----------
 
 const maquette = chambre(0);
@@ -463,12 +591,20 @@ function jouetsDeLaPlanche(png: PNG, combien = 3): Morceau[] {
 /** Où un point de l'image du parc tombe à l'écran. */
 type VersLEcran = (sx: number, sy: number) => [number, number];
 
+/** La teinte du parc de Canva (dessiné de jour) à chaque heure : la nuit, la nuit claire, l'aube, le matin tel quel. */
+const TEINTES: readonly ((c: readonly number[]) => Rgb)[] = [
+  ([r, g, b]) => [r * 0.4 + 10, g * 0.48 + 18, b * 0.62 + 60],
+  ([r, g, b]) => [r * 0.46 + 8, g * 0.54 + 16, b * 0.68 + 66],
+  ([r, g, b]) => [r * 0.64 + 52, g * 0.5 + 22, b * 0.56 + 62],
+  ([r, g, b]) => [r, g, b],
+];
+
 /**
- * Le parc de Canva derrière les vitres, à l'heure 0 : l'image de jour, réduite à la hauteur des vitres et centrée,
- * assombrie et bleuie d'un seul calcul (dans le jeu, ce sera une table de correspondance dans la palette) ;
+ * Le parc de Canva derrière les vitres, à l'une des quatre heures : l'image de jour, réduite à la hauteur des vitres et centrée,
+ * teintée d'un seul calcul (dans le jeu, ce sera une table de correspondance dans la palette) ;
  * le ciel uni laisse voir le ciel copper déjà peint.
  */
-function parcDeCanva(im: Image, vitres: Rect, png: PNG): VersLEcran {
+function parcDeCanva(im: Image, vitres: Rect, png: PNG, heure = 0): VersLEcran {
   const o0 = (4 * png.width + 4) * 4;
   const m: Morceau = { png, x: 0, y: 0, l: png.width, h: png.height, fond: [png.data[o0], png.data[o0 + 1], png.data[o0 + 2]] };
   const e = png.height / vitres.hauteur;
@@ -487,8 +623,7 @@ function parcDeCanva(im: Image, vitres: Rect, png: PNG): VersLEcran {
           for (let k = 0; k < 3; k++) somme[k] += png.data[o + k];
         }
       if (pleins * 2 <= total) continue;
-      const [r, g, b] = somme.map((v) => v / pleins);
-      im.poser(vitres.x + i, vitres.y + j, [Math.round(r * 0.4 + 10), Math.round(g * 0.48 + 18), Math.round(b * 0.62 + 60)], vitres);
+      im.poser(vitres.x + i, vitres.y + j, TEINTES[heure](somme.map((v) => v / pleins)).map(Math.round) as unknown as Rgb, vitres);
     }
   return (sx, sy) => [vitres.x + (sx - gauche) / e, vitres.y + sy / e];
 }
@@ -521,13 +656,17 @@ function reduire(m: Morceau, e: number): Lutin {
   return { l, h, d };
 }
 
-/** Pose un lutin par son coin bas gauche. `decalage(j)` déplace une ligne (la tête qui se penche, le poste qui tremble). */
-function poserLutin(im: Image, lu: Lutin, gauche: number, bas: number, decalage: (j: number) => readonly [number, number] = () => [0, 0]): void {
+/**
+ * Pose un lutin par son coin bas gauche. `decalage(j)` déplace une ligne (la tête qui se penche, le poste qui tremble).
+ * `sansLisere` laisse de côté le liseré violet que la réduction garde du fond magenta (il se voit dans la chambre grise).
+ */
+function poserLutin(im: Image, lu: Lutin, gauche: number, bas: number, decalage: (j: number) => readonly [number, number] = () => [0, 0], sansLisere = false): void {
   for (let j = 0; j < lu.h; j++) {
     const [dx, dy] = decalage(j);
     for (let i = 0; i < lu.l; i++) {
       const o = (j * lu.l + i) * 4;
-      if (lu.d[o + 3]) im.poser(gauche + i + dx, bas - lu.h + j + dy, [lu.d[o], lu.d[o + 1], lu.d[o + 2]]);
+      const lisere = lu.d[o] > lu.d[o + 1] + 25 && lu.d[o + 2] > lu.d[o + 1] + 25;
+      if (lu.d[o + 3] && !(sansLisere && lisere)) im.poser(gauche + i + dx, bas - lu.h + j + dy, [lu.d[o], lu.d[o + 1], lu.d[o + 2]]);
     }
   }
 }
@@ -593,28 +732,43 @@ if (existsSync(CONVERSION)) {
     for (let x = 0; x < png.width; x++)
       if (estMagenta(x, y)) [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
   const vitres: Rect = { x: x0, y: y0, largeur: x1 - x0 + 1, hauteur: y1 - y0 + 1 };
-  const dehors = new Image(W, H);
-  parc(dehors, { x: Math.round((x0 + x1) / 2) - 48, y: y0, largeur: 96, hauteur: vitres.hauteur }, 0, 2);
-  const versLEcran = existsSync(PARC) ? parcDeCanva(dehors, vitres, PNG.sync.read(readFileSync(PARC))) : null;
-  // Le fond fixe : la chambre, et le parc derrière ses vitres. Les ampoules de la guirlande : les rouges vifs autour de la fenêtre.
-  const fond = new Image(W, H);
+  const imageDuParc = existsSync(PARC) ? PNG.sync.read(readFileSync(PARC)) : null;
+  /** Où tombe à l'écran un point de l'image du parc : le même calcul à toutes les heures. */
+  const versLEcran = imageDuParc ? parcDeCanva(new Image(W, H), vitres, imageDuParc) : null;
+  /** Le fond fixe, à l'une des quatre heures : la chambre, et le parc derrière ses vitres. */
+  const fondA = (heure: number): Image => {
+    const dehors = new Image(W, H);
+    parc(dehors, { x: Math.round((x0 + x1) / 2) - 48, y: y0, largeur: 96, hauteur: vitres.hauteur }, heure, 2);
+    if (imageDuParc) parcDeCanva(dehors, vitres, imageDuParc, heure);
+    const fond = new Image(W, H);
+    for (let y = 0; y < png.height; y++)
+      for (let x = 0; x < png.width; x++) {
+        const o = (y * png.width + x) * 4;
+        fond.poser(x, y, estMagenta(x, y) ? [dehors.d[(y * W + x) * 3], dehors.d[(y * W + x) * 3 + 1], dehors.d[(y * W + x) * 3 + 2]] : [png.data[o], png.data[o + 1], png.data[o + 2]]);
+      }
+    return fond;
+  };
+  const fonds = [0, 1, 2, 3].map(fondA);
+  // Les ampoules de la guirlande : les rouges vifs autour de la fenêtre. Ce qu'est chaque pixel du décor.
   const ampoules: [number, number][] = [];
+  const decor = new Uint8Array(W * H);
   for (let y = 0; y < png.height; y++)
     for (let x = 0; x < png.width; x++) {
       const o = (y * png.width + x) * 4;
       const [r, g, b] = [png.data[o], png.data[o + 1], png.data[o + 2]];
-      fond.poser(x, y, estMagenta(x, y) ? [dehors.d[(y * W + x) * 3], dehors.d[(y * W + x) * 3 + 1], dehors.d[(y * W + x) * 3 + 2]] : [r, g, b]);
       if (r > 170 && g < 80 && b < 80 && y < y1 + 30 && x > x0 - 30 && x < x1 + 30 && !(y > y1 + 3 && x > x0 - 6 && x < x1 + 6)) ampoules.push([x, y]);
+      decor[y * W + x] = numero(estMagenta(x, y) ? 'vue' : meubleEn(x, y));
     }
   const planche = existsSync(PLANCHE) ? jouetsDeLaPlanche(PNG.sync.read(readFileSync(PLANCHE))) : [];
   const jouets = planche.length === 3 ? planche.map((m, i) => reduire(m, m.l / LARGEURS[i])) : null;
   const posesDuChat = existsSync(CHAT) ? jouetsDeLaPlanche(PNG.sync.read(readFileSync(CHAT)), 4) : [];
   const chats = posesDuChat.length === 4 ? posesDuChat.map((m) => reduire(m, posesDuChat[0].h / HAUTEUR_DU_CHAT)) : null;
 
-  /** Une image de l'ébauche, au pas t. */
-  const image = (t: number): Image => {
+  /** Une image de l'ébauche, au pas t, à l'une des quatre heures ; avec les deux jouets nouveaux, ou sans eux. */
+  const image = (t: number, heure = 0, nouveaux = false): Image => {
     const im = new Image(W, H);
-    im.d.set(fond.d);
+    im.d.set(fonds[heure].d);
+    im.proprio.set(decor);
     const surLaVitre = (x: number, y: number, c: Rgb) => {
       if (x >= 0 && y >= 0 && x < W && y < png.height && estMagenta(Math.floor(x), Math.floor(y))) im.poser(x, y, c);
     };
@@ -629,8 +783,8 @@ if (existsSync(CONVERSION)) {
         for (let i = -2; i <= 2; i++) surLaVitre(bx + i, by, [30, 30, 60]);
         for (let i = -2; i <= 2; i++) surLaVitre(bx + i, by - 1, hex('#eeeeff'));
       });
-    // La neige : trois plans, du plus lent au plus vif ; chaque flocon se balance à son rythme.
-    for (let k = 0; k < 70; k++) {
+    // La neige : trois plans, du plus lent au plus vif ; chaque flocon se balance à son rythme. Elle ne tombe que la nuit de Noël.
+    for (let k = 0; k < (heure === 0 ? 70 : 0); k++) {
       const plan = k % 3;
       const tours = 1 + plan;
       const y = vitres.y + ((hasard(k * 13 + 101) + (t / BOUCLE) * tours) % 1) * vitres.hauteur;
@@ -639,6 +793,7 @@ if (existsSync(CONVERSION)) {
       if (plan === 2) surLaVitre(x + 1, y, hex('#eeeeff'));
     }
     // La guirlande : chaque ampoule passe d'une teinte à l'autre, comme un cycle de couleurs.
+    im.courant = numero('fenetre');
     for (const [x, y] of ampoules) {
       const groupe = Math.floor(hasard(Math.floor(x / 5) * 31 + Math.floor(y / 5)) * 4);
       const rang = (groupe + Math.floor(t / 25)) % 4;
@@ -648,7 +803,10 @@ if (existsSync(CONVERSION)) {
       const [radio, dino, vaisseau] = jouets;
       // Le poste, éveillé : il tremble d'un pixel quand il grésille, et lance trois petites ondes dorées.
       const gresille = t % 50 < 12 && t % 4 < 2 ? 1 : 0;
+      im.courant = numero('poste');
       poserLutin(im, radio, PIEDS[0][0] - Math.floor(radio.l / 2), PIEDS[0][1], () => [gresille, 0]);
+      // Les ondes sont un effet : elles restent dorées, même quand le poste est gris. C'est lui qui appelle.
+      im.courant = numero('vue');
       const [ox, oy] = [PIEDS[0][0] - 4, PIEDS[0][1] - radio.h - 2];
       for (let onde = 0; onde < 3; onde++) {
         const age = (t + onde * 17) % 50;
@@ -658,17 +816,29 @@ if (existsSync(CONVERSION)) {
       }
       // Le dinosaure : sa tête et son cou se balancent d'un pixel, comme s'il respirait.
       const souffle = Math.sin((t / BOUCLE) * 2 * Math.PI * 2) > 0.3 ? 1 : 0;
+      im.courant = numero('dinosaure');
       poserLutin(im, dino, PIEDS[1][0] - Math.floor(dino.l / 2), PIEDS[1][1], (j) => [0, j < dino.h * 0.45 ? -souffle : 0]);
       // La navette : elle flotte d'un pixel au-dessus du tapis, et un feu rouge clignote sur son nez.
       const vol = Math.sin((t / BOUCLE) * 2 * Math.PI * 3) > 0 ? -1 : 0;
+      im.courant = numero('navette');
       poserLutin(im, vaisseau, PIEDS[2][0] - Math.floor(vaisseau.l / 2), PIEDS[2][1], () => [0, vol]);
       if (t % 50 < 10) im.rect(PIEDS[2][0] - Math.floor(vaisseau.l / 2) + 3, PIEDS[2][1] - 8 + vol, 2, 2, hex('#ff3344'));
     } else {
+      im.courant = numero('dinosaure');
       dinosaure(im, ...PLACES.dinosaure);
+      im.courant = numero('navette');
       navette(im, ...PLACES.navette);
     }
-    if (chats) poserLutin(im, chats[poseDuChat(t)], PLACE_DU_CHAT[0], PLACE_DU_CHAT[1]);
+    if (nouveaux) {
+      im.courant = numero('toupie');
+      toupie(im, ...PLACE_DE_LA_TOUPIE);
+      im.courant = numero('boule');
+      bouleANeige(im, ...PLACE_DE_LA_BOULE);
+    }
+    im.courant = numero('chat');
+    if (chats) poserLutin(im, chats[poseDuChat(t)], PLACE_DU_CHAT[0], PLACE_DU_CHAT[1], undefined, nouveaux);
     else chat(im, ...PLACES.chat);
+    im.courant = numero('vue');
     im.rect(0, IMAGE.hauteur, W, H - IMAGE.hauteur, hex('#0a0820'));
     im.rect(0, IMAGE.hauteur, W, 1, hex('#ffcc44'));
     im.texte('Une chambre. Deux lits. Dehors, il neige sur le parc.', 1, IMAGE.hauteur + 5, hex('#eeeeff'));
@@ -677,6 +847,54 @@ if (existsSync(CONVERSION)) {
   };
   console.log(`vitres : x ${x0} à ${x1}, y ${y0} à ${y1} ; ${ampoules.length} pixels d'ampoules ; chat : ${chats ? 'planche' : 'par code'}`);
   image(BOUCLE - 1).ecrire('docs/hub-ebauche.png');
+
+  // Les choses de la chambre, chacune de sa teinte, sur l'ébauche : pour relever les formes de MEUBLES.
+  const formes = image(BOUCLE - 1, 0, true);
+  for (let i = 0; i < W * IMAGE.hauteur; i++) {
+    const n = formes.proprio[i];
+    const teinte: Rgb = [(n * 97) % 256, (n * 57 + 80) % 256, (n * 151 + 40) % 256];
+    formes.d.set([0, 1, 2].map((k) => Math.round(formes.d[i * 3 + k] * 0.35 + teinte[k] * 0.65)), i * 3);
+  }
+  formes.ecrire('essais/hub/couleurs-formes.png');
+
+  // La chambre qui reprend ses couleurs : à l'arrivée, puis après chaque épreuve (ce que montre CONTINUER), à sa bonne heure.
+  const MOMENTS: readonly (readonly [Halte, string])[] = [
+    ['ville', "À L'ARRIVÉE"],
+    ['relais', 'LA ROUTE 1 ET LE RELAIS FAITS'],
+    ['chalet', 'LA ROUTE 2 ET LE CHALET FAITS'],
+    ['etangs', 'LA ROUTE 3 ET LES ÉTANGS FAITS'],
+    ['plaine', 'LA ROUTE 4 ET LA PLAINE FAITES'],
+    ['evasion', "LA ROUTE 5 ET L'ÉVASION FAITES"],
+    ['parc', 'LE PARC FAIT : LE JEU FINI'],
+  ];
+  const [MARGE, LEGENDE, COLONNES] = [8, 14, 2];
+  const lignes = Math.ceil((MOMENTS.length + 1) / COLONNES);
+  const etapes = new Image(MARGE + COLONNES * (W + MARGE), MARGE + lignes * (IMAGE.hauteur + LEGENDE + MARGE));
+  etapes.rect(0, 0, etapes.l, etapes.h, hex('#0a0820'));
+  const case_ = (k: number) => [MARGE + (k % COLONNES) * (W + MARGE), MARGE + Math.floor(k / COLONNES) * (IMAGE.hauteur + LEGENDE + MARGE)] as const;
+  MOMENTS.forEach(([halte, nom], k) => {
+    // Au pas 290, rien ne tremble et les ondes du poste se voient bien.
+    const im = image(290, heure({ rang: FIL.indexOf(halte) + 1 }), true);
+    griser(im, enCouleurApres(halte));
+    const [cx, cy] = case_(k);
+    for (let y = 0; y < IMAGE.hauteur; y++) for (let x = 0; x < W; x++) etapes.poser(cx + x, cy + y, [...im.d.subarray((y * W + x) * 3, (y * W + x) * 3 + 3)] as unknown as Rgb);
+    etapes.texte(nom, cx, cy + IMAGE.hauteur + 4, hex('#ffcc44'));
+  });
+  // La dernière case : ce qui reprend ses couleurs à chaque halte.
+  const NOMS: Record<Element, string> = {
+    vue: 'la vue', chat: 'le chat', parquet: 'le parquet', poste: 'le poste et son micro', coffre: 'le coffre', chevets: 'les tables de chevet',
+    boule: 'la boule à neige', litGauche: 'le lit de gauche', armoire: "l'armoire", toupie: 'la toupie', tapis: 'le tapis',
+    afficheDino: "l'affiche du dinosaure", dinosaure: 'le dinosaure', lampes: 'les lampes', papier: 'le papier peint',
+    afficheFusee: "l'affiche de la fusée", navette: 'la navette', fenetre: 'la fenêtre, la guirlande', litDroit: 'le lit de droite',
+  };
+  const [lx, ly] = case_(MOMENTS.length);
+  etapes.texte('Ce qui reprend ses couleurs', lx, ly + 4, hex('#ffcc44'));
+  RETOURS.forEach(([halte, es], k) => {
+    const nom = /^route-/.test(halte) ? `Route ${halte.slice(6)}` : { ville: 'Ville', relais: 'Relais', chalet: 'Chalet', etangs: 'Étangs', plaine: 'Plaine', evasion: 'Évasion', parc: 'Parc' }[halte as string] ?? halte;
+    etapes.texte(`${nom} : ${es.map((e) => NOMS[e]).join(', ')}`, lx, ly + 22 + k * 14, /^route-/.test(halte) ? hex('#b0b8e8') : hex('#eeeeff'));
+  });
+  etapes.texte('Dehors, par la vitre : toujours en couleur', lx, ly + 22 + RETOURS.length * 14 + 6, hex('#ffcc44'));
+  etapes.ecrire('docs/hub-couleurs.png', 2);
   // L'ébauche animée : dix images par seconde, agrandie deux fois. À ouvrir dans un navigateur.
   const ZOOM_ANIME = 2;
   const images: Buffer[] = [];

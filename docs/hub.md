@@ -7,6 +7,8 @@ Rien n'est encore programmé : l'écran actuel reste « À suivre » (`src/scene
 
 **Le 6 décembre 2026, le rôle de la chambre a changé** ([progression.md](progression.md)). La route est le fil rouge, avec une épreuve après chaque étape : on ne revient plus dans la chambre entre deux niveaux. Les parties « Les portes », « Partir, revenir » et « La partie gardée » sont refaites pour cela ; le lieu, l'écran, la fenêtre et ce qui bouge ne changent pas.
 
+**Le 7 décembre 2026, la chambre perd ses couleurs.** Elle est en noir et blanc à l'arrivée, et reprend des couleurs à chaque halte finie : voir « Les couleurs qui reviennent ».
+
 ## Ce que Mathieu a dicté (décidé)
 
 - **Une chambre d'enfant.** Deux lits d'enfant, un à gauche, un à droite. Entre eux, une fenêtre.
@@ -16,6 +18,7 @@ Rien n'est encore programmé : l'écran actuel reste « À suivre » (`src/scene
 - **Le 6 décembre 2026** : pendant le jeu, on part par le poste, et la route mène aux épreuves. **Une fois le jeu fini, les jouets se touchent et mènent droit à chaque niveau.** Un jouet par épreuve : deux s'ajoutent, la toupie et la boule à neige.
 - **La mission** : voyager à travers le temps (et les façons de jouer), retrouver l'enfant, le protéger, puis le libérer.
 - **Tout se passe en hiver.**
+- **Le 7 décembre 2026** : la chambre reprend des couleurs à chaque niveau réussi. Des meubles et des objets passent du noir et blanc à la couleur.
 - **On se transporte vraiment ailleurs.** La pièce du premier niveau est une sorte de portail vers le monde de l'enfant et le passé. La chambre n'est pas dans la grande maison de Saarburg.
 
 Tout le reste de ce document est **proposé par Claude** et attend l'avis de Mathieu. Les questions sont à la fin.
@@ -38,8 +41,8 @@ Dans le jeu : la chambre est à l'étage de la résidence. On est en 1986, sous 
 À la fin de la ville, Peter touche le vieux chat en peluche ([ville.md](ville.md)). L'éclat, le blanc, le noir. Puis :
 
 1. Un coup de cloche, au loin. La cloche est le bruit du voyage dans le temps, dans tout le jeu ([conception.md](conception.md)).
-2. La chambre sort du blanc, en tramage, de la fenêtre vers les bords (trois secondes).
-3. Le chat est posé sur le lit de gauche. Il est **tout neuf** : le poil propre, les deux oreilles droites. Dans la pièce de la ville, il était vieux et usé. C'est ainsi qu'on sait qu'on a changé d'époque. Aucun texte ne le dit.
+2. La chambre sort du blanc, en tramage, de la fenêtre vers les bords (trois secondes). Elle est en noir et blanc ; dehors, la nuit est en couleur.
+3. Le chat est posé sur le lit de gauche. Il est **tout neuf** : le poil propre, les deux oreilles droites. Dans la pièce de la ville, il était vieux et usé. C'est ainsi qu'on sait qu'on a changé d'époque. Aucun texte ne le dit. Il est en couleur, seul dans la chambre grise.
 4. Le journal écrit deux lignes. Le poste grésille : il appelle.
 
 Le chat est la porte entre les deux époques. Le toucher dans la chambre ramène au présent (à l'écran titre). La partie est gardée.
@@ -62,20 +65,20 @@ Dix choses à toucher, de gauche à droite. C'est l'ordre du curseur, et des tou
 | --- | --- | --- | --- |
 | 1 | Le lit de gauche | 4, 108, 106, 92 | À regarder. Le chat est dessus. |
 | 2 | Le chat en peluche | 48, 128, 28, 38 | Le retour au présent : quitter, partie gardée. |
-| 3 | La toupie (nouvelle) | à placer, sur le tapis, à gauche | Les étangs gelés. |
+| 3 | La toupie (nouvelle) | sur le tapis, devant le dinosaure (proposé) | Les étangs gelés. |
 | 4 | Le dinosaure | 96, 158, 58, 46 | La plaine. |
 | 5 | Le poste radio | 142, 96, 40, 40 | La route. La voix de l'enfant. Dans son gros plan, le micro : le relais. |
 | 6 | La fenêtre | 112, 20, 96, 80 | À regarder : le parc, l'heure. Le parc. |
 | 7 | La navette | 162, 172, 68, 34 | L'évasion. |
-| 8 | La boule à neige (nouvelle, proposée) | à placer, sur la table de chevet de droite | Le chalet. |
+| 8 | La boule à neige (nouvelle, proposée) | sur le coffre, à gauche du poste (proposé : la lampe prend toute la table de chevet) | Le chalet. |
 | 9 | Le lit de droite | 206, 108, 56, 84 | À regarder. |
 | 0 | L'armoire | 262, 6, 58, 202 | Fermée. Voir « Questions ». |
 
 Quand deux rectangles se recouvrent, l'objet passe avant le meuble : le chat avant le lit, la navette avant le lit de droite.
 
-**Le décor** : papier peint des années 80, parquet, un tapis rond. Deux lampes de chevet allumées, lumière dorée. Sous la fenêtre, un coffre à jouets : le poste est posé dessus. Une guirlande de Noël autour de la fenêtre. Au mur, deux affiches sans lettres : une fusée, un dinosaure. Elles annoncent les jouets.
+**Le décor** : papier peint des années 80, parquet, un tapis rond. Deux lampes de chevet, lumière dorée (éteintes jusqu'à la plaine, voir « Les couleurs qui reviennent »). Sous la fenêtre, un coffre à jouets : le poste est posé dessus. Une guirlande de Noël autour de la fenêtre. Au mur, deux affiches sans lettres : une fusée, un dinosaure. Elles annoncent les jouets.
 
-**Les couleurs** : la chambre est chaude et vive, à l'inverse de la pièce froide et bleue de la ville. Roses et violets au mur, turquoise des rideaux, bleu et rouge des couettes, or des lampes. Dehors, la nuit bleu roi. C'est la palette voulue par la conception.
+**Les couleurs** : la chambre est chaude et vive, à l'inverse de la pièce froide et bleue de la ville. Roses et violets au mur, turquoise des rideaux, bleu et rouge des couettes, or des lampes. Dehors, la nuit bleu roi. C'est la palette voulue par la conception. C'est la chambre du jeu fini : à l'arrivée, elle est en noir et blanc (voir « Les couleurs qui reviennent »).
 
 ## Les portes
 
@@ -85,9 +88,9 @@ Huit choses mènent à une halte : le chat, le poste, le micro (dans le gros pla
 
 | État | Quand | À l'écran | Quand on la touche |
 | --- | --- | --- | --- |
-| **Endormie** | Sa halte n'est pas faite. | L'objet est là, immobile. | Une ligne dans le journal. On ne part pas. |
+| **Endormie** | Sa halte n'est pas faite. | L'objet est là, immobile, en noir et blanc. | Une ligne dans le journal. On ne part pas. |
 | **Elle appelle** | Le poste, tant que le jeu n'est pas fini. | Il grésille, son cadran s'allume, son aiguille tremble. | Le gros plan, la voix. « Tourner le bouton » reprend le fil où on l'a laissé. |
-| **Éveillée** | Sa halte est faite, le jeu n'est pas fini. | Elle porte sa trace. Elle brille un peu, par une rampe de trois teintes chaudes. | Une ligne dans le journal. On ne rejoue pas encore. |
+| **Éveillée** | Sa halte est faite, le jeu n'est pas fini. | Elle a repris ses couleurs et porte sa trace. | Une ligne dans le journal. On ne rejoue pas encore. |
 | **Ouverte** | Le jeu est fini. | Comme éveillée. | On part pour sa halte. |
 
 **Pendant le jeu, une seule chose à faire : le poste.** La chambre guide sans un mot. Le chat, lui, ramène au présent (à l'écran titre).
@@ -111,6 +114,52 @@ Huit choses mènent à une halte : le chat, le poste, le micro (dans le gros pla
 | Le chalet fait | la nuit claire, la lune |
 | La plaine faite | l'aube |
 | L'évasion faite | le matin de Noël |
+
+## Les couleurs qui reviennent
+
+Décidé par Mathieu le 7 décembre 2026 : **la chambre reprend des couleurs à chaque niveau réussi.** Des meubles et des objets passent du noir et blanc à la couleur.
+Le reste de cette partie est **proposé par Claude**, à juger sur l'image.
+
+![La chambre qui reprend ses couleurs](hub-couleurs.png)
+
+L'image est l'ébauche de Canva, grisée par code (`node --no-warnings scripts/maquette-chambre.ts`). La toupie et la boule à neige y sont dessinées par code, en attendant leur image. Les traces des jouets n'y sont pas.
+
+**Le principe.**
+
+- À l'arrivée, la chambre est grise. Deux choses seulement ont leurs couleurs : la vue par la fenêtre, et le chat.
+- **La route** compte le temps de l'adulte : elle colore le cadre de la chambre, une étape à la fois, du sol vers les murs.
+- **Chaque épreuve** se passe dans le monde de l'enfant : elle colore son jouet, et une chose qui va avec ce que l'enfant reçoit ([progression.md](progression.md), « Les gestes »).
+- **Dehors reste en couleur**, à son heure. Dedans, le gris recule.
+- Au matin de Noël, tout est en couleur : c'est la chambre chaude et vive de la conception.
+
+| Halte finie | Ce qui reprend ses couleurs | Pourquoi (entre nous, jamais dit) |
+| --- | --- | --- |
+| La ville | le chat | Il est la porte entre les deux époques. Gris de nature : ses yeux jaunes brillent seuls dans la chambre grise. |
+| Route 1 (2026) | le parquet | Le sol d'abord : Peter est en route. |
+| Le relais | le poste et son micro | Être entendu. |
+| Route 2 (2016) | le coffre, les deux tables de chevet | |
+| Le chalet | la boule à neige, le lit de gauche | Avoir chaud, être bordé : la couette bleue. |
+| Route 3 (2006) | l'armoire | |
+| Les étangs | la toupie, le tapis | Le droit de jouer : le tapis est le coin des jeux. |
+| Route 4 (1996) | l'affiche du dinosaure | Elle annonce la plaine. |
+| La plaine | le dinosaure, les deux lampes, qui s'allument | Une nuit sans peur : une veilleuse. |
+| Route 5 (1986) | le papier peint, l'affiche de la fusée | Peter a rattrapé l'année de l'enfant : les murs reviennent. L'affiche annonce l'évasion. |
+| L'évasion | la navette | Être libre. |
+| Le parc | la fenêtre, ses rideaux, la guirlande, le lit de droite | Ne plus être seul : le second lit. La guirlande s'allume : c'est Noël. |
+
+**Le gris aide à jouer.** Une chose grise dort ; une chose en couleur est éveillée. Le jeu fini, tout est en couleur et tout s'ouvre. La rampe de teintes chaudes prévue avant pour un jouet éveillé n'a plus lieu d'être : la couleur suffit.
+
+**Le poste qui appelle** est gris jusqu'au relais. Son cadran allumé et ses ondes dorées sont des effets : ils restent en couleur. C'est la seule lumière de la chambre grise : elle mène le joueur au poste.
+
+**Quand le voit-on ?** Pendant le jeu, on ne revient pas dans la chambre ([progression.md](progression.md)). Sans rien ajouter, on ne voit les couleurs revenir qu'avec CONTINUER, et à la fin.
+Proposé : **un regard après chaque épreuve**. La cloche, puis la chambre trois secondes, sans commandes : la chose de la route, puis le jouet de l'épreuve, reprennent leurs couleurs. Le noir, puis la route. Voir « Questions pour Mathieu ».
+
+**Dans le jeu.**
+
+- **La carte des choses** : une image de la taille de la chambre, qui dit à quelle chose appartient chaque pixel. Elle se relève sur l'image gardée, comme les formes de la maquette (`MEUBLES`, dans `scripts/maquette-chambre.ts` ; contrôle : `essais/hub/couleurs-formes.png`). Les jouets sont des lutins : ils se grisent seuls.
+- **Le gris** : la clarté de chaque teinte de la palette, en 32 gris, par une table de correspondance. Le décor garde 200 couleurs : avec 32 gris, la ligne en compte 232 au plus, sous les 256.
+- **Le retour d'une couleur** : en tramage, de la chose vers ses bords (aucune teinte nouvelle), ou en fondu de palette, comme l'Amiga. Un gris pur, ou un gris un peu bleu, comme une photo de nuit. Tout cela se compare en brouillons ([effets.md](effets.md)).
+- **La liste des retours** va à côté de `JOUETS` (`src/jeu/progression.ts`) : chaque halte finie, ses choses en couleur. Un test vérifie que chaque chose revient une fois, et que tout est en couleur à la fin.
 
 ## La fenêtre et les quatre heures
 
@@ -138,11 +187,11 @@ Selon les règles de [effets.md](effets.md) : des brouillons d'abord, puis l'œi
 | La neige derrière la vitre | `src/gfx/neige.ts`, découpée par la fenêtre. Elle tient sur le rebord, sur la poutre de la balançoire et sur la clôture (`sol(x)`). |
 | Les sièges de la balançoire | Un lutin, trois poses (au repos, penché d'un côté, de l'autre). |
 | Les fenêtres des résidences, le lampadaire | Cycle de couleurs (`src/gfx/cycle.ts`). |
-| La guirlande autour de la fenêtre | Cycle de couleurs, quatre teintes qui tournent. |
-| Les deux lampes de chevet | Un halo qui tremble d'un cran, comme la bougie de la pièce. |
+| La guirlande autour de la fenêtre | Cycle de couleurs, quatre teintes qui tournent. Éteinte et grise jusqu'au parc. |
+| Les deux lampes de chevet | Un halo qui tremble d'un cran, comme la bougie de la pièce. Allumées après la plaine. |
 | Le cadran du poste | Il s'allume par cycle. Éveillé, son aiguille tremble. |
 | Le chat | Il cligne des yeux, comme dans la pièce. |
-| Un objet éveillé | Une rampe de trois teintes chaudes, au bord tramé, qui bat lentement. |
+| Une chose qui reprend ses couleurs | En tramage, ou en fondu de palette, une seconde environ. Brouillons à comparer. |
 | Rare, tiré au hasard à graine | Une étoile filante à la fenêtre. Un siège qui bouge sans vent. Un petit bruit dans l'armoire. |
 
 ## Le poste, de près
@@ -288,7 +337,9 @@ Une réponse se reporte plus haut, puis se retire de la liste.
 - **Où est la résidence ?** Son nom doit-il se deviner quelque part (une vue, un détail), ou rester secret ?
 - **Tes trois photos** (la résidence, le parc, la balançoire) : veux-tu les mettre dans `assets/sources/`, comme celle du chat ? Le dépôt est public.
 - **D'autres souvenirs de cette chambre** : une couette, une affiche, un tapis, une lampe, un bruit. Ils passent avant mes idées.
-- **L'heure à l'arrivée** : la nuit de Noël, sous la neige, lampes allumées. Ou le jour ?
+- **L'heure à l'arrivée** : la nuit de Noël, sous la neige. Ou le jour ?
+- **Les couleurs qui reviennent** : la liste est à changer à ta guise. Une couleur de ton souvenir (une couette, un tapis) passe avant mes idées. Le lit de droite revient en dernier, au parc : cela touche la question des deux lits.
+- **Le regard après chaque épreuve** : trois secondes dans la chambre, pour voir les couleurs revenir. Sinon, on ne les voit qu'avec CONTINUER et à la fin.
 - **Voit-on Peter ?** Proposé : non, comme dans la ville.
 
 ## À faire

@@ -16,6 +16,16 @@ La route est devenue le fil rouge ([docs/progression.md](docs/progression.md)). 
 - **Pour les essais** : `?test&halte=route-3#chambre` ouvre la chambre comme si l'on en était à cette halte ; `halte=fin` pour le jeu fini.
 - Les images à commander gagnent : la toupie, la boule à neige, leurs traces (la toupie qui tourne, la neige dans la boule), la fenêtre ouverte.
 
+## Ce qui a changé le 7 décembre 2026
+
+La chambre est en noir et blanc à l'arrivée et reprend des couleurs à chaque halte finie ([docs/hub.md](docs/hub.md), « Les couleurs qui reviennent »). Pour les étapes :
+
+- **Étape 1** : la liste des retours, à côté de `JOUETS` (`src/jeu/progression.ts`), et ses tests : chaque chose revient une fois ; le jeu fini, tout est en couleur.
+- **Étape 2** : le gris, par une table de correspondance de la palette (32 gris). Les remplacements dessinés par code ont aussi leur carte des choses.
+- **Étape 3** : la carte des choses (à quelle chose appartient chaque pixel), relevée sur l'image gardée. Les formes de `scripts/maquette-chambre.ts` servent de départ.
+- **Étape 4** : le retour d'une couleur, en tramage ou en fondu de palette. Brouillons d'abord. La rampe de teintes chaudes d'un objet éveillé disparaît.
+- **Étape 5** : le regard de trois secondes après chaque épreuve, si Mathieu le veut. Il se branche sur le passage du fil (`src/scenes/fil.ts`, [PLAN_FIL.md](PLAN_FIL.md)).
+
 ## En bref
 
 Peter touche le chat en peluche, à la fin de la ville. Il arrive dans une chambre d'enfant, en 1986.
