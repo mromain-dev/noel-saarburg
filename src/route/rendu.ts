@@ -31,6 +31,7 @@ import { AMBIANCE_DU_TUNNEL, GENRE, GYROPHARE, LAMPADAIRE, LAMPE_DU_TUNNEL, coul
 import { EFFETS, type EffetsDuTemps, effetsDuMoment, partDeLAnnonce, souffle } from './meteo';
 import { FIN, LA_GRANDE_MAISON, etapeDeLaNoire, fenetreAllumee, maisonDe, partDuNoir } from './poursuite';
 import { CAMERA_H, type Camera, FOCALE, HORIZON, RECUL, RouteProjetee, VUE_H, cameraDerriere, ligneAPlat } from './projection';
+import { PARAMETRES_CONDUITE } from './physique';
 import { DEMI_ROUTE, ETAPES, type PassagePose, TRONCON, type Trace, premierApres } from './trace';
 import { texteEcrit } from './voix';
 
@@ -345,8 +346,17 @@ export class RenduDeLaRoute {
   dessiner(e: EtatDeLaRoute, fraction: number, rgba: Uint8ClampedArray | Uint8Array): void {
     const t = traceEnCours(e);
     const roule = e.mode === 'course' || e.mode === 'arrivee';
-    const z = Math.min(t.longueur - 0.01, e.z + (roule ? (e.vitesse * fraction) / PAS_PAR_SECONDE : 0));
-    this.camera = cameraDerriere(t, z, e.x - e.decalageCamera);
+    const dtFrac = roule ? fraction / PAS_PAR_SECONDE : 0;
+    const z = Math.min(t.longueur - 0.01, e.z + e.vitesse * dtFrac);
+    const xVisuel = e.x + e.vx * dtFrac;
+    const decVisuel = Math.max(
+      -PARAMETRES_CONDUITE.decalageCameraMax,
+      Math.min(
+        PARAMETRES_CONDUITE.decalageCameraMax,
+        e.decalageCamera + (e.vx - PARAMETRES_CONDUITE.rappelCamera * e.decalageCamera) * dtFrac,
+      ),
+    );
+    this.camera = cameraDerriere(t, z, xVisuel - decVisuel);
     this.route.projeter(t, this.camera);
     const heure = this.heureDe(e);
     const tunnel = t.passages.find((p) => p.type === 'tunnel');
@@ -367,10 +377,10 @@ export class RenduDeLaRoute {
     this.preparerLesTeintes(heure, e);
     this.fond(t, z, heure);
     this.laRoute(t, this.camera.z);
-    this.laVoiture(e);
+    this.laVoiture(e, decVisuel);
 
     const sortie = new Uint32Array(rgba.buffer, rgba.byteOffset, W * H);
-    this.couleurs(sortie, e, t, heure, voitureAuTunnel);
+    this.couleurs(sortie, e, t, heure, voitureAuTunnel, decVisuel);
     this.leCiel(sortie, e, heure);
     if (this.reglages.lampes) this.lesLueurs(sortie, e, t, nuit(heure), voitureAuTunnel);
     if (this.reglages.meteo) this.lesFlocons(sortie, e, t, heure, voitureAuTunnel);
@@ -469,8 +479,10 @@ export class RenduDeLaRoute {
       this.cretes.set(t.reglages.decor, cr);
     }
     const cumul = this.cumul(t);
-    const i = Math.max(0, Math.min(t.troncons, Math.floor(z / TRONCON)));
-    const glisse = cumul[i];
+    const pos = Math.max(0, Math.min(t.troncons, z / TRONCON));
+    const i = Math.min(t.troncons - 1, Math.floor(pos));
+    const f = pos - i;
+    const glisse = cumul[i] + (cumul[i + 1] - cumul[i]) * f;
     const L = LARGEUR_DU_LOINTAIN;
     const offLoin = Math.round(glisse * 0.6);
     const offPres = Math.round(glisse * 1.4);
@@ -966,8 +978,8 @@ export class RenduDeLaRoute {
     }
   }
 
-  /** La voiture de Peter, posée sur l'essieu arrière, avec retard latéral de caméra et glisse sur la route. */
-  private laVoiture(e: EtatDeLaRoute): void {
+  /** La voiture de Peter, posée sur l'essieu arrière, avec retard latéral de caméra et tremblement sur vibreurs/glisse. */
+  private laVoiture(e: EtatDeLaRoute, decVisuel: number): void {
     const jeuPoses = this.d.voitures[e.etape] ?? this.d.voitures[0];
     const choix = poseDuVolant(jeuPoses, e.penche, e.glisse);
     const pose = this.tournee(choix.pose, choix.cran);
@@ -975,7 +987,9 @@ export class RenduDeLaRoute {
     const bas = Math.round(ligneAPlat(RECUL));
     const envol = e.hauteur > 0 ? Math.round((e.hauteur * FOCALE) / RECUL) : 0;
     const rebond = e.hauteur > 0 ? 0 : Math.round(e.tassement * 2.5);
-    const vibre = e.hauteur <= 0 && (e.hors || e.vibre) && e.vitesse > 2 && (e.pas >> 1) % 2 === 0 ? 1 : 0;
+    const enSecousse = e.hauteur <= 0 && e.vitesse > 2 && (e.hors || e.vibre || e.glisse > 0.35);
+    const ampVibre = e.hors || e.glisse > 0.65 ? 2 : 1;
+    const vibre = enSecousse && (e.pas >> 1) % 2 === 0 ? ampVibre : 0;
     const chocSecoue = e.mode === 'choc' && e.attente > 80 ? (e.pas % 2) * 2 - 1 : 0;
     const hauteur = Math.round((pose.metres * FOCALE) / RECUL);
     const largeurPose = (hauteur * pose.largeur) / pose.hauteur;
@@ -983,7 +997,7 @@ export class RenduDeLaRoute {
     const largeurDroite = (hauteurDroite * droite.largeur) / droite.hauteur;
     const signePose = e.penche === 0 ? 0 : Math.sign(e.penche);
     const ancreArriere = e.mode === 'choc' || choix.cran !== 0 ? 0 : signePose * Math.max(0, largeurPose - largeurDroite) * 0.5;
-    const deportCamera = e.mode === 'choc' ? 0 : e.decalageCamera * DEMI_ROUTE * (FOCALE / RECUL);
+    const deportCamera = e.mode === 'choc' ? 0 : decVisuel * DEMI_ROUTE * (FOCALE / RECUL);
     const x = Math.round(W / 2 + deportCamera + ancreArriere) + chocSecoue;
     const y = bas - envol + rebond + (e.mode === 'choc' ? 0 : vibre);
     // L'ombre reste au sol, sous les roues : en saut, la voiture s'en détache.
@@ -1148,7 +1162,7 @@ export class RenduDeLaRoute {
    * le reste, sa couleur sous l'ambiance (la table de l'heure), plus le soleil, les phares et les lampes là où ils portent,
    * la lumière pliée (jamais plus que la couleur du dessin), puis le brouillard par paliers.
    */
-  private couleurs(sortie: Uint32Array, e: EtatDeLaRoute, t: Trace, heure: number, voitureAuTunnel: boolean): void {
+  private couleurs(sortie: Uint32Array, e: EtatDeLaRoute, t: Trace, heure: number, voitureAuTunnel: boolean, decVisuel: number): void {
     const { ib, palier, genre, prof, cote, pente, ciel, remap, estBrille, teintes, teintesDuTunnel, palette, lampes, premiereLampe } = this;
     const reg = this.reglages;
     const n = nuit(heure);
@@ -1170,7 +1184,7 @@ export class RenduDeLaRoute {
     const nbLampes = lampes.length;
     const brume = this.brume;
     const force = reg.brouillard ? this.effets.voile : 0;
-    const decalagePhares = e.decalageCamera * DEMI_ROUTE;
+    const decalagePhares = decVisuel * DEMI_ROUTE;
     for (let y = 0; y < VUE_H; y++) {
       const o = y * W;
       const cy = (y + 0.5 - HORIZON) / FOCALE;

@@ -537,6 +537,43 @@ describe('le moteur physique de la route (src/route/physique.ts)', () => {
     // Et avec le retard caméra, toute la voiture glisse franchement vers la droite sur la route.
     expect(gaucheVirageAvecCam).toBeGreaterThan(gaucheToutDroit + 8);
   });
+
+  it('pousse vers l’extérieur en virage (force centrifuge), incline par force latérale et interpole caméra et parallaxe entre pas', () => {
+    const t = tracer(GRAINE_DU_JEU, 0);
+    const virage = t.virages.find((v) => Math.abs(v.courbure) >= 0.5)!;
+    const zMilieu = Math.floor((virage.debut + virage.fin) / 2) * TRONCON;
+    const signe = Math.sign(virage.courbure);
+
+    // Sans braquer en virage rapide, la force centrifuge pousse vers l'extérieur (-signe) et incline la caisse.
+    const e = enCourse(0, zMilieu);
+    e.vitesse = 42;
+    e.rapport = 5;
+    e.meteo = 'eclaircie';
+    for (let i = 0; i < 12; i++) {
+      e.z = zMilieu;
+      e.x = 0;
+      avancer(e, { volant: 0, gaz: 1, frein: 0, radio: false });
+    }
+    expect(Math.sign(e.vx)).toBe(-signe);
+    expect(Math.sign(e.penche)).toBe(signe);
+
+    // Interpolation fluide de la caméra et de la parallaxe entre deux pas fixes (fraction = 0 vs 0.5).
+    const rendu = new RenduDeLaRoute();
+    Object.assign(rendu.reglages, { heure: 0, brouillard: false, soleil: false, phares: false, lampes: false, meteo: false });
+    const a = new Uint8ClampedArray(W * H * 4);
+    const b = new Uint8ClampedArray(W * H * 4);
+    const etatInterp = enCourse(0, zMilieu);
+    etatInterp.vitesse = 30;
+    etatInterp.vx = 1.5;
+    rendu.dessiner(etatInterp, 0, a);
+    rendu.dessiner(etatInterp, 0.5, b);
+    let diff = 0;
+    for (let i = 0; i < a.length; i += 4) {
+      if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) diff++;
+    }
+    expect(diff).toBeGreaterThan(200);
+  });
 });
+
 
 
