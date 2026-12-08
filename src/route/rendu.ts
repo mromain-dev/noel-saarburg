@@ -256,6 +256,7 @@ export class RenduDeLaRoute {
   private readonly teintes: Uint32Array[] = Array.from({ length: PALIERS }, () => new Uint32Array(256));
   private readonly teintesDuTunnel: Uint32Array[] = Array.from({ length: PALIERS }, () => new Uint32Array(256));
   private readonly estBrille = new Uint8Array(256);
+  private readonly estFeu = new Uint8Array(256);
   private remap = allumees(0, false);
   private readonly cretes = new Map<string, ReturnType<typeof cretes>>();
   private readonly cumuls = new WeakMap<Trace, Float32Array>();
@@ -284,6 +285,8 @@ export class RenduDeLaRoute {
     this.d = d;
     this.palette = palette.map(rgb);
     for (const i of BRILLE) this.estBrille[i] = 1;
+    this.estFeu[C.feuEteint] = 1;
+    for (const i of d.feux) this.estFeu[i] = 1;
   }
 
   /** Les indices de palette de la dernière image (pour les tests). */
@@ -907,7 +910,7 @@ export class RenduDeLaRoute {
    * Pose un dessin, réduit au plus proche pixel : centré en x, posé sur la ligne y, haut de `hauteur` pixels,
    * à la profondeur `profondeur` (en mètres), avec sa forme pour la lumière.
    */
-  private dessin(d: Dessin, x: number, y: number, hauteur: number, p: number, profondeur: number): void {
+  private dessin(d: Dessin, x: number, y: number, hauteur: number, p: number, profondeur: number, feuxAllumes = false): void {
     if (hauteur < 1) return;
     const largeur = (hauteur * d.largeur) / d.hauteur;
     const x0 = Math.round(x - largeur / 2);
@@ -915,7 +918,7 @@ export class RenduDeLaRoute {
     const lp = Math.max(1, Math.round(largeur));
     const hp = Math.max(1, Math.round(hauteur));
     if (x0 >= W || x0 + lp <= 0 || y0 >= VUE_H || y0 + hp <= 0) return;
-    const { ib, palier, genre, prof, cote, pente } = this;
+    const { ib, palier, genre, prof, cote, pente, estFeu } = this;
     const rond = d.forme === 'rond';
     // Une image a son relief : il se pose sur sa forme, et ce qui est plat regarde alors de côté par endroits.
     const N = d.normales;
@@ -933,8 +936,9 @@ export class RenduDeLaRoute {
         while (b > a && d.px[ligne + colonne(b)] === VIDE) b--;
       }
       for (let i = Math.max(0, -x0); i < lp && x0 + i < W; i++) {
-        const c = d.px[ligne + colonne(i)];
-        if (c === VIDE) continue;
+        const raw = d.px[ligne + colonne(i)];
+        if (raw === VIDE) continue;
+        const c = feuxAllumes && estFeu[raw] ? C.feu : raw;
         const q = o + x0 + i;
         ib[q] = c;
         palier[q] = p;
@@ -961,13 +965,18 @@ export class RenduDeLaRoute {
     const choix = poseDuVolant(this.d.voitures[e.etape] ?? this.d.voitures[0], e.penche, e.glisse);
     const pose = this.tournee(choix.pose, choix.cran);
     const bas = Math.round(ligneAPlat(RECUL));
-    const secoue = (e.hors && e.vitesse > 2 && (e.pas >> 1) % 2 === 0 ? 1 : 0) + (e.mode === 'choc' && e.attente > 80 ? (e.pas % 2) * 2 - 1 : 0);
+    const envol = e.hauteur > 0 ? Math.round((e.hauteur * FOCALE) / RECUL) : 0;
+    const rebond = e.hauteur > 0 ? 0 : Math.round(e.tassement * 2.5);
+    const vibre = e.hauteur <= 0 && (e.hors || e.vibre) && e.vitesse > 2 && (e.pas >> 1) % 2 === 0 ? 1 : 0;
+    const chocSecoue = e.mode === 'choc' && e.attente > 80 ? (e.pas % 2) * 2 - 1 : 0;
+    const deport = e.mode === 'choc' ? 0 : Math.round(e.derive * 5);
     const hauteur = Math.round((pose.metres * FOCALE) / RECUL);
-    const x = W / 2 + (e.mode === 'choc' ? secoue : 0);
-    const y = bas + (e.mode === 'choc' ? 0 : secoue);
-    // L'ombre d'abord, sous la caisse et entre les roues : elle pose la voiture sur la route. La voiture l'efface là où elle se dessine.
-    if (this.reglages.ombre) this.ombreSous(pose, x, y, hauteur);
-    this.dessin(pose, x, y, hauteur, 0, RECUL);
+    const x = W / 2 + deport + chocSecoue;
+    const y = bas - envol + rebond + (e.mode === 'choc' ? 0 : vibre);
+    // L'ombre reste au sol, sous les roues : en saut, la voiture s'en détache.
+    if (this.reglages.ombre) this.ombreSous(pose, x, bas, hauteur);
+    const freine = (e.mode === 'course' || e.mode === 'arrivee') && e.freine > 0.05;
+    this.dessin(pose, x, y, hauteur, 0, RECUL, freine);
   }
 
   /** La pose droite tournée de `cran` crans (faite une fois). */
@@ -1504,6 +1513,13 @@ export class RenduDeLaRoute {
         this.lueur(sortie, z, x, h, d, rouge, 0.9 * jour, 0.35 + 0.4 * brume, brume, 1.5);
       }
     }
+    // Les feux stop de Peter au freinage.
+    if ((e.mode === 'course' || e.mode === 'arrivee') && e.freine > 0.05) {
+      const forceStop = (0.35 + 0.35 * e.freine) * jour;
+      for (const s of [-1, 1]) {
+        this.lueur(sortie, e.z + 0.1, e.x + s * 0.16 + e.derive * 0.14, 0.52 + e.hauteur, RECUL + 0.1, rouge, forceStop, 0.14 + 0.1 * brume, brume, 1.5);
+      }
+    }
   }
 
   /**
@@ -1602,11 +1618,13 @@ export class RenduDeLaRoute {
     });
   }
 
-  /** Le haut de l'écran : l'année en grand, le temps, les points de contrôle, la vitesse ; le compte à rebours. */
+  /** Le haut de l'écran : l'année en grand, le temps, les points de contrôle, la vitesse, le rapport et le compte-tours ; le compte à rebours. */
   private leHaut(sortie: Uint32Array, e: EtatDeLaRoute): void {
     const or = emballer(this.palette[C.or]);
     const blanc = emballer(this.palette[C.neige]);
     const rouge = emballer(this.palette[C.rouge]);
+    const ombre = emballer(this.palette[C.noir]);
+    const eteint = emballer(this.palette[C.metalSombre]);
     this.texte(sortie, String(e.annee), 6, -2, or, 2);
     const secondes = Math.ceil(e.temps / PAS_PAR_SECONDE);
     this.texte(sortie, `TEMPS ${secondes}`, 76, 2, secondes <= 5 && e.pas % 50 < 25 ? rouge : blanc);
@@ -1615,6 +1633,20 @@ export class RenduDeLaRoute {
     const kmh = Math.round(e.vitesse * 3.6);
     const v = `${kmh} KM/H`;
     this.texte(sortie, v, W - 6 - v.length * 6, 2, blanc);
+    // Rapport engagé et compte-tours en haut à droite, strictement au-dessus de y = 20 (SOUS_LE_HAUT).
+    this.texte(sortie, String(e.rapport), 258, 9, or);
+    const crans = Math.max(1, Math.min(10, Math.round(e.regime * 10)));
+    for (let k = 0; k < 10; k++) {
+      const bx = 266 + k * 5;
+      const actif = k < crans;
+      const col = !actif ? eteint : k >= 8 ? rouge : k >= 5 || e.turbo > 0.6 ? or : blanc;
+      for (let y = 14; y < 18; y++) {
+        for (let dx = 0; dx < 4; dx++) {
+          sortie[(y + 1) * W + bx + dx + 1] = ombre;
+          sortie[y * W + bx + dx] = col;
+        }
+      }
+    }
     const station = nomDeLaStation(e);
     if (station) this.texte(sortie, station, NOM_DE_LA_STATION.x, NOM_DE_LA_STATION.y, or);
     if (e.mode === 'depart') {

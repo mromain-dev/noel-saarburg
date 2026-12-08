@@ -92,10 +92,10 @@ Décidé par Mathieu le 6 décembre 2026. Le fil : [progression.md](progression.
 
 | Geste | Effet |
 | --- | --- |
-| Accélérer, freiner | La voiture monte jusqu'à sa vitesse de pointe, qui baisse quand la route blanchit. |
-| Tourner | La voiture glisse de côté. Dans un virage, la route la pousse vers l'extérieur. |
-| Sortir de la route | Dans la neige du bas-côté : la vitesse tombe. Un sapin, un tronc, une congère : arrêt net, deux secondes perdues. |
-| Toucher une autre voiture | Un coup de frein, un peu de temps perdu. |
+| Accélérer, freiner | Cinq rapports avec courbe de couple et turbo ; la vitesse de pointe baisse quand la route blanchit ; freiner dépend de l'adhérence et allume les feux stop de jour comme de nuit. |
+| Tourner | Inertie latérale et dérive du train arrière (rattrapable au contre-braquage). Dans un virage, la route pousse vers l'extérieur ; sur les crêtes rapides, la voiture décolle et la suspension amortit la réception. |
+| Sortir de la route | Les bordures font vibrer la caisse ; dans la neige du bas-côté, la vitesse tombe. Un sapin, un tronc, une congère : arrêt net, deux secondes perdues. |
+| Toucher une autre voiture | Un coup de frein, un rebond latéral et un peu de temps perdu. |
 | Passer un point de contrôle | Du temps est rendu. Au dernier de l'étape, l'année recule de dix ans. |
 | Changer de station | La musique de l'époque, une autre, ou le moteur seul. |
 | Le temps tombe à zéro | L'écran « Guru Meditation », puis reprise au dernier point de contrôle. |
@@ -238,7 +238,7 @@ Les commandes de la ville rendent une action par appui. Ici, il faut savoir ce q
 
 - **La radio** : une musique par époque, sur le même air, qui change de couleur à chaque décennie ([composer.md](composer.md)). Le bouton passe à la station suivante ; la dernière est le silence, et on n'entend plus que le moteur.
   Programmé le 6 décembre 2026 (`src/music/route.ts`, `src/route/musique.ts`) : trois stations, la musique de l'époque, celle de l'époque d'avant (en 1986, celle d'aujourd'hui), le moteur seul. Le nom de la station s'affiche deux secondes sous le temps. Quand l'année recule, la musique prend la couleur de la nouvelle époque au début du motif suivant, sans couper l'air. Le moteur tourne toujours, discret sous la musique.
-- **Les bruitages**, calculés : le moteur (sa hauteur suit la vitesse), les pneus sur la neige et sur le sec, le dérapage, le choc, le vent, le tunnel (le moteur résonne), le train et la sonnerie du passage à niveau, le point de contrôle (un coup de cloche), le grésillement du poste avant la voix.
+- **Les bruitages**, calculés : le moteur (cinq rapports, turbo et chute de régime), les pneus et le dérapage sur sec, neige et verglas, l'atterrissage après un saut sur crête, le choc, le vent, le tunnel (le moteur résonne), le train et la sonnerie du passage à niveau, le point de contrôle (un coup de cloche), le grésillement du poste avant la voix.
 
 ## Les images
 

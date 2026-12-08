@@ -99,6 +99,32 @@ export interface EtatDeLaRoute {
   hors: boolean;
   /** La voiture dérape (le bruit des pneus ne part qu'au début). */
   derape: boolean;
+  /** La vitesse latérale, en demi-largeurs de route par seconde. */
+  vx: number;
+  /** L'angle de dérive de l'arrière, de −1 à 1. */
+  derive: number;
+  /** Le rapport de boîte engagé, de 1 à 5. */
+  rapport: number;
+  /** Le régime réel du moteur, du ralenti (0,2) à 1. */
+  regime: number;
+  /** Les pas restants de coupure d'embrayage lors d'un changement de rapport. */
+  passageRapport: number;
+  /** La charge du turbo, de 0 à 1. */
+  turbo: number;
+  /** Le patinage des roues motrices au sol, de 0 à 1. */
+  patinage: number;
+  /** L'intensité du freinage en cours, de 0 à 1 (pour les feux stop). */
+  freine: number;
+  /** La hauteur de la voiture au-dessus de la route lors d'un saut sur crête, en mètres. */
+  hauteur: number;
+  /** La vitesse verticale de la voiture dans le monde, en m/s. */
+  vy: number;
+  /** Le tassement de la suspension, de −0,5 (détente) à 1 (écrasée). */
+  tassement: number;
+  /** La vitesse verticale de la suspension, par seconde. */
+  vTassement: number;
+  /** Les roues extérieures roulent sur le bourrelet du bord avant le hors-piste. */
+  vibre: boolean;
 
   /** Les pas qui restent au chronomètre. */
   temps: number;
@@ -174,6 +200,19 @@ export function etatDeDepart(graine: number, etape = 0): EtatDeLaRoute {
     glisse: 0,
     hors: false,
     derape: false,
+    vx: 0,
+    derive: 0,
+    rapport: 1,
+    regime: 0.2,
+    passageRapport: 0,
+    turbo: 0,
+    patinage: 0,
+    freine: 0,
+    hauteur: 0,
+    vy: 0,
+    tassement: 0,
+    vTassement: 0,
+    vibre: false,
     temps: r.temps.depart * PAS_PAR_SECONDE,
     controles: 0,
     annee: r.annee,

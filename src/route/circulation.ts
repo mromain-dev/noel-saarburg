@@ -242,16 +242,25 @@ export function toucherLesVehicules(e: EtatDeLaRoute): boolean {
         // Par l'arrière : derrière lui, à sa vitesse (un peu moins).
         e.z = v.z - LONGUEUR_VOITURE;
         e.vitesse = Math.min(e.vitesse, Math.max(0, v.v * 0.8));
+        e.tassement = Math.min(1, e.tassement + 0.55);
+        if (Math.abs(e.x - v.x) > 0.15) e.vx += Math.sign(e.x - v.x) * 1.4;
       } else {
-        // De côté : poussé hors de lui.
-        e.x = v.x + (e.x >= v.x ? 1 : -1) * (lx + 0.01);
+        // De côté : poussé hors de lui avec rebond latéral.
+        const cote = e.x >= v.x ? 1 : -1;
+        e.x = v.x + cote * (lx + 0.01);
         e.vitesse *= 0.92;
+        e.vx = cote * Math.max(Math.abs(e.vx) * 0.6, 1.5);
+        e.derive = Math.max(-1, Math.min(1, e.derive - cote * 0.35));
+        e.tassement = Math.min(1, e.tassement + 0.4);
       }
     } else {
       // De face : la vitesse tombe, Peter est rejeté vers sa voie, l'autre vers son bas-côté.
       e.vitesse *= 0.4;
       e.x = v.x + lx + 0.02;
       v.x = Math.max(-1.3, v.x - 0.3);
+      e.vx = Math.max(e.vx, 2.0);
+      e.derive = Math.min(1, e.derive + 0.5);
+      e.tassement = Math.min(1, e.tassement + 0.85);
     }
     if (v.contact === 0) nouveau = true;
     v.contact = CONTACT;

@@ -16,6 +16,8 @@ import { PAS_PAR_SECONDE } from '../config';
 import { LARGEUR_VOITURE, LONGUEUR_VOITURE, NAISSANCE, sensDe } from './circulation';
 import { passageANiveau, railsDe } from './dangers';
 import { type EtatDeLaRoute, heureDe } from './etat';
+import { regime } from './musique';
+import { POINTE } from './physique';
 import { APRES_LE_DERNIER_CONTROLE, ETAPES, LA_GRANDE_MAISON, type Trace, courbureA, premierApres } from './trace';
 
 const DT = 1 / PAS_PAR_SECONDE;
@@ -228,9 +230,23 @@ export function avancerLaFin(e: EtatDeLaRoute, t: Trace): EvenementDeLaPoursuite
   const avant = e.x;
   e.x = glisser(e.x, NOIRE.x, 0.8);
   e.volant = Math.max(-1, Math.min(1, (e.x - avant) / (0.8 * DT)));
+  e.penche += Math.max(-0.04, Math.min(0.04, e.volant - e.penche));
+  e.vx = (e.x - avant) / DT;
+  e.derive = 0;
   e.glisse = 0;
   e.derape = false;
   e.hors = Math.abs(e.x) > 1;
+  e.vibre = false;
+  e.hauteur = 0;
+  e.vy = 0;
+  e.tassement = Math.abs(e.tassement) < 1e-4 && e.vitesse <= 0 ? 0 : e.tassement * 0.85;
+  e.vTassement = Math.abs(e.vTassement) < 1e-4 && e.vitesse <= 0 ? 0 : e.vTassement * 0.85;
+  e.turbo = 0;
+  e.patinage = 0;
+  e.passageRapport = 0;
+  e.freine = e.vitesse > 0.2 ? 0.5 : 0;
+  e.regime = regime(e.vitesse, POINTE);
+  if (e.vitesse <= 0) e.rapport = 1;
   garderLaNoireDevant(e);
   e.heure = heureDe(e.etape, e.z / t.longueur);
 
