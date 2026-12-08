@@ -27,7 +27,7 @@ import { C, type Dessin, type Dessins, GRANDE_MAISON, LARGEUR_DU_LOINTAIN, PALET
 import { NeigeQuiFile } from './effets';
 import { PREMIERE_ETAPE_D_AUTREFOIS, virerLaPose } from './images';
 import { PAS_PAR_SECONDE, type EtatDeLaRoute } from './etat';
-import { AMBIANCE_DU_TUNNEL, GENRE, GYROPHARE, LAMPADAIRE, LAMPE_DU_TUNNEL, couleurDesPhares, phares } from './lumiere';
+import { AMBIANCE_DU_TUNNEL, GENRE, GYROPHARE, LAMPADAIRE, LAMPE_DU_TUNNEL, PHARES, couleurDesPhares, phares } from './lumiere';
 import { EFFETS, type EffetsDuTemps, effetsDuMoment, partDeLAnnonce, souffle } from './meteo';
 import { FIN, LA_GRANDE_MAISON, etapeDeLaNoire, fenetreAllumee, maisonDe, partDuNoir } from './poursuite';
 import { CAMERA_H, type Camera, FOCALE, HORIZON, RECUL, RouteProjetee, VUE_H, cameraDerriere, ligneAPlat } from './projection';
@@ -240,6 +240,8 @@ interface LampeVue {
 }
 
 export class RenduDeLaRoute {
+  /** Position horizontale écran (en pixels) du sprite de la voiture de Peter, pour aligner phares et feux arrière. */
+  private xVoitureEcran = W / 2;
   /** L'indice de palette de chaque pixel. */
   private readonly ib = new Uint8Array(W * H);
   /** Le palier de brouillard de chaque pixel. */
@@ -999,6 +1001,7 @@ export class RenduDeLaRoute {
     const ancreArriere = e.mode === 'choc' || choix.cran !== 0 ? 0 : signePose * Math.max(0, largeurPose - largeurDroite) * 0.5;
     const deportCamera = e.mode === 'choc' ? 0 : decVisuel * DEMI_ROUTE * (FOCALE / RECUL);
     const x = Math.round(W / 2 + deportCamera + ancreArriere) + chocSecoue;
+    this.xVoitureEcran = x;
     const y = bas - envol + rebond + (e.mode === 'choc' ? 0 : vibre);
     // L'ombre reste au sol, sous les roues : en saut, la voiture s'en détache.
     if (this.reglages.ombre) this.ombreSous(pose, x, bas, hauteur);
@@ -1184,7 +1187,11 @@ export class RenduDeLaRoute {
     const nbLampes = lampes.length;
     const brume = this.brume;
     const force = reg.brouillard ? this.effets.voile : 0;
-    const decalagePhares = decVisuel * DEMI_ROUTE;
+    const xArriere = ((this.xVoitureEcran - W / 2) * RECUL) / FOCALE;
+    const capPhares = e.mode === 'choc' ? 0 : e.cap;
+    const decalagePhares = xArriere + Math.sin(capPhares) * (PHARES.z - RECUL);
+    const hauteurPhares = e.mode === 'choc' ? 0 : e.hauteur;
+    void decVisuel;
     for (let y = 0; y < VUE_H; y++) {
       const o = y * W;
       const cy = (y + 0.5 - HORIZON) / FOCALE;
@@ -1245,7 +1252,7 @@ export class RenduDeLaRoute {
           const X = ((x + 0.5 - W / 2) * d) / FOCALE;
           const Y = CAMERA_H - cy * d;
           if (allumerPhares) {
-            const v = phares(X - decalagePhares, Y, d, nx, ny, nz);
+            const v = phares(X - decalagePhares, Y, d, nx, ny, nz, capPhares, hauteurPhares);
             if (v > 0) {
               const q = enPaliers(v, x, y);
               lr += pc[0] * q;
@@ -1541,11 +1548,12 @@ export class RenduDeLaRoute {
         this.lueur(sortie, z, x, h, d, rouge, 0.9 * jour, 0.35 + 0.4 * brume, brume, 1.5);
       }
     }
-    // Les feux stop de Peter au freinage.
+    // Les feux stop de Peter au freinage, alignés sur l'arrière du sprite.
     if ((e.mode === 'course' || e.mode === 'arrivee') && e.freine > 0.05) {
       const forceStop = (0.35 + 0.35 * e.freine) * jour;
+      const xMonde = this.camera.x / DEMI_ROUTE + ((this.xVoitureEcran - W / 2) * RECUL) / (FOCALE * DEMI_ROUTE);
       for (const s of [-1, 1]) {
-        this.lueur(sortie, e.z + 0.1, e.x + s * 0.16, 0.52 + e.hauteur, RECUL + 0.1, rouge, forceStop, 0.14 + 0.1 * brume, brume, 1.5);
+        this.lueur(sortie, e.z + 0.1, xMonde + s * 0.16, 0.52 + e.hauteur, RECUL + 0.1, rouge, forceStop, 0.14 + 0.1 * brume, brume, 1.5);
       }
     }
   }

@@ -117,6 +117,9 @@ describe('les images à la place des dessins (src/route/images.ts)', () => {
     expect(rendu.remplacements[d.vitres[0]]).toBe(C.fenetre);
     // Le rouge du piquet reste le sien.
     expect(rendu.remplacements[rouge]).toBe(rouge);
+    // Une voiture dont la carrosserie est majoritairement rouge ou orange (2016, 1986) ne bascule pas en feu.
+    const { dessins: dRouge } = dessinsAvecImages({ 'peter-2016-tout-droit': image(60, 46, '#c0202a') }, PALETTE_D_ESSAI);
+    expect(dRouge.feux).toEqual([]);
   });
 
   it('reconnaît un feu et une vitre à leur teinte', () => {

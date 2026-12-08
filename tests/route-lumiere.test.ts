@@ -65,6 +65,9 @@ describe('la lumière de la route (src/route/lumiere.ts, src/route/rendu.ts)', (
     expect(phares(0, 0, 15, 0, 1, 0)).toBeGreaterThan(phares(0, 0, 80, 0, 1, 0));
     // Le dos d'un objet ne reçoit rien : il ne regarde pas les phares.
     expect(phares(0, 0.5, 15, 0, 0, 1)).toBe(0);
+    // Quand la voiture tourne (cap != 0), le faisceau pivote du côté où elle pointe.
+    expect(phares(3, 0, 15, 0, 1, 0, 0.25)).toBeGreaterThan(phares(-3, 0, 15, 0, 1, 0, 0.25));
+    expect(phares(-3, 0, 15, 0, 1, 0, -0.25)).toBeGreaterThan(phares(3, 0, 15, 0, 1, 0, -0.25));
     // Jaunes avant 1993.
     expect(couleurDesPhares(1986)[2]).toBeLessThan(couleurDesPhares(2026)[2]);
   });

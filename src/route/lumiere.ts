@@ -52,24 +52,40 @@ export function couleurDesPhares(annee: number): Rgb {
  * Vus de derrière la voiture, les deux faisceaux se fondent en un seul éventail, qui part de la largeur de la voiture
  * et s'ouvre ; il est plus fort le long des deux axes, et faiblit au loin.
  */
-export function phares(X: number, Y: number, Z: number, nx: number, ny: number, nz: number): number {
-  const dz = Z - PHARES.z;
+export function phares(
+  X: number,
+  Y: number,
+  Z: number,
+  nx: number,
+  ny: number,
+  nz: number,
+  cap = 0,
+  hauteur = 0,
+): number {
+  const rz = Z - PHARES.z;
+  const sinCap = cap === 0 ? 0 : Math.sin(cap);
+  const cosCap = cap === 0 ? 1 : Math.cos(cap);
+  const dz = X * sinCap + rz * cosCap;
   if (dz <= 0) return 0;
+  const xLoc = X * cosCap - rz * sinCap;
+  const yPhare = PHARES.hauteur + hauteur;
   // Ce qui est haut n'est pas dans le faisceau.
-  const haut = Y <= 1.2 ? 1 : Y >= 3.2 ? 0 : 1 - (Y - 1.2) / 2;
+  const yRel = Y - hauteur;
+  const haut = yRel <= 1.2 ? 1 : yRel >= 3.2 ? 0 : 1 - (yRel - 1.2) / 2;
   if (haut <= 0) return 0;
   // La surface doit regarder vers les phares (le sol, oui ; le dos d'un objet, non).
-  const versPhares = ny * (PHARES.hauteur - Y) - nz * dz - nx * X;
+  const versPhares = ny * (yPhare - Y) - nz * rz - nx * X;
   if (versPhares <= 0) return 0;
   const axe = PHARES.ecart + dz * FAISCEAU.divergence;
-  const demi = axe + 0.4 + FAISCEAU.angle * dz;
-  const u = X / demi;
+  const demi = axe + 0.45 + FAISCEAU.angle * dz;
+  const u = xLoc / demi;
   if (u <= -1 || u >= 1) return 0;
-  // L'éventail, puis les deux axes un peu plus forts.
-  const ax = Math.abs(X) - axe;
-  const largeurDeLAxe = 0.3 + 0.12 * dz;
+  // L'éventail à bord doux (pente nulle aux bords) et les deux faisceaux un peu plus forts.
+  const ax = Math.abs(xLoc) - axe;
+  const largeurDeLAxe = 0.32 + 0.12 * dz;
   const surLAxe = ax * ax < largeurDeLAxe * largeurDeLAxe ? 1 - (ax * ax) / (largeurDeLAxe * largeurDeLAxe) : 0;
-  const travers = (1 - u * u) * (0.75 + 0.25 * surLAxe);
+  const bord = 1 - u * u;
+  const travers = bord * bord * (0.68 + 0.32 * surLAxe);
   const pied = Math.min(1, dz / FAISCEAU.pied);
   // Les feux de croisement visent bas : passé la coupure, la route retombe dans le noir, en douceur.
   const c = (dz - FAISCEAU.coupure) / FAISCEAU.fondu;
