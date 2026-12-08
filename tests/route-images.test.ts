@@ -183,8 +183,9 @@ describe('la pose de la voiture (src/route/rendu.ts)', () => {
     const avec = { ...voitures[0], virage: { droite, gauche } };
     expect(poseDuVolant(avec, 0)).toEqual({ pose: droite[0], cran: 0 });
     expect(poseDuVolant(avec, 0.2).pose).toBe(droite[1]);
-    expect(poseDuVolant(avec, -0.5).pose).toBe(gauche[2]);
-    expect(poseDuVolant(avec, 1, 1)).toEqual({ pose: droite[4], cran: 0 });
+    expect(poseDuVolant(avec, -0.5).pose).toBe(gauche[1]);
+    expect(poseDuVolant(avec, -0.5, 0.6).pose).toBe(gauche[2]);
+    expect(poseDuVolant(avec, 1, 1)).toEqual({ pose: droite[2], cran: 0 });
   });
 
   it('penche le haut de l’image et laisse les roues en place', () => {
