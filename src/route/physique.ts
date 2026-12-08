@@ -1,24 +1,62 @@
 /**
- * Le moteur physique de la route : boîte à cinq rapports, courbe de couple et turbo, inertie latérale et dérive
- * contrôlable au contre-braquage, freinage lié à l'adhérence, relief vertical avec délestage et sauts sur crêtes,
- * suspension et vibreur de bord de route. Sans Phaser, par pas fixes de 1/50 s.
+ * Le moteur physique de la route : modèle vélo sur essieu arrière avec découplage orientation (`cap`) / vecteur
+ * vitesse (`vx`, `vitesse`), projection sur les axes avant et latéral, grip latéral réglable, boîte à cinq rapports,
+ * courbe de couple et turbo, freinage lié à l'adhérence, relief vertical avec sauts sur crêtes, suspension et vibreur
+ * de bord de route. Sans Phaser, par pas fixes de 1/50 s.
  *
- * Toutes les constantes sont nommées en tête, avec leur unité.
+ * Toutes les constantes clés de maniabilité et de grip sont regroupées en tête dans `PARAMETRES_CONDUITE`.
  */
 
 import type { Conduite } from '../input/conduite';
 import { DEMI_VOITURE } from './circulation';
 import { type EtatDeLaRoute, PAS_PAR_SECONDE } from './etat';
 import { RALENTI } from './musique';
-import { type Trace, altitudeA, courbureA, penteA } from './trace';
+import { DEMI_ROUTE, type Trace, altitudeA, courbureA, penteA } from './trace';
 
 /** La durée d'un pas, en secondes. */
 export const DT = 1 / PAS_PAR_SECONDE;
 
+/**
+ * Paramètres clés de la dynamique du véhicule, regroupés pour être ajustés facilement.
+ * Tous s'expriment en unités physiques (m, s, rad).
+ */
+export const PARAMETRES_CONDUITE = {
+  /** L'accélération de référence à l'arrêt, en m/s². */
+  acceleration: 10,
+  /** La vitesse de pointe sur route sèche, en m/s (165 km/h). */
+  vitesseMax: 46,
+  /** La vitesse de braquage du volant (en unités de volant par seconde). */
+  vitesseBraquage: 15,
+  /** L'angle maximal des roues avant à basse vitesse, en radians (~19°). */
+  braquageMax: 0.33,
+  /** La vitesse de référence qui adoucit l'angle de braquage à haute vitesse, en m/s. */
+  vitesseSensibilite: 13.5,
+  /** L'empattement entre l'essieu arrière (pivot) et l'essieu avant, en mètres. */
+  empattement: 2.6,
+  /** L'angle maximal de cap par rapport à la route, en radians (~24°). */
+  capMax: 0.42,
+  /** Le rappel de chasse du cap vers l'axe de la route (s⁻¹, nul à l'arrêt). */
+  rappelCap: 2.5,
+  /** La stabilité directionnelle qui ramène le cap vers le vecteur vitesse en dérive (s⁻¹). */
+  stabiliteDerive: 0.85,
+  /** Le facteur de grip latéral sur route sèche (amortissement de la vitesse latérale, s⁻¹). */
+  gripLateral: 5.2,
+  /** Le grip latéral minimal conservé sur verglas ou forte glisse (s⁻¹). */
+  gripMinimum: 0.28,
+  /** La saturation du grip latéral quand la vitesse de glisse monte (permet un léger drift). */
+  saturationLat: 0.09,
+  /** La courbure géométrique de la route pour `courbure = 1`, en rad/m. */
+  courbureRoute: 0.0062,
+  /** La traînée aérodynamique à vitesse maximale, en m/s². */
+  traineeAero: 2.6,
+  /** La résistance au roulement, en m/s². */
+  roulement: 0.7,
+} as const;
+
 /** La vitesse de pointe sur route sèche, en m/s (165 km/h). */
-export const POINTE = 46;
+export const POINTE = PARAMETRES_CONDUITE.vitesseMax;
 /** L'accélération à l'arrêt, en m/s² ; elle baisse avec la vitesse (`ESSOUFFLEMENT`). */
-export const ACCELERATION = 10;
+export const ACCELERATION = PARAMETRES_CONDUITE.acceleration;
 /** La part de l'accélération perdue à la vitesse de pointe. */
 export const ESSOUFFLEMENT = 0.75;
 /** Le ralentissement sans gaz, en m/s². */
@@ -32,12 +70,12 @@ export const FREIN_HORS = 14;
 /** La pente freine ou pousse : la part de la gravité qui compte (9,8 m/s² par unité de pente). */
 export const PENTE = 0.5 * 9.8;
 
-/** La vitesse de côté au volant à fond, à la vitesse de pointe, en demi-largeurs de route par seconde. */
+/** La vitesse de côté de référence (utilisée aussi pour l'estimation du pilote automatique), en demi-largeurs/s. */
 export const DIRECTION = 2.2;
 /** La poussée du virage le plus serré à la vitesse de pointe, en demi-largeurs de route par seconde. */
 export const CENTRIFUGE = 1.8;
 /** La part du volant rattrapée à chaque pas sur route sèche (le clavier tout ou rien s'en trouve adouci). */
-export const REACTION = 0.3;
+export const REACTION = 0.24;
 /** La même sur le verglas : la voiture répond en retard. */
 export const REACTION_GLACE = 0.03;
 /** Ce que la voiture peut pencher de plus à chaque pas, à l'image : du tout droit au volant à fond en une demi-seconde. */
@@ -71,24 +109,17 @@ export const TURBO_DESCENTE = 2.8;
 
 /** L'adhérence motrice maximale sur route sèche (m/s²), traînée aérodynamique (m/s² à POINTE), roulement et frein moteur. */
 export const TRACTION_MAX = 17.5;
-export const TRAINEE_AERO = 2.6;
-export const ROULEMENT = 0.7;
+export const TRAINEE_AERO = PARAMETRES_CONDUITE.traineeAero;
+export const ROULEMENT = PARAMETRES_CONDUITE.roulement;
 export const FREIN_MOTEUR = 1.1;
 /** Freinage dû à la dérive, au bourrelet du bord et à la neige épaisse hors piste (m/s²). */
 export const FREIN_DERAPAGE = 3.8;
 export const FREIN_BORD = 1.6;
 export const FREIN_HORS_NEIGE = 22;
 
-/** La dynamique latérale : raideur de maintien du cap, rappel, seuil de dérive et contre-braquage. */
-export const RAIDEUR = 9.0;
-export const RAIDEUR_MIN = 0.8;
-export const RAPPEL_VOLANT = 1.25;
-export const SEUIL_GLISSE = 1.25;
-export const DERIVE_MONTEE = 4.2;
-export const DERIVE_RETOUR = 3.2;
-export const CONTRE_BRAQUAGE = 2.2;
-export const EXPOSANT_VITESSE = 0.72;
-export const GAIN_VITESSE = 1.06;
+/** Rappel du volant et angle de glisse correspondant à une dérive pleine (rad). */
+export const RAPPEL_VOLANT = 1.2;
+export const ECHELLE_DERIVE = 0.17;
 /** Demi-largeur au-delà de laquelle les roues extérieures mordent le bourrelet du bord. */
 export const BORD_VIBRE = 0.92;
 
@@ -126,6 +157,37 @@ export function regimeDeRoues(v: number, p: number, rapport: number): number {
   return borne(RALENTI + (1 - RALENTI) * (Math.abs(v) / Math.max(1, cible)), RALENTI, 1);
 }
 
+/**
+ * Projette un vecteur vitesse 2D `(vxM, vz)` (m/s dans le repère de la route) sur l'axe avant `(sin cap, cos cap)`
+ * et l'axe latéral `(cos cap, -sin cap)` de la voiture.
+ */
+export function projeterVitesse(vxM: number, vz: number, cap: number): { vAvant: number; vLat: number } {
+  const s = Math.sin(cap);
+  const c = Math.cos(cap);
+  return {
+    vAvant: vxM * s + vz * c,
+    vLat: vxM * c - vz * s,
+  };
+}
+
+/**
+ * Vitesse angulaire de lacet (rad/s) issue du modèle vélo autour de l'essieu arrière : proportionnelle à `vAvant / empattement`
+ * et strictement nulle à l'arrêt (aucun pivotement sur place).
+ */
+export function vitesseAngulaireVelo(
+  vAvant: number,
+  volant: number,
+  adh: number,
+  empattement: number = PARAMETRES_CONDUITE.empattement,
+): number {
+  if (vAvant <= 0) return 0;
+  const tanDelta =
+    (volant * Math.tan(PARAMETRES_CONDUITE.braquageMax)) /
+    (1 + Math.pow(vAvant / PARAMETRES_CONDUITE.vitesseSensibilite, 1.35));
+  const adhDir = 0.22 + 0.78 * adh;
+  return (vAvant / Math.max(0.5, empattement)) * tanDelta * adhDir;
+}
+
 /** Courbure verticale lissée du tracé en `z` (m⁻¹ : négative sur une crête, positive dans un creux). */
 export function courbureVerticaleA(t: Trace, z: number): number {
   const z0 = Math.max(0, z - FENETRE_PENTE);
@@ -145,6 +207,7 @@ export function reinitialiserLaPhysique(e: EtatDeLaRoute): void {
   e.derape = false;
   e.hors = false;
   e.vx = 0;
+  e.cap = 0;
   e.derive = 0;
   e.rapport = 1;
   e.regime = RALENTI;
@@ -160,8 +223,8 @@ export function reinitialiserLaPhysique(e: EtatDeLaRoute): void {
 }
 
 /**
- * Un pas de physique mécanique et latérale en course : boîte à cinq rapports, turbo, patinage, vitesse longitudinale,
- * inertie latérale, dérive contrôlable et contact avec les parois. Rend la vitesse et la charge verticale du pas.
+ * Un pas de physique mécanique et latérale en course : orientation découplée sur l'essieu arrière, projection sur les
+ * axes avant/latéral avec grip réglable, boîte à cinq rapports, turbo, patinage et contact avec les parois.
  */
 export function pasPhysique(
   e: EtatDeLaRoute,
@@ -178,19 +241,23 @@ export function pasPhysique(
   e.vibre = vibre;
   e.freine = c.frein;
 
-  const vAvant = e.vitesse;
+  const vInitial = e.vitesse;
   const enLAir = e.hauteur > 0;
   const adhEff = enLAir ? 0 : adh * (hors ? 0.75 : 1);
-  const chargeSol = enLAir ? 0 : borne(1 + (courbureVerticaleA(t, e.z) * vAvant * vAvant) / GRAVITE_SAUT, 0, 1.45);
+  const chargeSol = enLAir ? 0 : borne(1 + (courbureVerticaleA(t, e.z) * vInitial * vInitial) / GRAVITE_SAUT, 0, 1.45);
 
   // Boîte automatique à cinq rapports avec hystérésis et coupure courte à l'embrayage.
   if (e.passageRapport > 0) e.passageRapport--;
   if (!enLAir && e.passageRapport === 0) {
-    if (e.rapport < 5 && c.gaz > 0.2 && ((e.patinage < 0.35 && vAvant >= p * V_MONTEE[e.rapport - 1]) || vAvant >= p * V_MAX_RAPPORT[e.rapport - 1])) {
+    if (
+      e.rapport < 5 &&
+      c.gaz > 0.2 &&
+      ((e.patinage < 0.35 && vInitial >= p * V_MONTEE[e.rapport - 1]) || vInitial >= p * V_MAX_RAPPORT[e.rapport - 1])
+    ) {
       e.rapport++;
       e.passageRapport = DUREE_MONTEE;
       ev.push('rapport');
-    } else if (e.rapport > 1 && vAvant <= p * (V_DESCENTE[e.rapport - 2] + (c.gaz > 0.8 ? 0.04 : 0))) {
+    } else if (e.rapport > 1 && vInitial <= p * (V_DESCENTE[e.rapport - 2] + (c.gaz > 0.8 ? 0.04 : 0))) {
       e.rapport--;
       e.passageRapport = DUREE_DESCENTE;
       ev.push('rapport');
@@ -206,16 +273,16 @@ export function pasPhysique(
     e.turbo = Math.max(0, e.turbo - TURBO_DESCENTE * (1 + c.frein) * DT);
   }
 
-  // Direction : le volant de la voiture suit le joueur, avec rappel plus vif au relâcher et au contre-braquage.
+  // Braquage des roues avant (adoucissement du clavier tout ou rien selon l'adhérence).
   let reaction = REACTION * adh + REACTION_GLACE * (1 - adh);
   if (c.volant === 0 || c.volant * e.volant < 0) reaction = Math.min(1, reaction * RAPPEL_VOLANT);
-  e.volant += (c.volant - e.volant) * reaction;
-  e.penche += borne(e.volant - e.penche, -PENCHE_PAR_PAS, PENCHE_PAR_PAS);
+  const maxPasVolant = PARAMETRES_CONDUITE.vitesseBraquage * DT;
+  e.volant += borne((c.volant - e.volant) * reaction, -maxPasVolant, maxPasVolant);
 
   // Poussée moteur et patinage des roues motrices.
   const mult = MULTIPLICATEUR_RAPPORT[e.rapport - 1];
   const couple = COUPLE_BASE * mult * courbeCouple(e.regime) * (1 + BONUS_TURBO * e.turbo);
-  const gazEff = c.gaz > 0 && c.gaz < 1 && vAvant >= p * c.gaz ? 0 : c.gaz;
+  const gazEff = c.gaz > 0 && c.gaz < 1 && vInitial >= p * c.gaz ? 0 : c.gaz;
   const forceDemandee = couple * gazEff * (e.passageRapport > 0 ? 0.15 : 1);
   const traction = TRACTION_MAX * adhEff;
   let force = forceDemandee;
@@ -231,108 +298,112 @@ export function pasPhysique(
     if (c.gaz > 0.1) e.regime = Math.min(1, e.regime + 1.8 * c.gaz * DT);
     else e.regime = Math.max(RALENTI, e.regime - 1.2 * DT);
   } else {
-    const cibleRegime = Math.min(1, regimeDeRoues(vAvant, p, e.rapport) + 0.22 * e.patinage);
+    const cibleRegime = Math.min(1, regimeDeRoues(vInitial, p, e.rapport) + 0.22 * e.patinage);
     e.regime += (cibleRegime - e.regime) * (e.passageRapport > 0 ? 0.25 : 0.38);
   }
 
-  // Dynamique latérale, dérive de l'arrière et contre-braquage.
-  const allure = vAvant / POINTE;
+  // 1. Vélocité 2D dans le repère de la route et projection initiale sur le cap de la voiture.
+  let vxM = e.vx * DEMI_ROUTE;
+  let vz = vInitial;
+  let { vAvant, vLat } = projeterVitesse(vxM, vz, e.cap);
   const courbure = courbureA(t, e.z);
-  const facteurVitesse = vAvant <= 0.1 ? 0 : Math.min(1, Math.pow(allure, EXPOSANT_VITESSE) * GAIN_VITESSE);
+  const adhLat = adh * (hors ? 0.75 : 1) * borne(chargeSol, 0.25, 1.2);
+  const omegaRoute = courbure * PARAMETRES_CONDUITE.courbureRoute * vz;
 
+  // 2. Rotation autour de l'essieu arrière (modèle vélo) : nulle à l'arrêt, dépendante de la vitesse.
   if (enLAir) {
-    // En vol, les pneus ne guident plus mais la route continue de tourner sous la voiture.
-    e.vx = borne(e.vx - courbure * allure * allure * CENTRIFUGE * 2.2 * DT, -4.5, 4.5);
+    e.cap = borne(e.cap - omegaRoute * DT, -PARAMETRES_CONDUITE.capMax, PARAMETRES_CONDUITE.capMax);
   } else {
-    const adhLat = adh * (hors ? 0.75 : 1) * borne(chargeSol, 0.25, 1.2);
-    const transfert = 1 + 0.12 * c.frein * Math.min(1, adhLat);
-    const aDirection = e.volant * DIRECTION * facteurVitesse * adhLat * transfert * RAIDEUR;
-    const aCentrifuge = -courbure * allure * allure * CENTRIFUGE * RAIDEUR;
-    const aVent = ventSouffle * POUSSEE_DU_VENT * Math.min(1, vAvant / 10) * RAIDEUR;
-    const amorti = (RAIDEUR_MIN + (RAIDEUR - RAIDEUR_MIN) * adhLat) * (1 - 0.32 * Math.abs(e.derive));
-    e.vx += (aDirection + aCentrifuge + aVent - e.vx * amorti) * DT;
-    e.vx = borne(e.vx, -4.5, 4.5);
-  }
-  e.x += e.vx * DT;
-
-  const pousse = courbure * allure * allure * CENTRIFUGE;
-  if (!enLAir && vAvant > 8) {
-    const contreBraque = c.volant * e.derive < -0.05;
-    const vitesseLat = e.volant * DIRECTION * facteurVitesse;
-    const demande =
-      Math.abs(vitesseLat - e.vx) +
-      Math.abs(vitesseLat) * 0.75 +
-      Math.abs(pousse) * 0.55 +
-      c.frein * Math.abs(e.volant) * 0.85 * allure +
-      e.patinage * Math.abs(e.volant) * 0.6;
-    const limite = SEUIL_GLISSE * adh * (1 - 0.15 * c.frein);
-    if (!contreBraque && demande > limite) {
-      const moment =
-        Math.abs(e.volant) > 0.1
-          ? vitesseLat - e.vx * 0.5
-          : -pousse - e.vx * 0.5;
-      const dir = moment !== 0 ? Math.sign(moment) : Math.sign(e.volant || -pousse);
-      const cibleDerive = borne(dir * Math.min(1, (demande - limite) / 1.0), -1, 1);
-      e.derive += borne(cibleDerive - e.derive, -DERIVE_MONTEE * DT, DERIVE_MONTEE * DT);
-    } else {
-      const rappel = DERIVE_RETOUR * (contreBraque ? CONTRE_BRAQUAGE : 1) * DT;
-      e.derive += borne(-e.derive, -rappel, rappel);
-    }
-  } else if (!enLAir) {
-    const rappel = DERIVE_RETOUR * DT;
-    e.derive += borne(-e.derive, -rappel, rappel);
+    const vPos = Math.max(0, vAvant);
+    const transfert = 1 + 0.14 * c.frein * Math.min(1, adhLat);
+    const omegaVelo = vitesseAngulaireVelo(vPos, e.volant, adhLat) * transfert;
+    const facteurV = vPos / (vPos + 5);
+    const psiV = vPos > 0.5 ? Math.atan2(vxM, Math.max(0.5, vz)) : 0;
+    const slipAvant = vPos > 0.5 ? e.cap - psiV : 0;
+    const omegaRappel = (PARAMETRES_CONDUITE.rappelCap * e.cap + PARAMETRES_CONDUITE.stabiliteDerive * slipAvant * adhLat) * facteurV;
+    e.cap = borne(e.cap + (omegaVelo - omegaRappel - omegaRoute) * DT, -PARAMETRES_CONDUITE.capMax, PARAMETRES_CONDUITE.capMax);
   }
 
-  e.glisse = Math.min(
-    1,
-    Math.max(Math.abs(e.derive), Math.abs(c.volant - e.volant) * (1 - adh) * 2 + Math.max(0, Math.abs(pousse) - DIRECTION * allure * adh * 0.8)),
-  );
-  const derape = e.glisse > 0.3 && !hors && !enLAir;
-  if (derape && !e.derape) ev.push('derape');
-  e.derape = derape;
-
-  // Vitesse longitudinale.
-  let v = vAvant;
+  // 3. Reprojection de la vélocité sur le nouveau cap et forces sur les axes avant / latéral.
+  ({ vAvant, vLat } = projeterVitesse(vxM, vz, e.cap));
+  const allure = Math.max(0, vAvant) / POINTE;
   const trainee = TRAINEE_AERO * allure * allure;
   if (enLAir) {
-    v -= trainee * DT;
+    vAvant = Math.max(0, vAvant - trainee * DT);
   } else {
     const freinMoteur = c.gaz < 0.1 ? FREIN_MOTEUR : 0;
     const freinage = FREIN * c.frein * (0.45 + 0.55 * adh);
     const freinDerive = FREIN_DERAPAGE * e.glisse * allure;
     const freinBord = vibre ? FREIN_BORD : 0;
     const gravite = PENTE * penteA(t, e.z);
-    if (hors && v > p * POINTE_HORS) {
-      v -= (trainee + freinage + gravite) * DT;
+    if (hors && vAvant > p * POINTE_HORS) {
+      vAvant -= (trainee + freinage + gravite) * DT;
       const freinNeige = FREIN_HORS_NEIGE * (1 + 0.35 * Math.min(1, Math.abs(e.x) - 1.1));
-      v = Math.max(p * POINTE_HORS, v - freinNeige * DT);
+      vAvant = Math.max(p * POINTE_HORS, vAvant - freinNeige * DT);
     } else {
-      v += (force - trainee - ROULEMENT - freinMoteur - freinage - freinDerive - freinBord - gravite) * DT;
+      vAvant += (force - trainee - ROULEMENT - freinMoteur - freinage - freinDerive - freinBord - gravite) * DT;
     }
+    vAvant = Math.max(0, vAvant);
+
+    // Grip latéral réglable : amortit la glisse latérale tout en laissant décrocher en appui fort ou sur glace.
+    const gripBase =
+      (PARAMETRES_CONDUITE.gripMinimum + (PARAMETRES_CONDUITE.gripLateral - PARAMETRES_CONDUITE.gripMinimum) * adhLat) *
+      (1 - 0.18 * c.frein) *
+      (1 - 0.22 * e.patinage);
+    const gripEff = gripBase / (1 + PARAMETRES_CONDUITE.saturationLat * Math.abs(vLat));
+    vLat *= Math.exp(-gripEff * DT);
   }
+
+  // 4. Reconstruction du vecteur vitesse 2D dans le repère de la route + force centrifuge et vent.
+  const sinCap = Math.sin(e.cap);
+  const cosCap = Math.cos(e.cap);
+  vxM = vAvant * sinCap + vLat * cosCap;
+  vz = Math.max(0, vAvant * cosCap - vLat * sinCap);
+
+  vxM -= courbure * PARAMETRES_CONDUITE.courbureRoute * vz * vz * DT;
+  if (!enLAir) {
+    vxM += ventSouffle * POUSSEE_DU_VENT * DEMI_ROUTE * PARAMETRES_CONDUITE.gripLateral * Math.min(1, vz / 10) * DT;
+  }
+
+  e.vx = borne(vxM / DEMI_ROUTE, -4.5, 4.5);
+  e.x += e.vx * DT;
+
+  // Dérive et glissade issues de l'écart entre le cap visuel et la direction réelle du déplacement.
+  const angleGlisse = vz > 1 ? e.cap - Math.atan2(vxM, Math.max(1, vz)) : 0;
+  e.derive = borne(angleGlisse / ECHELLE_DERIVE, -1, 1);
+  e.glisse = Math.min(1, Math.max(Math.abs(e.derive), Math.abs(c.volant - e.volant) * (1 - adh) * 1.5));
+  const derape = e.glisse > 0.3 && !hors && !enLAir;
+  if (derape && !e.derape) ev.push('derape');
+  e.derape = derape;
+
+  // L'inclinaison à l'écran suit l'orientation et la dérive réelles (aucune rotation à l'arrêt).
+  const ciblePenche = borne(e.cap / 0.24 + 0.25 * e.derive, -1, 1);
+  e.penche += borne(ciblePenche - e.penche, -PENCHE_PAR_PAS, PENCHE_PAR_PAS);
 
   // Parois du tunnel et du pont : frottement et rebond vers l'intérieur.
   if (surParoi && Math.abs(e.x) > PAROI - DEMI_VOITURE) {
     const cote = Math.sign(e.x);
     e.x = cote * (PAROI - DEMI_VOITURE);
     e.vx = -cote * Math.max(0.5, Math.abs(e.vx) * 0.45);
+    if (e.cap * cote > 0) e.cap = -cote * Math.min(0.12, Math.abs(e.cap) * 0.4);
     e.tassement = Math.min(1, e.tassement + 0.35);
-    v = Math.max(0, v - FREIN_PAROI * DT);
+    vz = Math.max(0, vz - FREIN_PAROI * DT);
     if (e.pas % 10 === 0) ev.push('frole');
   }
   if (Math.abs(e.x) >= X_MAX) {
     const cote = Math.sign(e.x);
     e.x = cote * X_MAX;
     if (e.vx * cote > 0) e.vx = 0;
+    if (e.cap * cote > 0) e.cap *= 0.5;
   }
 
-  v = borne(v, 0, p);
+  const v = borne(vz, 0, p);
   const horsApres = Math.abs(e.x) > 1 + DEMI_VOITURE * 0.5;
   e.vibre = !horsApres && Math.abs(e.x) > BORD_VIBRE;
   if (horsApres && !e.hors) ev.push('sort');
   e.hors = horsApres;
 
-  return { v, accel: (v - vAvant) / DT, chargeSol, ev };
+  return { v, accel: (v - vInitial) / DT, chargeSol, ev };
 }
 
 /**

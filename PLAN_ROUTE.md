@@ -125,18 +125,20 @@ La fin de l'étape 5 impose la neige.
 
 ### La physique (`src/route/physique.ts`, `src/route/conduite.ts`)
 
-Un moteur physique d'arcade à pas fixe (50 Hz), réglé à la main dans `src/route/physique.ts` et branché dans `src/route/conduite.ts` :
+Un moteur physique d'arcade à pas fixe (50 Hz), réglé à la main dans `src/route/physique.ts` (`PARAMETRES_CONDUITE`) et branché dans `src/route/conduite.ts` :
 
+- orientation (`cap`) et vecteur vitesse `(vx, vitesse)` découplés, avec projection sur les axes avant et latéral de la voiture (`projeterVitesse`) et grip latéral réglable (`gripLateral`, `gripMinimum`, `saturationLat`) permettant une légère dérive ;
+- modèle vélo autour de l'essieu arrière (`vitesseAngulaireVelo`, `empattement`) dépendant de la vitesse : impossible de pivoter sur place à l'arrêt ;
 - boîte automatique à cinq rapports avec courbe de couple, chute de régime au passage de rapport, turbo en charge et patinage sur la neige ou le verglas ;
 - la vitesse de pointe et l'adhérence baissent avec `neigeAuSol` ; le freinage dépend de l'adhérence et allume les feux stop de jour comme de nuit ;
-- inertie latérale (`vx`) et dérive (`derive`) : en virage, la force centrifuge pousse vers l'extérieur ; le train arrière peut décrocher et se rattraper au contre-braquage ; sur le verglas, le volant répond avec retard ;
+- en virage, la force centrifuge pousse vers l'extérieur et le train arrière décroche puis se rattrape au contre-braquage (`derive`) ; sur le verglas, le volant répond avec retard ;
 - le vent pousse `x` par rafales (`vent`, `src/gfx/effets.ts`) ;
 - sur les crêtes rapides, la voiture décolle (`hauteur`, `vy`) et la suspension amortit la réception (`tassement`, `vTassement`) ; les bordures font vibrer la caisse (`vibre`) ;
 - un choc (sapin, tronc, congère) : arrêt, deux secondes en mode `choc`, puis on repart au milieu de la route ; les parois et les autres voitures donnent un rebond élastique ;
 - le chasse-neige roule lentement ; le doubler demande de passer à gauche quand rien ne vient en face ;
 - au passage à niveau, les barrières tombent selon un minutage tiré par la graine : s'arrêter coûte du temps, passer à temps en fait gagner.
 
-Toutes les constantes en tête du fichier, nommées, avec leur unité.
+Les paramètres clés sont regroupés dans `PARAMETRES_CONDUITE`, et toutes les constantes en tête du fichier, nommées, avec leur unité.
 
 ### L'image (`src/route/rendu.ts`)
 
@@ -471,11 +473,12 @@ Le 6 décembre 2026, à la demande de Mathieu (« on lance le développement com
   - **À faire écouter** (Mathieu, avec Gemini) : les cinq MP3 de `npm run ecoute -- music/route-2026.mod` (et les autres années) ; est-ce que chaque époque se reconnaît ? l'air tient-il ?
   - **Étape 10, remplacée par l'étape 11** (la route dans le fil, à faire après le lot 1 de [PLAN_FIL.md](PLAN_FIL.md)). Ce qui suit est l'ancien texte : la route finit déjà sur l'écran d'attente (`HubScene`). Le branchement sur le poste radio de la chambre (`src/jeu/mondes.ts`, `terminer(progression, 'poste')`) se fera avec l'étape 5 de [PLAN_HUB.md](PLAN_HUB.md), quand la chambre existera.
 
-- **Moteur physique de la route, fait** : `src/route/physique.ts`, branché dans `etat.ts`, `conduite.ts`, `circulation.ts`, `poursuite.ts`, `rendu.ts`, `src/audio/audio.ts` et `src/scenes/RouteScene.ts` ; test `tests/route-physique.test.ts` (9 tests).
+- **Moteur physique de la route, fait** : `src/route/physique.ts` (`PARAMETRES_CONDUITE`), branché dans `etat.ts`, `conduite.ts`, `circulation.ts`, `poursuite.ts`, `rendu.ts`, `src/audio/audio.ts` et `src/scenes/RouteScene.ts` ; test `tests/route-physique.test.ts` (12 tests).
+  - Orientation (`cap`) découplée du vecteur vitesse `(vx, vitesse)`, projection sur les axes avant/latéral (`projeterVitesse`), grip latéral réglable (`gripLateral`, `gripMinimum`, `saturationLat`) et modèle vélo sur essieu arrière (`vitesseAngulaireVelo`, `empattement`, rotation nulle à l'arrêt, pivot rendu dans `laVoiture()`).
   - Boîte à cinq rapports avec courbe de couple, hystérésis et chute de régime au passage (`rapport`, `regime`, `passageRapport`), turbo en charge (`turbo`) et patinage sur neige/verglas (`patinage`).
-  - Inertie latérale (`vx`), dérive du train arrière rattrapable au contre-braquage (`derive`), bande sonore de bordure (`vibre`) et rebonds élastiques contre les parois et la circulation.
+  - Dérive du train arrière issue de l'écart réel `cap` / vitesse rattrapable au contre-braquage (`derive`), bande sonore de bordure (`vibre`) et rebonds élastiques contre les parois et la circulation.
   - Freinage dépendant de l'adhérence (`freine`) et allumage des feux stop de jour comme de nuit (`estFeu` dans `rendu.ts`).
   - Sauts sur les crêtes rapides (`hauteur`, `vy`) avec séparation visuelle de l'ombre au sol, suspension ressort-amortisseur (`tassement`, `vTassement`) et bruitages 8 bits déterministes de dérapage et d'atterrissage (`derapage`, `arreterLeDerapage`, `atterrissage`).
   - Indicateur de rapport et compte-tours à 10 segments dans le haut de l'écran (`leHaut()`, sous `SOUS_LE_HAUT = 20`).
-  - Pilote de test (`tests/route-pilote.ts`) adapté avec amortissement latéral et anticipation des courbes : toutes les étapes et graines passent.
+  - Pilote de test (`tests/route-pilote.ts`) adapté avec amortissement sur `vx` et `cap` et anticipation des courbes : toutes les étapes et graines passent.
 

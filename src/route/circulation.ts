@@ -16,6 +16,7 @@ import { PAS_PAR_SECONDE } from '../config';
 import { melange, pasDuHasard } from '../core/hasard';
 import { CHASSE_NEIGE, LONGUEUR_VOITURE, conduireLeChasseNeige, ligneDArret } from './dangers';
 import type { EtatDeLaRoute, Vehicule } from './etat';
+import { PARAMETRES_CONDUITE } from './physique';
 import { PROFONDEUR } from './projection';
 import { ETAPES, TRONCON, type Trace } from './trace';
 
@@ -250,6 +251,7 @@ export function toucherLesVehicules(e: EtatDeLaRoute): boolean {
         e.x = v.x + cote * (lx + 0.01);
         e.vitesse *= 0.92;
         e.vx = cote * Math.max(Math.abs(e.vx) * 0.6, 1.5);
+        e.cap = Math.max(-PARAMETRES_CONDUITE.capMax, Math.min(PARAMETRES_CONDUITE.capMax, e.cap + cote * 0.12));
         e.derive = Math.max(-1, Math.min(1, e.derive - cote * 0.35));
         e.tassement = Math.min(1, e.tassement + 0.4);
       }
@@ -259,6 +261,7 @@ export function toucherLesVehicules(e: EtatDeLaRoute): boolean {
       e.x = v.x + lx + 0.02;
       v.x = Math.max(-1.3, v.x - 0.3);
       e.vx = Math.max(e.vx, 2.0);
+      e.cap = Math.min(PARAMETRES_CONDUITE.capMax, e.cap + 0.16);
       e.derive = Math.min(1, e.derive + 0.5);
       e.tassement = Math.min(1, e.tassement + 0.85);
     }

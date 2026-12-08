@@ -5,10 +5,18 @@ import { GRAINE_DU_JEU } from '../src/route/code';
 import { POINTE, POINTE_HORS, avancer } from '../src/route/conduite';
 import { C, PALETTE } from '../src/route/dessins';
 import { type EtatDeLaRoute, PAS_PAR_SECONDE, type Vehicule, etatDeDepart } from '../src/route/etat';
-import { HAUTEUR_SAUT_MAX, V_DESCENTE, V_MONTEE, courbureVerticaleA } from '../src/route/physique';
+import {
+  HAUTEUR_SAUT_MAX,
+  PARAMETRES_CONDUITE,
+  V_DESCENTE,
+  V_MONTEE,
+  courbureVerticaleA,
+  projeterVitesse,
+  vitesseAngulaireVelo,
+} from '../src/route/physique';
 import { RECUL, ligneAPlat } from '../src/route/projection';
 import { RenduDeLaRoute } from '../src/route/rendu';
-import { TRONCON, tracer } from '../src/route/trace';
+import { DEMI_ROUTE, TRONCON, tracer } from '../src/route/trace';
 import { maxCouleursParLigne } from './couleurs';
 import { piloteToutDroit, rouler } from './route-pilote';
 
@@ -257,16 +265,18 @@ describe('le moteur physique de la route (src/route/physique.ts)', () => {
     expect(aAtterri).toBe(true);
     expect(tassementMax).toBeGreaterThan(0.15);
 
-    // En l'air sur ligne droite, braquer le volant n'entraîne pas d'effort latéral des pneus.
+    // En l'air sur ligne droite, braquer le volant n'entraîne ni effort latéral des pneus ni rotation sur place.
     const volG = enCourse(3, 50);
     volG.hauteur = 0.5;
     volG.vy = 0;
     volG.vitesse = 35;
     volG.vx = 0;
+    volG.cap = 0;
     const volD = structuredClone(volG);
     avancer(volG, { volant: -1, gaz: 1, frein: 0, radio: false });
     avancer(volD, { volant: 1, gaz: 1, frein: 0, radio: false });
     expect(volG.vx).toBeCloseTo(volD.vx, 9);
+    expect(volG.cap).toBeCloseTo(volD.cap, 9);
   });
 
   it('active le vibreur au bord de la chaussée et ralentit fortement hors-piste', () => {
@@ -376,4 +386,73 @@ describe('le moteur physique de la route (src/route/physique.ts)', () => {
     }
     expect(minYSaut).toBeLessThan(minYSol - 10);
   });
+
+  it('ne pivote pas à l’arrêt (pas d’effet tourelle) et tourne dès que la voiture roule', () => {
+    const e = enCourse(3, 100);
+    e.vitesse = 0;
+    for (let i = 0; i < 20; i++) {
+      avancer(e, { volant: 1, gaz: 0, frein: 0, radio: false });
+    }
+    expect(e.volant).toBeGreaterThan(0.95);
+    expect(e.cap).toBe(0);
+    expect(e.penche).toBe(0);
+    expect(e.vx).toBe(0);
+    expect(e.x).toBe(0);
+
+    // Dès que le véhicule avance, le cap et la trajectoire pivotent progressivement.
+    e.vitesse = 25;
+    for (let i = 0; i < 12; i++) {
+      e.x = 0;
+      avancer(e, { volant: 1, gaz: 1, frein: 0, radio: false });
+    }
+    expect(e.cap).toBeGreaterThan(0.05);
+    expect(e.vx).toBeGreaterThan(0.2);
+  });
+
+  it('expose PARAMETRES_CONDUITE et calcule la rotation sur essieu arrière (modèle vélo)', () => {
+    expect(PARAMETRES_CONDUITE.acceleration).toBeGreaterThan(0);
+    expect(PARAMETRES_CONDUITE.vitesseMax).toBe(POINTE);
+    expect(PARAMETRES_CONDUITE.vitesseBraquage).toBeGreaterThan(0);
+    expect(PARAMETRES_CONDUITE.empattement).toBeGreaterThan(1);
+    expect(PARAMETRES_CONDUITE.gripLateral).toBeGreaterThan(PARAMETRES_CONDUITE.gripMinimum);
+    expect(PARAMETRES_CONDUITE.traineeAero).toBeGreaterThan(0);
+
+    // Nulle à l'arrêt, croissante à basse allure, plus faible avec un empattement long.
+    expect(vitesseAngulaireVelo(0, 1, 1)).toBe(0);
+    expect(vitesseAngulaireVelo(-2, 1, 1)).toBe(0);
+    const omega10 = vitesseAngulaireVelo(10, 1, 1);
+    const omega20 = vitesseAngulaireVelo(20, 1, 1);
+    expect(omega10).toBeGreaterThan(0);
+    expect(omega20).toBeGreaterThan(omega10 * 0.7);
+    expect(vitesseAngulaireVelo(20, 1, 1, 4.0)).toBeLessThan(vitesseAngulaireVelo(20, 1, 1, 2.0));
+  });
+
+  it('découple le cap du vecteur vitesse, projette avant/latéral et amortit la glisse via le grip', () => {
+    expect(projeterVitesse(0, 20, 0)).toEqual({ vAvant: 20, vLat: 0 });
+    const proj = projeterVitesse(3, 20, 0.3);
+    expect(proj.vAvant).toBeCloseTo(3 * Math.sin(0.3) + 20 * Math.cos(0.3), 9);
+    expect(proj.vLat).toBeCloseTo(3 * Math.cos(0.3) - 20 * Math.sin(0.3), 9);
+
+    // En virage serré à haute vitesse, le cap précède l'orientation du vecteur vitesse (drift réel).
+    const e = enCourse(3, 100);
+    e.vitesse = 42;
+    e.rapport = 5;
+    e.meteo = 'eclaircie';
+    for (let i = 0; i < 15; i++) {
+      e.x = 0;
+      avancer(e, { volant: 1, gaz: 1, frein: 0, radio: false });
+    }
+    const angleVitesse = Math.atan2(e.vx * DEMI_ROUTE, e.vitesse);
+    expect(e.cap).toBeGreaterThan(angleVitesse + 0.03);
+    const deriveAvant = Math.abs(e.derive);
+    const { vLat: vLatAvant } = projeterVitesse(e.vx * DEMI_ROUTE, e.vitesse, e.cap);
+    expect(Math.abs(vLatAvant)).toBeGreaterThan(1);
+
+    // Au relâcher, le grip latéral réduit progressivement |vLat| et l'écart cap/vitesse sans tout couper net.
+    avancer(e, { volant: 0, gaz: 1, frein: 0, radio: false });
+    const { vLat: vLatApres } = projeterVitesse(e.vx * DEMI_ROUTE, e.vitesse, e.cap);
+    expect(Math.abs(vLatApres)).toBeGreaterThan(0.5);
+    expect(Math.abs(e.derive)).toBeLessThan(deriveAvant);
+  });
 });
+

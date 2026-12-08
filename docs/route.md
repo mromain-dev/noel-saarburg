@@ -93,7 +93,7 @@ Décidé par Mathieu le 6 décembre 2026. Le fil : [progression.md](progression.
 | Geste | Effet |
 | --- | --- |
 | Accélérer, freiner | Cinq rapports avec courbe de couple et turbo ; la vitesse de pointe baisse quand la route blanchit ; freiner dépend de l'adhérence et allume les feux stop de jour comme de nuit. |
-| Tourner | Inertie latérale et dérive du train arrière (rattrapable au contre-braquage). Dans un virage, la route pousse vers l'extérieur ; sur les crêtes rapides, la voiture décolle et la suspension amortit la réception. |
+| Tourner | Rotation autour de l'essieu arrière (impossible à l'arrêt) avec cap découplé du déplacement, grip latéral réglable et dérive du train arrière rattrapable au contre-braquage. Dans un virage, la route pousse vers l'extérieur ; sur les crêtes rapides, la voiture décolle et la suspension amortit la réception. |
 | Sortir de la route | Les bordures font vibrer la caisse ; dans la neige du bas-côté, la vitesse tombe. Un sapin, un tronc, une congère : arrêt net, deux secondes perdues. |
 | Toucher une autre voiture | Un coup de frein, un rebond latéral et un peu de temps perdu. |
 | Passer un point de contrôle | Du temps est rendu. Au dernier de l'étape, l'année recule de dix ans. |

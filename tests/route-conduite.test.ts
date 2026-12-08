@@ -43,11 +43,24 @@ describe('la conduite (src/route/conduite.ts)', () => {
   it('penche la voiture à l’image pas à pas : chaque pose du virage se voit, même au clavier', () => {
     const e = enCourse();
     const droite = { volant: 1, gaz: 1, frein: 0, radio: false };
-    for (let k = 0; k < 5; k++) avancer(e, droite);
+    // À l'arrêt, braquer le volant ne fait pas pivoter la caisse sur place.
+    for (let k = 0; k < 5; k++) avancer(e, { volant: 1, gaz: 0, frein: 0, radio: false });
+    expect(e.cap).toBe(0);
+    expect(e.penche).toBe(0);
+
+    // En mouvement, l'inclinaison progresse d'au plus PENCHE_PAR_PAS par pas jusqu'au virage franc.
+    e.vitesse = 28;
+    let precedent = e.penche;
+    for (let k = 0; k < 40; k++) {
+      e.x = 0;
+      e.vitesse = 28;
+      avancer(e, droite);
+      expect(e.penche - precedent).toBeLessThanOrEqual(PENCHE_PAR_PAS + 1e-9);
+      expect(e.penche - precedent).toBeGreaterThanOrEqual(-PENCHE_PAR_PAS - 1e-9);
+      precedent = e.penche;
+    }
     expect(e.volant).toBeGreaterThan(0.8);
-    expect(e.penche).toBeCloseTo(5 * PENCHE_PAR_PAS);
-    for (let k = 0; k < 30; k++) avancer(e, droite);
-    expect(e.penche).toBeCloseTo(e.volant, 1);
+    expect(e.penche).toBeGreaterThan(0.6);
   });
 
   it('sort de la route dans un virage sans volant, y reste en tournant', () => {

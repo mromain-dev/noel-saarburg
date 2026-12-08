@@ -29,6 +29,7 @@ import {
   FREIN_HORS,
   FREIN_PAROI,
   FROTTEMENT,
+  PARAMETRES_CONDUITE,
   PAROI,
   PENCHE_PAR_PAS,
   PENTE,
@@ -55,6 +56,7 @@ export {
   FREIN_HORS,
   FREIN_PAROI,
   FROTTEMENT,
+  PARAMETRES_CONDUITE,
   PAROI,
   PENCHE_PAR_PAS,
   PENTE,
@@ -247,6 +249,7 @@ function unPas(e: EtatDeLaRoute, c: Conduite): Evenement[] {
   if (v < ARRET_SANS_CHOC && barreLePassage(e, t, z0, z1, e.x, DEMI_VOITURE)) {
     e.vitesse = 0;
     e.vx = 0;
+    e.cap = 0;
     e.derive = 0;
     e.patinage = 0;
     e.hauteur = 0;
