@@ -11,7 +11,6 @@ import {
   assombrissementDistanceNuit,
   couleurDesPhares,
   eclairageDistanceNuit,
-  opaciteFaisceauPhares,
   phares,
 } from '../src/route/lumiere';
 import { HORIZON, RECUL, VUE_H } from '../src/route/projection';
@@ -152,7 +151,7 @@ describe('la lumière de la route (src/route/lumiere.ts, src/route/rendu.ts)', (
     expect(apres).toBeGreaterThan(avant * 1.5);
   });
 
-  it('ne brûle rien : la lumière pliée (ambiance et soleil) ne dépasse jamais la couleur du dessin', { timeout: LONG }, () => {
+  it('ne brûle rien : la lumière pliée (ambiance, soleil et route par distance) ne dépasse jamais la couleur du dessin', { timeout: LONG }, () => {
     const zL = lampeDuTunnel();
     const scenes: [number, number, number][] = [
       [0, 700, 0],
@@ -163,8 +162,8 @@ describe('la lumière de la route (src/route/lumiere.ts, src/route/rendu.ts)', (
       [4, 200, 1.5],
     ];
     for (const [etape, z, heure] of scenes) {
-      // Les faisceaux de phares et halos de feux utilisent un mode additif (ADD) qui ajoute de la lumière par-dessus le pixel art.
-      const { rgba, rendu } = rendre(etat(etape, z), { heure, brouillard: false, phares: false, lampes: false });
+      // Les feux et lampes utilisent un mode additif (ADD) ; toute la lumière pliée (soleil + route par distance) respecte la palette.
+      const { rgba, rendu } = rendre(etat(etape, z), { heure, brouillard: false, phares: true, lampes: false });
       let brules = 0;
       for (let j = SOUS_LE_HAUT * W; j < VUE_H * W; j++) {
         if (rendu.genres[j] === GENRE.ciel) continue;
@@ -175,21 +174,7 @@ describe('la lumière de la route (src/route/lumiere.ts, src/route/rendu.ts)', (
     }
   });
 
-  it('faisceaux coniques distincts, opacité crépuscule/nuit et extinction en plein jour', () => {
-    // Deux cônes distincts près de la voiture (pic sur chaque phare, creux au centre).
-    const centre = phares(0, 0, PHARES.z + 1.2, 0, 1, 0);
-    const gauche = phares(-PHARES.ecart, 0, PHARES.z + 1.2, 0, 1, 0);
-    const droite = phares(PHARES.ecart, 0, PHARES.z + 1.2, 0, 1, 0);
-    expect(gauche).toBeGreaterThan(centre);
-    expect(droite).toBeGreaterThan(centre);
-
-    // Opacité des faisceaux additifs : éteints le jour, visibles au crépuscule et la nuit.
-    expect(opaciteFaisceauPhares(0, false)).toBe(0);
-    expect(opaciteFaisceauPhares(0.45, false)).toBeCloseTo(0.107, 2);
-    expect(opaciteFaisceauPhares(1, false)).toBeCloseTo(0.18, 2);
-    expect(opaciteFaisceauPhares(0, true)).toBeCloseTo(0.18, 2);
-
-    // Distance falloff nocturne : plus fort près du joueur, s'éteint vers l'horizon.
+  it('module la luminosité nocturne de la route par distance Z (falloff façon Lotus Turbo Challenge)', () => {
     expect(eclairageDistanceNuit(10)).toBe(1);
     expect(eclairageDistanceNuit(20)).toBeGreaterThan(eclairageDistanceNuit(45));
     expect(eclairageDistanceNuit(65)).toBe(0);
@@ -198,44 +183,74 @@ describe('la lumière de la route (src/route/lumiere.ts, src/route/rendu.ts)', (
     expect(assombrissementDistanceNuit(90, 0)).toBe(1);
   });
 
-  it('décale les faisceaux additifs selon le braquage avec interpolation douce', () => {
-    const rendu = new RenduDeLaRoute();
-    Object.assign(rendu.reglages, { heure: 0.5, brouillard: false, lampes: false });
-    const rgbaGauche = new Uint8ClampedArray(W * H * 4);
-    const rgbaDroite = new Uint8ClampedArray(W * H * 4);
+  it('ancre les feux arrière sur le sprite sans trembler ni dériver entre fraction = 0 et fraction = 0.5', () => {
+    const e0 = etat(0, 1200);
+    e0.vitesse = 0;
+    e0.vx = 2.0;
+    e0.penche = 0.7;
+    e0.tassement = 0.6;
+    e0.freine = 0;
 
-    const e = etat(0, 1200);
-    e.volant = -1;
-    for (let p = 1; p <= 15; p++) {
-      e.pas = p;
-      rendu.dessiner(e, 0, rgbaGauche);
-    }
+    const rSans = new RenduDeLaRoute();
+    Object.assign(rSans.reglages, { heure: 0.5, brouillard: false, phares: false, lampes: false });
+    const rAvec = new RenduDeLaRoute();
+    Object.assign(rAvec.reglages, { heure: 0.5, brouillard: false, phares: false, lampes: true });
 
-    e.volant = 1;
-    for (let p = 16; p <= 35; p++) {
-      e.pas = p;
-      rendu.dessiner(e, 0, rgbaDroite);
-    }
+    const mesurer = (frac: number) => {
+      const rgbaSans = new Uint8ClampedArray(W * H * 4);
+      const rgbaAvec = new Uint8ClampedArray(W * H * 4);
+      rSans.dessiner(e0, frac, rgbaSans);
+      rAvec.dessiner(e0, frac, rgbaAvec);
 
-    // Mesure du barycentre lumineux dans la zone des faisceaux (devant la voiture).
-    const barycentreX = (rgba: Uint8ClampedArray) => {
-      let sommeX = 0;
-      let poids = 0;
-      for (let y = HORIZON + 20; y < HORIZON + 70; y++) {
-        for (let x = 60; x < W - 60; x++) {
-          const c = clarte(rgba, y * W + x);
-          sommeX += x * c;
-          poids += c;
+      let sxFeu = 0;
+      let syFeu = 0;
+      let nFeu = 0;
+      let sxHalo = 0;
+      let syHalo = 0;
+      let wHalo = 0;
+      for (let y = 165; y < 215; y++) {
+        for (let x = W / 2 - 45; x < W / 2 + 45; x++) {
+          const j = y * W + x;
+          if (rAvec.indices[j] === C.feuEteint && Math.abs(rAvec.profondeurs[j] - RECUL) < 0.01) {
+            sxFeu += x + 0.5;
+            syFeu += y + 0.5;
+            nFeu++;
+          }
+          const d = Math.max(0, rgbaAvec[j * 4] - rgbaSans[j * 4]);
+          if (d > 10) {
+            sxHalo += (x + 0.5) * d;
+            syHalo += (y + 0.5) * d;
+            wHalo += d;
+          }
         }
       }
-      return sommeX / poids;
+      return {
+        feuX: sxFeu / nFeu,
+        feuY: syFeu / nFeu,
+        haloX: sxHalo / wHalo,
+        haloY: syHalo / wHalo,
+        wHalo,
+      };
     };
-    expect(barycentreX(rgbaDroite)).toBeGreaterThan(barycentreX(rgbaGauche) + 0.5);
+
+    const m0 = mesurer(0);
+    const m5 = mesurer(0.5);
+    expect(m0.wHalo).toBeGreaterThan(200);
+    // Le sprite se déplace latéralement entre fraction = 0 et fraction = 0.5, et les halos restent verrouillés sur les feux.
+    expect(m5.feuX).toBeGreaterThan(m0.feuX + 1.5);
+    expect(Math.abs(m0.haloX - m0.feuX)).toBeLessThan(1.0);
+    expect(Math.abs(m0.haloY - m0.feuY)).toBeLessThan(1.0);
+    expect(Math.abs(m5.haloX - m5.feuX)).toBeLessThan(1.0);
+    expect(Math.abs(m5.haloY - m5.feuY)).toBeLessThan(1.0);
   });
 
-  it('affiche les feux arrière de Peter la nuit et les amplifie au freinage', () => {
+  it('affiche les feux arrière de Peter la nuit, les amplifie au freinage et les éteint de jour sans frein', () => {
     const eRepos = etat(0, 1200);
     eRepos.freine = 0;
+    const jourSansFrein = rendre(eRepos, { heure: 0, brouillard: false, phares: false, lampes: true });
+    const jourSansLampes = rendre(eRepos, { heure: 0, brouillard: false, phares: false, lampes: false });
+    expect(jourSansFrein.rgba).toEqual(jourSansLampes.rgba);
+
     const sansLampes = rendre(eRepos, { heure: 0.5, brouillard: false, phares: false, lampes: false });
     const nuitRepos = rendre(eRepos, { heure: 0.5, brouillard: false, phares: false, lampes: true });
 
@@ -260,28 +275,58 @@ describe('la lumière de la route (src/route/lumiere.ts, src/route/rendu.ts)', (
     expect(rFreine).toBeGreaterThan(rRepos + 800);
   });
 
-  it('trace une traînée lumineuse rouge derrière les feux arrière en virage à vitesse soutenue', () => {
+  it('trace deux traînées lumineuses rouges en continuité du mouvement 3D lors des virages', () => {
     const eDroit = etat(0, 1200);
     eDroit.vitesse = 35;
-    eDroit.volant = 0;
+    eDroit.cap = 0;
+    eDroit.vx = 0;
     const droit = rendre(eDroit, { heure: 0.5, brouillard: false, phares: false, lampes: true });
 
     const eVirage = etat(0, 1200);
     eVirage.vitesse = 35;
-    eVirage.volant = 0.9;
+    eVirage.cap = 0.25;
+    eVirage.vx = 0.9;
     eVirage.glisse = 0.5;
     const virage = rendre(eVirage, { heure: 0.5, brouillard: false, phares: false, lampes: true });
 
-    // Virage à droite -> traînée qui s'étire vers la gauche derrière la voiture.
+    // Virage à droite (cap > 0, vx > 0) -> traînées qui s'étirent vers la gauche et le bas derrière les deux feux.
     let rougeGaucheDroit = 0;
     let rougeGaucheVirage = 0;
-    for (let y = 175; y < 200; y++) {
-      for (let x = W / 2 - 42; x < W / 2 - 18; x++) {
+    for (let y = 180; y < 220; y++) {
+      for (let x = W / 2 - 48; x < W / 2 - 20; x++) {
         rougeGaucheDroit += droit.rgba[(y * W + x) * 4];
         rougeGaucheVirage += virage.rgba[(y * W + x) * 4];
       }
     }
-    expect(rougeGaucheVirage).toBeGreaterThan(rougeGaucheDroit + 300);
+    expect(rougeGaucheVirage).toBeGreaterThan(rougeGaucheDroit + 200);
+
+    // Enchaînement virage à droite -> virage à gauche : le ruban s'infléchit progressivement dans le nouveau sens.
+    const rSeq = new RenduDeLaRoute();
+    Object.assign(rSeq.reglages, { heure: 0.5, brouillard: false, phares: false, lampes: true });
+    const buf = new Uint8ClampedArray(W * H * 4);
+    const eSeq = etat(0, 1200);
+    eSeq.vitesse = 35;
+    for (let p = 1; p <= 10; p++) {
+      eSeq.pas = p;
+      eSeq.cap = 0.25;
+      eSeq.vx = 0.9;
+      eSeq.glisse = 0.4;
+      rSeq.dessiner(eSeq, 0, buf);
+    }
+    for (let p = 11; p <= 28; p++) {
+      eSeq.pas = p;
+      eSeq.cap = -0.25;
+      eSeq.vx = -0.9;
+      eSeq.glisse = 0.4;
+      rSeq.dessiner(eSeq, 0, buf);
+    }
+    let rougeDroiteApres = 0;
+    for (let y = 180; y < 220; y++) {
+      for (let x = W / 2 + 20; x < W / 2 + 48; x++) {
+        rougeDroiteApres += buf[(y * W + x) * 4];
+      }
+    }
+    expect(rougeDroiteApres).toBeGreaterThan(rougeGaucheDroit + 200);
   });
 
   it('rend visibles les feux arrière et phares du trafic adverse la nuit même loin sur l’horizon', () => {

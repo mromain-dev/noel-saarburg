@@ -88,6 +88,159 @@ export function estUneVitre(r: number, g: number, b: number): boolean {
 /** Les images dont les vitres s'allument la nuit. Le chalet n'en est pas : ses fenêtres sont brunes, et ses bleus sont des ombres de neige. */
 const AUX_VITRES = new Set(['maison']);
 
+type PaireDeFeux = readonly [readonly [number, number], readonly [number, number]];
+
+/** Coordonnées normalisées [u, v] exactes des feux arrière [gauche, droite] pour chaque époque et pose de Peter. */
+const FEUX_DE_PETER: Readonly<Record<(typeof ANNEES)[number], { tout: PaireDeFeux; virage: readonly PaireDeFeux[] }>> = {
+  '2026': {
+    tout: [
+      [0.12, 0.4],
+      [0.86, 0.4],
+    ],
+    virage: [
+      [
+        [0.165, 0.462],
+        [0.821, 0.461],
+      ],
+      [
+        [0.141, 0.442],
+        [0.743, 0.464],
+      ],
+      [
+        [0.092, 0.433],
+        [0.604, 0.488],
+      ],
+      [
+        [0.072, 0.401],
+        [0.486, 0.494],
+      ],
+      [
+        [0.055, 0.376],
+        [0.389, 0.488],
+      ],
+    ],
+  },
+  '2016': {
+    tout: [
+      [0.15, 0.48],
+      [0.85, 0.48],
+    ],
+    virage: [
+      [
+        [0.144, 0.521],
+        [0.839, 0.521],
+      ],
+      [
+        [0.115, 0.478],
+        [0.708, 0.522],
+      ],
+      [
+        [0.075, 0.456],
+        [0.541, 0.522],
+      ],
+      [
+        [0.059, 0.443],
+        [0.493, 0.523],
+      ],
+      [
+        [0.049, 0.419],
+        [0.372, 0.512],
+      ],
+    ],
+  },
+  '2006': {
+    tout: [
+      [0.23, 0.43],
+      [0.75, 0.43],
+    ],
+    virage: [
+      [
+        [0.234, 0.566],
+        [0.751, 0.565],
+      ],
+      [
+        [0.183, 0.568],
+        [0.723, 0.569],
+      ],
+      [
+        [0.147, 0.514],
+        [0.518, 0.572],
+      ],
+      [
+        [0.119, 0.492],
+        [0.437, 0.58],
+      ],
+      [
+        [0.105, 0.475],
+        [0.386, 0.578],
+      ],
+    ],
+  },
+  '1996': {
+    tout: [
+      [0.2, 0.54],
+      [0.79, 0.54],
+    ],
+    virage: [
+      [
+        [0.246, 0.555],
+        [0.773, 0.539],
+      ],
+      [
+        [0.204, 0.549],
+        [0.709, 0.536],
+      ],
+      [
+        [0.139, 0.549],
+        [0.525, 0.59],
+      ],
+      [
+        [0.138, 0.531],
+        [0.434, 0.607],
+      ],
+      [
+        [0.098, 0.519],
+        [0.351, 0.605],
+      ],
+    ],
+  },
+  '1986': {
+    tout: [
+      [0.23, 0.58],
+      [0.77, 0.58],
+    ],
+    virage: [
+      [
+        [0.23, 0.596],
+        [0.762, 0.596],
+      ],
+      [
+        [0.194, 0.596],
+        [0.687, 0.628],
+      ],
+      [
+        [0.125, 0.596],
+        [0.528, 0.672],
+      ],
+      [
+        [0.109, 0.562],
+        [0.446, 0.667],
+      ],
+      [
+        [0.098, 0.531],
+        [0.353, 0.656],
+      ],
+    ],
+  },
+};
+
+function miroirFeux(feux: PaireDeFeux): PaireDeFeux {
+  return [
+    [1 - feux[1][0], feux[1][1]],
+    [1 - feux[0][0], feux[0][1]],
+  ];
+}
+
 /** Une part d'un dessin, des colonnes x0 à x1 (exclue), retournée en miroir si `miroir` ; même hauteur dans le monde. */
 export function partDuDessin(d: Dessin, x0: number, x1: number, miroir = false): Dessin {
   const l = x1 - x0;
@@ -107,7 +260,13 @@ export function partDuDessin(d: Dessin, x0: number, x1: number, miroir = false):
         nz[o] = N.nz[s];
       }
     }
-  return { largeur: l, hauteur: d.hauteur, px, metres: d.metres, forme: d.forme, normales: N ? { nx, ny, nz } : undefined };
+  let feux: PaireDeFeux | undefined;
+  if (d.feux) {
+    const a: readonly [number, number] = [((d.feux[0][0] * d.largeur - x0) / l), d.feux[0][1]];
+    const b: readonly [number, number] = [((d.feux[1][0] * d.largeur - x0) / l), d.feux[1][1]];
+    feux = miroir ? miroirFeux([a, b]) : [a, b];
+  }
+  return { largeur: l, hauteur: d.hauteur, px, metres: d.metres, forme: d.forme, normales: N ? { nx, ny, nz } : undefined, feux };
 }
 
 /**
@@ -123,7 +282,14 @@ export function virerLaPose(d: Dessin, decalage: number): Dessin {
     const dx = marge + Math.round((decalage * (d.hauteur - 1 - y)) / Math.max(1, d.hauteur - 1));
     px.set(d.px.subarray(y * d.largeur, (y + 1) * d.largeur), y * largeur + dx);
   }
-  return { largeur, hauteur: d.hauteur, px, metres: d.metres, forme: d.forme };
+  const feux: PaireDeFeux | undefined = d.feux
+    ? (d.feux.map(([u, v]) => {
+        const y = Math.round(v * (d.hauteur - 1));
+        const dx = marge + Math.round((decalage * (d.hauteur - 1 - y)) / Math.max(1, d.hauteur - 1));
+        return [(u * d.largeur + dx) / largeur, v] as const;
+      }) as unknown as PaireDeFeux)
+    : undefined;
+  return { largeur, hauteur: d.hauteur, px, metres: d.metres, forme: d.forme, feux };
 }
 
 /** Le dessin retourné en miroir. */
@@ -292,12 +458,22 @@ export function dessinsAvecImages(images: ImagesDeLaRoute, paletteDesImages: rea
       return dessin;
     };
     const tout = pose('tout-droit') as Dessin;
+    const refs = FEUX_DE_PETER[an];
+    if (tout) tout.feux = refs.tout;
+    const g = pose('gauche');
+    if (g) g.feux = miroirFeux(refs.virage[2]);
+    const dr = pose('droite');
+    if (dr) dr.feux = refs.virage[2];
+    const gf = pose('gauche-fort');
+    if (gf) gf.feux = miroirFeux(refs.virage[4]);
+    const df = pose('droite-fort');
+    if (df) df.feux = refs.virage[4];
     d.voitures[e] = {
       'tout-droit': tout,
-      gauche: pose('gauche') ?? tout,
-      droite: pose('droite') ?? tout,
-      'gauche-fort': pose('gauche-fort') ?? undefined,
-      'droite-fort': pose('droite-fort') ?? undefined,
+      gauche: g ?? tout,
+      droite: dr ?? tout,
+      'gauche-fort': gf ?? undefined,
+      'droite-fort': df ?? undefined,
     };
     // Les étapes du virage (une planche de cinq poses, le nez qui part à droite) : la première donne leur échelle.
     const premiere = images[`peter-${an}-virage-0`];
@@ -308,6 +484,7 @@ export function dessinsAvecImages(images: ImagesDeLaRoute, paletteDesImages: rea
         const nom = `peter-${an}-virage-${k}`;
         const dessin = enDessin(nom, parPixelV * (images[nom]?.hauteur ?? 0), 'rond', true) as Dessin;
         dessin.normales = undefined;
+        dessin.feux = refs.virage[k] ?? refs.virage[refs.virage.length - 1];
         droites.push(dessin);
       }
       d.voitures[e].virage = { droite: droites, gauche: droites.map(enMiroir) };

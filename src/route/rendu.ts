@@ -34,18 +34,16 @@ import {
   GYROPHARE,
   LAMPADAIRE,
   LAMPE_DU_TUNNEL,
-  PHARES,
   assombrissementDistanceNuit,
   couleurDesPhares,
   eclairageDistanceNuit,
-  opaciteFaisceauPhares,
   phares,
 } from './lumiere';
 import { EFFETS, type EffetsDuTemps, effetsDuMoment, partDeLAnnonce, souffle } from './meteo';
 import { FIN, LA_GRANDE_MAISON, etapeDeLaNoire, fenetreAllumee, maisonDe, partDuNoir } from './poursuite';
 import { CAMERA_H, type Camera, FOCALE, HORIZON, RECUL, RouteProjetee, VUE_H, cameraDerriere, ligneAPlat } from './projection';
 import { PARAMETRES_CONDUITE } from './physique';
-import { DEMI_ROUTE, ETAPES, type PassagePose, TRONCON, type Trace, premierApres } from './trace';
+import { DEMI_ROUTE, ETAPES, type PassagePose, TRONCON, type Trace, courbureA, premierApres } from './trace';
 import { texteEcrit } from './voix';
 
 /** Les paliers du brouillard : l'air au loin se fond dans le ciel par marches, comme dans la ville. */
@@ -252,37 +250,29 @@ interface LampeVue {
   sorte: 0 | 1 | 2;
 }
 
-/** Résolution de la texture procédurale d'un cône de phare (dégradé très doux, zéro allocation par image). */
-const FAISCEAU_TEX_L = 64;
-const FAISCEAU_TEX_H = 64;
-const TEXTURE_FAISCEAU: Float32Array = (() => {
-  const tex = new Float32Array(FAISCEAU_TEX_L * FAISCEAU_TEX_H);
-  for (let j = 0; j < FAISCEAU_TEX_H; j++) {
-    // v = 0 devant le phare (bas du cône), v = 1 vers l'horizon (sommet du cône).
-    const v = (j + 0.5) / FAISCEAU_TEX_H;
-    const tPied = Math.min(1, v / 0.12);
-    const pied = tPied * tPied * (3 - 2 * tPied);
-    const loin = Math.pow(1 - v, 2.2);
-    const envY = pied * loin;
-    for (let i = 0; i < FAISCEAU_TEX_L; i++) {
-      // u de -1 (bord gauche) à +1 (bord droit) : opacité nulle sur les bords.
-      const u = ((i + 0.5) / FAISCEAU_TEX_L) * 2 - 1;
-      const b = 1 - u * u;
-      const envX = b > 0 ? b * b * Math.sqrt(b) : 0;
-      tex[j * FAISCEAU_TEX_L + i] = envX * envY;
-    }
-  }
-  return tex;
-})();
+/** Nombre de points d'historique 3D par feu arrière pour la pseudo-physique des traînées lumineuses. */
+const TRAINEE_POINTS = 22;
 
 export class RenduDeLaRoute {
-  /** Position écran (en pixels) et hauteur du sprite de la voiture de Peter, pour aligner phares et feux arrière. */
-  private xVoitureEcran = W / 2;
-  private yVoitureEcran = Math.round(ligneAPlat(RECUL));
-  private hauteurVoitureEcran = 32;
-  /** Braquage lissé des phares (lerp doux) et dernier pas traité pour rester déterministe. */
-  private braquagePhares = 0;
-  private dernierPasBraquage = -1;
+  /** Ancrage écran exact (en pixels) des deux feux arrière [gauche, droite] du sprite de Peter. */
+  private readonly feuxEcranX = new Float32Array(2);
+  private readonly feuxEcranY = new Float32Array(2);
+  /** Historique 3D (caméra) des deux traînées de feux arrière (zéro allocation par image). */
+  private readonly traineeX = new Float32Array(2 * TRAINEE_POINTS);
+  private readonly traineeY = new Float32Array(2 * TRAINEE_POINTS);
+  private readonly traineeZ = new Float32Array(2 * TRAINEE_POINTS);
+  private readonly traineeForce = new Float32Array(2 * TRAINEE_POINTS);
+  private readonly traineeProjX = new Float32Array(TRAINEE_POINTS);
+  private readonly traineeProjY = new Float32Array(TRAINEE_POINTS);
+  private readonly traineeProjF = new Float32Array(TRAINEE_POINTS);
+  private readonly traineeTampon = new Uint8Array(W * VUE_H);
+  private traineeCompte = 0;
+  private traineeDx = 0;
+  private traineeDy = 0;
+  private traineeDz = 0;
+  private dernierPasTrainee = -1;
+  private derniereEtapeTrainee = -1;
+  private derniereGraineTrainee = -1;
   /** L'indice de palette de chaque pixel. */
   private readonly ib = new Uint8Array(W * H);
   /** Le palier de brouillard de chaque pixel. */
@@ -417,26 +407,17 @@ export class RenduDeLaRoute {
     this.blanc = this.reglages.meteo ? e.neigeAuSol : 0;
     this.pas = e.pas;
 
-    const cibleBraquage = e.mode === 'choc' ? 0 : e.volant;
-    if (this.dernierPasBraquage < 0 || e.pas < this.dernierPasBraquage || e.pas - this.dernierPasBraquage > 10) {
-      this.braquagePhares = cibleBraquage;
-    } else if (e.pas > this.dernierPasBraquage) {
-      const alpha = 1 - Math.pow(0.84, e.pas - this.dernierPasBraquage);
-      this.braquagePhares += (cibleBraquage - this.braquagePhares) * alpha;
-    }
-    this.dernierPasBraquage = e.pas;
-
     this.preparerLesTeintes(heure, e);
     this.fond(t, z, heure);
     this.laRoute(t, this.camera.z);
     this.laVoiture(e, decVisuel);
+    this.mettreAJourTrainees(e, t, z);
 
     const sortie = new Uint32Array(rgba.buffer, rgba.byteOffset, W * H);
     const niveauNuit = nuit(heure);
     this.couleurs(sortie, e, t, heure, voitureAuTunnel, decVisuel);
     this.leCiel(sortie, e, heure);
-    if (this.reglages.phares) this.lesFaisceauxDesPhares(sortie, e, niveauNuit, voitureAuTunnel);
-    if (this.reglages.lampes) this.lesLueurs(sortie, e, t, niveauNuit, voitureAuTunnel);
+    if (this.reglages.lampes) this.lesLueurs(sortie, e, t, niveauNuit, voitureAuTunnel, fraction);
     if (this.reglages.meteo) this.lesFlocons(sortie, e, t, heure, voitureAuTunnel);
     this.laBande(sortie, e);
     this.leHaut(sortie, e);
@@ -1053,10 +1034,19 @@ export class RenduDeLaRoute {
     const ancreArriere = e.mode === 'choc' || choix.cran !== 0 ? 0 : signePose * Math.max(0, largeurPose - largeurDroite) * 0.5;
     const deportCamera = e.mode === 'choc' ? 0 : decVisuel * DEMI_ROUTE * (FOCALE / RECUL);
     const x = Math.round(W / 2 + deportCamera + ancreArriere) + chocSecoue;
-    this.xVoitureEcran = x;
     const y = bas - envol + rebond + (e.mode === 'choc' ? 0 : vibre);
-    this.yVoitureEcran = y;
-    this.hauteurVoitureEcran = hauteur;
+    const x0 = Math.round(x - largeurPose / 2);
+    const y0 = Math.round(y - hauteur);
+    const lp = Math.max(1, Math.round(largeurPose));
+    const hp = Math.max(1, Math.round(hauteur));
+    const ancreFeux = pose.feux ?? [
+      [0.18, 0.52],
+      [0.82, 0.52],
+    ];
+    this.feuxEcranX[0] = x0 + ancreFeux[0][0] * lp;
+    this.feuxEcranY[0] = y0 + ancreFeux[0][1] * hp;
+    this.feuxEcranX[1] = x0 + ancreFeux[1][0] * lp;
+    this.feuxEcranY[1] = y0 + ancreFeux[1][1] * hp;
     // L'ombre reste au sol, sous les roues : en saut, la voiture s'en détache.
     if (this.reglages.ombre) this.ombreSous(pose, x, bas, hauteur);
     const freine = (e.mode === 'course' || e.mode === 'arrivee') && e.freine > 0.05;
@@ -1241,10 +1231,6 @@ export class RenduDeLaRoute {
     const nbLampes = lampes.length;
     const brume = this.brume;
     const force = reg.brouillard ? this.effets.voile : 0;
-    const xArriere = ((this.xVoitureEcran - W / 2) * RECUL) / FOCALE;
-    const capPhares = e.mode === 'choc' ? 0 : e.cap + this.braquagePhares * 0.12;
-    const decalagePhares = xArriere + Math.sin(capPhares) * (PHARES.z - RECUL);
-    const hauteurPhares = e.mode === 'choc' ? 0 : e.hauteur;
     const forceNuit = voitureAuTunnel ? 1 : n <= 0.25 ? 0 : Math.min(1, (n - 0.25) / 0.75);
     void decVisuel;
     for (let y = 0; y < VUE_H; y++) {
@@ -1303,34 +1289,25 @@ export class RenduDeLaRoute {
             lb += sc[2] * terme;
           } else ombre = Math.max(SOLEIL.ombre, 1 + terme);
         }
-        // Éclairage par segments (Distance Falloff / Night Fog) la nuit et au crépuscule :
-        // les segments proches gardent une légère chaleur, puis s'assombrissent vers la nuit à l'horizon.
-        if (allumerPhares && !dansLeTunnel) {
+        // Éclairage par segments (Distance Falloff / Night Fog) façon Lotus Turbo Challenge :
+        // les segments proches gardent leur clarté devant le véhicule, puis s'assombrissent vers la nuit à l'horizon.
+        if (allumerPhares) {
           if (g === GENRE.sol && d < FALLOFF_NUIT.fin) {
             const proche = eclairageDistanceNuit(d) * FALLOFF_NUIT.chaleur * forceNuit;
             if (proche > 0) {
               lr += pc[0] * proche;
               lg += pc[1] * proche;
               lb += pc[2] * proche;
+              if (eclat) reflet = Math.max(reflet, proche);
             }
           }
-          if (d > 18) {
+          if (!dansLeTunnel && d > 16) {
             ombre *= assombrissementDistanceNuit(d, n);
           }
         }
         if (d < PORTEE_DES_LUMIERES) {
           const X = ((x + 0.5 - W / 2) * d) / FOCALE;
           const Y = CAMERA_H - cy * d;
-          if (allumerPhares) {
-            const v = phares(X - decalagePhares, Y, d, nx, ny, nz, capPhares, hauteurPhares);
-            if (v > 0) {
-              const q = v * forceNuit;
-              lr += pc[0] * q;
-              lg += pc[1] * q;
-              lb += pc[2] * q;
-              if (eclat) reflet = Math.max(reflet, v);
-            }
-          }
           if (nbLampes > 0) {
             let vt = 0;
             let vl = 0;
@@ -1549,61 +1526,82 @@ export class RenduDeLaRoute {
   }
 
   /**
-   * Les deux faisceaux coniques additifs des phares de Peter (gauche et droit) :
-   * échantillonnés depuis la texture procédurale précalculée (dégradé très doux, zéro allocation),
-   * avec décalage horizontal et cisaillement lissés selon le braquage. Complètement éteints en plein jour.
+   * Pseudo-physique des deux traînées lumineuses des feux arrière : enregistre la trajectoire 3D (caméra)
+   * des deux feux pas à pas en tenant compte de la vitesse, de la dérive latérale, du cap, de la courbure et des sauts.
+   * Zéro allocation par image ; reste strictement déterministe quand un même pas est redessiné.
    */
-  private lesFaisceauxDesPhares(sortie: Uint32Array, e: EtatDeLaRoute, n: number, voitureAuTunnel: boolean): void {
-    const opacite = opaciteFaisceauPhares(n, voitureAuTunnel);
-    if (opacite <= 0) return;
-    const { genre, prof } = this;
-    const pc = couleurDesPhares(e.annee);
-    const pr = 255 * Math.min(1, pc[0]);
-    const pg = 255 * Math.min(1, pc[1]);
-    const pb = 255 * Math.min(1, pc[2]);
-    const braquage = this.braquagePhares;
-    const yBase = Math.min(VUE_H - 1, this.yVoitureEcran - Math.round(this.hauteurVoitureEcran * 0.44));
-    const yHaut = Math.max(HORIZON - 2, yBase - 86);
-    const hauteurCone = yBase - yHaut;
-    if (hauteurCone <= 2) return;
-    const invHauteur = 1 / hauteurCone;
-    const offsetX = braquage * 5;
-    const cisaillement = braquage * 28;
-    const ecartPhares = Math.max(8, Math.round(this.hauteurVoitureEcran * 0.32));
-    for (let cote = -1; cote <= 1; cote += 2) {
-      const xBase = this.xVoitureEcran + cote * ecartPhares + offsetX;
-      for (let y = yHaut; y <= yBase; y++) {
-        const v = (yBase - y) * invHauteur;
-        const ty = Math.min(FAISCEAU_TEX_H - 1, Math.floor(v * FAISCEAU_TEX_H));
-        const ligneTex = ty * FAISCEAU_TEX_L;
-        const xCentre = xBase + cote * 16 * v + cisaillement * v;
-        const demi = 4 + 24 * v;
-        const invDemi = 1 / demi;
-        const x0 = Math.max(0, Math.floor(xCentre - demi));
-        const x1 = Math.min(W - 1, Math.ceil(xCentre + demi));
-        const o = y * W;
-        for (let x = x0; x <= x1; x++) {
-          const j = o + x;
-          const g = genre[j];
-          if (g === GENRE.ciel) continue;
-          // Ne pas dessiner les faisceaux par-dessus la carrosserie du joueur.
-          if (g === GENRE.rond && prof[j] <= RECUL + 0.1) continue;
-          const u = (x + 0.5 - xCentre) * invDemi;
-          if (u <= -1 || u >= 1) continue;
-          const tx = Math.min(FAISCEAU_TEX_L - 1, Math.floor((u * 0.5 + 0.5) * FAISCEAU_TEX_L));
-          const a = TEXTURE_FAISCEAU[ligneTex + tx] * opacite;
-          if (a <= 0.004) continue;
-          const s = sortie[j];
-          const r = (s & 255) + pr * a;
-          const gr = ((s >> 8) & 255) + pg * a;
-          const bl = ((s >> 16) & 255) + pb * a;
-          sortie[j] =
-            (255 << 24) |
-            ((bl > 255 ? 255 : bl | 0) << 16) |
-            ((gr > 255 ? 255 : gr | 0) << 8) |
-            (r > 255 ? 255 : r | 0);
-        }
+  private mettreAJourTrainees(e: EtatDeLaRoute, t: Trace, z: number): void {
+    if ((e.mode !== 'course' && e.mode !== 'arrivee') || e.vitesse < 1) {
+      this.traineeCompte = 0;
+      this.dernierPasTrainee = e.pas;
+      this.derniereEtapeTrainee = e.etape;
+      this.derniereGraineTrainee = e.graine;
+      return;
+    }
+    const dt = 1 / PAS_PAR_SECONDE;
+    const courbure = courbureA(t, z);
+    const vRecul = e.vitesse * 0.085;
+    const vLatTraj = e.vx * DEMI_ROUTE * 0.55 + e.vitesse * Math.sin(e.cap) * 0.85 + courbure * e.vitesse * 0.25;
+    const dxPas = -vLatTraj * 0.20 * dt;
+    const dyPas = -e.vy * 0.14 * dt;
+    const dzPas = -vRecul * dt;
+    this.traineeDx = dxPas;
+    this.traineeDy = dyPas;
+    this.traineeDz = dzPas;
+
+    const virage = Math.min(1, Math.abs(e.cap) / 0.25 + Math.abs(e.vx) * 0.35 + Math.abs(courbure) * 0.5 + e.glisse * 0.7);
+    const vitesseNorm = Math.min(1, Math.max(0, (e.vitesse - 5) / 28));
+    const intensiteEmit = Math.min(1, (0.16 + 0.84 * virage) * vitesseNorm * (1 + 0.45 * e.freine));
+
+    const X0 = ((this.feuxEcranX[0] - W / 2) * RECUL) / FOCALE;
+    const Y0 = CAMERA_H - ((this.feuxEcranY[0] - HORIZON) * RECUL) / FOCALE;
+    const X1 = ((this.feuxEcranX[1] - W / 2) * RECUL) / FOCALE;
+    const Y1 = CAMERA_H - ((this.feuxEcranY[1] - HORIZON) * RECUL) / FOCALE;
+
+    if (this.dernierPasTrainee === e.pas && this.derniereEtapeTrainee === e.etape && this.derniereGraineTrainee === e.graine) {
+      return;
+    }
+
+    const deltaPas =
+      this.derniereEtapeTrainee === e.etape && this.derniereGraineTrainee === e.graine ? e.pas - this.dernierPasTrainee : -1;
+    this.dernierPasTrainee = e.pas;
+    this.derniereEtapeTrainee = e.etape;
+    this.derniereGraineTrainee = e.graine;
+
+    if (deltaPas <= 0 || deltaPas > 20 || this.traineeCompte === 0) {
+      this.traineeCompte = TRAINEE_POINTS;
+      for (let i = 0; i < TRAINEE_POINTS; i++) {
+        this.traineeX[i] = X0 + dxPas * i;
+        this.traineeY[i] = Y0 + dyPas * i;
+        this.traineeZ[i] = RECUL + dzPas * i;
+        this.traineeForce[i] = intensiteEmit;
+        const j = TRAINEE_POINTS + i;
+        this.traineeX[j] = X1 + dxPas * i;
+        this.traineeY[j] = Y1 + dyPas * i;
+        this.traineeZ[j] = RECUL + dzPas * i;
+        this.traineeForce[j] = intensiteEmit;
       }
+      return;
+    }
+
+    for (let step = 0; step < deltaPas; step++) {
+      const n = Math.min(TRAINEE_POINTS, this.traineeCompte + 1);
+      for (let k = 0; k < 2; k++) {
+        const base = k * TRAINEE_POINTS;
+        for (let i = n - 1; i >= 1; i--) {
+          const dst = base + i;
+          const src = dst - 1;
+          this.traineeX[dst] = this.traineeX[src] + dxPas;
+          this.traineeY[dst] = this.traineeY[src] + dyPas;
+          this.traineeZ[dst] = this.traineeZ[src] + dzPas;
+          this.traineeForce[dst] = this.traineeForce[src];
+        }
+        this.traineeX[base] = k === 0 ? X0 : X1;
+        this.traineeY[base] = k === 0 ? Y0 : Y1;
+        this.traineeZ[base] = RECUL;
+        this.traineeForce[base] = intensiteEmit;
+      }
+      this.traineeCompte = n;
     }
   }
 
@@ -1612,7 +1610,7 @@ export class RenduDeLaRoute {
    * les feux du passage à niveau. Elles bavent autour de la lampe (plus dans la brume), et une lampe cachée
    * (derrière une côte, une voiture) ne luit pas. La nuit, les phares d'en face éblouissent quand ils approchent.
    */
-  private lesLueurs(sortie: Uint32Array, e: EtatDeLaRoute, t: Trace, n: number, voitureAuTunnel: boolean): void {
+  private lesLueurs(sortie: Uint32Array, e: EtatDeLaRoute, t: Trace, n: number, voitureAuTunnel: boolean, fraction: number): void {
     const ef = this.effets;
     const brume = this.reglages.meteo ? Math.max(0, Math.min(1, (ef.voile - 0.6) / 0.3)) : 0;
     const allumes = pharesDesAutres(n, voitureAuTunnel, ef.voile);
@@ -1677,102 +1675,139 @@ export class RenduDeLaRoute {
         this.lueur(sortie, z, x, h, d, rouge, 0.9 * jour, 0.35 + 0.4 * brume, brume, 1.5);
       }
     }
-    // Les feux arrière de Peter : deux petits halos rouges la nuit / au crépuscule / en tunnel,
-    // qui gagnent en intensité et en taille lors du freinage.
+    // Les feux arrière de Peter : deux petits halos rouges verrouillés sur le sprite la nuit / au crépuscule / en tunnel,
+    // qui gagnent en intensité et en taille lors du freinage, et deux traînées dans la continuité du mouvement.
     if (e.mode === 'course' || e.mode === 'arrivee') {
       const freine = e.freine > 0.05;
       const allumesNuit = n > 0.25 || voitureAuTunnel;
       if (freine || allumesNuit) {
-        const intensiteFeux = freine ? (0.45 + 0.45 * e.freine) * (allumesNuit ? 1 : jour) : 0.3 * jour;
-        const rayonFeux = freine ? 0.17 + 0.08 * e.freine + 0.1 * brume : 0.09 + 0.06 * brume;
-        const minFeux = freine ? 2.5 : 1.5;
-        const xMonde = this.camera.x / DEMI_ROUTE + ((this.xVoitureEcran - W / 2) * RECUL) / (FOCALE * DEMI_ROUTE);
-        for (const s of [-1, 1]) {
-          this.lueur(sortie, e.z + 0.1, xMonde + s * 0.16, 0.52 + e.hauteur, RECUL + 0.1, rouge, intensiteFeux, rayonFeux, brume, minFeux);
-        }
-        // Traînées lumineuses rouges (style Akira) en virage / dérive à vitesse soutenue.
-        const virage = Math.max(Math.abs(this.braquagePhares), Math.abs(e.volant), e.glisse);
-        if (e.vitesse > 8 && virage > 0.14) {
-          this.lesTraineesDesFeux(sortie, e, xMonde, intensiteFeux, virage);
+        const intensiteFeux = freine ? (0.45 + 0.45 * e.freine) * (allumesNuit ? 1 : jour) : 0.35 * jour;
+        const rayonPx = freine ? 5.2 + 2.0 * e.freine + 2.5 * brume : 3.2 + 1.8 * brume;
+        this.lesTraineesDesFeux(sortie, intensiteFeux, fraction);
+        for (let k = 0; k < 2; k++) {
+          this.lueurEcran(sortie, this.feuxEcranX[k], this.feuxEcranY[k], rouge, intensiteFeux, rayonPx);
         }
       }
     }
   }
 
   /**
-   * Traînées lumineuses additives (style Akira) derrière les deux feux arrière de Peter en virage / dérive.
-   * Zéro allocation : trace deux longs rubans rouges courbés (Bézier quadratique) qui s'élargissent en perspective
-   * vers le bas de l'écran et s'effacent en douceur.
+   * Deux rubans lumineux rouges continus derrière les deux feux arrière de Peter, dans la continuité du mouvement 3D.
+   * Trace dans un tampon max-alpha préalloué pour éviter toute surbrillance aux raccords, puis additionne en une passe.
    */
-  private lesTraineesDesFeux(sortie: Uint32Array, e: EtatDeLaRoute, xMonde: number, intensiteFeux: number, virage: number): void {
-    const sens = this.braquagePhares !== 0 ? Math.sign(this.braquagePhares) : Math.sign(e.volant);
-    if (sens === 0) return;
-    const vitesseNorm = Math.min(1, (e.vitesse - 8) / 36);
-    const force = Math.min(1, virage * (0.45 + 0.55 * vitesseNorm) * (1 + 0.4 * e.glisse));
-    const dyTotal = Math.round(30 + 24 * force);
-    const alphaBase = Math.min(0.95, (0.55 + 0.4 * force) * Math.min(1.2, intensiteFeux + 0.45));
-    for (const s of [-1, 1]) {
-      const p = this.route.surLaRoute(e.z + 0.1, xMonde + s * 0.14, 0.38 + e.hauteur);
-      if (!p) continue;
-      const x0 = p.x;
-      const y0 = p.y;
-      // Courbe opposée au virage, avec léger écartement en perspective entre gauche et droite.
-      const dxTotal = -sens * (26 + 36 * force) + s * (7 + 9 * force);
-      // Courbe prononcée : part vers l'extérieur puis plonge vers le bas de l'écran.
-      const estInterieur = s === sens;
-      const x1 = x0 + dxTotal * (estInterieur ? 0.55 : 0.78);
-      const y1 = y0 + dyTotal * (estInterieur ? 0.32 : 0.14);
-      const x2 = x0 + dxTotal;
-      const y2 = y0 + dyTotal;
-      const steps = Math.max(48, Math.ceil((Math.abs(dxTotal) + dyTotal) * 2));
-      let prevCx = -1;
-      let prevCy = -1;
-      for (let i = 1; i <= steps; i++) {
-        const t = i / steps;
-        const inv = 1 - t;
-        const bx = inv * inv * x0 + 2 * inv * t * x1 + t * t * x2;
-        const by = inv * inv * y0 + 2 * inv * t * y1 + t * t * y2;
-        const cx = Math.round(bx);
-        const cy = Math.round(by);
-        if (cx === prevCx && cy === prevCy) continue;
-        prevCx = cx;
-        prevCy = cy;
-        const a = alphaBase * Math.pow(inv, 0.95);
-        if (a <= 0.015) break;
-        const tx = 2 * inv * (x1 - x0) + 2 * t * (x2 - x1);
-        const ty = 2 * inv * (y1 - y0) + 2 * t * (y2 - y1);
-        const tLen = Math.hypot(tx, ty) || 1;
-        const nx = -ty / tLen;
-        const ny = tx / tLen;
-        // Largeur douce : cœur net au feu, halo plus large en perspective vers le bas.
-        const demi = 2.0 + 2.2 * Math.sin(Math.min(1, t * 1.1) * Math.PI * 0.5);
-        const cr = 255 * a;
-        const cg = (62 * inv + 14 * t) * a;
-        const cb = (32 * inv + 10 * t) * a;
-        let lastPx = -1;
-        let lastPy = -1;
-        for (let w = -demi; w <= demi; w += 0.5) {
-          const px = Math.round(bx + nx * w);
-          const py = Math.round(by + ny * w);
-          if (px === lastPx && py === lastPy) continue;
-          lastPx = px;
-          lastPy = py;
-          if (py < 0 || py >= VUE_H || px < 0 || px >= W) continue;
-          const o = py * W + px;
-          const u = w / demi;
-          const k = 1 - u * u;
-          const bord = k * k * 0.88;
-          if (bord <= 0.02) continue;
-          const v = sortie[o];
-          const r = (v & 255) + cr * bord;
-          const g = ((v >> 8) & 255) + cg * bord;
-          const b = ((v >> 16) & 255) + cb * bord;
-          sortie[o] =
-            (255 << 24) |
-            ((b > 255 ? 255 : b | 0) << 16) |
-            ((g > 255 ? 255 : g | 0) << 8) |
-            (r > 255 ? 255 : r | 0);
+  private lesTraineesDesFeux(sortie: Uint32Array, intensiteFeux: number, fraction: number): void {
+    const m = this.traineeCompte;
+    if (m < 2) return;
+    const { traineeX, traineeY, traineeZ, traineeForce, traineeProjX, traineeProjY, traineeProjF, traineeTampon } = this;
+    const alphaBase = Math.min(0.95, 0.55 + 0.4 * intensiteFeux);
+    let minX = W;
+    let maxX = -1;
+    let minY = VUE_H;
+    let maxY = -1;
+
+    for (let k = 0; k < 2; k++) {
+      const base = k * TRAINEE_POINTS;
+      traineeProjX[0] = this.feuxEcranX[k];
+      traineeProjY[0] = this.feuxEcranY[k];
+      traineeProjF[0] = traineeForce[base];
+      let count = 1;
+      for (let i = 1; i < m; i++) {
+        const idx = base + i;
+        const px3 = traineeX[idx] + this.traineeDx * fraction;
+        const py3 = traineeY[idx] + this.traineeDy * fraction;
+        const pz3 = traineeZ[idx] + this.traineeDz * fraction;
+        if (pz3 <= 0.6) break;
+        traineeProjX[count] = W / 2 + (px3 * FOCALE) / pz3;
+        traineeProjY[count] = HORIZON + ((CAMERA_H - py3) * FOCALE) / pz3;
+        traineeProjF[count] = traineeForce[idx];
+        count++;
+      }
+      if (count < 2) continue;
+
+      for (let i = 0; i < count - 1; i++) {
+        const x0 = traineeProjX[i];
+        const y0 = traineeProjY[i];
+        const f0 = traineeProjF[i];
+        const x1 = traineeProjX[i + 1];
+        const y1 = traineeProjY[i + 1];
+        const f1 = traineeProjF[i + 1];
+        const dx = x1 - x0;
+        const dy = y1 - y0;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 0.05) continue;
+        const steps = Math.max(1, Math.ceil(dist));
+        for (let s = 0; s <= steps; s++) {
+          const u = s / steps;
+          const t = (i + u) / (TRAINEE_POINTS - 1);
+          const inv = 1 - t;
+          const f = f0 + (f1 - f0) * u;
+          const a = alphaBase * f * Math.pow(inv, 1.35);
+          if (a <= 0.015) continue;
+          const px = x0 + dx * u;
+          const py = y0 + dy * u;
+          const rayon = 0.7 + 1.45 * inv;
+          const xStart = Math.max(0, Math.floor(px - rayon));
+          const xEnd = Math.min(W - 1, Math.ceil(px + rayon));
+          const yStart = Math.max(0, Math.floor(py - rayon));
+          const yEnd = Math.min(VUE_H - 1, Math.ceil(py + rayon));
+          const r2 = rayon * rayon;
+          for (let yy = yStart; yy <= yEnd; yy++) {
+            const ddy = yy + 0.5 - py;
+            const o = yy * W;
+            for (let xx = xStart; xx <= xEnd; xx++) {
+              const ddx = xx + 0.5 - px;
+              const q = (ddx * ddx + ddy * ddy) / r2;
+              if (q >= 1) continue;
+              const val = Math.round(255 * a * (1 - q));
+              if (val <= 0) continue;
+              const idxPix = o + xx;
+              if (val > traineeTampon[idxPix]) traineeTampon[idxPix] = val;
+              if (xx < minX) minX = xx;
+              if (xx > maxX) maxX = xx;
+              if (yy < minY) minY = yy;
+              if (yy > maxY) maxY = yy;
+            }
+          }
         }
+      }
+    }
+
+    if (maxX < minX || maxY < minY) return;
+    for (let yy = minY; yy <= maxY; yy++) {
+      const o = yy * W;
+      for (let xx = minX; xx <= maxX; xx++) {
+        const idxPix = o + xx;
+        const val = traineeTampon[idxPix];
+        if (val === 0) continue;
+        traineeTampon[idxPix] = 0;
+        const a = val / 255;
+        const cr = 255 * a;
+        const cg = (18 + 54 * a) * a;
+        const cb = (18 + 16 * a) * a;
+        const v = sortie[idxPix];
+        sortie[idxPix] = emballer3((v & 255) + cr, ((v >> 8) & 255) + cg, ((v >> 16) & 255) + cb);
+      }
+    }
+  }
+
+  /** Un halo additif doux ancré directement sur une coordonnée écran (sx, sy), sans décalage avec le sprite. */
+  private lueurEcran(sortie: Uint32Array, sx: number, sy: number, c: Rgb, force: number, r: number): void {
+    if (force <= 0.02 || r <= 0) return;
+    const x0 = Math.max(0, Math.floor(sx - r));
+    const x1 = Math.min(W - 1, Math.ceil(sx + r));
+    const y0 = Math.max(0, Math.floor(sy - r));
+    const y1 = Math.min(VUE_H - 1, Math.ceil(sy + r));
+    const r2 = r * r;
+    for (let y = y0; y <= y1; y++) {
+      const dy = y + 0.5 - sy;
+      for (let xx = x0; xx <= x1; xx++) {
+        const dx = xx + 0.5 - sx;
+        const q = (dx * dx + dy * dy) / r2;
+        if (q >= 1) continue;
+        const a = force * (1 - q) * (1 - q);
+        const o = y * W + xx;
+        const v = sortie[o];
+        sortie[o] = emballer3((v & 255) + c[0] * a, ((v >> 8) & 255) + c[1] * a, ((v >> 16) & 255) + c[2] * a);
       }
     }
   }

@@ -166,6 +166,8 @@ export interface Dessin {
   forme: 'rond' | 'plat';
   /** Le relief d'une image (src/route/images.ts), pixel par pixel : il se pose sur la forme. Les dessins faits par code n'en ont pas. */
   normales?: Normales;
+  /** Position normalisée (0..1 en largeur et hauteur) des deux feux arrière [gauche, droite] sur le sprite. */
+  feux?: readonly [readonly [number, number], readonly [number, number]];
 }
 
 class Toile {
@@ -393,7 +395,12 @@ function voiture(etape: number, pose: 'droite' | 'gauche' | 'tout-droit'): Dessi
   // Un peu de neige sur le toit.
   t.rect(18 + penche * 2, 2, 28, 1, C.neige);
   // 0,84 mètre de haut (pneus compris) : à 4,2 mètres de la caméra, un pixel du dessin pour un pixel de l'écran.
-  return t.dessin(0.84);
+  const dessin = t.dessin(0.84);
+  dessin.feux = [
+    [10 / l, 15.5 / h],
+    [54 / l, 15.5 / h],
+  ];
+  return dessin;
 }
 
 /** L'allure d'une voiture selon l'époque : basse et ronde aujourd'hui, haute et carrée en 1986. */
