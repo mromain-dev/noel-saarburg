@@ -1690,6 +1690,59 @@ export class RenduDeLaRoute {
         for (const s of [-1, 1]) {
           this.lueur(sortie, e.z + 0.1, xMonde + s * 0.16, 0.52 + e.hauteur, RECUL + 0.1, rouge, intensiteFeux, rayonFeux, brume, minFeux);
         }
+        // Traînées lumineuses rouges (style Akira) en virage / dérive à vitesse soutenue.
+        const virage = Math.max(Math.abs(this.braquagePhares), Math.abs(e.volant), e.glisse);
+        if (e.vitesse > 8 && virage > 0.18) {
+          this.lesTraineesDesFeux(sortie, e, xMonde, intensiteFeux, virage);
+        }
+      }
+    }
+  }
+
+  /**
+   * Traînées lumineuses additives (style Akira) derrière les deux feux arrière de Peter en virage / dérive.
+   * Zéro allocation : trace deux rubans rouges dégradés qui s'affinent et s'effacent vers l'arrière du virage.
+   */
+  private lesTraineesDesFeux(sortie: Uint32Array, e: EtatDeLaRoute, xMonde: number, intensiteFeux: number, virage: number): void {
+    const sens = this.braquagePhares !== 0 ? Math.sign(this.braquagePhares) : Math.sign(e.volant);
+    if (sens === 0) return;
+    const vitesseNorm = Math.min(1, (e.vitesse - 8) / 38);
+    const force = Math.min(1, virage * (0.45 + 0.55 * vitesseNorm) * (1 + 0.45 * e.glisse));
+    const longueur = Math.round(7 + 19 * force);
+    // Direction opposée au virage (et légèrement vers le bas pour la perspective de fuite).
+    const dxTotal = -sens * longueur;
+    const dyTotal = Math.round(2 + 4 * vitesseNorm);
+    const alphaBase = Math.min(0.85, (0.32 + 0.48 * force) * Math.min(1.2, intensiteFeux + 0.25));
+    for (const s of [-1, 1]) {
+      const p = this.route.surLaRoute(e.z + 0.1, xMonde + s * 0.16, 0.52 + e.hauteur);
+      if (!p) continue;
+      for (let i = 1; i <= longueur; i++) {
+        const t = i / longueur;
+        const inv = 1 - t;
+        const a = alphaBase * inv * inv;
+        if (a <= 0.015) break;
+        const px = Math.round(p.x + dxTotal * t);
+        const py = Math.round(p.y + dyTotal * t);
+        // Épaisseur pixel-art : 2–3 px près du feu, 1 px en bout de traînée.
+        const demiH = t < 0.45 ? 1 : 0;
+        const cr = 255 * a;
+        const cg = (58 * inv + 12 * t) * a;
+        const cb = (32 * inv + 8 * t) * a;
+        for (let oy = -demiH; oy <= demiH; oy++) {
+          const yy = py + oy;
+          if (yy < 0 || yy >= VUE_H || px < 0 || px >= W) continue;
+          const bord = oy === 0 ? 1 : 0.48;
+          const o = yy * W + px;
+          const v = sortie[o];
+          const r = (v & 255) + cr * bord;
+          const g = ((v >> 8) & 255) + cg * bord;
+          const b = ((v >> 16) & 255) + cb * bord;
+          sortie[o] =
+            (255 << 24) |
+            ((b > 255 ? 255 : b | 0) << 16) |
+            ((g > 255 ? 255 : g | 0) << 8) |
+            (r > 255 ? 255 : r | 0);
+        }
       }
     }
   }

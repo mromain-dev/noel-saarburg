@@ -183,16 +183,16 @@ describe('la lumière de la route (src/route/lumiere.ts, src/route/rendu.ts)', (
     expect(gauche).toBeGreaterThan(centre);
     expect(droite).toBeGreaterThan(centre);
 
-    // Opacité des faisceaux additifs : éteints le jour, faibles au crépuscule, plus marqués la nuit.
+    // Opacité très discrète des faisceaux additifs : éteints le jour, subtils au crépuscule et la nuit.
     expect(opaciteFaisceauPhares(0, false)).toBe(0);
-    expect(opaciteFaisceauPhares(0.45, false)).toBeCloseTo(0.155, 2);
-    expect(opaciteFaisceauPhares(1, false)).toBeCloseTo(0.28, 2);
-    expect(opaciteFaisceauPhares(0, true)).toBeCloseTo(0.28, 2);
+    expect(opaciteFaisceauPhares(0.45, false)).toBeCloseTo(0.038, 2);
+    expect(opaciteFaisceauPhares(1, false)).toBeCloseTo(0.06, 2);
+    expect(opaciteFaisceauPhares(0, true)).toBeCloseTo(0.06, 2);
 
     // Distance falloff nocturne : plus fort près du joueur, s'éteint vers l'horizon.
     expect(eclairageDistanceNuit(10)).toBe(1);
-    expect(eclairageDistanceNuit(25)).toBeGreaterThan(eclairageDistanceNuit(60));
-    expect(eclairageDistanceNuit(100)).toBe(0);
+    expect(eclairageDistanceNuit(20)).toBeGreaterThan(eclairageDistanceNuit(45));
+    expect(eclairageDistanceNuit(65)).toBe(0);
     expect(assombrissementDistanceNuit(10, 1)).toBe(1);
     expect(assombrissementDistanceNuit(90, 1)).toBeLessThan(0.8);
     expect(assombrissementDistanceNuit(90, 0)).toBe(1);
@@ -230,7 +230,7 @@ describe('la lumière de la route (src/route/lumiere.ts, src/route/rendu.ts)', (
       }
       return sommeX / poids;
     };
-    expect(barycentreX(rgbaDroite)).toBeGreaterThan(barycentreX(rgbaGauche) + 4);
+    expect(barycentreX(rgbaDroite)).toBeGreaterThan(barycentreX(rgbaGauche) + 0.5);
   });
 
   it('affiche les feux arrière de Peter la nuit et les amplifie au freinage', () => {
@@ -258,6 +258,30 @@ describe('la lumière de la route (src/route/lumiere.ts, src/route/rendu.ts)', (
     const rFreine = rougeArriere(nuitFreine.rgba);
     expect(rRepos).toBeGreaterThan(rBase + 200);
     expect(rFreine).toBeGreaterThan(rRepos + 800);
+  });
+
+  it('trace une traînée lumineuse rouge derrière les feux arrière en virage à vitesse soutenue', () => {
+    const eDroit = etat(0, 1200);
+    eDroit.vitesse = 35;
+    eDroit.volant = 0;
+    const droit = rendre(eDroit, { heure: 0.5, brouillard: false, phares: false, lampes: true });
+
+    const eVirage = etat(0, 1200);
+    eVirage.vitesse = 35;
+    eVirage.volant = 0.9;
+    eVirage.glisse = 0.5;
+    const virage = rendre(eVirage, { heure: 0.5, brouillard: false, phares: false, lampes: true });
+
+    // Virage à droite -> traînée qui s'étire vers la gauche derrière la voiture.
+    let rougeGaucheDroit = 0;
+    let rougeGaucheVirage = 0;
+    for (let y = 175; y < 200; y++) {
+      for (let x = W / 2 - 42; x < W / 2 - 18; x++) {
+        rougeGaucheDroit += droit.rgba[(y * W + x) * 4];
+        rougeGaucheVirage += virage.rgba[(y * W + x) * 4];
+      }
+    }
+    expect(rougeGaucheVirage).toBeGreaterThan(rougeGaucheDroit + 300);
   });
 
   it('rend visibles les feux arrière et phares du trafic adverse la nuit même loin sur l’horizon', () => {

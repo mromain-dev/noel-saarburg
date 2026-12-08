@@ -37,32 +37,32 @@ export const PHARES = { z: 5.5, ecart: 0.62, hauteur: 0.65 } as const;
  * - portee : distance caractéristique d'atténuation ;
  * - coupure / fondu : extinction très progressive vers l'horizon, sans coupure nette.
  */
-export const FAISCEAU = { angle: 0.42, divergence: 0.045, pied: 1.8, portee: 28, force: 0.92, coupure: 18, fondu: 38 } as const;
+export const FAISCEAU = { angle: 0.55, divergence: 0.045, pied: 1.4, portee: 26, force: 0.35, coupure: 22, fondu: 40 } as const;
 
-/** Modulation de luminosité nocturne par distance Z (en mètres) : proche éclairé, loin fondu vers la nuit. */
-export const FALLOFF_NUIT = { debut: 10, portee: 34, fin: 95, chaleur: 0.32, ombreLoin: 0.42 } as const;
+/** Modulation de luminosité nocturne par distance Z (en mètres) : asphalte clair devant le véhicule, fondu vers le noir à l'horizon. */
+export const FALLOFF_NUIT = { debut: 10, portee: 18, fin: 55, chaleur: 0.9, ombreLoin: 0.72 } as const;
 
-/** Teinte blanc chaud des faisceaux additifs (#fff4d6) et sa variante jaune avant 1993. */
+/** Teinte blanc chaud des phares (#fff4d6) et sa variante jaune avant 1993. */
 export function couleurDesPhares(annee: number): Rgb {
   return annee < 1993 ? [1.0, 0.88, 0.45] : [1.0, 0.957, 0.839];
 }
 
 /**
- * Opacité des faisceaux additifs selon le facteur nuit (0 = plein jour, 0.45 = crépuscule, 1 = pleine nuit) :
+ * Opacité très discrète des faisceaux additifs (évite tout voile blanc devant la voiture, style Lotus Turbo Challenge) :
  * - 0 en plein jour ;
- * - ~0.15 au crépuscule ;
- * - ~0.28 la nuit ou dans le tunnel.
+ * - ~0.04 au crépuscule ;
+ * - ~0.06 la nuit ou dans le tunnel.
  */
 export function opaciteFaisceauPhares(n: number, voitureAuTunnel: boolean): number {
-  if (voitureAuTunnel) return 0.28;
+  if (voitureAuTunnel) return 0.06;
   if (n <= 0.25) return 0;
   const u = Math.min(1, (n - 0.25) / 0.75);
-  return 0.11 + 0.17 * u;
+  return 0.03 + 0.03 * u;
 }
 
 /**
  * Part d'éclairage proche de la route par distance Z la nuit (de 1 près du joueur à 0 vers l'horizon).
- * Permet aux segments proches de garder leur luminosité avec une légère teinte chaude en suivant virages et côtes.
+ * L'asphalte reste clair et lisible devant la voiture, puis s'assombrit progressivement en suivant virages et côtes.
  */
 export function eclairageDistanceNuit(d: number): number {
   if (d <= FALLOFF_NUIT.debut) return 1;
@@ -75,11 +75,11 @@ export function eclairageDistanceNuit(d: number): number {
 
 /**
  * Facteur d'assombrissement nocturne par distance Z (brouillard de nuit) : 1 près du joueur, puis décroît
- * progressivement vers l'ambiance sombre à l'horizon (utilisé pour les segments lointains et le trafic).
+ * progressivement vers le noir à l'horizon (segments lointains, décors et trafic).
  */
 export function assombrissementDistanceNuit(d: number, n: number): number {
-  if (n <= 0.25 || d <= 18) return 1;
-  const u = Math.min(1, (d - 18) / 110);
+  if (n <= 0.25 || d <= 16) return 1;
+  const u = Math.min(1, (d - 16) / 95);
   const intensite = Math.min(1, (n - 0.25) / 0.75);
   return 1 - FALLOFF_NUIT.ombreLoin * intensite * u * u * (3 - 2 * u);
 }

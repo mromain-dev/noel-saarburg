@@ -22,7 +22,7 @@ export const PALIERS_DE_L_HEURE = 16;
 export const CIELS: Readonly<Record<Moment, readonly string[]>> = {
   jour: ['#3a6ec8', '#6a9ae0', '#a8c8f0', '#dce8f8'],
   soir: ['#2a2a78', '#7a3a8a', '#ee6a6a', '#ffb060'],
-  nuit: ['#02041a', '#06103a', '#122060', '#26357a'],
+  nuit: ['#000008', '#020416', '#060c28', '#101842'],
   aube: ['#2a2a6a', '#6a4a9a', '#e88aa8', '#ffd28a'],
 };
 
