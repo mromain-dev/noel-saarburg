@@ -254,9 +254,22 @@ export function dessinsAvecImages(images: ImagesDeLaRoute, paletteDesImages: rea
     const { registres } = indexer(im.rgba, im.largeur, im.hauteur, paletteDesImages, false);
     const px = new Uint8Array(im.largeur * im.hauteur);
     const avecVitres = AUX_VITRES.has(nom);
+    let peindreFeux = voiture;
+    if (voiture) {
+      let opaques = 0;
+      let nbFeux = 0;
+      for (let i = 0; i < px.length; i++) {
+        const r = registres[i];
+        if (r === VIDE) continue;
+        opaques++;
+        if (rouges[r]) nbFeux++;
+      }
+      // Si plus de 15 % de la carrosserie est rouge ou orange (voitures 2016 et 1986), c'est la peinture : ne pas la brûler en feu.
+      if (opaques > 0 && nbFeux / opaques > 0.15) peindreFeux = false;
+    }
     for (let i = 0; i < px.length; i++) {
       const r = registres[i];
-      px[i] = r === VIDE ? VIDE : voiture && rouges[r] ? feux.copie(r) : avecVitres && bleus[r] ? vitres.copie(r) : debut + r;
+      px[i] = r === VIDE ? VIDE : peindreFeux && rouges[r] ? feux.copie(r) : avecVitres && bleus[r] ? vitres.copie(r) : debut + r;
     }
     const normales = im.relief
       ? normalesDuRelief(carteDeRelief(im.relief, im.largeur, im.hauteur), RELIEF_DE_LA_ROUTE)
