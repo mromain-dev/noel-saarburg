@@ -27,7 +27,20 @@ import { C, type Dessin, type Dessins, GRANDE_MAISON, LARGEUR_DU_LOINTAIN, PALET
 import { NeigeQuiFile } from './effets';
 import { PREMIERE_ETAPE_D_AUTREFOIS, virerLaPose } from './images';
 import { PAS_PAR_SECONDE, type EtatDeLaRoute } from './etat';
-import { AMBIANCE_DU_TUNNEL, GENRE, GYROPHARE, LAMPADAIRE, LAMPE_DU_TUNNEL, PHARES, couleurDesPhares, phares } from './lumiere';
+import {
+  AMBIANCE_DU_TUNNEL,
+  FALLOFF_NUIT,
+  GENRE,
+  GYROPHARE,
+  LAMPADAIRE,
+  LAMPE_DU_TUNNEL,
+  PHARES,
+  assombrissementDistanceNuit,
+  couleurDesPhares,
+  eclairageDistanceNuit,
+  opaciteFaisceauPhares,
+  phares,
+} from './lumiere';
 import { EFFETS, type EffetsDuTemps, effetsDuMoment, partDeLAnnonce, souffle } from './meteo';
 import { FIN, LA_GRANDE_MAISON, etapeDeLaNoire, fenetreAllumee, maisonDe, partDuNoir } from './poursuite';
 import { CAMERA_H, type Camera, FOCALE, HORIZON, RECUL, RouteProjetee, VUE_H, cameraDerriere, ligneAPlat } from './projection';
@@ -239,9 +252,37 @@ interface LampeVue {
   sorte: 0 | 1 | 2;
 }
 
+/** Résolution de la texture procédurale d'un cône de phare (dégradé très doux, zéro allocation par image). */
+const FAISCEAU_TEX_L = 64;
+const FAISCEAU_TEX_H = 64;
+const TEXTURE_FAISCEAU: Float32Array = (() => {
+  const tex = new Float32Array(FAISCEAU_TEX_L * FAISCEAU_TEX_H);
+  for (let j = 0; j < FAISCEAU_TEX_H; j++) {
+    // v = 0 devant le phare (bas du cône), v = 1 vers l'horizon (sommet du cône).
+    const v = (j + 0.5) / FAISCEAU_TEX_H;
+    const tPied = Math.min(1, v / 0.12);
+    const pied = tPied * tPied * (3 - 2 * tPied);
+    const loin = Math.pow(1 - v, 2.2);
+    const envY = pied * loin;
+    for (let i = 0; i < FAISCEAU_TEX_L; i++) {
+      // u de -1 (bord gauche) à +1 (bord droit) : opacité nulle sur les bords.
+      const u = ((i + 0.5) / FAISCEAU_TEX_L) * 2 - 1;
+      const b = 1 - u * u;
+      const envX = b > 0 ? b * b * Math.sqrt(b) : 0;
+      tex[j * FAISCEAU_TEX_L + i] = envX * envY;
+    }
+  }
+  return tex;
+})();
+
 export class RenduDeLaRoute {
-  /** Position horizontale écran (en pixels) du sprite de la voiture de Peter, pour aligner phares et feux arrière. */
+  /** Position écran (en pixels) et hauteur du sprite de la voiture de Peter, pour aligner phares et feux arrière. */
   private xVoitureEcran = W / 2;
+  private yVoitureEcran = Math.round(ligneAPlat(RECUL));
+  private hauteurVoitureEcran = 32;
+  /** Braquage lissé des phares (lerp doux) et dernier pas traité pour rester déterministe. */
+  private braquagePhares = 0;
+  private dernierPasBraquage = -1;
   /** L'indice de palette de chaque pixel. */
   private readonly ib = new Uint8Array(W * H);
   /** Le palier de brouillard de chaque pixel. */
@@ -376,15 +417,26 @@ export class RenduDeLaRoute {
     this.blanc = this.reglages.meteo ? e.neigeAuSol : 0;
     this.pas = e.pas;
 
+    const cibleBraquage = e.mode === 'choc' ? 0 : e.volant;
+    if (this.dernierPasBraquage < 0 || e.pas < this.dernierPasBraquage || e.pas - this.dernierPasBraquage > 10) {
+      this.braquagePhares = cibleBraquage;
+    } else if (e.pas > this.dernierPasBraquage) {
+      const alpha = 1 - Math.pow(0.84, e.pas - this.dernierPasBraquage);
+      this.braquagePhares += (cibleBraquage - this.braquagePhares) * alpha;
+    }
+    this.dernierPasBraquage = e.pas;
+
     this.preparerLesTeintes(heure, e);
     this.fond(t, z, heure);
     this.laRoute(t, this.camera.z);
     this.laVoiture(e, decVisuel);
 
     const sortie = new Uint32Array(rgba.buffer, rgba.byteOffset, W * H);
+    const niveauNuit = nuit(heure);
     this.couleurs(sortie, e, t, heure, voitureAuTunnel, decVisuel);
     this.leCiel(sortie, e, heure);
-    if (this.reglages.lampes) this.lesLueurs(sortie, e, t, nuit(heure), voitureAuTunnel);
+    if (this.reglages.phares) this.lesFaisceauxDesPhares(sortie, e, niveauNuit, voitureAuTunnel);
+    if (this.reglages.lampes) this.lesLueurs(sortie, e, t, niveauNuit, voitureAuTunnel);
     if (this.reglages.meteo) this.lesFlocons(sortie, e, t, heure, voitureAuTunnel);
     this.laBande(sortie, e);
     this.leHaut(sortie, e);
@@ -1003,6 +1055,8 @@ export class RenduDeLaRoute {
     const x = Math.round(W / 2 + deportCamera + ancreArriere) + chocSecoue;
     this.xVoitureEcran = x;
     const y = bas - envol + rebond + (e.mode === 'choc' ? 0 : vibre);
+    this.yVoitureEcran = y;
+    this.hauteurVoitureEcran = hauteur;
     // L'ombre reste au sol, sous les roues : en saut, la voiture s'en détache.
     if (this.reglages.ombre) this.ombreSous(pose, x, bas, hauteur);
     const freine = (e.mode === 'course' || e.mode === 'arrivee') && e.freine > 0.05;
@@ -1188,9 +1242,10 @@ export class RenduDeLaRoute {
     const brume = this.brume;
     const force = reg.brouillard ? this.effets.voile : 0;
     const xArriere = ((this.xVoitureEcran - W / 2) * RECUL) / FOCALE;
-    const capPhares = e.mode === 'choc' ? 0 : e.cap;
+    const capPhares = e.mode === 'choc' ? 0 : e.cap + this.braquagePhares * 0.12;
     const decalagePhares = xArriere + Math.sin(capPhares) * (PHARES.z - RECUL);
     const hauteurPhares = e.mode === 'choc' ? 0 : e.hauteur;
+    const forceNuit = voitureAuTunnel ? 1 : n <= 0.25 ? 0 : Math.min(1, (n - 0.25) / 0.75);
     void decVisuel;
     for (let y = 0; y < VUE_H; y++) {
       const o = y * W;
@@ -1248,13 +1303,28 @@ export class RenduDeLaRoute {
             lb += sc[2] * terme;
           } else ombre = Math.max(SOLEIL.ombre, 1 + terme);
         }
+        // Éclairage par segments (Distance Falloff / Night Fog) la nuit et au crépuscule :
+        // les segments proches gardent une légère chaleur, puis s'assombrissent vers la nuit à l'horizon.
+        if (allumerPhares && !dansLeTunnel) {
+          if (g === GENRE.sol && d < FALLOFF_NUIT.fin) {
+            const proche = eclairageDistanceNuit(d) * FALLOFF_NUIT.chaleur * forceNuit;
+            if (proche > 0) {
+              lr += pc[0] * proche;
+              lg += pc[1] * proche;
+              lb += pc[2] * proche;
+            }
+          }
+          if (d > 18) {
+            ombre *= assombrissementDistanceNuit(d, n);
+          }
+        }
         if (d < PORTEE_DES_LUMIERES) {
           const X = ((x + 0.5 - W / 2) * d) / FOCALE;
           const Y = CAMERA_H - cy * d;
           if (allumerPhares) {
             const v = phares(X - decalagePhares, Y, d, nx, ny, nz, capPhares, hauteurPhares);
             if (v > 0) {
-              const q = enPaliers(v, x, y);
+              const q = v * forceNuit;
               lr += pc[0] * q;
               lg += pc[1] * q;
               lb += pc[2] * q;
@@ -1479,6 +1549,65 @@ export class RenduDeLaRoute {
   }
 
   /**
+   * Les deux faisceaux coniques additifs des phares de Peter (gauche et droit) :
+   * échantillonnés depuis la texture procédurale précalculée (dégradé très doux, zéro allocation),
+   * avec décalage horizontal et cisaillement lissés selon le braquage. Complètement éteints en plein jour.
+   */
+  private lesFaisceauxDesPhares(sortie: Uint32Array, e: EtatDeLaRoute, n: number, voitureAuTunnel: boolean): void {
+    const opacite = opaciteFaisceauPhares(n, voitureAuTunnel);
+    if (opacite <= 0) return;
+    const { genre, prof } = this;
+    const pc = couleurDesPhares(e.annee);
+    const pr = 255 * Math.min(1, pc[0]);
+    const pg = 255 * Math.min(1, pc[1]);
+    const pb = 255 * Math.min(1, pc[2]);
+    const braquage = this.braquagePhares;
+    const yBase = Math.min(VUE_H - 1, this.yVoitureEcran - Math.round(this.hauteurVoitureEcran * 0.42));
+    const yHaut = Math.max(HORIZON - 2, yBase - 82);
+    const hauteurCone = yBase - yHaut;
+    if (hauteurCone <= 2) return;
+    const invHauteur = 1 / hauteurCone;
+    const offsetX = braquage * 5;
+    const cisaillement = braquage * 28;
+    const ecartPhares = Math.max(8, Math.round(this.hauteurVoitureEcran * 0.34));
+    for (let cote = -1; cote <= 1; cote += 2) {
+      const xBase = this.xVoitureEcran + cote * ecartPhares + offsetX;
+      for (let y = yHaut; y <= yBase; y++) {
+        const v = (yBase - y) * invHauteur;
+        const ty = Math.min(FAISCEAU_TEX_H - 1, Math.floor(v * FAISCEAU_TEX_H));
+        const ligneTex = ty * FAISCEAU_TEX_L;
+        const xCentre = xBase + cote * 15 * v + cisaillement * v;
+        const demi = 6 + 38 * v;
+        const invDemi = 1 / demi;
+        const x0 = Math.max(0, Math.floor(xCentre - demi));
+        const x1 = Math.min(W - 1, Math.ceil(xCentre + demi));
+        const o = y * W;
+        for (let x = x0; x <= x1; x++) {
+          const j = o + x;
+          const g = genre[j];
+          if (g === GENRE.ciel) continue;
+          // Ne pas dessiner les faisceaux par-dessus la carrosserie du joueur.
+          if (g === GENRE.rond && prof[j] <= RECUL + 0.1) continue;
+          const u = (x + 0.5 - xCentre) * invDemi;
+          if (u <= -1 || u >= 1) continue;
+          const tx = Math.min(FAISCEAU_TEX_L - 1, Math.floor((u * 0.5 + 0.5) * FAISCEAU_TEX_L));
+          const a = TEXTURE_FAISCEAU[ligneTex + tx] * opacite;
+          if (a <= 0.004) continue;
+          const s = sortie[j];
+          const r = (s & 255) + pr * a;
+          const gr = ((s >> 8) & 255) + pg * a;
+          const bl = ((s >> 16) & 255) + pb * a;
+          sortie[j] =
+            (255 << 24) |
+            ((bl > 255 ? 255 : bl | 0) << 16) |
+            ((gr > 255 ? 255 : gr | 0) << 8) |
+            (r > 255 ? 255 : r | 0);
+        }
+      }
+    }
+  }
+
+  /**
    * Les lueurs : les phares de ceux qu'on croise, les feux de ceux qu'on suit, le gyrophare du chasse-neige,
    * les feux du passage à niveau. Elles bavent autour de la lampe (plus dans la brume), et une lampe cachée
    * (derrière une côte, une voiture) ne luit pas. La nuit, les phares d'en face éblouissent quand ils approchent.
@@ -1499,18 +1628,18 @@ export class RenduDeLaRoute {
       if (d < 1.5 || d > PORTEE_DES_LUEURS) continue;
       if (v.sorte === 'chasse-neige') {
         if (gyrophareAllume(e.pas)) this.lueur(sortie, v.z, v.x, GYROPHARE.hauteur, d, orange, 0.95, 0.55 + brume, brume, 2);
-        if (allumes) for (const s of [-1, 1]) this.lueur(sortie, v.z, v.x + s * 0.33, 0.7, d, rouge, 0.45 * jour, 0.16 + 0.14 * brume, brume, 1);
+        if (allumes) for (const s of [-1, 1]) this.lueur(sortie, v.z, v.x + s * 0.33, 0.7, d, rouge, 0.6 * jour, 0.16 + 0.14 * brume, brume, 1.5);
         continue;
       }
       if (!allumes) continue;
       if (sensDe(v) < 0) {
-        for (const s of [-1, 1]) this.lueur(sortie, v.z, v.x + s * 0.17, 0.6, d, phare, 0.9 * jour, 0.45 + 0.4 * brume, brume, 1.5);
+        for (const s of [-1, 1]) this.lueur(sortie, v.z, v.x + s * 0.17, 0.6, d, phare, 0.95 * jour, 0.45 + 0.4 * brume, brume, 1.8);
         // Elle approche, en face, la nuit : on est ébloui (moins si elle est loin de notre axe).
         if (n > 0.25 && d < PHARES_D_EN_FACE.distance) {
           const axe = Math.max(0, 1 - Math.abs(v.x - e.x) / 1.5);
           this.eblouir = Math.max(this.eblouir, PHARES_D_EN_FACE.force * axe * (1 - d / PHARES_D_EN_FACE.distance));
         }
-      } else for (const s of [-1, 1]) this.lueur(sortie, v.z, v.x + s * 0.15, 0.6, d, rouge, 0.45 * jour, 0.14 + 0.14 * brume, brume, 1);
+      } else for (const s of [-1, 1]) this.lueur(sortie, v.z, v.x + s * 0.15, 0.6, d, rouge, 0.65 * jour, 0.15 + 0.14 * brume, brume, 1.5);
     }
     // La voiture noire : ses feux toujours allumés, qu'on suit dans la nuit.
     const noire = e.noire;
@@ -1548,12 +1677,19 @@ export class RenduDeLaRoute {
         this.lueur(sortie, z, x, h, d, rouge, 0.9 * jour, 0.35 + 0.4 * brume, brume, 1.5);
       }
     }
-    // Les feux stop de Peter au freinage, alignés sur l'arrière du sprite.
-    if ((e.mode === 'course' || e.mode === 'arrivee') && e.freine > 0.05) {
-      const forceStop = (0.35 + 0.35 * e.freine) * jour;
-      const xMonde = this.camera.x / DEMI_ROUTE + ((this.xVoitureEcran - W / 2) * RECUL) / (FOCALE * DEMI_ROUTE);
-      for (const s of [-1, 1]) {
-        this.lueur(sortie, e.z + 0.1, xMonde + s * 0.16, 0.52 + e.hauteur, RECUL + 0.1, rouge, forceStop, 0.14 + 0.1 * brume, brume, 1.5);
+    // Les feux arrière de Peter : deux petits halos rouges la nuit / au crépuscule / en tunnel,
+    // qui gagnent en intensité et en taille lors du freinage.
+    if (e.mode === 'course' || e.mode === 'arrivee') {
+      const freine = e.freine > 0.05;
+      const allumesNuit = n > 0.25 || voitureAuTunnel;
+      if (freine || allumesNuit) {
+        const intensiteFeux = freine ? (0.45 + 0.45 * e.freine) * (allumesNuit ? 1 : jour) : 0.3 * jour;
+        const rayonFeux = freine ? 0.17 + 0.08 * e.freine + 0.1 * brume : 0.09 + 0.06 * brume;
+        const minFeux = freine ? 2.5 : 1.5;
+        const xMonde = this.camera.x / DEMI_ROUTE + ((this.xVoitureEcran - W / 2) * RECUL) / (FOCALE * DEMI_ROUTE);
+        for (const s of [-1, 1]) {
+          this.lueur(sortie, e.z + 0.1, xMonde + s * 0.16, 0.52 + e.hauteur, RECUL + 0.1, rouge, intensiteFeux, rayonFeux, brume, minFeux);
+        }
       }
     }
   }

@@ -5,7 +5,15 @@ import { tableDeLHeure } from '../src/route/ciel';
 import { GRAINE_DU_JEU } from '../src/route/code';
 import { C, PALETTE } from '../src/route/dessins';
 import { type EtatDeLaRoute, etatDeDepart } from '../src/route/etat';
-import { GENRE, PHARES, couleurDesPhares, phares } from '../src/route/lumiere';
+import {
+  GENRE,
+  PHARES,
+  assombrissementDistanceNuit,
+  couleurDesPhares,
+  eclairageDistanceNuit,
+  opaciteFaisceauPhares,
+  phares,
+} from '../src/route/lumiere';
 import { HORIZON, RECUL, VUE_H } from '../src/route/projection';
 import { BRILLE, RenduDeLaRoute, type ReglagesDuRendu, allumees } from '../src/route/rendu';
 import { TRONCON, tracer } from '../src/route/trace';
@@ -144,7 +152,7 @@ describe('la lumière de la route (src/route/lumiere.ts, src/route/rendu.ts)', (
     expect(apres).toBeGreaterThan(avant * 1.5);
   });
 
-  it('ne brûle rien : la lumière ne dépasse jamais la couleur du dessin', { timeout: LONG }, () => {
+  it('ne brûle rien : la lumière pliée (ambiance et soleil) ne dépasse jamais la couleur du dessin', { timeout: LONG }, () => {
     const zL = lampeDuTunnel();
     const scenes: [number, number, number][] = [
       [0, 700, 0],
@@ -155,7 +163,8 @@ describe('la lumière de la route (src/route/lumiere.ts, src/route/rendu.ts)', (
       [4, 200, 1.5],
     ];
     for (const [etape, z, heure] of scenes) {
-      const { rgba, rendu } = rendre(etat(etape, z), { heure, brouillard: false });
+      // Les faisceaux de phares et halos de feux utilisent un mode additif (ADD) qui ajoute de la lumière par-dessus le pixel art.
+      const { rgba, rendu } = rendre(etat(etape, z), { heure, brouillard: false, phares: false, lampes: false });
       let brules = 0;
       for (let j = SOUS_LE_HAUT * W; j < VUE_H * W; j++) {
         if (rendu.genres[j] === GENRE.ciel) continue;
@@ -164,6 +173,113 @@ describe('la lumière de la route (src/route/lumiere.ts, src/route/rendu.ts)', (
       }
       expect(brules).toBe(0);
     }
+  });
+
+  it('faisceaux coniques distincts, opacité crépuscule/nuit et extinction en plein jour', () => {
+    // Deux cônes distincts près de la voiture (pic sur chaque phare, creux au centre).
+    const centre = phares(0, 0, PHARES.z + 1.2, 0, 1, 0);
+    const gauche = phares(-PHARES.ecart, 0, PHARES.z + 1.2, 0, 1, 0);
+    const droite = phares(PHARES.ecart, 0, PHARES.z + 1.2, 0, 1, 0);
+    expect(gauche).toBeGreaterThan(centre);
+    expect(droite).toBeGreaterThan(centre);
+
+    // Opacité des faisceaux additifs : éteints le jour, faibles au crépuscule, plus marqués la nuit.
+    expect(opaciteFaisceauPhares(0, false)).toBe(0);
+    expect(opaciteFaisceauPhares(0.45, false)).toBeCloseTo(0.155, 2);
+    expect(opaciteFaisceauPhares(1, false)).toBeCloseTo(0.28, 2);
+    expect(opaciteFaisceauPhares(0, true)).toBeCloseTo(0.28, 2);
+
+    // Distance falloff nocturne : plus fort près du joueur, s'éteint vers l'horizon.
+    expect(eclairageDistanceNuit(10)).toBe(1);
+    expect(eclairageDistanceNuit(25)).toBeGreaterThan(eclairageDistanceNuit(60));
+    expect(eclairageDistanceNuit(100)).toBe(0);
+    expect(assombrissementDistanceNuit(10, 1)).toBe(1);
+    expect(assombrissementDistanceNuit(90, 1)).toBeLessThan(0.8);
+    expect(assombrissementDistanceNuit(90, 0)).toBe(1);
+  });
+
+  it('décale les faisceaux additifs selon le braquage avec interpolation douce', () => {
+    const rendu = new RenduDeLaRoute();
+    Object.assign(rendu.reglages, { heure: 0.5, brouillard: false, lampes: false });
+    const rgbaGauche = new Uint8ClampedArray(W * H * 4);
+    const rgbaDroite = new Uint8ClampedArray(W * H * 4);
+
+    const e = etat(0, 1200);
+    e.volant = -1;
+    for (let p = 1; p <= 15; p++) {
+      e.pas = p;
+      rendu.dessiner(e, 0, rgbaGauche);
+    }
+
+    e.volant = 1;
+    for (let p = 16; p <= 35; p++) {
+      e.pas = p;
+      rendu.dessiner(e, 0, rgbaDroite);
+    }
+
+    // Mesure du barycentre lumineux dans la zone des faisceaux (devant la voiture).
+    const barycentreX = (rgba: Uint8ClampedArray) => {
+      let sommeX = 0;
+      let poids = 0;
+      for (let y = HORIZON + 20; y < HORIZON + 70; y++) {
+        for (let x = 60; x < W - 60; x++) {
+          const c = clarte(rgba, y * W + x);
+          sommeX += x * c;
+          poids += c;
+        }
+      }
+      return sommeX / poids;
+    };
+    expect(barycentreX(rgbaDroite)).toBeGreaterThan(barycentreX(rgbaGauche) + 4);
+  });
+
+  it('affiche les feux arrière de Peter la nuit et les amplifie au freinage', () => {
+    const eRepos = etat(0, 1200);
+    eRepos.freine = 0;
+    const sansLampes = rendre(eRepos, { heure: 0.5, brouillard: false, phares: false, lampes: false });
+    const nuitRepos = rendre(eRepos, { heure: 0.5, brouillard: false, phares: false, lampes: true });
+
+    const eFreine = etat(0, 1200);
+    eFreine.freine = 1;
+    const nuitFreine = rendre(eFreine, { heure: 0.5, brouillard: false, phares: false, lampes: true });
+
+    // Somme du canal rouge dans la zone arrière de la voiture de Peter (bas de voiture ~203, feux ~184).
+    const rougeArriere = (rgba: Uint8ClampedArray) => {
+      let s = 0;
+      for (let y = 170; y < 205; y++) {
+        for (let x = W / 2 - 28; x < W / 2 + 28; x++) {
+          s += rgba[(y * W + x) * 4];
+        }
+      }
+      return s;
+    };
+    const rBase = rougeArriere(sansLampes.rgba);
+    const rRepos = rougeArriere(nuitRepos.rgba);
+    const rFreine = rougeArriere(nuitFreine.rgba);
+    expect(rRepos).toBeGreaterThan(rBase + 200);
+    expect(rFreine).toBeGreaterThan(rRepos + 800);
+  });
+
+  it('rend visibles les feux arrière et phares du trafic adverse la nuit même loin sur l’horizon', () => {
+    const e = etat(0, 1200);
+    e.vehicules = [
+      { sorte: 'voiture', z: e.z + 110, x: 0.4, v: 18, croisiere: 18, couleur: 1, annee: 2026, contact: 0, suivi: 0, range: false },
+      { sorte: 'voiture', z: e.z + 120, x: -0.45, v: -20, croisiere: -20, couleur: 2, annee: 2026, contact: 0, suivi: 0, range: false },
+    ];
+    const sans = rendre(e, { heure: 0.5, brouillard: true, phares: false, lampes: false });
+    const avec = rendre(e, { heure: 0.5, brouillard: true, phares: false, lampes: true });
+    let diffRouge = 0;
+    let diffBleu = 0;
+    for (let y = HORIZON - 5; y < HORIZON + 25; y++) {
+      for (let x = 0; x < W; x++) {
+        const j = (y * W + x) * 4;
+        diffRouge += Math.max(0, avec.rgba[j] - sans.rgba[j]);
+        diffBleu += Math.max(0, avec.rgba[j + 2] - sans.rgba[j + 2]);
+      }
+    }
+    // Feux arrière rouges + phares avant chauds visibles loin sur l'horizon.
+    expect(diffRouge).toBeGreaterThan(250);
+    expect(diffBleu).toBeGreaterThan(50);
   });
 
   it('tout éteint, l’image est exactement celle des tables de l’heure', { timeout: LONG }, () => {

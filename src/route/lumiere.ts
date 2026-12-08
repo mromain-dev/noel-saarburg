@@ -30,27 +30,63 @@ export const GENRE = {
 export const PHARES = { z: 5.5, ecart: 0.62, hauteur: 0.65 } as const;
 
 /**
- * Un faisceau, vu de dessus (l'essai du 3 décembre 2026, scripts/essai-nuit-route.mjs) : étroit au départ, il s'ouvre
- * (`angle`, en tangente), les deux axes s'écartent à peine (`divergence`), il monte en force sur les premiers mètres (`pied`),
- * puis faiblit (`portee` : la distance où il a perdu la moitié de sa force).
- * Le 6 décembre, dans le jeu : le pied raccourci et la portée allongée (vu de derrière la voiture, le faisceau semblait court).
- * Puis la coupure des feux de croisement (`coupure`, en mètres, puis `fondu`) : sans elle, la neige s'éclairait jusqu'à
- * l'horizon, en un rectangle.
+ * Deux faisceaux coniques distincts (phare gauche et phare droit) :
+ * - angle : ouverture du cône en tangente ;
+ * - divergence : léger écartement des axes avec la distance ;
+ * - pied : montée en douceur juste devant la voiture ;
+ * - portee : distance caractéristique d'atténuation ;
+ * - coupure / fondu : extinction très progressive vers l'horizon, sans coupure nette.
  */
-// Le 6 décembre au soir, vu par Mathieu sur son téléphone : le faisceau semblait monter vers le ciel. Un éventail qui
-// s'ouvre peu garde la même largeur à l'écran jusqu'à l'horizon : une colonne. Plus ouvert (`angle` 0,6) et coupé plus
-// tôt, il s'étale sur la route, plus large que la voiture, et reste collé au sol (essai : cinq réglages comparés).
-export const FAISCEAU = { angle: 0.6, divergence: 0.05, pied: 1.5, portee: 26, force: 0.95, coupure: 14, fondu: 16 } as const;
+export const FAISCEAU = { angle: 0.42, divergence: 0.045, pied: 1.8, portee: 28, force: 0.92, coupure: 18, fondu: 38 } as const;
 
-/** La couleur des phares : blancs, puis jaunes avant 1993 (en France, ils étaient jaunes). */
+/** Modulation de luminosité nocturne par distance Z (en mètres) : proche éclairé, loin fondu vers la nuit. */
+export const FALLOFF_NUIT = { debut: 10, portee: 34, fin: 95, chaleur: 0.32, ombreLoin: 0.42 } as const;
+
+/** Teinte blanc chaud des faisceaux additifs (#fff4d6) et sa variante jaune avant 1993. */
 export function couleurDesPhares(annee: number): Rgb {
-  return annee < 1993 ? [1.05, 0.88, 0.45] : [1.0, 0.96, 0.85];
+  return annee < 1993 ? [1.0, 0.88, 0.45] : [1.0, 0.957, 0.839];
 }
 
 /**
- * La lumière des phares au point (X, Y, Z), pour une surface de normale n. De 0 à environ 1,5.
- * Vus de derrière la voiture, les deux faisceaux se fondent en un seul éventail, qui part de la largeur de la voiture
- * et s'ouvre ; il est plus fort le long des deux axes, et faiblit au loin.
+ * Opacité des faisceaux additifs selon le facteur nuit (0 = plein jour, 0.45 = crépuscule, 1 = pleine nuit) :
+ * - 0 en plein jour ;
+ * - ~0.15 au crépuscule ;
+ * - ~0.28 la nuit ou dans le tunnel.
+ */
+export function opaciteFaisceauPhares(n: number, voitureAuTunnel: boolean): number {
+  if (voitureAuTunnel) return 0.28;
+  if (n <= 0.25) return 0;
+  const u = Math.min(1, (n - 0.25) / 0.75);
+  return 0.11 + 0.17 * u;
+}
+
+/**
+ * Part d'éclairage proche de la route par distance Z la nuit (de 1 près du joueur à 0 vers l'horizon).
+ * Permet aux segments proches de garder leur luminosité avec une légère teinte chaude en suivant virages et côtes.
+ */
+export function eclairageDistanceNuit(d: number): number {
+  if (d <= FALLOFF_NUIT.debut) return 1;
+  if (d >= FALLOFF_NUIT.fin) return 0;
+  const u = (d - FALLOFF_NUIT.debut) / (FALLOFF_NUIT.fin - FALLOFF_NUIT.debut);
+  const s = 1 - u * u * (3 - 2 * u);
+  const q = (d - FALLOFF_NUIT.debut) / FALLOFF_NUIT.portee;
+  return s / (1 + q * q);
+}
+
+/**
+ * Facteur d'assombrissement nocturne par distance Z (brouillard de nuit) : 1 près du joueur, puis décroît
+ * progressivement vers l'ambiance sombre à l'horizon (utilisé pour les segments lointains et le trafic).
+ */
+export function assombrissementDistanceNuit(d: number, n: number): number {
+  if (n <= 0.25 || d <= 18) return 1;
+  const u = Math.min(1, (d - 18) / 110);
+  const intensite = Math.min(1, (n - 0.25) / 0.75);
+  return 1 - FALLOFF_NUIT.ombreLoin * intensite * u * u * (3 - 2 * u);
+}
+
+/**
+ * La lumière des deux phares au point (X, Y, Z), pour une surface de normale n.
+ * Deux cônes distincts (gauche et droit) à bords très doux, qui pivotent selon `cap`.
  */
 export function phares(
   X: number,
@@ -76,23 +112,31 @@ export function phares(
   // La surface doit regarder vers les phares (le sol, oui ; le dos d'un objet, non).
   const versPhares = ny * (yPhare - Y) - nz * rz - nx * X;
   if (versPhares <= 0) return 0;
+  // Deux faisceaux coniques distincts : gauche (-axe) et droit (+axe).
   const axe = PHARES.ecart + dz * FAISCEAU.divergence;
-  const demi = axe + 0.45 + FAISCEAU.angle * dz;
-  const u = xLoc / demi;
-  if (u <= -1 || u >= 1) return 0;
-  // L'éventail à bord doux (pente nulle aux bords) et les deux faisceaux un peu plus forts.
-  const ax = Math.abs(xLoc) - axe;
-  const largeurDeLAxe = 0.32 + 0.12 * dz;
-  const surLAxe = ax * ax < largeurDeLAxe * largeurDeLAxe ? 1 - (ax * ax) / (largeurDeLAxe * largeurDeLAxe) : 0;
-  const bord = 1 - u * u;
-  const travers = bord * bord * (0.68 + 0.32 * surLAxe);
+  const rayon = 0.42 + FAISCEAU.angle * dz;
+  const invRayon = 1 / rayon;
+  const ug = (xLoc + axe) * invRayon;
+  const ud = (xLoc - axe) * invRayon;
+  let fg = 0;
+  if (ug > -1 && ug < 1) {
+    const b = 1 - ug * ug;
+    fg = b * b * b;
+  }
+  let fd = 0;
+  if (ud > -1 && ud < 1) {
+    const b = 1 - ud * ud;
+    fd = b * b * b;
+  }
+  const travers = fg + fd;
+  if (travers <= 0) return 0;
   const pied = Math.min(1, dz / FAISCEAU.pied);
-  // Les feux de croisement visent bas : passé la coupure, la route retombe dans le noir, en douceur.
+  // Extinction très douce vers l'horizon, sans coupure nette.
   const c = (dz - FAISCEAU.coupure) / FAISCEAU.fondu;
   const coupe = c <= 0 ? 1 : c >= 1 ? 0 : 1 - c * c * (3 - 2 * c);
   if (coupe <= 0) return 0;
   const loin = 1 / (1 + (dz / FAISCEAU.portee) * (dz / FAISCEAU.portee));
-  return 2 * FAISCEAU.force * travers * pied * loin * haut * coupe;
+  return Math.min(1.5, 1.45 * FAISCEAU.force * travers * pied * loin * haut * coupe);
 }
 
 /** Une lampe posée dans le monde, vue de la caméra. */
