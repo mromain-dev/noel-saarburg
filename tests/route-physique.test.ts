@@ -3,8 +3,9 @@ import { H, W } from '../src/config';
 import { rgb } from '../src/gfx/palette';
 import { GRAINE_DU_JEU } from '../src/route/code';
 import { POINTE, POINTE_HORS, avancer } from '../src/route/conduite';
-import { C, PALETTE } from '../src/route/dessins';
+import { C, PALETTE, dessins } from '../src/route/dessins';
 import { type EtatDeLaRoute, PAS_PAR_SECONDE, type Vehicule, etatDeDepart } from '../src/route/etat';
+import { GENRE } from '../src/route/lumiere';
 import {
   HAUTEUR_SAUT_MAX,
   PARAMETRES_CONDUITE,
@@ -15,7 +16,7 @@ import {
   vitesseAngulaireVelo,
 } from '../src/route/physique';
 import { RECUL, ligneAPlat } from '../src/route/projection';
-import { RenduDeLaRoute } from '../src/route/rendu';
+import { RenduDeLaRoute, poseDuVolant } from '../src/route/rendu';
 import { DEMI_ROUTE, TRONCON, tracer } from '../src/route/trace';
 import { maxCouleursParLigne } from './couleurs';
 import { piloteToutDroit, rouler } from './route-pilote';
@@ -454,5 +455,88 @@ describe('le moteur physique de la route (src/route/physique.ts)', () => {
     expect(Math.abs(vLatApres)).toBeGreaterThan(0.5);
     expect(Math.abs(e.derive)).toBeLessThan(deriveAvant);
   });
+
+  it('plafonne les poses de travers extrêmes au vrai dérapage et décale la caméra latéralement', () => {
+    const { voitures, bord } = dessins();
+    const droite = [bord.sapin, bord.rocher, bord.piquet, { ...bord.sapin }, { ...bord.rocher }];
+    const gauche = droite.map((x) => ({ ...x }));
+    const avec = { ...voitures[0], virage: { droite, gauche } };
+
+    // En appui adhérent sans grosse glisse, on ne dépasse pas le cran 2 (pas de travers exagéré).
+    expect(poseDuVolant(avec, 1, 0).pose).toBe(droite[2]);
+    expect(poseDuVolant(avec, -1, 0.4).pose).toBe(gauche[2]);
+    // Les poses 3 et 4 ne s'ouvrent qu'en dérapage franc.
+    expect(poseDuVolant(avec, 1, 0.65).pose).toBe(droite[3]);
+    expect(poseDuVolant(avec, 1, 0.9).pose).toBe(droite[4]);
+
+    // Suivi latéral souple de la caméra : nul à l'arrêt, positif en tournant à droite, revient à 0 en ligne droite.
+    const e = enCourse(3, 50);
+    e.meteo = 'eclaircie';
+    e.neigeAuSol = 0;
+    avancer(e, { volant: 1, gaz: 0, frein: 0, radio: false });
+    expect(e.decalageCamera).toBe(0);
+
+    e.vitesse = 35;
+    for (let i = 0; i < 25; i++) {
+      e.z = 50;
+      e.x = 0;
+      avancer(e, { volant: 1, gaz: 1, frein: 0, radio: false });
+    }
+    expect(e.decalageCamera).toBeGreaterThan(0.05);
+    expect(e.decalageCamera).toBeLessThanOrEqual(PARAMETRES_CONDUITE.decalageCameraMax + 1e-9);
+
+    const decMax = e.decalageCamera;
+    for (let i = 0; i < 80; i++) {
+      e.z = 50;
+      e.x = 0;
+      avancer(e, { volant: 0, gaz: 1, frein: 0, radio: false });
+    }
+    expect(Math.abs(e.decalageCamera)).toBeLessThan(decMax * 0.5);
+  });
+
+  it('ancre le dessin sur l’essieu arrière pour éviter tout pivotement sur l’axe central', () => {
+    const base = dessins();
+    const rect = (largeur: number, hauteur: number) => ({
+      largeur,
+      hauteur,
+      px: new Uint8Array(largeur * hauteur).fill(C.rouge),
+      metres: base.voitures[0]['tout-droit'].metres,
+      forme: 'rond' as const,
+    });
+    const droite = [rect(30, 20), rect(34, 20), rect(40, 20), rect(46, 20), rect(50, 20)];
+    const gauche = droite.map((d) => ({ ...d, px: new Uint8Array(d.px) }));
+    base.voitures[0] = { ...base.voitures[0], virage: { droite, gauche } };
+
+    const rendu = new RenduDeLaRoute(base, [...PALETTE]);
+    Object.assign(rendu.reglages, { heure: 0, brouillard: false, soleil: false, phares: false, lampes: false, meteo: false, ombre: false });
+    const rgba = new Uint8ClampedArray(W * H * 4);
+    const bas = Math.round(ligneAPlat(RECUL));
+
+    const bordGauche = (penche: number, decalageCamera: number) => {
+      const e = enCourse(0, 900);
+      e.penche = penche;
+      e.decalageCamera = decalageCamera;
+      rendu.dessiner(e, 0, rgba);
+      let minX = W;
+      for (let y = bas - 55; y <= bas; y++) {
+        for (let x = W / 2 - 50; x < W / 2 + 80; x++) {
+          const j = y * W + x;
+          if (rendu.genres[j] === GENRE.rond && Math.abs(rendu.profondeurs[j] - RECUL) < 0.01) {
+            minX = Math.min(minX, x);
+          }
+        }
+      }
+      return minX;
+    };
+
+    const gaucheToutDroit = bordGauche(0, 0);
+    const gaucheVirageSansCam = bordGauche(0.5, 0);
+    const gaucheVirageAvecCam = bordGauche(0.5, 0.12);
+    // Quand la voiture tourne à droite, son pare-chocs arrière gauche ne recule pas à gauche du centre.
+    expect(gaucheVirageSansCam).toBeGreaterThanOrEqual(gaucheToutDroit - 1);
+    // Et avec le retard caméra, toute la voiture glisse franchement vers la droite sur la route.
+    expect(gaucheVirageAvecCam).toBeGreaterThan(gaucheToutDroit + 8);
+  });
 });
+
 

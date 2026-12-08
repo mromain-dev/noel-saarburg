@@ -47,6 +47,10 @@ export const PARAMETRES_CONDUITE = {
   saturationLat: 0.09,
   /** La courbure géométrique de la route pour `courbure = 1`, en rad/m. */
   courbureRoute: 0.0062,
+  /** La vitesse de rappel latéral de la caméra derrière la voiture (s⁻¹). */
+  rappelCamera: 7.5,
+  /** Le décalage latéral maximal entre la voiture et la caméra, en demi-largeurs de route. */
+  decalageCameraMax: 0.22,
   /** La traînée aérodynamique à vitesse maximale, en m/s². */
   traineeAero: 2.6,
   /** La résistance au roulement, en m/s². */
@@ -119,7 +123,7 @@ export const FREIN_HORS_NEIGE = 22;
 
 /** Rappel du volant et angle de glisse correspondant à une dérive pleine (rad). */
 export const RAPPEL_VOLANT = 1.2;
-export const ECHELLE_DERIVE = 0.17;
+export const ECHELLE_DERIVE = 0.22;
 /** Demi-largeur au-delà de laquelle les roues extérieures mordent le bourrelet du bord. */
 export const BORD_VIBRE = 0.92;
 
@@ -208,6 +212,7 @@ export function reinitialiserLaPhysique(e: EtatDeLaRoute): void {
   e.hors = false;
   e.vx = 0;
   e.cap = 0;
+  e.decalageCamera = 0;
   e.derive = 0;
   e.rapport = 1;
   e.regime = RALENTI;
@@ -377,7 +382,7 @@ export function pasPhysique(
   e.derape = derape;
 
   // L'inclinaison à l'écran suit l'orientation et la dérive réelles (aucune rotation à l'arrêt).
-  const ciblePenche = borne(e.cap / 0.24 + 0.25 * e.derive, -1, 1);
+  const ciblePenche = borne(e.cap / 0.3 + 0.3 * e.derive, -1, 1);
   e.penche += borne(ciblePenche - e.penche, -PENCHE_PAR_PAS, PENCHE_PAR_PAS);
 
   // Parois du tunnel et du pont : frottement et rebond vers l'intérieur.
@@ -395,6 +400,16 @@ export function pasPhysique(
     e.x = cote * X_MAX;
     if (e.vx * cote > 0) e.vx = 0;
     if (e.cap * cote > 0) e.cap *= 0.5;
+  }
+
+  // Retard latéral de la caméra derrière la voiture : elle glisse visiblement sur la route au lieu de pivoter fixe au centre.
+  e.decalageCamera = borne(
+    e.decalageCamera + (e.vx - PARAMETRES_CONDUITE.rappelCamera * e.decalageCamera) * DT,
+    -PARAMETRES_CONDUITE.decalageCameraMax,
+    PARAMETRES_CONDUITE.decalageCameraMax,
+  );
+  if (vz <= 0.1 && Math.abs(e.vx) < 1e-4 && Math.abs(e.decalageCamera) < 1e-4) {
+    e.decalageCamera = 0;
   }
 
   const v = borne(vz, 0, p);
