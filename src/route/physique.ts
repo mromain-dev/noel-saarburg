@@ -45,12 +45,18 @@ export const PARAMETRES_CONDUITE = {
   gripMinimum: 0.28,
   /** La saturation du grip latéral quand la vitesse de glisse monte (permet un léger drift). */
   saturationLat: 0.09,
+  /** La force centrifuge dans le virage le plus serré à pleine vitesse (demi-largeurs/s). */
+  forceCentrifuge: 1.8,
   /** La courbure géométrique de la route pour `courbure = 1`, en rad/m. */
   courbureRoute: 0.0062,
   /** La vitesse de rappel latéral de la caméra derrière la voiture (s⁻¹). */
-  rappelCamera: 7.5,
+  rappelCamera: 9.0,
   /** Le décalage latéral maximal entre la voiture et la caméra, en demi-largeurs de route. */
-  decalageCameraMax: 0.22,
+  decalageCameraMax: 0.16,
+  /** La part de la pointe conservée hors de la route (bas-côté enneigé). */
+  partPointeHorsPiste: 0.3,
+  /** La friction progressive hors de la route (décélération maximale dans la neige épaisse, en m/s²). */
+  frictionHorsPiste: 22,
   /** La traînée aérodynamique à vitesse maximale, en m/s². */
   traineeAero: 2.6,
   /** La résistance au roulement, en m/s². */
@@ -68,7 +74,7 @@ export const FROTTEMENT = 2;
 /** Le freinage maximal sur route sèche, en m/s². */
 export const FREIN = 16;
 /** Hors de la route, la vitesse ne dépasse pas cette part de la pointe… */
-export const POINTE_HORS = 0.3;
+export const POINTE_HORS = PARAMETRES_CONDUITE.partPointeHorsPiste;
 /** … et tombe vers elle à ce rythme, en m/s². */
 export const FREIN_HORS = 14;
 /** La pente freine ou pousse : la part de la gravité qui compte (9,8 m/s² par unité de pente). */
@@ -77,7 +83,7 @@ export const PENTE = 0.5 * 9.8;
 /** La vitesse de côté de référence (utilisée aussi pour l'estimation du pilote automatique), en demi-largeurs/s. */
 export const DIRECTION = 2.2;
 /** La poussée du virage le plus serré à la vitesse de pointe, en demi-largeurs de route par seconde. */
-export const CENTRIFUGE = 1.8;
+export const CENTRIFUGE = PARAMETRES_CONDUITE.forceCentrifuge;
 /** La part du volant rattrapée à chaque pas sur route sèche (le clavier tout ou rien s'en trouve adouci). */
 export const REACTION = 0.24;
 /** La même sur le verglas : la voiture répond en retard. */
@@ -119,7 +125,7 @@ export const FREIN_MOTEUR = 1.1;
 /** Freinage dû à la dérive, au bourrelet du bord et à la neige épaisse hors piste (m/s²). */
 export const FREIN_DERAPAGE = 3.8;
 export const FREIN_BORD = 1.6;
-export const FREIN_HORS_NEIGE = 22;
+export const FREIN_HORS_NEIGE = PARAMETRES_CONDUITE.frictionHorsPiste;
 
 /** Rappel du volant et angle de glisse correspondant à une dérive pleine (rad). */
 export const RAPPEL_VOLANT = 1.2;
@@ -317,7 +323,7 @@ export function pasPhysique(
 
   // 2. Rotation autour de l'essieu arrière (modèle vélo) : nulle à l'arrêt, dépendante de la vitesse.
   if (enLAir) {
-    e.cap = borne(e.cap - omegaRoute * DT, -PARAMETRES_CONDUITE.capMax, PARAMETRES_CONDUITE.capMax);
+    e.cap = borne(e.cap - omegaRoute * 0.25 * DT, -PARAMETRES_CONDUITE.capMax, PARAMETRES_CONDUITE.capMax);
   } else {
     const vPos = Math.max(0, vAvant);
     const transfert = 1 + 0.14 * c.frein * Math.min(1, adhLat);
@@ -326,7 +332,7 @@ export function pasPhysique(
     const psiV = vPos > 0.5 ? Math.atan2(vxM, Math.max(0.5, vz)) : 0;
     const slipAvant = vPos > 0.5 ? e.cap - psiV : 0;
     const omegaRappel = (PARAMETRES_CONDUITE.rappelCap * e.cap + PARAMETRES_CONDUITE.stabiliteDerive * slipAvant * adhLat) * facteurV;
-    e.cap = borne(e.cap + (omegaVelo - omegaRappel - omegaRoute) * DT, -PARAMETRES_CONDUITE.capMax, PARAMETRES_CONDUITE.capMax);
+    e.cap = borne(e.cap + (omegaVelo - omegaRappel) * DT, -PARAMETRES_CONDUITE.capMax, PARAMETRES_CONDUITE.capMax);
   }
 
   // 3. Reprojection de la vélocité sur le nouveau cap et forces sur les axes avant / latéral.
@@ -341,10 +347,18 @@ export function pasPhysique(
     const freinDerive = FREIN_DERAPAGE * e.glisse * allure;
     const freinBord = vibre ? FREIN_BORD : 0;
     const gravite = PENTE * penteA(t, e.z);
-    if (hors && vAvant > p * POINTE_HORS) {
-      vAvant -= (trainee + freinage + gravite) * DT;
-      const freinNeige = FREIN_HORS_NEIGE * (1 + 0.35 * Math.min(1, Math.abs(e.x) - 1.1));
-      vAvant = Math.max(p * POINTE_HORS, vAvant - freinNeige * DT);
+    if (hors) {
+      // Friction progressive dans le bas-côté : la pointe baisse et la neige freine selon l'enfoncement.
+      const profondeur = borne((Math.abs(e.x) - (1 + DEMI_VOITURE * 0.5)) / 0.18, 0.25, 1);
+      const pointeCible = p * (1 - (1 - POINTE_HORS) * profondeur);
+      if (vAvant > pointeCible) {
+        vAvant -= (trainee + freinage + gravite) * DT;
+        const freinNeige = FREIN_HORS_NEIGE * (0.65 + 0.35 * profondeur);
+        vAvant = Math.max(pointeCible, vAvant - freinNeige * DT);
+      } else {
+        vAvant += (force * 0.65 - trainee - ROULEMENT - freinMoteur - freinage - gravite) * DT;
+        vAvant = Math.min(pointeCible, vAvant);
+      }
     } else {
       vAvant += (force - trainee - ROULEMENT - freinMoteur - freinage - freinDerive - freinBord - gravite) * DT;
     }
@@ -365,7 +379,9 @@ export function pasPhysique(
   vxM = vAvant * sinCap + vLat * cosCap;
   vz = Math.max(0, vAvant * cosCap - vLat * sinCap);
 
-  vxM -= courbure * PARAMETRES_CONDUITE.courbureRoute * vz * vz * DT;
+  const allureRoute = vz / POINTE;
+  const forceCentrifuge = -courbure * allureRoute * allureRoute * PARAMETRES_CONDUITE.forceCentrifuge * DEMI_ROUTE * 1.9;
+  vxM += forceCentrifuge * DT;
   if (!enLAir) {
     vxM += ventSouffle * POUSSEE_DU_VENT * DEMI_ROUTE * PARAMETRES_CONDUITE.gripLateral * Math.min(1, vz / 10) * DT;
   }
@@ -381,8 +397,9 @@ export function pasPhysique(
   if (derape && !e.derape) ev.push('derape');
   e.derape = derape;
 
-  // L'inclinaison à l'écran suit l'orientation et la dérive réelles (aucune rotation à l'arrêt).
-  const ciblePenche = borne(e.cap / 0.3 + 0.3 * e.derive, -1, 1);
+  // Roulis et inclinaison visuelle liés à la force latérale subie (cap, dérive et charge centrifuge), nuls à l'arrêt.
+  const forceLaterale = borne(e.cap / 0.28 + 0.3 * e.derive + 0.25 * courbure * allureRoute * allureRoute, -1, 1);
+  const ciblePenche = vz <= 0.1 ? 0 : forceLaterale;
   e.penche += borne(ciblePenche - e.penche, -PENCHE_PAR_PAS, PENCHE_PAR_PAS);
 
   // Parois du tunnel et du pont : frottement et rebond vers l'intérieur.
