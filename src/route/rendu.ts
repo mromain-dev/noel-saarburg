@@ -31,6 +31,7 @@ import { AMBIANCE_DU_TUNNEL, GENRE, GYROPHARE, LAMPADAIRE, LAMPE_DU_TUNNEL, coul
 import { EFFETS, type EffetsDuTemps, effetsDuMoment, partDeLAnnonce, souffle } from './meteo';
 import { FIN, LA_GRANDE_MAISON, etapeDeLaNoire, fenetreAllumee, maisonDe, partDuNoir } from './poursuite';
 import { CAMERA_H, type Camera, FOCALE, HORIZON, RECUL, RouteProjetee, VUE_H, cameraDerriere, ligneAPlat } from './projection';
+import { PARAMETRES_CONDUITE } from './physique';
 import { DEMI_ROUTE, ETAPES, type PassagePose, TRONCON, type Trace, premierApres } from './trace';
 import { texteEcrit } from './voix';
 
@@ -969,7 +970,8 @@ export class RenduDeLaRoute {
     const rebond = e.hauteur > 0 ? 0 : Math.round(e.tassement * 2.5);
     const vibre = e.hauteur <= 0 && (e.hors || e.vibre) && e.vitesse > 2 && (e.pas >> 1) % 2 === 0 ? 1 : 0;
     const chocSecoue = e.mode === 'choc' && e.attente > 80 ? (e.pas % 2) * 2 - 1 : 0;
-    const deport = e.mode === 'choc' ? 0 : Math.round(e.derive * 5);
+    const pivot = Math.sin(e.cap) * (PARAMETRES_CONDUITE.empattement * 0.5) * (FOCALE / (RECUL + PARAMETRES_CONDUITE.empattement * 0.5));
+    const deport = e.mode === 'choc' ? 0 : Math.round(pivot - e.derive * 3);
     const hauteur = Math.round((pose.metres * FOCALE) / RECUL);
     const x = W / 2 + deport + chocSecoue;
     const y = bas - envol + rebond + (e.mode === 'choc' ? 0 : vibre);
@@ -1517,7 +1519,7 @@ export class RenduDeLaRoute {
     if ((e.mode === 'course' || e.mode === 'arrivee') && e.freine > 0.05) {
       const forceStop = (0.35 + 0.35 * e.freine) * jour;
       for (const s of [-1, 1]) {
-        this.lueur(sortie, e.z + 0.1, e.x + s * 0.16 + e.derive * 0.14, 0.52 + e.hauteur, RECUL + 0.1, rouge, forceStop, 0.14 + 0.1 * brume, brume, 1.5);
+        this.lueur(sortie, e.z + 0.1, e.x + s * 0.16 + e.cap * 0.12 - e.derive * 0.04, 0.52 + e.hauteur, RECUL + 0.1, rouge, forceStop, 0.14 + 0.1 * brume, brume, 1.5);
       }
     }
   }

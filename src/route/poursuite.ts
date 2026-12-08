@@ -18,7 +18,7 @@ import { passageANiveau, railsDe } from './dangers';
 import { type EtatDeLaRoute, heureDe } from './etat';
 import { regime } from './musique';
 import { POINTE } from './physique';
-import { APRES_LE_DERNIER_CONTROLE, ETAPES, LA_GRANDE_MAISON, type Trace, courbureA, premierApres } from './trace';
+import { APRES_LE_DERNIER_CONTROLE, DEMI_ROUTE, ETAPES, LA_GRANDE_MAISON, type Trace, courbureA, premierApres } from './trace';
 
 const DT = 1 / PAS_PAR_SECONDE;
 
@@ -230,8 +230,10 @@ export function avancerLaFin(e: EtatDeLaRoute, t: Trace): EvenementDeLaPoursuite
   const avant = e.x;
   e.x = glisser(e.x, NOIRE.x, 0.8);
   e.volant = Math.max(-1, Math.min(1, (e.x - avant) / (0.8 * DT)));
-  e.penche += Math.max(-0.04, Math.min(0.04, e.volant - e.penche));
   e.vx = (e.x - avant) / DT;
+  e.cap = e.vitesse > 0.5 ? Math.atan2(e.vx * DEMI_ROUTE, e.vitesse) : 0;
+  const ciblePenche = Math.max(-1, Math.min(1, e.cap / 0.24));
+  e.penche += Math.max(-0.04, Math.min(0.04, ciblePenche - e.penche));
   e.derive = 0;
   e.glisse = 0;
   e.derape = false;
