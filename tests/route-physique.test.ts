@@ -462,11 +462,12 @@ describe('le moteur physique de la route (src/route/physique.ts)', () => {
     const gauche = droite.map((x) => ({ ...x }));
     const avec = { ...voitures[0], virage: { droite, gauche } };
 
-    // En appui adhérent sans dérive, on plafonne au cran 1 ; le cran 2 ne s'ouvre qu'en dérive (les poses 3 et 4 sont retirées).
-    expect(poseDuVolant(avec, 1, 0).pose).toBe(droite[1]);
-    expect(poseDuVolant(avec, -1, 0.4).pose).toBe(gauche[1]);
-    expect(poseDuVolant(avec, 1, 0.65).pose).toBe(droite[2]);
-    expect(poseDuVolant(avec, 1, 0.95).pose).toBe(droite[2]);
+    // En appui adhérent sans grosse glisse, on ne dépasse pas le cran 2 (pas de travers exagéré).
+    expect(poseDuVolant(avec, 1, 0).pose).toBe(droite[2]);
+    expect(poseDuVolant(avec, -1, 0.4).pose).toBe(gauche[2]);
+    // Les poses 3 et 4 ne s'ouvrent qu'en dérapage franc.
+    expect(poseDuVolant(avec, 1, 0.65).pose).toBe(droite[3]);
+    expect(poseDuVolant(avec, 1, 0.9).pose).toBe(droite[4]);
 
     // Suivi latéral souple de la caméra : nul à l'arrêt, positif en tournant à droite, revient à 0 en ligne droite.
     const e = enCourse(3, 50);

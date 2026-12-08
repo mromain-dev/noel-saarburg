@@ -89,10 +89,15 @@ export interface PoseDeLaVoiture {
  */
 export function poseDuVolant(poses: Dessins['voitures'][number], volant: number, glisse = 0): PoseDeLaVoiture {
   const crans = VIRAGE.seuils.filter((s) => Math.abs(volant) >= s).length;
-  // Les étapes dessinées du virage : on retire les deux sprites les plus tournés (3 et 4) pour un angle naturel.
+  // Les étapes dessinées du virage, s'il y en a : une pose par cran.
   if (poses.virage) {
     const suite = poses.virage[volant < 0 ? 'gauche' : 'droite'];
-    const maxCran = glisse >= 0.5 ? Math.min(2, suite.length - 1) : Math.min(1, suite.length - 1);
+    const maxCran =
+      glisse >= 0.85
+        ? suite.length - 1
+        : glisse >= VIRAGE.glisse
+          ? Math.min(3, suite.length - 1)
+          : Math.min(2, suite.length - 1);
     return { pose: suite[Math.min(crans, maxCran)], cran: 0 };
   }
   if (glisse >= VIRAGE.glisse) {
@@ -1183,7 +1188,7 @@ export class RenduDeLaRoute {
     const brume = this.brume;
     const force = reg.brouillard ? this.effets.voile : 0;
     const xArriere = ((this.xVoitureEcran - W / 2) * RECUL) / FOCALE;
-    const capPhares = e.mode === 'choc' ? 0 : e.penche * 0.16;
+    const capPhares = e.mode === 'choc' ? 0 : e.cap;
     const decalagePhares = xArriere + Math.sin(capPhares) * (PHARES.z - RECUL);
     const hauteurPhares = e.mode === 'choc' ? 0 : e.hauteur;
     void decVisuel;
