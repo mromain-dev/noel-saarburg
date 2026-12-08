@@ -31,7 +31,6 @@ import { AMBIANCE_DU_TUNNEL, GENRE, GYROPHARE, LAMPADAIRE, LAMPE_DU_TUNNEL, coul
 import { EFFETS, type EffetsDuTemps, effetsDuMoment, partDeLAnnonce, souffle } from './meteo';
 import { FIN, LA_GRANDE_MAISON, etapeDeLaNoire, fenetreAllumee, maisonDe, partDuNoir } from './poursuite';
 import { CAMERA_H, type Camera, FOCALE, HORIZON, RECUL, RouteProjetee, VUE_H, cameraDerriere, ligneAPlat } from './projection';
-import { PARAMETRES_CONDUITE } from './physique';
 import { DEMI_ROUTE, ETAPES, type PassagePose, TRONCON, type Trace, premierApres } from './trace';
 import { texteEcrit } from './voix';
 
@@ -92,7 +91,13 @@ export function poseDuVolant(poses: Dessins['voitures'][number], volant: number,
   // Les étapes dessinées du virage, s'il y en a : une pose par cran.
   if (poses.virage) {
     const suite = poses.virage[volant < 0 ? 'gauche' : 'droite'];
-    return { pose: suite[Math.min(crans, suite.length - 1)], cran: 0 };
+    const maxCran =
+      glisse >= 0.85
+        ? suite.length - 1
+        : glisse >= VIRAGE.glisse
+          ? Math.min(3, suite.length - 1)
+          : Math.min(2, suite.length - 1);
+    return { pose: suite[Math.min(crans, maxCran)], cran: 0 };
   }
   if (glisse >= VIRAGE.glisse) {
     if (volant < -VOLANT.fort && poses['gauche-fort']) return { pose: poses['gauche-fort'], cran: 0 };
@@ -341,7 +346,7 @@ export class RenduDeLaRoute {
     const t = traceEnCours(e);
     const roule = e.mode === 'course' || e.mode === 'arrivee';
     const z = Math.min(t.longueur - 0.01, e.z + (roule ? (e.vitesse * fraction) / PAS_PAR_SECONDE : 0));
-    this.camera = cameraDerriere(t, z, e.x);
+    this.camera = cameraDerriere(t, z, e.x - e.decalageCamera);
     this.route.projeter(t, this.camera);
     const heure = this.heureDe(e);
     const tunnel = t.passages.find((p) => p.type === 'tunnel');
@@ -961,19 +966,25 @@ export class RenduDeLaRoute {
     }
   }
 
-  /** La voiture de Peter, au milieu, à sa taille (un pixel du dessin pour un pixel de l'écran). */
+  /** La voiture de Peter, posée sur l'essieu arrière, avec retard latéral de caméra et glisse sur la route. */
   private laVoiture(e: EtatDeLaRoute): void {
-    const choix = poseDuVolant(this.d.voitures[e.etape] ?? this.d.voitures[0], e.penche, e.glisse);
+    const jeuPoses = this.d.voitures[e.etape] ?? this.d.voitures[0];
+    const choix = poseDuVolant(jeuPoses, e.penche, e.glisse);
     const pose = this.tournee(choix.pose, choix.cran);
+    const droite = jeuPoses.virage ? jeuPoses.virage.droite[0] : jeuPoses['tout-droit'];
     const bas = Math.round(ligneAPlat(RECUL));
     const envol = e.hauteur > 0 ? Math.round((e.hauteur * FOCALE) / RECUL) : 0;
     const rebond = e.hauteur > 0 ? 0 : Math.round(e.tassement * 2.5);
     const vibre = e.hauteur <= 0 && (e.hors || e.vibre) && e.vitesse > 2 && (e.pas >> 1) % 2 === 0 ? 1 : 0;
     const chocSecoue = e.mode === 'choc' && e.attente > 80 ? (e.pas % 2) * 2 - 1 : 0;
-    const pivot = Math.sin(e.cap) * (PARAMETRES_CONDUITE.empattement * 0.5) * (FOCALE / (RECUL + PARAMETRES_CONDUITE.empattement * 0.5));
-    const deport = e.mode === 'choc' ? 0 : Math.round(pivot - e.derive * 3);
     const hauteur = Math.round((pose.metres * FOCALE) / RECUL);
-    const x = W / 2 + deport + chocSecoue;
+    const largeurPose = (hauteur * pose.largeur) / pose.hauteur;
+    const hauteurDroite = Math.round((droite.metres * FOCALE) / RECUL);
+    const largeurDroite = (hauteurDroite * droite.largeur) / droite.hauteur;
+    const signePose = e.penche === 0 ? 0 : Math.sign(e.penche);
+    const ancreArriere = e.mode === 'choc' || choix.cran !== 0 ? 0 : signePose * Math.max(0, largeurPose - largeurDroite) * 0.5;
+    const deportCamera = e.mode === 'choc' ? 0 : e.decalageCamera * DEMI_ROUTE * (FOCALE / RECUL);
+    const x = Math.round(W / 2 + deportCamera + ancreArriere) + chocSecoue;
     const y = bas - envol + rebond + (e.mode === 'choc' ? 0 : vibre);
     // L'ombre reste au sol, sous les roues : en saut, la voiture s'en détache.
     if (this.reglages.ombre) this.ombreSous(pose, x, bas, hauteur);
@@ -1159,6 +1170,7 @@ export class RenduDeLaRoute {
     const nbLampes = lampes.length;
     const brume = this.brume;
     const force = reg.brouillard ? this.effets.voile : 0;
+    const decalagePhares = e.decalageCamera * DEMI_ROUTE;
     for (let y = 0; y < VUE_H; y++) {
       const o = y * W;
       const cy = (y + 0.5 - HORIZON) / FOCALE;
@@ -1219,7 +1231,7 @@ export class RenduDeLaRoute {
           const X = ((x + 0.5 - W / 2) * d) / FOCALE;
           const Y = CAMERA_H - cy * d;
           if (allumerPhares) {
-            const v = phares(X, Y, d, nx, ny, nz);
+            const v = phares(X - decalagePhares, Y, d, nx, ny, nz);
             if (v > 0) {
               const q = enPaliers(v, x, y);
               lr += pc[0] * q;
@@ -1519,7 +1531,7 @@ export class RenduDeLaRoute {
     if ((e.mode === 'course' || e.mode === 'arrivee') && e.freine > 0.05) {
       const forceStop = (0.35 + 0.35 * e.freine) * jour;
       for (const s of [-1, 1]) {
-        this.lueur(sortie, e.z + 0.1, e.x + s * 0.16 + e.cap * 0.12 - e.derive * 0.04, 0.52 + e.hauteur, RECUL + 0.1, rouge, forceStop, 0.14 + 0.1 * brume, brume, 1.5);
+        this.lueur(sortie, e.z + 0.1, e.x + s * 0.16, 0.52 + e.hauteur, RECUL + 0.1, rouge, forceStop, 0.14 + 0.1 * brume, brume, 1.5);
       }
     }
   }

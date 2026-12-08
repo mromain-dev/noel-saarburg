@@ -250,6 +250,7 @@ function unPas(e: EtatDeLaRoute, c: Conduite): Evenement[] {
     e.vitesse = 0;
     e.vx = 0;
     e.cap = 0;
+    e.decalageCamera = 0;
     e.derive = 0;
     e.patinage = 0;
     e.hauteur = 0;

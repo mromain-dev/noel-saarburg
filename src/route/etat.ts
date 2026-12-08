@@ -103,6 +103,8 @@ export interface EtatDeLaRoute {
   vx: number;
   /** L'orientation (cap) de la voiture par rapport à l'axe de la route, en radians (découplée du vecteur vitesse). */
   cap: number;
+  /** Le retard latéral de la caméra derrière la voiture (`xVoiture - xCamera`), en demi-largeurs de route. */
+  decalageCamera: number;
   /** L'angle de dérive de l'arrière, de −1 à 1. */
   derive: number;
   /** Le rapport de boîte engagé, de 1 à 5. */
@@ -204,6 +206,7 @@ export function etatDeDepart(graine: number, etape = 0): EtatDeLaRoute {
     derape: false,
     vx: 0,
     cap: 0,
+    decalageCamera: 0,
     derive: 0,
     rapport: 1,
     regime: 0.2,

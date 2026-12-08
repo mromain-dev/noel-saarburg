@@ -232,6 +232,7 @@ export function avancerLaFin(e: EtatDeLaRoute, t: Trace): EvenementDeLaPoursuite
   e.volant = Math.max(-1, Math.min(1, (e.x - avant) / (0.8 * DT)));
   e.vx = (e.x - avant) / DT;
   e.cap = e.vitesse > 0.5 ? Math.atan2(e.vx * DEMI_ROUTE, e.vitesse) : 0;
+  e.decalageCamera = Math.abs(e.decalageCamera) < 1e-4 && e.vitesse <= 0 ? 0 : e.decalageCamera * 0.85;
   const ciblePenche = Math.max(-1, Math.min(1, e.cap / 0.24));
   e.penche += Math.max(-0.04, Math.min(0.04, ciblePenche - e.penche));
   e.derive = 0;
