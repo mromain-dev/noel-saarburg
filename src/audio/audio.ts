@@ -22,6 +22,8 @@ class Audio {
   private souffleDuVent: { source: AudioBufferSourceNode; grave: BiquadFilterNode; sifflet: BiquadFilterNode; gainDuSifflet: GainNode; gain: GainNode } | null = null;
   /** Le moteur de la voiture, en continu (la route), ou null. */
   private bruitDuMoteur: { dents: OscillatorNode; sous: OscillatorNode; filtre: BiquadFilterNode; gain: GainNode } | null = null;
+  /** Le crissement des pneus, en continu (la route), ou null. */
+  private bruitDuDerapage: { source: AudioBufferSourceNode; filtre: BiquadFilterNode; sifflet: BiquadFilterNode; gainDuSifflet: GainNode; gain: GainNode } | null = null;
 
   debloquer(): void {
     try {
@@ -305,6 +307,98 @@ class Audio {
     m.gain.gain.setTargetAtTime(0, t, fondu / 4);
     m.dents.stop(t + fondu);
     m.sous.stop(t + fondu);
+  }
+
+  /**
+   * Le crissement des pneus en continu : filtré selon la surface (sec, neige ou glace).
+   * À appeler à chaque pas avec l'intensité (0 à 1) et le volume.
+   */
+  derapage(intensite: number, surface: 'sec' | 'neige' | 'glace', volume = 0.22): void {
+    const s = this.sortie;
+    if (!s) return;
+    const f = Math.min(1, Math.max(0, intensite));
+    if (!this.bruitDuDerapage && f <= 0.01) return;
+    const { ctx, out } = s;
+    if (!this.bruitDuDerapage) {
+      const tampon = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const d = tampon.getChannelData(0);
+      let graine = 0x2026cafe;
+      for (let i = 0; i < d.length; i++) {
+        graine = (Math.imul(graine, 1664525) + 1013904223) >>> 0;
+        d[i] = ((graine >>> 24) - 128) / 128;
+      }
+      const source = ctx.createBufferSource();
+      source.buffer = tampon;
+      source.loop = true;
+      const filtre = ctx.createBiquadFilter();
+      filtre.type = 'bandpass';
+      const sifflet = ctx.createBiquadFilter();
+      sifflet.type = 'bandpass';
+      const gainDuSifflet = ctx.createGain();
+      gainDuSifflet.gain.value = 0;
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      source.connect(filtre).connect(gain);
+      source.connect(sifflet).connect(gainDuSifflet).connect(gain);
+      gain.connect(out);
+      source.start();
+      this.bruitDuDerapage = { source, filtre, sifflet, gainDuSifflet, gain };
+    }
+    const d = this.bruitDuDerapage;
+    const t = ctx.currentTime;
+    if (surface === 'sec') {
+      d.filtre.frequency.setTargetAtTime(1150 + 400 * f, t, 0.06);
+      d.filtre.Q.setTargetAtTime(4.5, t, 0.06);
+      d.sifflet.frequency.setTargetAtTime(1550 + 300 * f, t, 0.06);
+      d.sifflet.Q.setTargetAtTime(9, t, 0.06);
+      d.gainDuSifflet.gain.setTargetAtTime(0.55 * f, t, 0.06);
+    } else if (surface === 'neige') {
+      d.filtre.frequency.setTargetAtTime(550 + 300 * f, t, 0.06);
+      d.filtre.Q.setTargetAtTime(1.1, t, 0.06);
+      d.sifflet.frequency.setTargetAtTime(950, t, 0.06);
+      d.sifflet.Q.setTargetAtTime(2, t, 0.06);
+      d.gainDuSifflet.gain.setTargetAtTime(0.15 * f, t, 0.06);
+    } else {
+      d.filtre.frequency.setTargetAtTime(2400, t, 0.06);
+      d.filtre.Q.setTargetAtTime(3, t, 0.06);
+      d.sifflet.frequency.setTargetAtTime(3100, t, 0.06);
+      d.sifflet.Q.setTargetAtTime(6, t, 0.06);
+      d.gainDuSifflet.gain.setTargetAtTime(0.3 * f, t, 0.06);
+    }
+    d.gain.gain.setTargetAtTime(f <= 0.01 ? 0 : Math.max(0, volume) * f * 0.45, t, 0.06);
+  }
+
+  /** Les pneus se taisent, en fondu. */
+  arreterLeDerapage(fondu = 0.2): void {
+    const d = this.bruitDuDerapage;
+    const s = this.sortie;
+    this.bruitDuDerapage = null;
+    if (!d || !s) return;
+    const t = s.ctx.currentTime;
+    d.gain.gain.cancelScheduledValues(t);
+    d.gain.gain.setTargetAtTime(0, t, fondu / 4);
+    d.source.stop(t + fondu);
+  }
+
+  /** L'atterrissage après un saut sur crête : un coup sourd de suspension qui touche le sol. */
+  atterrissage(force = 0.5): void {
+    const s = this.sortie;
+    if (!s) return;
+    const f = Math.max(0.1, Math.min(1, force));
+    const { ctx, out } = s;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(82, t);
+    osc.frequency.exponentialRampToValueAtTime(34, t + 0.16);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.28 * f, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    osc.connect(g).connect(out);
+    osc.start(t);
+    osc.stop(t + 0.2);
+    this.souffle(0.14, 380, 0.8, 0.22 * f, 'lowpass', 0.004, 140);
   }
 
   /** L'eau qui clapote contre le quai : une vague douce de bruit grave. */

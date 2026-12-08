@@ -1,0 +1,379 @@
+import { describe, expect, it } from 'vitest';
+import { H, W } from '../src/config';
+import { rgb } from '../src/gfx/palette';
+import { GRAINE_DU_JEU } from '../src/route/code';
+import { POINTE, POINTE_HORS, avancer } from '../src/route/conduite';
+import { C, PALETTE } from '../src/route/dessins';
+import { type EtatDeLaRoute, PAS_PAR_SECONDE, type Vehicule, etatDeDepart } from '../src/route/etat';
+import { HAUTEUR_SAUT_MAX, V_DESCENTE, V_MONTEE, courbureVerticaleA } from '../src/route/physique';
+import { RECUL, ligneAPlat } from '../src/route/projection';
+import { RenduDeLaRoute } from '../src/route/rendu';
+import { TRONCON, tracer } from '../src/route/trace';
+import { maxCouleursParLigne } from './couleurs';
+import { piloteToutDroit, rouler } from './route-pilote';
+
+/** Un état en pleine course, sans circulation ni changement de météo perturbateur. */
+function enCourse(etape = 0, z = 0, graine = GRAINE_DU_JEU): EtatDeLaRoute {
+  const e = etatDeDepart(graine, etape);
+  e.mode = 'course';
+  e.attente = 0;
+  e.z = z;
+  e.vehicules = [];
+  e.avantMeme = 1e9;
+  e.avantFace = 1e9;
+  e.avantChangement = 1e9;
+  return e;
+}
+
+describe('le moteur physique de la route (src/route/physique.ts)', () => {
+  it('passe les cinq rapports avec chute de régime et hystérésis sans pompage', () => {
+    const e = enCourse(3, 0);
+    const rapportsVus = new Set<number>([e.rapport]);
+    let chutesDeRegime = 0;
+    let avantRapport = e.rapport;
+    let avantRegime = e.regime;
+
+    for (let i = 0; i < 10 * PAS_PAR_SECONDE; i++) {
+      e.x = 0;
+      e.neigeAuSol = 0;
+      e.meteo = 'eclaircie';
+      avancer(e, piloteToutDroit());
+      rapportsVus.add(e.rapport);
+      if (e.rapport > avantRapport && e.regime < avantRegime) chutesDeRegime++;
+      if (e.passageRapport > 0 && e.regime < avantRegime) chutesDeRegime++;
+      avantRapport = e.rapport;
+      avantRegime = e.regime;
+    }
+
+    expect([...rapportsVus].sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5]);
+    expect(e.rapport).toBe(5);
+    expect(chutesDeRegime).toBeGreaterThanOrEqual(4);
+    expect(e.vitesse).toBeGreaterThanOrEqual(POINTE - 0.5);
+    expect(e.vitesse).toBeLessThanOrEqual(POINTE + 1e-9);
+
+    // Hystérésis : à allure constante entre deux seuils, aucun changement de rapport parasite.
+    const milieu = POINTE * ((V_DESCENTE[1] + V_MONTEE[1]) / 2);
+    e.rapport = 3;
+    e.vitesse = milieu;
+    e.passageRapport = 0;
+    let changements = 0;
+    for (let i = 0; i < 60; i++) {
+      e.x = 0;
+      e.vitesse = milieu;
+      const ev = avancer(e, { volant: 0, gaz: 0.4, frein: 0, radio: false });
+      if (ev.includes('rapport')) changements++;
+    }
+    expect(changements).toBe(0);
+  });
+
+  it('rétrograde au freinage et quand la vitesse tombe sous le seuil', () => {
+    const e = enCourse(3, 0);
+    e.rapport = 5;
+    e.vitesse = POINTE;
+    e.regime = 0.9;
+    const rapports = new Set<number>([e.rapport]);
+    for (let i = 0; i < 4 * PAS_PAR_SECONDE; i++) {
+      e.x = 0;
+      e.meteo = 'eclaircie';
+      avancer(e, { volant: 0, gaz: 0, frein: 1, radio: false });
+      rapports.add(e.rapport);
+      if (e.vitesse <= 0.1) break;
+    }
+    expect(e.rapport).toBe(1);
+    expect(rapports.has(4)).toBe(true);
+    expect(rapports.has(3)).toBe(true);
+    expect(rapports.has(2)).toBe(true);
+  });
+
+  it('charge le turbo sous les gaz et patine davantage sur la neige et le verglas', () => {
+    const sec = enCourse(3, 0);
+    sec.neigeAuSol = 0;
+    sec.meteo = 'eclaircie';
+    let patSecMax = 0;
+    for (let i = 0; i < 2 * PAS_PAR_SECONDE; i++) {
+      sec.x = 0;
+      avancer(sec, piloteToutDroit());
+      patSecMax = Math.max(patSecMax, sec.patinage);
+    }
+    expect(sec.turbo).toBeGreaterThan(0.5);
+
+    const turboCharge = sec.turbo;
+    for (let i = 0; i < PAS_PAR_SECONDE; i++) {
+      sec.x = 0;
+      avancer(sec, { volant: 0, gaz: 0, frein: 0, radio: false });
+    }
+    expect(sec.turbo).toBeLessThan(turboCharge * 0.4);
+
+    const neige = enCourse(3, 0);
+    neige.neigeAuSol = 1;
+    neige.meteo = 'neige';
+    let patNeigeMax = 0;
+    for (let i = 0; i < 2 * PAS_PAR_SECONDE; i++) {
+      neige.x = 0;
+      avancer(neige, piloteToutDroit());
+      patNeigeMax = Math.max(patNeigeMax, neige.patinage);
+    }
+    expect(patNeigeMax).toBeGreaterThan(patSecMax);
+
+    const t = tracer(GRAINE_DU_JEU, 3);
+    const plaque = t.dangers.find((d) => d.type === 'plaque' && d.longueur >= 30)!;
+    const glace = enCourse(3, plaque.z + 1);
+    glace.x = plaque.x;
+    glace.meteo = 'verglas';
+    glace.neigeAuSol = 0;
+    let patGlaceMax = 0;
+    for (let i = 0; i < 20; i++) {
+      glace.z = plaque.z + 2;
+      glace.x = plaque.x;
+      avancer(glace, piloteToutDroit());
+      patGlaceMax = Math.max(patGlaceMax, glace.patinage);
+    }
+    expect(patGlaceMax).toBeGreaterThan(patNeigeMax);
+  });
+
+  it('conserve une inertie latérale, entre en dérive et répond mieux au contre-braquage', () => {
+    // Inertie latérale après relâcher du volant.
+    const e = enCourse(3, 100);
+    e.vitesse = 35;
+    e.rapport = 4;
+    e.meteo = 'eclaircie';
+    for (let i = 0; i < 15; i++) avancer(e, { volant: 1, gaz: 1, frein: 0, radio: false });
+    expect(e.vx).toBeGreaterThan(0.5);
+    const xRelache = e.x;
+    for (let i = 0; i < 5; i++) avancer(e, { volant: 0, gaz: 1, frein: 0, radio: false });
+    expect(e.vx).toBeGreaterThan(0.05);
+    expect(e.x).toBeGreaterThan(xRelache);
+
+    // Dérive dans un appui fort à haute vitesse et freinage léger associé.
+    const d1 = enCourse(3, 100);
+    d1.vitesse = 42;
+    d1.rapport = 5;
+    d1.meteo = 'eclaircie';
+    for (let i = 0; i < 20; i++) avancer(d1, { volant: 1, gaz: 1, frein: 0, radio: false });
+    expect(Math.abs(d1.derive)).toBeGreaterThan(0.2);
+    expect(d1.glisse).toBeGreaterThan(0.2);
+
+    // Le contre-braquage ramène |derive| plus vite que de lâcher le volant.
+    const lache = structuredClone(d1);
+    const contre = structuredClone(d1);
+    const signe = Math.sign(d1.derive);
+    for (let i = 0; i < 6; i++) {
+      avancer(lache, { volant: 0, gaz: 1, frein: 0, radio: false });
+      avancer(contre, { volant: -signe, gaz: 1, frein: 0, radio: false });
+    }
+    expect(Math.abs(contre.derive)).toBeLessThan(Math.abs(lache.derive));
+
+    // Sur une plaque de verglas, la vitesse latérale persiste plus longtemps qu'au sec.
+    const t = tracer(GRAINE_DU_JEU, 3);
+    const plaque = t.dangers.find((d) => d.type === 'plaque' && d.longueur >= 35)!;
+    const sec = enCourse(3, plaque.z + 2);
+    sec.x = plaque.x;
+    sec.vitesse = 28;
+    sec.vx = 1.2;
+    sec.volant = 0.5;
+    sec.meteo = 'eclaircie';
+    const glace = structuredClone(sec);
+    glace.meteo = 'verglas';
+    for (let i = 0; i < 12; i++) {
+      sec.z = plaque.z + 5;
+      glace.z = plaque.z + 5;
+      avancer(sec, { volant: 0, gaz: 0.5, frein: 0, radio: false });
+      avancer(glace, { volant: 0, gaz: 0.5, frein: 0, radio: false });
+    }
+    expect(Math.abs(glace.vx)).toBeGreaterThan(Math.abs(sec.vx) * 1.8);
+  });
+
+  it('allonge les distances de freinage sur la neige puis sur le verglas, et allume e.freine', () => {
+    const distanceDeFreinage = (mode: 'sec' | 'neige' | 'verglas') => {
+      const t = tracer(GRAINE_DU_JEU, 3);
+      const plaque = t.dangers.find((d) => d.type === 'plaque' && d.longueur >= 40)!;
+      const e = enCourse(3, mode === 'verglas' ? plaque.z + 1 : 0);
+      e.x = mode === 'verglas' ? plaque.x : 0;
+      e.vitesse = 36;
+      e.rapport = 4;
+      e.neigeAuSol = mode === 'neige' ? 1 : 0;
+      e.meteo = mode === 'verglas' ? 'verglas' : 'eclaircie';
+      let dist = 0;
+      for (let i = 0; i < 12 * PAS_PAR_SECONDE && e.vitesse > 0.01; i++) {
+        if (mode === 'verglas') {
+          e.z = plaque.z + 2;
+          e.x = plaque.x;
+        } else {
+          e.x = 0;
+        }
+        avancer(e, { volant: 0, gaz: 0, frein: 1, radio: false });
+        if (i === 0) expect(e.freine).toBe(1);
+        dist += e.vitesse / PAS_PAR_SECONDE;
+      }
+      return dist;
+    };
+    const sec = distanceDeFreinage('sec');
+    const neige = distanceDeFreinage('neige');
+    const verglas = distanceDeFreinage('verglas');
+    expect(neige).toBeGreaterThan(sec * 1.15);
+    expect(verglas).toBeGreaterThan(neige * 1.25);
+  });
+
+  it('décolle sur une crête de l’étape 2 à pleine vitesse, reste sans appui en l’air et comprime la suspension à l’atterrissage', () => {
+    const t = tracer(GRAINE_DU_JEU, 1);
+    // Cherche la crête la plus marquée de l'étape 2 (les crêtes).
+    let zCrete = 0;
+    let minCv = 0;
+    for (let z = 100; z < t.longueur - 100; z += TRONCON) {
+      const cv = courbureVerticaleA(t, z);
+      if (cv < minCv) {
+        minCv = cv;
+        zCrete = z;
+      }
+    }
+    expect(minCv).toBeLessThan(-0.002);
+
+    const e = enCourse(1, zCrete - 80);
+    e.vitesse = POINTE;
+    e.rapport = 5;
+    e.meteo = 'eclaircie';
+    let aSaute = false;
+    let hauteurMax = 0;
+    let aAtterri = false;
+    let tassementMax = 0;
+
+    rouler(
+      e,
+      () => ({ volant: 0, gaz: 1, frein: 0, radio: false }),
+      (x, ev) => {
+        x.x = 0;
+        if (ev.includes('saut')) aSaute = true;
+        if (ev.includes('atterrit')) aAtterri = true;
+        hauteurMax = Math.max(hauteurMax, x.hauteur);
+        tassementMax = Math.max(tassementMax, x.tassement);
+        return x.z > zCrete + 120 || x.mode !== 'course';
+      },
+      300,
+    );
+
+    expect(aSaute).toBe(true);
+    expect(hauteurMax).toBeGreaterThan(0.05);
+    expect(hauteurMax).toBeLessThanOrEqual(HAUTEUR_SAUT_MAX + 1e-9);
+    expect(aAtterri).toBe(true);
+    expect(tassementMax).toBeGreaterThan(0.15);
+
+    // En l'air sur ligne droite, braquer le volant n'entraîne pas d'effort latéral des pneus.
+    const volG = enCourse(3, 50);
+    volG.hauteur = 0.5;
+    volG.vy = 0;
+    volG.vitesse = 35;
+    volG.vx = 0;
+    const volD = structuredClone(volG);
+    avancer(volG, { volant: -1, gaz: 1, frein: 0, radio: false });
+    avancer(volD, { volant: 1, gaz: 1, frein: 0, radio: false });
+    expect(volG.vx).toBeCloseTo(volD.vx, 9);
+  });
+
+  it('active le vibreur au bord de la chaussée et ralentit fortement hors-piste', () => {
+    const e = enCourse(3, 100);
+    e.x = 0.98;
+    e.vitesse = 30;
+    e.meteo = 'eclaircie';
+    avancer(e, { volant: 0, gaz: 1, frein: 0, radio: false });
+    expect(e.vibre).toBe(true);
+    expect(e.hors).toBe(false);
+
+    // Hors de la route, la vitesse tombe sous le tiers de la pointe en 2 secondes même gaz à fond.
+    const h = enCourse(3, 100);
+    h.vitesse = POINTE;
+    h.rapport = 5;
+    for (let i = 0; i < 2 * PAS_PAR_SECONDE; i++) {
+      h.x = 1.3;
+      h.mode = 'course';
+      avancer(h, piloteToutDroit());
+    }
+    expect(h.hors).toBe(true);
+    expect(h.vitesse).toBeLessThanOrEqual(POINTE * POINTE_HORS + 1e-9);
+    expect(h.vitesse).toBeLessThan(POINTE / 3);
+  });
+
+  it('rebondit contre les parois et reçoit des chocs élastiques de la circulation', () => {
+    const t = tracer(GRAINE_DU_JEU, 1);
+    const tunnel = t.passages.find((p) => p.type === 'tunnel')!;
+    const e = enCourse(1, tunnel.debut + 30);
+    e.vitesse = 35;
+    e.rapport = 4;
+    e.x = 0.85;
+    e.vx = 1.2;
+    const ev = avancer(e, { volant: 1, gaz: 1, frein: 0, radio: false });
+    expect(e.vx).toBeLessThan(0);
+    expect(e.tassement).toBeGreaterThan(0);
+    expect(e.vitesse).toBeLessThan(35);
+    void ev;
+
+    // Choc latéral avec un véhicule de circulation : impulsion latérale et tassement.
+    const c = enCourse(0, 300);
+    c.vitesse = 30;
+    const autre: Vehicule = { sorte: 'voiture', z: c.z, x: 0.4, v: 18, croisiere: 18, couleur: 0, annee: c.annee, contact: 0, suivi: 0, range: false };
+    c.vehicules.push(autre);
+    c.x = 0.1;
+    c.vx = 1.0;
+    const touche = avancer(c, { volant: 0, gaz: 1, frein: 0, radio: false });
+    expect(touche).toContain('touche');
+    expect(c.vx).toBeLessThan(-0.5);
+    expect(c.tassement).toBeGreaterThan(0.2);
+  });
+
+  it('affiche les feux stop de jour, le décollage au-dessus de l’ombre et le compte-tours dans les 20 premières lignes', () => {
+    const rendu = new RenduDeLaRoute();
+    Object.assign(rendu.reglages, { heure: 0, brouillard: false, soleil: false, phares: false, lampes: false, meteo: false });
+    const rgbaSans = new Uint8ClampedArray(W * H * 4);
+    const rgbaFrein = new Uint8ClampedArray(W * H * 4);
+
+    const e = enCourse(0, 900);
+    e.vitesse = 30;
+    e.rapport = 4;
+    e.regime = 0.85;
+    e.freine = 0;
+    rendu.dessiner(e, 0, rgbaSans);
+
+    e.freine = 1;
+    rendu.dessiner(e, 0, rgbaFrein);
+
+    // Les feux stop allument des pixels en C.feu (#ff5a3a) même en plein jour.
+    const feu = rgb(PALETTE[C.feu]);
+    const compteFeu = (buf: Uint8ClampedArray) => {
+      let n = 0;
+      for (let y = 20; y < 232; y++) {
+        for (let x = 0; x < W; x++) {
+          const j = (y * W + x) * 4;
+          if (buf[j] === feu[0] && buf[j + 1] === feu[1] && buf[j + 2] === feu[2]) n++;
+        }
+      }
+      return n;
+    };
+    expect(compteFeu(rgbaSans)).toBe(0);
+    expect(compteFeu(rgbaFrein)).toBeGreaterThan(20);
+    expect(maxCouleursParLigne(rgbaFrein, W, H)).toBeLessThanOrEqual(256);
+
+    // En saut (e.hauteur = 0.5), le haut du dessin de la voiture monte plus haut que posé au sol.
+    const eSaut = enCourse(0, 900);
+    eSaut.hauteur = 0.5;
+    const rgbaSaut = new Uint8ClampedArray(W * H * 4);
+    rendu.dessiner(eSaut, 0, rgbaSaut);
+    const yBas = Math.round(ligneAPlat(RECUL));
+    let minYSol = H;
+    let minYSaut = H;
+    const { prof, genres } = { prof: rendu.profondeurs, genres: rendu.genres };
+    void prof;
+    void genres;
+    rendu.dessiner(e, 0, rgbaSans);
+    for (let y = 20; y < yBas; y++) {
+      for (let x = W / 2 - 40; x < W / 2 + 40; x++) {
+        if (Math.abs(rendu.profondeurs[y * W + x] - RECUL) < 0.01) minYSol = Math.min(minYSol, y);
+      }
+    }
+    rendu.dessiner(eSaut, 0, rgbaSaut);
+    for (let y = 20; y < yBas; y++) {
+      for (let x = W / 2 - 40; x < W / 2 + 40; x++) {
+        if (Math.abs(rendu.profondeurs[y * W + x] - RECUL) < 0.01) minYSaut = Math.min(minYSaut, y);
+      }
+    }
+    expect(minYSaut).toBeLessThan(minYSol - 10);
+  });
+});

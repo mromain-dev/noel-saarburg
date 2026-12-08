@@ -139,12 +139,12 @@ export function pilote(e: EtatDeLaRoute): Conduite {
   const allure = e.vitesse / POINTE;
   const adh = adherence(e);
   // Il regarde un peu devant : le virage qui arrive.
-  const devant = courbureA(t, e.z + e.vitesse * 0.25);
+  const devant = courbureA(t, e.z + e.vitesse * 0.3);
   const ici = courbureA(t, e.z);
   const c = Math.abs(devant) > Math.abs(ici) ? devant : ici;
   const besoin = allure > 0.05 ? (c * allure * CENTRIFUGE) / (DIRECTION * adh) : 0;
   const { x, limite, arret } = plan(e, cible(e));
-  const volant = Math.max(-1, Math.min(1, besoin + (x - e.x) * 1.6));
+  const volant = Math.max(-1, Math.min(1, besoin + (x - e.x) * 1.6 - e.vx * 0.35));
   // Il lève le pied s'il n'a plus de volant pour tenir, ou derrière plus lent que lui.
   const tropVite = Math.abs(besoin) > 0.92 && e.vitesse > pointe(e) * 0.5;
   const retenu = e.vitesse > limite;
