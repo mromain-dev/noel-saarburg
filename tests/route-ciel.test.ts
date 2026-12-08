@@ -49,7 +49,7 @@ describe('l’horloge du ciel (src/route/ciel.ts)', () => {
   it('passe par le jour, le soir, la nuit et l’aube', () => {
     expect(couleurDuCiel(0, HORIZON)).toEqual(rgb('#dce8f8'));
     expect(couleurDuCiel(0.25, HORIZON)).toEqual(rgb('#ffb060'));
-    expect(couleurDuCiel(0.5, 0)).toEqual(rgb('#02041a'));
+    expect(couleurDuCiel(0.5, 0)).toEqual(rgb('#000008'));
     expect(ambiance(0.75)).toEqual(AMBIANCES.aube);
     expect(nuit(0)).toBe(0);
     expect(nuit(0.5)).toBe(1);
