@@ -1562,22 +1562,22 @@ export class RenduDeLaRoute {
     const pg = 255 * Math.min(1, pc[1]);
     const pb = 255 * Math.min(1, pc[2]);
     const braquage = this.braquagePhares;
-    const yBase = Math.min(VUE_H - 1, this.yVoitureEcran - Math.round(this.hauteurVoitureEcran * 0.42));
-    const yHaut = Math.max(HORIZON - 2, yBase - 82);
+    const yBase = Math.min(VUE_H - 1, this.yVoitureEcran - Math.round(this.hauteurVoitureEcran * 0.44));
+    const yHaut = Math.max(HORIZON - 2, yBase - 86);
     const hauteurCone = yBase - yHaut;
     if (hauteurCone <= 2) return;
     const invHauteur = 1 / hauteurCone;
     const offsetX = braquage * 5;
     const cisaillement = braquage * 28;
-    const ecartPhares = Math.max(8, Math.round(this.hauteurVoitureEcran * 0.34));
+    const ecartPhares = Math.max(8, Math.round(this.hauteurVoitureEcran * 0.32));
     for (let cote = -1; cote <= 1; cote += 2) {
       const xBase = this.xVoitureEcran + cote * ecartPhares + offsetX;
       for (let y = yHaut; y <= yBase; y++) {
         const v = (yBase - y) * invHauteur;
         const ty = Math.min(FAISCEAU_TEX_H - 1, Math.floor(v * FAISCEAU_TEX_H));
         const ligneTex = ty * FAISCEAU_TEX_L;
-        const xCentre = xBase + cote * 15 * v + cisaillement * v;
-        const demi = 6 + 38 * v;
+        const xCentre = xBase + cote * 16 * v + cisaillement * v;
+        const demi = 4 + 24 * v;
         const invDemi = 1 / demi;
         const x0 = Math.max(0, Math.floor(xCentre - demi));
         const x1 = Math.min(W - 1, Math.ceil(xCentre + demi));
@@ -1692,7 +1692,7 @@ export class RenduDeLaRoute {
         }
         // Traînées lumineuses rouges (style Akira) en virage / dérive à vitesse soutenue.
         const virage = Math.max(Math.abs(this.braquagePhares), Math.abs(e.volant), e.glisse);
-        if (e.vitesse > 8 && virage > 0.18) {
+        if (e.vitesse > 8 && virage > 0.14) {
           this.lesTraineesDesFeux(sortie, e, xMonde, intensiteFeux, virage);
         }
       }
@@ -1701,38 +1701,68 @@ export class RenduDeLaRoute {
 
   /**
    * Traînées lumineuses additives (style Akira) derrière les deux feux arrière de Peter en virage / dérive.
-   * Zéro allocation : trace deux rubans rouges dégradés qui s'affinent et s'effacent vers l'arrière du virage.
+   * Zéro allocation : trace deux longs rubans rouges courbés (Bézier quadratique) qui s'élargissent en perspective
+   * vers le bas de l'écran et s'effacent en douceur.
    */
   private lesTraineesDesFeux(sortie: Uint32Array, e: EtatDeLaRoute, xMonde: number, intensiteFeux: number, virage: number): void {
     const sens = this.braquagePhares !== 0 ? Math.sign(this.braquagePhares) : Math.sign(e.volant);
     if (sens === 0) return;
-    const vitesseNorm = Math.min(1, (e.vitesse - 8) / 38);
-    const force = Math.min(1, virage * (0.45 + 0.55 * vitesseNorm) * (1 + 0.45 * e.glisse));
-    const longueur = Math.round(7 + 19 * force);
-    // Direction opposée au virage (et légèrement vers le bas pour la perspective de fuite).
-    const dxTotal = -sens * longueur;
-    const dyTotal = Math.round(2 + 4 * vitesseNorm);
-    const alphaBase = Math.min(0.85, (0.32 + 0.48 * force) * Math.min(1.2, intensiteFeux + 0.25));
+    const vitesseNorm = Math.min(1, (e.vitesse - 8) / 36);
+    const force = Math.min(1, virage * (0.45 + 0.55 * vitesseNorm) * (1 + 0.4 * e.glisse));
+    const dyTotal = Math.round(30 + 24 * force);
+    const alphaBase = Math.min(0.95, (0.55 + 0.4 * force) * Math.min(1.2, intensiteFeux + 0.45));
     for (const s of [-1, 1]) {
-      const p = this.route.surLaRoute(e.z + 0.1, xMonde + s * 0.16, 0.52 + e.hauteur);
+      const p = this.route.surLaRoute(e.z + 0.1, xMonde + s * 0.14, 0.38 + e.hauteur);
       if (!p) continue;
-      for (let i = 1; i <= longueur; i++) {
-        const t = i / longueur;
+      const x0 = p.x;
+      const y0 = p.y;
+      // Courbe opposée au virage, avec léger écartement en perspective entre gauche et droite.
+      const dxTotal = -sens * (26 + 36 * force) + s * (7 + 9 * force);
+      // Courbe prononcée : part vers l'extérieur puis plonge vers le bas de l'écran.
+      const estInterieur = s === sens;
+      const x1 = x0 + dxTotal * (estInterieur ? 0.55 : 0.78);
+      const y1 = y0 + dyTotal * (estInterieur ? 0.32 : 0.14);
+      const x2 = x0 + dxTotal;
+      const y2 = y0 + dyTotal;
+      const steps = Math.max(48, Math.ceil((Math.abs(dxTotal) + dyTotal) * 2));
+      let prevCx = -1;
+      let prevCy = -1;
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
         const inv = 1 - t;
-        const a = alphaBase * inv * inv;
+        const bx = inv * inv * x0 + 2 * inv * t * x1 + t * t * x2;
+        const by = inv * inv * y0 + 2 * inv * t * y1 + t * t * y2;
+        const cx = Math.round(bx);
+        const cy = Math.round(by);
+        if (cx === prevCx && cy === prevCy) continue;
+        prevCx = cx;
+        prevCy = cy;
+        const a = alphaBase * Math.pow(inv, 0.95);
         if (a <= 0.015) break;
-        const px = Math.round(p.x + dxTotal * t);
-        const py = Math.round(p.y + dyTotal * t);
-        // Épaisseur pixel-art : 2–3 px près du feu, 1 px en bout de traînée.
-        const demiH = t < 0.45 ? 1 : 0;
+        const tx = 2 * inv * (x1 - x0) + 2 * t * (x2 - x1);
+        const ty = 2 * inv * (y1 - y0) + 2 * t * (y2 - y1);
+        const tLen = Math.hypot(tx, ty) || 1;
+        const nx = -ty / tLen;
+        const ny = tx / tLen;
+        // Largeur douce : cœur net au feu, halo plus large en perspective vers le bas.
+        const demi = 2.0 + 2.2 * Math.sin(Math.min(1, t * 1.1) * Math.PI * 0.5);
         const cr = 255 * a;
-        const cg = (58 * inv + 12 * t) * a;
-        const cb = (32 * inv + 8 * t) * a;
-        for (let oy = -demiH; oy <= demiH; oy++) {
-          const yy = py + oy;
-          if (yy < 0 || yy >= VUE_H || px < 0 || px >= W) continue;
-          const bord = oy === 0 ? 1 : 0.48;
-          const o = yy * W + px;
+        const cg = (62 * inv + 14 * t) * a;
+        const cb = (32 * inv + 10 * t) * a;
+        let lastPx = -1;
+        let lastPy = -1;
+        for (let w = -demi; w <= demi; w += 0.5) {
+          const px = Math.round(bx + nx * w);
+          const py = Math.round(by + ny * w);
+          if (px === lastPx && py === lastPy) continue;
+          lastPx = px;
+          lastPy = py;
+          if (py < 0 || py >= VUE_H || px < 0 || px >= W) continue;
+          const o = py * W + px;
+          const u = w / demi;
+          const k = 1 - u * u;
+          const bord = k * k * 0.88;
+          if (bord <= 0.02) continue;
           const v = sortie[o];
           const r = (v & 255) + cr * bord;
           const g = ((v >> 8) & 255) + cg * bord;

@@ -183,11 +183,11 @@ describe('la lumière de la route (src/route/lumiere.ts, src/route/rendu.ts)', (
     expect(gauche).toBeGreaterThan(centre);
     expect(droite).toBeGreaterThan(centre);
 
-    // Opacité très discrète des faisceaux additifs : éteints le jour, subtils au crépuscule et la nuit.
+    // Opacité des faisceaux additifs : éteints le jour, visibles au crépuscule et la nuit.
     expect(opaciteFaisceauPhares(0, false)).toBe(0);
-    expect(opaciteFaisceauPhares(0.45, false)).toBeCloseTo(0.038, 2);
-    expect(opaciteFaisceauPhares(1, false)).toBeCloseTo(0.06, 2);
-    expect(opaciteFaisceauPhares(0, true)).toBeCloseTo(0.06, 2);
+    expect(opaciteFaisceauPhares(0.45, false)).toBeCloseTo(0.107, 2);
+    expect(opaciteFaisceauPhares(1, false)).toBeCloseTo(0.18, 2);
+    expect(opaciteFaisceauPhares(0, true)).toBeCloseTo(0.18, 2);
 
     // Distance falloff nocturne : plus fort près du joueur, s'éteint vers l'horizon.
     expect(eclairageDistanceNuit(10)).toBe(1);

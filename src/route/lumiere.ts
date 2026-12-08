@@ -37,10 +37,10 @@ export const PHARES = { z: 5.5, ecart: 0.62, hauteur: 0.65 } as const;
  * - portee : distance caractéristique d'atténuation ;
  * - coupure / fondu : extinction très progressive vers l'horizon, sans coupure nette.
  */
-export const FAISCEAU = { angle: 0.55, divergence: 0.045, pied: 1.4, portee: 26, force: 0.35, coupure: 22, fondu: 40 } as const;
+export const FAISCEAU = { angle: 0.36, divergence: 0.04, pied: 1.2, portee: 30, force: 0.95, coupure: 24, fondu: 46 } as const;
 
-/** Modulation de luminosité nocturne par distance Z (en mètres) : asphalte clair devant le véhicule, fondu vers le noir à l'horizon. */
-export const FALLOFF_NUIT = { debut: 10, portee: 18, fin: 55, chaleur: 0.9, ombreLoin: 0.72 } as const;
+/** Modulation de luminosité nocturne par distance Z (en mètres) : asphalte lisible près du véhicule, fondu vers le noir à l'horizon. */
+export const FALLOFF_NUIT = { debut: 10, portee: 20, fin: 60, chaleur: 0.24, ombreLoin: 0.72 } as const;
 
 /** Teinte blanc chaud des phares (#fff4d6) et sa variante jaune avant 1993. */
 export function couleurDesPhares(annee: number): Rgb {
@@ -48,16 +48,16 @@ export function couleurDesPhares(annee: number): Rgb {
 }
 
 /**
- * Opacité très discrète des faisceaux additifs (évite tout voile blanc devant la voiture, style Lotus Turbo Challenge) :
+ * Opacité des faisceaux additifs (deux cônes distincts devant la voiture, sans voile blanc) :
  * - 0 en plein jour ;
- * - ~0.04 au crépuscule ;
- * - ~0.06 la nuit ou dans le tunnel.
+ * - ~0.11 au crépuscule ;
+ * - ~0.18 la nuit ou dans le tunnel.
  */
 export function opaciteFaisceauPhares(n: number, voitureAuTunnel: boolean): number {
-  if (voitureAuTunnel) return 0.06;
+  if (voitureAuTunnel) return 0.18;
   if (n <= 0.25) return 0;
   const u = Math.min(1, (n - 0.25) / 0.75);
-  return 0.03 + 0.03 * u;
+  return 0.08 + 0.1 * u;
 }
 
 /**
