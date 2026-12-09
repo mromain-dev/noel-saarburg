@@ -5,6 +5,8 @@ import type { Instrument } from './instruments.ts';
  * Sons des disquettes ST-xx, celles que tous les musiciens de l'Amiga ont utilisées (assets/disquettes/,
  * voir le README du dossier). Fichiers d'origine, intacts : 8 bits bruts, ou IFF 8SVX.
  * La plupart sont accordés pour sonner do 5 sur C-2, une octave au-dessus des autres instruments du jeu.
+ * Les enregistrements de Mathieu (`mes-sons/`) sont des WAV : passés en mono, en 8 bits, et ramenés à
+ * 16 574 Hz, pour sonner à leur hauteur d'origine sur la note C-3.
  * Lus seulement au moment d'écrire les .mod (Node) : le jeu, lui, charge le .mod tout fait.
  *
  * Syntaxe TypeScript effaçable uniquement : Node peut exécuter ce fichier (scripts/exporter-musique.ts).
@@ -19,9 +21,11 @@ export interface OptionsDisquette {
   avant?: number;
 }
 
-/** Le son `chemin` (par exemple « st-01/PanFlute »), au volume donné (0 à 64). */
+/** Le son `chemin` (par exemple « st-01/PanFlute » ou « mes-sons/DXBass »), au volume donné (0 à 64). */
 export function disquette(chemin: string, volume: number, options: OptionsDisquette = {}): Instrument {
-  const lu = lire(new Uint8Array(readFileSync(new URL(chemin, DOSSIER))));
+  const fichier = chemin.startsWith('mes-sons/') && !/\.wav$/i.test(chemin) ? `${chemin}.wav` : chemin;
+  const octets = new Uint8Array(readFileSync(new URL(fichier, DOSSIER)));
+  const lu: { data: Int8Array; boucle: [number, number] | null } = estWav(octets) ? { data: lireWav(octets), boucle: null } : lire(octets);
   let data = lu.data;
   let boucle = options.boucle === true ? trouverBoucle(data.subarray(0, options.avant ?? data.length)) : (options.boucle ?? lu.boucle);
   if (boucle) {
@@ -33,7 +37,70 @@ export function disquette(chemin: string, volume: number, options: OptionsDisque
     boucle = [0, 0];
     data = data.subarray(0, data.length - (data.length % 2));
   }
-  return { name: chemin.split('/').pop() ?? chemin, data, volume, loopStart: boucle[0], loopLength: boucle[1] };
+  return { name: (chemin.split('/').pop() ?? chemin).replace(/\.wav$/i, ''), data, volume, loopStart: boucle[0], loopLength: boucle[1] };
+}
+
+/** La fréquence où un son joue à sa hauteur d'origine sur C-3 (période 214 de ProTracker). */
+export const FREQUENCE_C3 = 16574;
+
+function estWav(o: Uint8Array): boolean {
+  const t = (i: number) => String.fromCharCode(o[i], o[i + 1], o[i + 2], o[i + 3]);
+  return o.length >= 12 && t(0) === 'RIFF' && t(8) === 'WAVE';
+}
+
+/** WAV PCM 8, 16 ou 24 bits, mono ou stéréo : mélangé en mono, ramené à 16 574 Hz, en 8 bits signés. */
+export function lireWav(o: Uint8Array): Int8Array {
+  const v = new DataView(o.buffer, o.byteOffset, o.length);
+  const t = (i: number) => String.fromCharCode(o[i], o[i + 1], o[i + 2], o[i + 3]);
+  let voies = 0, frequence = 0, bits = 0;
+  for (let i = 12; i + 8 <= o.length; ) {
+    const id = t(i);
+    const n = v.getUint32(i + 4, true);
+    if (id === 'fmt ') {
+      if (v.getUint16(i + 8, true) !== 1) throw new Error('WAV : seul le PCM est lu');
+      voies = v.getUint16(i + 10, true);
+      frequence = v.getUint32(i + 12, true);
+      bits = v.getUint16(i + 22, true);
+    }
+    if (id === 'data') {
+      if (!voies) throw new Error('WAV sans en-tête fmt');
+      const taille = bits / 8;
+      const images = Math.floor(Math.min(n, o.length - i - 8) / (taille * voies));
+      const lireUn = (k: number) => {
+        const j = i + 8 + k * taille;
+        if (bits === 8) return (o[j] - 128) / 128;
+        if (bits === 16) return v.getInt16(j, true) / 32768;
+        if (bits === 24) return ((o[j] | (o[j + 1] << 8) | (o[j + 2] << 16)) << 8 >> 8) / 8388608;
+        throw new Error(`WAV en ${bits} bits`);
+      };
+      const mono = new Float32Array(images);
+      for (let k = 0; k < images; k++) {
+        let s = 0;
+        for (let c = 0; c < voies; c++) s += lireUn(k * voies + c);
+        mono[k] = s / voies;
+      }
+      // Rééchantillonnage : un filtre (moyenne sur le pas) contre le repliement, puis une lecture linéaire.
+      const pas = frequence / FREQUENCE_C3;
+      const largeur = Math.max(1, Math.round(pas));
+      const lisse = new Float32Array(images);
+      let somme = 0;
+      for (let k = 0; k < images; k++) {
+        somme += mono[k] - (k >= largeur ? mono[k - largeur] : 0);
+        lisse[k] = somme / Math.min(k + 1, largeur);
+      }
+      const decalage = (largeur - 1) / 2;
+      const sortie = new Int8Array(Math.floor((images - 1) / pas));
+      for (let k = 0; k < sortie.length; k++) {
+        const x = Math.min(images - 1, k * pas + decalage);
+        const a = Math.floor(x);
+        const y = lisse[a] + (lisse[Math.min(a + 1, images - 1)] - lisse[a]) * (x - a);
+        sortie[k] = Math.max(-128, Math.min(127, Math.round(y * 127)));
+      }
+      return sortie;
+    }
+    i += 8 + n + (n % 2);
+  }
+  throw new Error('WAV sans données');
 }
 
 /** Fichier brut (octets signés) ou IFF 8SVX (en-tête VHDR, données BODY, boucle éventuelle). */

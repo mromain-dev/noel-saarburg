@@ -130,6 +130,28 @@ describe('les sons des disquettes ST (assets/disquettes/)', () => {
     expect(e.loopStart + e.loopLength).toBeLessThanOrEqual(3900);
     expect(Math.abs(e.data[e.data.length - 1] - e.data[e.loopStart])).toBeLessThan(40);
   });
+
+  it('lit les enregistrements WAV de mes-sons, en 8 bits, à la bonne longueur', async () => {
+    const { disquette, FREQUENCE_C3 } = await import('../src/audio/mod/disquettes');
+    const { readdirSync, statSync } = await import('node:fs');
+    const dossier = new URL('../assets/disquettes/mes-sons/', import.meta.url);
+    const fichiers = readdirSync(dossier).filter((f) => f.endsWith('.wav'));
+    expect(fichiers.length).toBe(19);
+    for (const f of fichiers) {
+      const e = disquette(`mes-sons/${f.replace('.wav', '')}`, 64);
+      expect(e.name, f).toBe(f.replace('.wav', ''));
+      expect(e.data.length, f).toBeGreaterThan(1000);
+      expect(e.data.length, f).toBeLessThanOrEqual(131070);
+      expect(e.name.length, f).toBeLessThanOrEqual(22);
+      // Assez fort : le son n'est pas réduit à un murmure par la conversion.
+      expect(Math.max(...e.data.map(Math.abs)), f).toBeGreaterThan(30);
+      expect(statSync(new URL(f, dossier)).size).toBeGreaterThan(0);
+    }
+    // 44 100 Hz stéréo 16 bits : quatre octets par image, ramenés à 16 574 par seconde.
+    const kick = disquette('mes-sons/RoomKick', 64).data.length;
+    const attendu = ((statSync(new URL('RoomKick.wav', dossier)).size - 44) / 4 / 44100) * FREQUENCE_C3;
+    expect(Math.abs(kick - attendu)).toBeLessThan(attendu * 0.02);
+  });
 });
 
 describe('les instruments de Shadow of the Beast (assets/sotb/)', () => {

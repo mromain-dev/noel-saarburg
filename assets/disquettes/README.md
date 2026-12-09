@@ -8,6 +8,13 @@ Ils se lisent avec `disquette('st-01/PanFlute', volume)` (`src/audio/mod/disquet
 Presque tous sont des octets bruts, sans boucle : à l'époque, la boucle se réglait dans chaque module. `{ boucle: true }` en cherche une.
 La plupart sonnent do 5 sur la note C-2, une octave au-dessus des autres instruments du jeu.
 
+## Mes sons (`mes-sons/`)
+
+Dix-neuf sons enregistrés par Mathieu : batteries (clap, caisses claires, percussions, grosse caisse, charleston), basses, leads, cuivres, nappes, guitare et piano.
+Fichiers WAV d'origine, intacts. Ils se lisent comme les autres : `disquette('mes-sons/DXBass', volume)`.
+À la lecture, chaque son passe en mono et en 8 bits, ramené à 16 574 Hz : il sonne à sa hauteur d'origine sur la note C-3.
+Ils appartiennent au projet et suivent la licence des contenus du jeu (`LICENCE-CONTENUS`).
+
 ## Ce qui est gardé, ce qui ne l'est pas
 
 Seulement les instruments et les batteries : 220 sons, 1,3 Mo.
