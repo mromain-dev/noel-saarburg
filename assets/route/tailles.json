@@ -236,103 +236,143 @@
     64
   ],
   "peter-2026-virage-0": [
-    60,
+    69,
     47
   ],
   "peter-2026-virage-1": [
-    65,
-    47
-  ],
-  "peter-2026-virage-2": [
-    76,
-    47
-  ],
-  "peter-2026-virage-3": [
-    85,
-    48
-  ],
-  "peter-2026-virage-4": [
-    91,
-    47
-  ],
-  "peter-2016-virage-0": [
-    59,
-    48
-  ],
-  "peter-2016-virage-1": [
-    65,
-    46
-  ],
-  "peter-2016-virage-2": [
-    73,
-    45
-  ],
-  "peter-2016-virage-3": [
-    76,
-    44
-  ],
-  "peter-2016-virage-4": [
-    82,
-    43
-  ],
-  "peter-2006-virage-0": [
-    58,
-    47
-  ],
-  "peter-2006-virage-1": [
-    61,
-    47
-  ],
-  "peter-2006-virage-2": [
-    67,
-    48
-  ],
-  "peter-2006-virage-3": [
     74,
     47
   ],
-  "peter-2006-virage-4": [
-    80,
-    46
-  ],
-  "peter-1996-virage-0": [
-    59,
-    46
-  ],
-  "peter-1996-virage-1": [
-    62,
-    46
-  ],
-  "peter-1996-virage-2": [
-    71,
+  "peter-2026-virage-2": [
+    85,
     47
   ],
+  "peter-2026-virage-3": [
+    90,
+    47
+  ],
+  "peter-2026-virage-4": [
+    99,
+    47
+  ],
+  "peter-2016-virage-0": [
+    70,
+    48
+  ],
+  "peter-2016-virage-1": [
+    73,
+    47
+  ],
+  "peter-2016-virage-2": [
+    85,
+    47
+  ],
+  "peter-2016-virage-3": [
+    91,
+    48
+  ],
+  "peter-2016-virage-4": [
+    101,
+    48
+  ],
+  "peter-2006-virage-0": [
+    68,
+    48
+  ],
+  "peter-2006-virage-1": [
+    74,
+    47
+  ],
+  "peter-2006-virage-2": [
+    85,
+    47
+  ],
+  "peter-2006-virage-3": [
+    90,
+    48
+  ],
+  "peter-2006-virage-4": [
+    99,
+    48
+  ],
+  "peter-1996-virage-0": [
+    70,
+    48
+  ],
+  "peter-1996-virage-1": [
+    73,
+    47
+  ],
+  "peter-1996-virage-2": [
+    85,
+    46
+  ],
   "peter-1996-virage-3": [
-    80,
+    90,
     48
   ],
   "peter-1996-virage-4": [
-    87,
-    47
+    98,
+    48
   ],
   "peter-1986-virage-0": [
-    63,
+    70,
     47
   ],
   "peter-1986-virage-1": [
-    67,
+    74,
     47
   ],
   "peter-1986-virage-2": [
-    80,
-    47
+    86,
+    46
   ],
   "peter-1986-virage-3": [
     92,
-    48
+    47
   ],
   "peter-1986-virage-4": [
-    102,
+    101,
+    47
+  ],
+  "peter-2026-virage-5": [
+    104,
+    47
+  ],
+  "peter-2026-virage-6": [
+    110,
+    46
+  ],
+  "peter-2016-virage-5": [
+    106,
     48
+  ],
+  "peter-2016-virage-6": [
+    111,
+    47
+  ],
+  "peter-2006-virage-5": [
+    103,
+    48
+  ],
+  "peter-2006-virage-6": [
+    111,
+    47
+  ],
+  "peter-1996-virage-5": [
+    104,
+    47
+  ],
+  "peter-1996-virage-6": [
+    113,
+    47
+  ],
+  "peter-1986-virage-5": [
+    107,
+    47
+  ],
+  "peter-1986-virage-6": [
+    116,
+    46
   ]
 }
