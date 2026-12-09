@@ -85,8 +85,10 @@ export const VOLANT = { tourne: 0.3, fort: 0.75 } as const;
  * Les crans du virage (6 décembre 2026, Mathieu : « le sprite tourne beaucoup trop, il manque des étapes ») : passé
  * chaque seuil du volant, la pose droite tourne d'un cran de plus, son haut glissant de `decalage` pixels par cran.
  * Les poses tournées de Gemini ne servent plus qu'aux grandes glissades (`glisse`).
+ * Les étapes dessinées (9 décembre 2026 : sept poses, de dos jusqu'au flanc) ont leurs propres seuils, `etapes`, un par pose
+ * après la première : plus serrés au début, où la voiture tourne à peine. Les deux dernières poses sont gardées pour le dérapage.
  */
-export const VIRAGE = { seuils: [0.12, 0.35, 0.6, 0.85], decalage: 2, glisse: 0.6 } as const;
+export const VIRAGE = { seuils: [0.12, 0.35, 0.6, 0.85], etapes: [0.1, 0.22, 0.36, 0.52, 0.7, 0.88], decalage: 2, glisse: 0.6 } as const;
 
 /** La pose de la voiture de Peter, et de combien de crans la tourner (négatif : à gauche). */
 export interface PoseDeLaVoiture {
@@ -101,15 +103,13 @@ export interface PoseDeLaVoiture {
 export function poseDuVolant(poses: Dessins['voitures'][number], volant: number, glisse = 0): PoseDeLaVoiture {
   const crans = VIRAGE.seuils.filter((s) => Math.abs(volant) >= s).length;
   // Les étapes dessinées du virage, s'il y en a : une pose par cran.
+  // Les deux dernières ne viennent qu'avec la glissade : la voiture montre son flanc quand elle dérape (verglas, neige).
   if (poses.virage) {
     const suite = poses.virage[volant < 0 ? 'gauche' : 'droite'];
-    const maxCran =
-      glisse >= 0.85
-        ? suite.length - 1
-        : glisse >= VIRAGE.glisse
-          ? Math.min(3, suite.length - 1)
-          : Math.min(2, suite.length - 1);
-    return { pose: suite[Math.min(crans, maxCran)], cran: 0 };
+    const etapes = VIRAGE.etapes.filter((s) => Math.abs(volant) >= s).length;
+    const dernier = suite.length - 1;
+    const maxCran = glisse >= 0.85 ? dernier : glisse >= VIRAGE.glisse ? dernier - 1 : dernier - 2;
+    return { pose: suite[Math.max(0, Math.min(etapes, maxCran))], cran: 0 };
   }
   if (glisse >= VIRAGE.glisse) {
     if (volant < -VOLANT.fort && poses['gauche-fort']) return { pose: poses['gauche-fort'], cran: 0 };

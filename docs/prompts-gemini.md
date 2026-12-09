@@ -1220,7 +1220,7 @@ Une conversation Gemini par voiture. Joindre **deux images** : la voiture décou
 
 | Année | Fichier | Voiture (case de l'étape 1) |
 | --- | --- | --- |
-| 2026 | `route-virage-2026-gemini.jpg` | 1, bleue (à refaire) |
+| 2026 | `route-virage-2026-gemini.jpg` | 1, bleue |
 | 2016 | `route-virage-2016-gemini.jpg` | 2, orange |
 | 2006 | `route-virage-2006-gemini.jpg` | 3, verte |
 | 1996 | `route-virage-1996-gemini.jpg` | 4, jaune |
@@ -1247,6 +1247,16 @@ Vrai pixel art 16 bits, comme un sprite de jeu de course Amiga de 1993 : la voit
 À vérifier en recevant : cinq poses toutes différentes, à pas égaux ; la même taille ; le nez toujours vers la droite ; pas d'ombre.
 
 **Reçues le 7 décembre 2026 : les cinq planches**, au premier essai, avec le guide. Les cinq voitures ont la même taille et la même vue ; à la taille du jeu, elles se lisent bien. Dans le jeu : `peter-AAAA-virage-0` à `-4`, pour les cinq époques. Les poses 1 et 2 se ressemblaient encore pour la bleue, l'orange et la rouge : redemandées le même jour, elles sont maintenant bien distinctes. L'orange rapetisse un peu en tournant (de 48 à 43 pixels de haut).
+
+### Étape 3 : une seule planche et deux crans doux (9 décembre 2026)
+
+Essai de Mathieu avec un nouveau modèle de Gemini : les cinq voitures et leurs virages sur **une seule planche**, cinq rangées de cinq poses (`route-virages-planche-gemini.jpg`). Bien meilleure : même échelle partout, la neige sur tous les toits, un vrai pixel art qui se réduit sans se brouiller. Elle remplace les cinq planches de l'étape 2.
+
+Deux corrections demandées dans la même conversation : « chaque voiture garde exactement sa forme dans les cinq poses » (l'orange et la verte prenaient l'arrière de la rouge en tournant) et « aucun texte ». Les angles, eux, vont toujours trop loin (environ cinquante-cinq degrés au bout) : Gemini ne sait pas compter des degrés.
+
+Le premier pas étant trop grand, deux crans doux ont été demandés à part, avec la première colonne (de dos) et la deuxième (la limite) jointes : « un tiers du chemin entre la première image et la seconde, pas plus ». Ce qui marche : donner un départ et une limite à ne pas atteindre, plutôt qu'un angle. Ce qui rate : demander « un peu plus tourné » à partir d'une image, Gemini la recopie ; partir de la limite et demander « un peu moins tourné » réussit.
+
+Reçus : `route-virages-doux-gemini.jpg` et `route-virages-doux-2-gemini.jpg`. Dans le jeu, sept poses par voiture : `peter-AAAA-virage-0` (de dos), `-1` et `-2` (les crans doux), `-3` à `-6` (les poses 2 à 5 de la planche). Mesurés par la largeur divisée par la hauteur, les pas ne sont pas égaux (1,45, 1,56, 1,81, 1,90, 2,10, 2,22, 2,40) : les seuils du volant (`VIRAGE.etapes`, `src/route/rendu.ts`) s'y plient. Les deux dernières poses ne viennent qu'avec la glissade : le dérapage. Les feux arrière de chaque pose ont été relevés à l'œil sur une grille (`FEUX_DE_PETER`, `src/route/images.ts`) : les traînées des feux en partent.
 
 ## Avant de m'envoyer les images
 
