@@ -392,11 +392,11 @@ export function tracer(graine: number, etape: number): Trace {
   for (let i = 0; i < r.dangers.troncs; i++) {
     // Un tronc couvre une moitié de la route : on passe par l'autre.
     const z = tirerZ(3);
-    if (z >= 0) dangers.push({ type: 'tronc', z, x: hd() < 0.5 ? -0.5 : 0.5, largeur: 1.0, longueur: 3 });
+    if (z >= 0) dangers.push({ type: 'tronc', z, x: hd() < 0.5 ? -0.5 : 0.5, largeur: 0.75, longueur: 3 });
   }
   for (let i = 0; i < r.dangers.congeres; i++) {
     const z = tirerZ(3);
-    if (z >= 0) dangers.push({ type: 'congere', z, x: (hd() < 0.5 ? -1 : 1) * (0.62 + 0.15 * hd()), largeur: 0.6, longueur: 3 });
+    if (z >= 0) dangers.push({ type: 'congere', z, x: (hd() < 0.5 ? -1 : 1) * (0.62 + 0.15 * hd()), largeur: 0.45, longueur: 3 });
   }
   for (let i = 0; i < r.dangers.plaques; i++) {
     const l = Math.round((20 + 25 * hd()) / TRONCON) * TRONCON;
@@ -421,19 +421,19 @@ export function tracer(graine: number, etape: number): Trace {
 
 /** La largeur et la dureté de chaque objet du bord (en demi-largeurs de route : 1 vaut 4 mètres). */
 export const OBJETS: Readonly<Record<TypeDeBord, { largeur: number; dur: boolean }>> = {
-  sapin: { largeur: 0.8, dur: true },
-  'petit-sapin': { largeur: 0.45, dur: true },
+  sapin: { largeur: 0.35, dur: true },
+  'petit-sapin': { largeur: 0.22, dur: true },
   piquet: { largeur: 0.05, dur: false },
-  'panneau-virage': { largeur: 0.35, dur: true },
-  chalet: { largeur: 2.2, dur: true },
-  bouleau: { largeur: 0.35, dur: true },
-  rocher: { largeur: 0.7, dur: true },
+  'panneau-virage': { largeur: 0.16, dur: true },
+  chalet: { largeur: 1.9, dur: true },
+  bouleau: { largeur: 0.15, dur: true },
+  rocher: { largeur: 0.48, dur: true },
   poteau: { largeur: 0.1, dur: true },
   lampadaire: { largeur: 0.1, dur: true },
-  abri: { largeur: 0.9, dur: true },
-  panneau: { largeur: 0.2, dur: true },
+  abri: { largeur: 0.7, dur: true },
+  panneau: { largeur: 0.16, dur: true },
   borne: { largeur: 0.12, dur: true },
-  maison: { largeur: 2.5, dur: true },
+  maison: { largeur: 2.2, dur: true },
   portique: { largeur: 0.25, dur: true },
 };
 

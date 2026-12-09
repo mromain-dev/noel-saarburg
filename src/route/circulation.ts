@@ -233,11 +233,13 @@ export function avancerLaCirculation(e: EtatDeLaRoute, t: Trace, dz: number): vo
  */
 export function toucherLesVehicules(e: EtatDeLaRoute): boolean {
   let nouveau = false;
+  const longueurContact = 3.2;
   for (const v of e.vehicules) {
     const { largeur, longueur } = tailleDe(v);
-    const lx = largeur / 2 + DEMI_VOITURE;
-    // Peter occupe [z, z + 4,2] ; un véhicule, [z, z + sa longueur] (z : sa face tournée vers la caméra).
-    if (!(e.z < v.z + longueur && v.z < e.z + LONGUEUR_VOITURE) || Math.abs(e.x - v.x) >= lx) continue;
+    const lx = (largeur / 2 + DEMI_VOITURE) * 0.82;
+    const lenV = Math.min(longueur, v.sorte === 'chasse-neige' ? longueur * 0.85 : longueurContact);
+    // Peter occupe [z, z + longueurContact] ; un véhicule, [z, z + lenV] (tolérance arcade de frôlement).
+    if (!(e.z < v.z + lenV && v.z < e.z + longueurContact) || Math.abs(e.x - v.x) >= lx) continue;
     if (sensDe(v) > 0) {
       if (e.z < v.z) {
         // Par l'arrière : derrière lui, à sa vitesse (un peu moins).

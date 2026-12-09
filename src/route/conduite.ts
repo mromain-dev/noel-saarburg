@@ -156,13 +156,14 @@ export function traceEnCours(e: EtatDeLaRoute): Trace {
 
 /** Ce qui arrête la voiture entre z0 et z1 (exclu, inclus), à sa place x : un objet du bord dur, un tronc, une congère. */
 function heurte(t: Trace, z0: number, z1: number, x: number): boolean {
+  const demi = DEMI_VOITURE * 0.8;
   for (let i = premierApres(t.bord, z0); i < t.bord.length && t.bord[i].z <= z1; i++) {
     const o = t.bord[i];
-    if (o.z > z0 && o.dur && Math.abs(o.x - x) < o.largeur / 2 + DEMI_VOITURE) return true;
+    if (o.z > z0 && o.dur && Math.abs(o.x - x) < o.largeur / 2 + demi) return true;
   }
   for (let i = premierApres(t.dangers, z0 - 10); i < t.dangers.length && t.dangers[i].z <= z1; i++) {
     const d = t.dangers[i];
-    if ((d.type === 'tronc' || d.type === 'congere') && d.z + d.longueur > z0 && d.z <= z1 && Math.abs(d.x - x) < d.largeur / 2 + DEMI_VOITURE) return true;
+    if ((d.type === 'tronc' || d.type === 'congere') && d.z + d.longueur > z0 && d.z <= z1 && Math.abs(d.x - x) < d.largeur / 2 + demi) return true;
   }
   return false;
 }
