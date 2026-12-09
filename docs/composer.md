@@ -77,6 +77,9 @@ Défaut commun : ils n'ont pas encore de boucle, donc une note tenue se coupe ne
 | Piano | | AmbientPiano (3, feutré, attaque molle, souffle dans la décroissance) | |
 
 Ce que Gemini dit manquer, et ce qu'on a déjà ailleurs : les toms (ElecTom ST-01), la crash (Cymbal1 ST-02), un chœur (« ah » CC0), une cloche ou un son court pour les arpèges (Glockenspiel ST-02).
+Hauteur mesurée (9 décembre 2026) : tous en do. Sur C-3, les leads, les cuivres, les nappes, la guitare et le piano sonnent do 4 (do 3 sur C-2) ; DXBass et NoisySawBassDeluxe sonnent do 2. Les leads ne montent qu'à si 4 sur la note la plus haute de ProTracker (B-3) : pour chanter plus haut, `octaveAuDessus` (`src/music/route.ts`) les passe une octave plus haut. RoomKick sonne vers sol dièse 1 : sur C#3, il sonne la.
+Première utilisation : la radio de la route (les cinq époques), le 9 décembre 2026.
+
 Il manque encore, vraiment : un pluck ou un marimba, et des accords échantillonnés (« orchestra hit », stabs majeurs et mineurs), qui gardent une harmonie riche sur 4 voies.
 
 ## La hauteur des sons

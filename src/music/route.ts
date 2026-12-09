@@ -1,20 +1,25 @@
 import type { ModSong } from '../audio/mod/format.ts';
 import { PatternWriter, SongBuilder } from '../audio/mod/builder.ts';
 import { disquette } from '../audio/mod/disquettes.ts';
-import { type Instrument, basseGalop, chip, lead, nappe, variant } from '../audio/mod/instruments.ts';
+import { type Instrument, chip } from '../audio/mod/instruments.ts';
 import { EPOQUES, LIGNES_PAR_MESURE, LIGNES_PAR_MOTIF, MOTIFS, TEMPO } from '../route/musique.ts';
-import { accordDePuissance } from './studio.ts';
 
 /**
  * La radio de la route (PLAN_ROUTE.md, partie 4) : un seul air, rapide, en cinq couleurs, une par époque.
  * Composition originale. Chaque morceau sonne comme la radio de son année, avec les sons de l'Amiga :
  *
- *   2026  l'électro d'aujourd'hui : une dent de scie au chant, une basse en octaves, des arpèges carrés en doubles croches ;
- *   2016  l'électro des années 2010 : une harpe pincée au chant, une nappe qui « pompe » sur chaque temps, des claquements de mains ;
- *   2006  le rock : des accords de guitare saturée en croches étouffées, des cuivres au chant, une batterie rock ;
- *   1996  la dance : la grosse caisse sur chaque temps, la basse entre les temps, des accords de cuivres en coups, la flûte de Pan ;
- *   1986  la pop des synthétiseurs : une onde carrée au chant, des accords en arpège rapide (effet 0xy), la basse au galop,
- *         des toms électroniques.
+ *   2026  l'électro d'aujourd'hui : une dent de scie au chant (SawLead), une basse en dent de scie épaisse en octaves
+ *         (NoisySawBassDeluxe), des arpèges carrés en doubles croches ;
+ *   2016  l'électro des années 2010 : une harpe pincée au chant, une nappe à effet phaser qui « pompe » sur chaque temps
+ *         (FazerPad), la basse FM (DXBass), des claquements de mains (80sClap) ;
+ *   2006  le rock : des accords de guitare saturée en croches étouffées (CityGuitar), des cuivres au chant (HornyBrass),
+ *         la basse FM ;
+ *   1996  la dance : la grosse caisse sur chaque temps, une basse acide entre les temps (Rez), des coups de cuivres en accords
+ *         (HornyBrass), un lead doublé à l'octave au chant (OctaveLead) ;
+ *   1986  la pop des synthétiseurs : une onde carrée au chant, des accords en arpège rapide (effet 0xy), la basse FM au galop,
+ *         la caisse claire « gated » des années 80, des toms électroniques.
+ * La batterie de tous : les enregistrements de Mathieu (RoomKick, AtomicSnare, ClosedHiHat, OpenHiHat), et la crash de ST-02.
+ * Les sons de Mathieu sont tous en do : do 4 sur C-3 pour les leads et les nappes, do 2 pour les basses (mesuré).
  *
  * En la mineur, à 4/4, 150 noires par minute : une ligne dure 0,1 s, une mesure 16 lignes (1,6 s).
  * Vingt motifs de deux mesures (3,2 s), puis la boucle : 64 s. Le minutage commun avec l'écran : src/route/musique.ts.
@@ -195,6 +200,26 @@ export function sansContinu(inst: Instrument, nom: string, volume: number): Inst
   return { ...inst, name: nom, volume, data: sortie };
 }
 
+/** Le même son une octave plus haut (une valeur sur deux, moyennées) : la tessiture de ProTracker s'arrête à si 3. */
+export function octaveAuDessus(inst: Instrument, nom: string, volume: number): Instrument {
+  const { data, loopStart, loopLength } = inst;
+  const n = pair(Math.floor(data.length / 2));
+  const sortie = new Int8Array(n);
+  for (let i = 0; i < n; i++) sortie[i] = Math.round((data[2 * i] + data[Math.min(2 * i + 1, data.length - 1)]) / 2);
+  const debut = pair(Math.floor(loopStart / 2));
+  const longueur = loopLength > 2 ? Math.min(n - debut, pair(Math.floor(loopLength / 2))) : 0;
+  return { name: nom, data: sortie, volume, loopStart: longueur ? debut : 0, loopLength: longueur };
+}
+
+/** Le son coupé à `n` octets, qui s'éteint sur ses derniers 15 % : un module léger. */
+export function raccourci(inst: Instrument, n: number): Instrument {
+  if (inst.data.length <= n) return inst;
+  const data = Int8Array.from(inst.data.subarray(0, pair(n)));
+  const fondu = Math.floor(data.length * 0.15);
+  for (let k = 0; k < fondu; k++) data[data.length - 1 - k] = Math.round((data[data.length - 1 - k] * k) / fondu);
+  return { ...inst, data, loopStart: 0, loopLength: 0 };
+}
+
 function pair(n: number): number {
   return n - (n % 2);
 }
@@ -239,6 +264,8 @@ interface Couleur {
   roulement: string;
   /** Le chant : le son, sa hauteur (do `reference` sur C-2), le vibrato des notes longues (0 : aucun). */
   chant: { inst: number; reference: number; vibrato: number };
+  /** La hauteur de la basse : do `refBasse` sur C-2. */
+  refBasse: number;
   /** La basse, mesure par mesure, et les accords. */
   basse: (p: Partition, l: number, accord: string, mesure: number) => void;
   accords: (p: Partition, l: number, accord: string, mesure: number) => void;
@@ -278,7 +305,7 @@ function construire(s: SongBuilder, couleur: Couleur): ModSong {
     const entree = mesure < SECTIONS.a;
     const pont = mesure >= SECTIONS.pont && mesure < SECTIONS.b2;
     // La basse entre à la troisième mesure ; pendant le pont, une seule note par mesure.
-    if (pont && mesure < SECTIONS.pont + 2) p.put(l, BASSE, ecrite(dansLeRegistre(ACCORD[accord].fondamentale, BAS_DE_LA_BASSE), 2), BASSE_INST);
+    if (pont && mesure < SECTIONS.pont + 2) p.put(l, BASSE, ecrite(dansLeRegistre(ACCORD[accord].fondamentale, BAS_DE_LA_BASSE) + 12 * Math.max(0, couleur.refBasse - 2), couleur.refBasse), BASSE_INST);
     else if (!entree || mesure >= 2) couleur.basse(p, l, accord, mesure);
     couleur.accords(p, l, accord, mesure);
 
@@ -315,37 +342,43 @@ function construire(s: SongBuilder, couleur: Couleur): ModSong {
 const BASSE_INST = 1;
 
 /** Volumes de chaque son (0 à 64). */
-const VOLUMES = { basse: 28, grosseCaisse: 44, caisse: 40, charleston: 30, mains: 44, cymbale: 34, tom: 52 };
+const VOLUMES = { basse: 30, grosseCaisse: 50, caisse: 40, charleston: 30, mains: 40, cymbale: 34, tom: 52 };
 
-/** La grosse caisse jouée sur B-2 sonne mi, la quinte de la mineur (sur A#2, elle sonnait entre ré dièse et mi). */
-const GROSSE_CAISSE = 'B-2';
+/** RoomKick sonne autour de sol dièse 1 : sur C#3, la, la tonique. */
+const GROSSE_CAISSE = 'C#3';
 
-/** La batterie commune : grosse caisse, caisse claire, charleston, cymbale ; ajoutés dans cet ordre, après la basse. */
+/** La batterie commune : grosse caisse, caisse claire, charleston fermé et ouvert, cymbale ; ajoutés dans cet ordre, après la basse. */
 function kitCommun(s: SongBuilder) {
-  const k = s.add(disquette('st-02/BassDrum5', VOLUMES.grosseCaisse));
-  const c = s.add(disquette('st-02/Snare7', VOLUMES.caisse));
-  const h = s.add(disquette('st-02/HiHat3', VOLUMES.charleston));
+  const k = s.add(disquette('mes-sons/RoomKick', VOLUMES.grosseCaisse));
+  const c = s.add(raccourci(disquette('mes-sons/AtomicSnare', VOLUMES.caisse), 6000));
+  const h = s.add(raccourci(disquette('mes-sons/ClosedHiHat', VOLUMES.charleston), 2400));
+  const o = s.add(raccourci(disquette('mes-sons/OpenHiHat', VOLUMES.charleston), 6000));
   const y = s.add(disquette('st-02/Cymbal1', VOLUMES.cymbale));
   return {
-    K: { inst: k, note: GROSSE_CAISSE, volume: 0x38 },
-    k: { inst: k, note: GROSSE_CAISSE, volume: 0x2c },
-    S: { inst: c, note: 'A#2', volume: 0x3c },
-    s: { inst: c, note: 'A#2', volume: 0x24 },
-    h: { inst: h, note: 'C#3', volume: 0x22 },
-    H: { inst: h, note: 'C#3', volume: 0x2c },
+    K: { inst: k, note: GROSSE_CAISSE, volume: 0x40 },
+    k: { inst: k, note: GROSSE_CAISSE, volume: 0x30 },
+    S: { inst: c, note: 'C-3', volume: 0x3c },
+    s: { inst: c, note: 'C-3', volume: 0x22 },
+    h: { inst: h, note: 'C-3', volume: 0x24 },
+    H: { inst: o, note: 'C-3', volume: 0x20 },
     c: { inst: y, note: 'C#3', volume: 0x3c },
   };
 }
 
 /** Les claquements de mains (2016, 1996). */
 function mains(s: SongBuilder) {
-  const m = s.add(disquette('st-01/Claps1', VOLUMES.mains));
-  return { C: { inst: m, note: 'A#2', volume: 0x3c }, X: { inst: m, note: 'A#2', volume: 0x2c } };
+  const m = s.add(raccourci(disquette('mes-sons/80sClap', VOLUMES.mains), 5000));
+  return { C: { inst: m, note: 'C-3', volume: 0x3c }, X: { inst: m, note: 'C-3', volume: 0x2c } };
 }
 
-/** La basse du galop (do 2 sur C-2) : la fondamentale de l'accord, de mi 1 à ré dièse 2, ou son octave. */
-function noteDeBasse(accord: string, octave = 0): string {
-  return ecrite(dansLeRegistre(ACCORD[accord].fondamentale, BAS_DE_LA_BASSE) + 12 * octave, 2);
+/** Les basses de Mathieu, une octave plus haut : do 2 sur C-2, comme la basse du galop. */
+function basseFM(volume: number): Instrument {
+  return octaveAuDessus(disquette('mes-sons/DXBass', 64), 'DXBass', volume);
+}
+
+/** La basse (do `ref` sur C-2) : la fondamentale de l'accord, de mi 1 à ré dièse 2, ou son octave. */
+function noteDeBasse(accord: string, octave = 0, ref = 2): string {
+  return ecrite(dansLeRegistre(ACCORD[accord].fondamentale, BAS_DE_LA_BASSE) + 12 * octave, ref);
 }
 
 /** Les accords pour les arpèges et les nappes : la fondamentale à partir de `bas`, puis la tierce, la quinte, l'octave. */
@@ -358,9 +391,9 @@ function voicing(accord: string, bas: number): number[] {
 /** 2026 : l'électro d'aujourd'hui. */
 export function radio2026(): ModSong {
   const s = new SongBuilder(TITRES[0]);
-  s.add(variant(basseGalop(), 'basse', VOLUMES.basse));
+  s.add(octaveAuDessus(raccourci(disquette('mes-sons/NoisySawBassDeluxe', 64), 7000), 'NoisySawBass', VOLUMES.basse + 4));
   const kit = kitCommun(s);
-  const chant = s.add(variant(lead(), 'dent de scie', 40));
+  const chant = s.add(octaveAuDessus(disquette('mes-sons/SawLead', 64, { boucle: true, avant: 9000 }), 'SawLead', 50));
   const arpege = s.add(sansContinu(chip(), 'arpeges', 28));
   return construire(s, {
     grille: 'K.h.S.h.K.hKS.hH',
@@ -368,6 +401,7 @@ export function radio2026(): ModSong {
     kit,
     roulement: 'S',
     chant: { inst: chant, reference: 4, vibrato: 0x34 },
+    refBasse: 2,
     // La basse en octaves, en croches : en bas sur le temps, en haut entre les temps.
     basse: (p, l, accord) => {
       for (let k = 0; k < LIGNES_PAR_MESURE; k += 2) p.put(l + k, BASSE, noteDeBasse(accord, k % 4 === 0 ? 0 : 1), BASSE_INST);
@@ -383,17 +417,19 @@ export function radio2026(): ModSong {
 /** 2016 : l'électro des années 2010. */
 export function radio2016(): ModSong {
   const s = new SongBuilder(TITRES[1]);
-  s.add(variant(basseGalop(), 'basse', VOLUMES.basse - 6));
+  s.add(basseFM(VOLUMES.basse + 10));
   const kit = { ...kitCommun(s), ...mains(s) };
   const chant = s.add(disquette('st-01/DigiHarp', 60));
-  const mineur = s.add(accordEchantillonne(nappe(), 'nappe mineure', 64, [0, 3, 7], true));
-  const majeur = s.add(accordEchantillonne(nappe(), 'nappe majeure', 64, [0, 4, 7], true));
+  const phaser = disquette('mes-sons/FazerPad', 64);
+  const mineur = s.add(accordEchantillonne(phaser, 'FazerPad mineur', 64, [0, 3, 7], true, 1));
+  const majeur = s.add(accordEchantillonne(phaser, 'FazerPad majeur', 64, [0, 4, 7], true, 1));
   return construire(s, {
     grille: 'K.h.C.h.K.h.C.hh',
     remplissage: 'K.h.C.h.KhC.C.CC',
     kit,
     roulement: 'C',
     chant: { inst: chant, reference: 5, vibrato: 0 },
+    refBasse: 2,
     // La basse en « trois, trois, deux » : sur la première, la quatrième et la septième croche.
     basse: (p, l, accord) => {
       for (const k of [0, 6, 12]) p.put(l + k, BASSE, noteDeBasse(accord, k === 12 ? 1 : 0), BASSE_INST);
@@ -413,23 +449,25 @@ export function radio2016(): ModSong {
 /** 2006 : le rock. */
 export function radio2006(): ModSong {
   const s = new SongBuilder(TITRES[2]);
-  s.add(variant(basseGalop(), 'basse', VOLUMES.basse));
+  s.add(basseFM(VOLUMES.basse));
   const kit = kitCommun(s);
-  const chant = s.add(disquette('st-01/HallBrass', 46, { boucle: true }));
-  const guitare = s.add(accordDePuissance(disquette('st-02/ElecGuitar', 64, { boucle: true }), 'accord ElecGuitar', 60));
+  const chant = s.add(octaveAuDessus(disquette('mes-sons/HornyBrass', 64, { boucle: true, avant: 12000 }), 'HornyBrass', 44));
+  const guitare = s.add(disquette('mes-sons/CityGuitar', 56, { boucle: true, avant: 9000 }));
   return construire(s, {
     grille: 'K.h.S.h.K.KhS.h.',
     remplissage: 'K.h.S.h.K.S.SSSS',
     kit,
     roulement: 'S',
     chant: { inst: chant, reference: 4, vibrato: 0x35 },
+    refBasse: 2,
     // La basse suit la guitare, en croches.
     basse: (p, l, accord) => {
       for (let k = 0; k < LIGNES_PAR_MESURE; k += 2) p.put(l + k, BASSE, noteDeBasse(accord), BASSE_INST);
     },
     // La guitare en croches étouffées (coupées après une ligne) ; le premier temps de chaque demi-mesure sonne.
     accords: (p, l, accord) => {
-      const note = ecrite(dansLeRegistre(ACCORD[accord].fondamentale, hauteur('E2')), 2);
+      // CityGuitar est déjà un accord de puissance, en do 4 sur C-3 : de la 2 à sol dièse 3.
+      const note = ecrite(dansLeRegistre(ACCORD[accord].fondamentale, hauteur('A2')), 3);
       for (let k = 0; k < LIGNES_PAR_MESURE; k += 2) {
         const sonne = k % 8 === 0;
         p.put(l + k, ACCORDS, note, guitare, 0xc, sonne ? 0x40 : 0x34);
@@ -442,24 +480,28 @@ export function radio2006(): ModSong {
 /** 1996 : la dance. */
 export function radio1996(): ModSong {
   const s = new SongBuilder(TITRES[3]);
-  s.add(variant(basseGalop(), 'basse', VOLUMES.basse));
+  s.add(raccourci(disquette('mes-sons/Rez', VOLUMES.basse + 14), 5000));
   const kit = { ...kitCommun(s), ...mains(s) };
-  const chant = s.add(disquette('st-01/PanFlute', 48, { boucle: true }));
-  const mineur = s.add(accordEchantillonne(disquette('st-01/Stabs', 64), 'coup mineur', 64, [0, 3, 7], false, 0.35));
-  const majeur = s.add(accordEchantillonne(disquette('st-01/Stabs', 64), 'coup majeur', 64, [0, 4, 7], false, 0.35));
+  const chant = s.add(octaveAuDessus(disquette('mes-sons/OctaveLead', 64, { boucle: true, avant: 9000 }), 'OctaveLead', 44));
+  const cuivres = disquette('mes-sons/HornyBrass', 64);
+  const mineur = s.add(accordEchantillonne(cuivres, 'coup mineur', 64, [0, 3, 7], false, 0.5));
+  const majeur = s.add(accordEchantillonne(cuivres, 'coup majeur', 64, [0, 4, 7], false, 0.5));
   return construire(s, {
     grille: '..h.C.h...h.C.hH',
     remplissage: '..h.C.h...C.CCCC',
     kit,
     roulement: 'C',
-    chant: { inst: chant, reference: 5, vibrato: 0x33 },
-    // La grosse caisse sur chaque temps, la basse entre les temps, à l'octave : la même voie.
+    chant: { inst: chant, reference: 4, vibrato: 0x33 },
+    // Rez sonne do 4 sur C-3 : do 3 sur C-2.
+    refBasse: 3,
+    // La grosse caisse sur chaque temps, la basse acide entre les temps, à l'octave : la même voie.
     basse: (p, l, accord) => {
-      for (let k = 0; k < LIGNES_PAR_MESURE; k += 2) p.put(l + k, BASSE, k % 4 === 0 ? GROSSE_CAISSE : noteDeBasse(accord, 1), k % 4 === 0 ? kit.K.inst : BASSE_INST);
+      for (let k = 0; k < LIGNES_PAR_MESURE; k += 2) p.put(l + k, BASSE, k % 4 === 0 ? GROSSE_CAISSE : noteDeBasse(accord, 1, 3), k % 4 === 0 ? kit.K.inst : BASSE_INST);
     },
     // Les coups de cuivres entre les temps.
     accords: (p, l, accord) => {
       const a = ACCORD[accord];
+      // HornyBrass sonne do 4 sur C-3, do 3 sur C-2 : les accords de mi 3 à ré dièse 4.
       const note = ecrite(dansLeRegistre(a.fondamentale, hauteur('E3')), 3);
       for (let k = 2; k < LIGNES_PAR_MESURE; k += 4) p.put(l + k, ACCORDS, note, a.tierce === 3 ? mineur : majeur);
     },
@@ -469,7 +511,7 @@ export function radio1996(): ModSong {
 /** 1986 : la pop des synthétiseurs. */
 export function radio1986(): ModSong {
   const s = new SongBuilder(TITRES[4]);
-  s.add(variant(basseGalop(), 'basse', VOLUMES.basse));
+  s.add(basseFM(VOLUMES.basse));
   const kit = kitCommun(s);
   const tom = s.add(disquette('st-01/ElecTom', VOLUMES.tom));
   const chant = s.add(sansContinu(chip(), 'onde carree', 30));
@@ -485,6 +527,7 @@ export function radio1986(): ModSong {
     },
     roulement: 'S',
     chant: { inst: chant, reference: 4, vibrato: 0x44 },
+    refBasse: 2,
     // La basse au galop : une croche, deux doubles croches, à chaque temps.
     basse: (p, l, accord) => {
       for (let t = 0; t < LIGNES_PAR_MESURE; t += 4) for (const k of [0, 2, 3]) p.put(l + t + k, BASSE, noteDeBasse(accord, k === 3 ? 1 : 0), BASSE_INST);
