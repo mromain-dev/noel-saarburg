@@ -1699,7 +1699,7 @@ export class RenduDeLaRoute {
     const m = this.traineeCompte;
     if (m < 2) return;
     const { traineeX, traineeY, traineeZ, traineeForce, traineeProjX, traineeProjY, traineeProjF, traineeTampon } = this;
-    const alphaBase = Math.min(0.95, 0.55 + 0.4 * intensiteFeux);
+    const alphaBase = Math.min(1, (0.55 + 0.4 * intensiteFeux) * 1.5);
     let minX = W;
     let maxX = -1;
     let minY = VUE_H;
@@ -1741,11 +1741,11 @@ export class RenduDeLaRoute {
           const t = (i + u) / (TRAINEE_POINTS - 1);
           const inv = 1 - t;
           const f = f0 + (f1 - f0) * u;
-          const a = alphaBase * f * Math.pow(inv, 1.35);
+          const a = Math.min(1, alphaBase * f * Math.pow(inv, 1.15));
           if (a <= 0.015) continue;
           const px = x0 + dx * u;
           const py = y0 + dy * u;
-          const rayon = 0.7 + 1.45 * inv;
+          const rayon = 0.85 + 1.65 * inv;
           const xStart = Math.max(0, Math.floor(px - rayon));
           const xEnd = Math.min(W - 1, Math.ceil(px + rayon));
           const yStart = Math.max(0, Math.floor(py - rayon));
@@ -1781,9 +1781,9 @@ export class RenduDeLaRoute {
         if (val === 0) continue;
         traineeTampon[idxPix] = 0;
         const a = val / 255;
-        const cr = 255 * a;
-        const cg = (18 + 54 * a) * a;
-        const cb = (18 + 16 * a) * a;
+        const cr = 255 * a * 1.5;
+        const cg = (28 + 82 * a) * a * 1.4;
+        const cb = (22 + 28 * a) * a * 1.3;
         const v = sortie[idxPix];
         sortie[idxPix] = emballer3((v & 255) + cr, ((v >> 8) & 255) + cg, ((v >> 16) & 255) + cb);
       }
