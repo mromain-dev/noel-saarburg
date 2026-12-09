@@ -152,6 +152,41 @@ const GRIS: Rgb = [196, 202, 218];
 const FLOCON: Rgb = [238, 238, 255];
 /** Les faisceaux se voient dans l'air quand le voile dépasse ce seuil (le brouillard, la grosse neige). */
 const VOILE_DES_FAISCEAUX = 0.7;
+/** Les distances (en mètres) où l'on prend la lumière des phares, le long du regard de chaque pixel. */
+const PRISES_DES_FAISCEAUX = [6.5, 9, 12, 16, 21, 27, 35, 45, 58] as const;
+/** La part de l'écran où les faisceaux se voient dans l'air. */
+const FAISCEAUX_X0 = 60;
+const FAISCEAUX_X1 = W - 60;
+const FAISCEAUX_Y0 = HORIZON - 30;
+const FAISCEAUX_Y1 = 212;
+let faisceaux: Float64Array | null = null;
+/**
+ * La lumière des phares le long du regard de chaque pixel, cumulée prise après prise : pour le pixel (x, y),
+ * la case k donne la somme des k premières prises. Elle ne dépend ni de l'heure ni de la course
+ * (les phares restent fixes devant la caméra) : faite une fois, elle évite à chaque image des centaines de milliers de calculs,
+ * et la mémoire qu'ils jetaient, qui faisait hoqueter l'image.
+ */
+export function tableDesFaisceaux(): Float64Array {
+  if (faisceaux) return faisceaux;
+  const n = PRISES_DES_FAISCEAUX.length;
+  const t = new Float64Array((FAISCEAUX_Y1 - FAISCEAUX_Y0) * (FAISCEAUX_X1 - FAISCEAUX_X0) * (n + 1));
+  let q = 0;
+  for (let y = FAISCEAUX_Y0; y < FAISCEAUX_Y1; y++) {
+    const cy = (y + 0.5 - HORIZON) / FOCALE;
+    for (let x = FAISCEAUX_X0; x < FAISCEAUX_X1; x++) {
+      let somme = 0;
+      let avant = 4.5;
+      t[q++] = 0;
+      for (const Z of PRISES_DES_FAISCEAUX) {
+        const X = ((x + 0.5 - W / 2) * Z) / FOCALE;
+        somme += phares(X, CAMERA_H - cy * Z, Z, 0, 0, -1) * (Z - avant);
+        avant = Z;
+        t[q++] = somme;
+      }
+    }
+  }
+  return (faisceaux = t);
+}
 
 /** Les teintes qui brillent seules : la lumière ne les change pas. */
 export const BRILLE: ReadonlySet<number> = new Set([C.fenetre, C.feu, C.lampe, C.phare, C.phareJaune, C.gyro]);
@@ -287,6 +322,8 @@ export class RenduDeLaRoute {
   private readonly pente = new Int8Array(W * H);
   /** L'ombre posée sur chaque pixel, de 0 (aucune) à 255 (la plus sombre) : celle sous la voiture de Peter. */
   private readonly ombrage = new Uint8Array(W * H);
+  /** Le temps (en secondes) entre le dernier pas et cette image : les véhicules y glissent comme la caméra. */
+  private dtFrac = 0;
   /** Les poses tournées de la voiture, faites une fois : par pose droite, par cran. */
   private readonly virees = new Map<Dessin, Map<number, Dessin>>();
   private readonly route = new RouteProjetee();
@@ -380,6 +417,7 @@ export class RenduDeLaRoute {
     const t = traceEnCours(e);
     const roule = e.mode === 'course' || e.mode === 'arrivee';
     const dtFrac = roule ? fraction / PAS_PAR_SECONDE : 0;
+    this.dtFrac = dtFrac;
     const z = Math.min(t.longueur - 0.01, e.z + e.vitesse * dtFrac);
     const xVisuel = e.x + e.vx * dtFrac;
     const decVisuel = Math.max(
@@ -907,12 +945,14 @@ export class RenduDeLaRoute {
     // Les véhicules : de dos ceux qu'on suit, de face ceux qu'on croise, au modèle de l'année.
     const autres = this.d.autres[e.etape] ?? this.d.autres[0];
     for (const v of e.vehicules) {
-      if (v.z < zA || v.z >= zA + TRONCON) continue;
-      poser(v.z, v.x, v.sorte === 'chasse-neige' ? this.d.chasseNeige : autres[sensDe(v) > 0 ? 'dos' : 'face'][v.couleur % autres.dos.length]);
+      const vz = this.zVu(v);
+      if (vz < zA || vz >= zA + TRONCON) continue;
+      poser(vz, v.x, v.sorte === 'chasse-neige' ? this.d.chasseNeige : autres[sensDe(v) > 0 ? 'dos' : 'face'][v.couleur % autres.dos.length]);
     }
     // La voiture noire, et, au bout de la dernière étape, la grande maison.
     const n = e.noire;
-    if (n && n.z >= zA && n.z < zA + TRONCON) poser(n.z, n.x, this.d.noire);
+    const nz = n ? this.zVu(n) : 0;
+    if (n && nz >= zA && nz < zA + TRONCON) poser(nz, n.x, this.d.noire);
     if (etapeDeLaNoire(e.etape)) {
       const zm = maisonDe(t);
       if (zm >= zA && zm < zA + TRONCON) poser(zm, LA_GRANDE_MAISON.x, this.d.grandeMaison);
@@ -1148,6 +1188,11 @@ export class RenduDeLaRoute {
     }
   }
 
+  /** Où l'on voit un véhicule : sa place au dernier pas, plus le chemin fait depuis (l'écran va plus vite que la logique). */
+  private zVu(v: { z: number; v: number }): number {
+    return v.z + v.v * this.dtFrac;
+  }
+
   /** Le milieu de la route (X) et le sol (Y), en mètres vus de la caméra, à la distance z du départ de l'étape. */
   private ouEstLaRoute(z: number): [number, number] {
     const r = this.route;
@@ -1189,9 +1234,10 @@ export class RenduDeLaRoute {
     const e = this.etat;
     if (e && gyrophareAllume(e.pas) && (n > 0.25 || this.effets.voile >= 0.8))
       for (const v of e.vehicules) {
-        if (v.sorte !== 'chasse-neige' || v.z < camZ - RAYON_MAX || v.z > fin) continue;
-        const [X, Y] = this.ouEstLaRoute(v.z);
-        L.push({ X: X + v.x * DEMI_ROUTE, Y: Y + GYROPHARE.hauteur, Z: v.z - camZ, sorte: 2 });
+        const vz = this.zVu(v);
+        if (v.sorte !== 'chasse-neige' || vz < camZ - RAYON_MAX || vz > fin) continue;
+        const [X, Y] = this.ouEstLaRoute(vz);
+        L.push({ X: X + v.x * DEMI_ROUTE, Y: Y + GYROPHARE.hauteur, Z: vz - camZ, sorte: 2 });
       }
     L.sort((a, b) => a.Z - b.Z);
     // Pour chaque mètre de profondeur m (décalé de RAYON_MAX), la première lampe dont le rayon peut l'atteindre.
@@ -1391,28 +1437,25 @@ export class RenduDeLaRoute {
    */
   private faisceauxDansLAir(sortie: Uint32Array, pc: Rgb, densite: number): void {
     const { prof } = this;
-    const PRISES = [6.5, 9, 12, 16, 21, 27, 35, 45, 58];
+    const table = tableDesFaisceaux();
     const cible = [255 * Math.min(1, pc[0]), 255 * Math.min(1, pc[1]), 255 * Math.min(1, pc[2])];
-    for (let y = HORIZON - 30; y < 212; y++) {
-      const cy = (y + 0.5 - HORIZON) / FOCALE;
-      for (let x = 60; x < W - 60; x++) {
+    const n = PRISES_DES_FAISCEAUX.length;
+    let q = 0;
+    for (let y = FAISCEAUX_Y0; y < FAISCEAUX_Y1; y++) {
+      for (let x = FAISCEAUX_X0; x < FAISCEAUX_X1; x++, q += n + 1) {
         const j = y * W + x;
         const d = prof[j];
-        let somme = 0;
-        let avant = 4.5;
-        for (const Z of PRISES) {
-          if (Z >= d) break;
-          const X = ((x + 0.5 - W / 2) * Z) / FOCALE;
-          somme += phares(X, CAMERA_H - cy * Z, Z, 0, 0, -1) * (Z - avant);
-          avant = Z;
-        }
+        // Combien de prises tombent avant ce que le regard touche : la somme de leur lumière est dans la table.
+        let k = 0;
+        while (k < n && PRISES_DES_FAISCEAUX[k] < d) k++;
+        const somme = table[q + k];
         if (somme <= 0) continue;
-        const k = Math.min(0.4, somme * 0.0065 * densite);
+        const f = Math.min(0.4, somme * 0.0065 * densite);
         const s = sortie[j];
         const r = s & 255;
         const g = (s >> 8) & 255;
         const b = (s >> 16) & 255;
-        sortie[j] = emballer3(r + (cible[0] - r) * k, g + (cible[1] - g) * k, b + (cible[2] - b) * k);
+        sortie[j] = emballer3(r + (cible[0] - r) * f, g + (cible[1] - g) * f, b + (cible[2] - b) * f);
       }
     }
   }
@@ -1622,29 +1665,31 @@ export class RenduDeLaRoute {
     // Le jour, une lueur se voit moins : le ciel est clair.
     const jour = 1 - 0.65 * (1 - Math.max(n, voitureAuTunnel ? 1 : 0, brume));
     for (const v of e.vehicules) {
-      const d = v.z - camZ;
+      const vz = this.zVu(v);
+      const d = vz - camZ;
       if (d < 1.5 || d > PORTEE_DES_LUEURS) continue;
       if (v.sorte === 'chasse-neige') {
-        if (gyrophareAllume(e.pas)) this.lueur(sortie, v.z, v.x, GYROPHARE.hauteur, d, orange, 0.95, 0.55 + brume, brume, 2);
-        if (allumes) for (const s of [-1, 1]) this.lueur(sortie, v.z, v.x + s * 0.33, 0.7, d, rouge, 0.6 * jour, 0.16 + 0.14 * brume, brume, 1.5);
+        if (gyrophareAllume(e.pas)) this.lueur(sortie, vz, v.x, GYROPHARE.hauteur, d, orange, 0.95, 0.55 + brume, brume, 2);
+        if (allumes) for (const s of [-1, 1]) this.lueur(sortie, vz, v.x + s * 0.33, 0.7, d, rouge, 0.6 * jour, 0.16 + 0.14 * brume, brume, 1.5);
         continue;
       }
       if (!allumes) continue;
       if (sensDe(v) < 0) {
-        for (const s of [-1, 1]) this.lueur(sortie, v.z, v.x + s * 0.17, 0.6, d, phare, 0.95 * jour, 0.45 + 0.4 * brume, brume, 1.8);
+        for (const s of [-1, 1]) this.lueur(sortie, vz, v.x + s * 0.17, 0.6, d, phare, 0.95 * jour, 0.45 + 0.4 * brume, brume, 1.8);
         // Elle approche, en face, la nuit : on est ébloui (moins si elle est loin de notre axe).
         if (n > 0.25 && d < PHARES_D_EN_FACE.distance) {
           const axe = Math.max(0, 1 - Math.abs(v.x - e.x) / 1.5);
           this.eblouir = Math.max(this.eblouir, PHARES_D_EN_FACE.force * axe * (1 - d / PHARES_D_EN_FACE.distance));
         }
-      } else for (const s of [-1, 1]) this.lueur(sortie, v.z, v.x + s * 0.15, 0.6, d, rouge, 0.65 * jour, 0.15 + 0.14 * brume, brume, 1.5);
+      } else for (const s of [-1, 1]) this.lueur(sortie, vz, v.x + s * 0.15, 0.6, d, rouge, 0.65 * jour, 0.15 + 0.14 * brume, brume, 1.5);
     }
     // La voiture noire : ses feux toujours allumés, qu'on suit dans la nuit.
     const noire = e.noire;
     if (noire) {
-      const d = noire.z - camZ;
+      const nz = this.zVu(noire);
+      const d = nz - camZ;
       if (d >= 1.5 && d <= PORTEE_DES_LUEURS)
-        for (const s of [-1, 1]) this.lueur(sortie, noire.z, noire.x + s * 0.15, 0.7, d, rouge, 0.8 * jour, 0.2 + 0.14 * brume, brume, 1.5);
+        for (const s of [-1, 1]) this.lueur(sortie, nz, noire.x + s * 0.15, 0.7, d, rouge, 0.8 * jour, 0.2 + 0.14 * brume, brume, 1.5);
     }
     // La lucarne de la grande maison, quand elle s'allume : une lueur chaude.
     if (fenetreAllumee(e) && etapeDeLaNoire(e.etape)) {
