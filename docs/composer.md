@@ -59,6 +59,26 @@ Planche de 31 sons écoutée par Gemini le 29 novembre 2026. Notes de 1 à 5.
 
 **Ce qu'il manque encore** : un cuivre ou un lead doux dans l'aigu (au-dessus de 1 kHz), pour une apogée qui monte d'un cran.
 
+### Les sons de Mathieu (`mes-sons/`)
+
+Planche de 19 sons écoutée par Gemini le 9 décembre 2026. Notes de 1 à 5. Lus par `disquette('mes-sons/Nom', volume)`, à leur hauteur d'origine sur C-3.
+Défaut commun : ils n'ont pas encore de boucle, donc une note tenue se coupe net. À régler (`{ boucle: true }`) avant de s'en servir en tenue.
+
+| Rôle | À garder | Possible | Doublon ou à écarter |
+| --- | --- | --- | --- |
+| Caisse claire | **AtomicSnare** (5, « gated », corps épais, attaque explosive ; fin abrupte voulue) | 80sClap (4, clap sec, en renfort) | Snare (4, brillante mais fine ; AtomicSnare la rend inutile) |
+| Grosse caisse | **RoomKick** (4, acoustique, un peu de pièce ; manque d'extrême grave) | | |
+| Charleston | **ClosedHiHat** (4, net), **OpenHiHat** (4, belle ouverture, souffle dans l'aigu) | | |
+| Percussion | | Percussion1 (3, enclume, industrielle) | Percussion2 (3, même niche, plus sale) |
+| Basse | **DXBass** (5, basse FM ronde, polyvalente) | NoisySawBassDeluxe (4, scie épaisse, pour un boss ; du souffle), Rez (4, acide, nasillard, mince dans le grave) | |
+| Lead, mélodie | **SawLead** (4, scie brillante, ample), **HornyBrass** (4, cuivres chauds, un peu étriqués dans l'aigu) | OctaveLead (4, doublé à l'octave, perçant, un peu agressif) | SawLead et OctaveLead se doublent : en garder un par morceau |
+| Nappe | **BeautifulFifths** (5, douce, chaude, en quinte : écran titre, niveau calme) | Regentime (4, aérienne, cristalline), FazerPad (4, creuse, phaser marqué) | Regentime et FazerPad se doublent |
+| Guitare saturée | **CityGuitar** (4, accord de puissance mordant ; le grain 8 bits va bien avec la saturation) | | |
+| Piano | | AmbientPiano (3, feutré, attaque molle, souffle dans la décroissance) | |
+
+Ce que Gemini dit manquer, et ce qu'on a déjà ailleurs : les toms (ElecTom ST-01), la crash (Cymbal1 ST-02), un chœur (« ah » CC0), une cloche ou un son court pour les arpèges (Glockenspiel ST-02).
+Il manque encore, vraiment : un pluck ou un marimba, et des accords échantillonnés (« orchestra hit », stabs majeurs et mineurs), qui gardent une harmonie riche sur 4 voies.
+
 ## La hauteur des sons
 
 Mesurée (autocorrélation et spectre). Sur la note C-2 :
