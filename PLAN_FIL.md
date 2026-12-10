@@ -40,10 +40,10 @@ Ce qu'il ne faut pas faire : ajouter une dépendance ; dessiner avec les objets 
 | 1 | **Le passage** : la disquette, la cloche, le fil branché sur la ville, la route et l'écran titre | ce plan, partie « Lot 1 » | 0 ; la route fusionnée dans `main` | **fait** (10 décembre 2026) | fait (A1) |
 | 2 | **La route dans le fil** : s'arrêter au bout de chaque étape, la voix qui change | [PLAN_ROUTE.md](PLAN_ROUTE.md), étape 11 | 1 | à faire | oui (A2) |
 | 3 | **La chambre** | [docs/hub.md](docs/hub.md), [PLAN_HUB.md](PLAN_HUB.md) | 0 (1 pour son étape 5) | à faire | oui, simplifiée (A3 à A6) |
-| 4 | **La plaine** | [docs/plaine.md](docs/plaine.md) | 0 | à faire | oui (B1 à B4) |
+| 4 | **La plaine** | [docs/plaine.md](docs/plaine.md) | 0 | en cours : étape 1 faite | oui (B1 à B4) |
 | 5 | **L'évasion, le vol** | [docs/evasion.md](docs/evasion.md), partie B | 0 | à faire | oui (C1 à C4) |
 | 6 | **Le relais** | [docs/relais.md](docs/relais.md) | 0 | à faire | après Noël |
-| 7 | **Les étangs gelés** | [docs/etangs.md](docs/etangs.md) | 0 | à faire | oui (D1 à D4) |
+| 7 | **Les étangs gelés** | [docs/etangs.md](docs/etangs.md) | 0 | étape 1 faite (10 décembre 2026) | oui (D1 à D4) |
 | 8 | **L'évasion, à pied** | [docs/evasion.md](docs/evasion.md), partie A | 5 | à faire | après Noël |
 | 9 | **Le parc** | [docs/parc.md](docs/parc.md) | 0 | à faire | après Noël ; la fin le montre sans le jouer |
 | 10 | **Le chalet** | [docs/chalet.md](docs/chalet.md) | 0 | à faire | après Noël |

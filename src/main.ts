@@ -14,6 +14,7 @@ import { TitreScene } from './scenes/TitreScene';
 import { VilleScene } from './scenes/VilleScene';
 import { HubScene } from './scenes/HubScene';
 import { RouteScene } from './scenes/RouteScene';
+import { EtangsScene } from './scenes/EtangsScene';
 import { PassageScene } from './scenes/PassageScene';
 
 /**
@@ -42,7 +43,7 @@ const game = new Phaser.Game({
   input: {
     activePointers: 3,
   },
-  scene: [BootScene, TitreScene, MarcheScene, MonteeScene, OuvertureScene, MenuScene, BouteilleScene, VilleScene, RouteScene, GuruScene, HubScene, PassageScene],
+  scene: [BootScene, TitreScene, MarcheScene, MonteeScene, OuvertureScene, MenuScene, BouteilleScene, VilleScene, RouteScene, EtangsScene, GuruScene, HubScene, PassageScene],
 });
 
 // Pour les essais automatiques (adresse terminée par ?test).

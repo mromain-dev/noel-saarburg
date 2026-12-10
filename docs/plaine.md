@@ -1,7 +1,7 @@
 # La plaine (épreuve 4, le dinosaure)
 
 Conçue le 2 décembre 2026 ([mondes.md](mondes.md)), précisée le 6 décembre 2026 pour le fil ([progression.md](progression.md)).
-Lot 4 de [PLAN_FIL.md](../PLAN_FIL.md). Rien n'est encore programmé.
+Lot 4 de [PLAN_FIL.md](../PLAN_FIL.md). L'étape 1, la logique, est faite (10 décembre 2026).
 
 ## En bref
 
@@ -125,4 +125,24 @@ Une par session. À chaque étape : les trois vérifications, puis une capture (
 
 ## Où en est la programmation
 
-Rien n'est fait.
+**Étape 1, la logique sans image : faite** (session B1, 10 décembre 2026). Pas encore d'écran.
+
+| Fichier | Ce qu'il fait |
+| --- | --- |
+| `src/plaine/veilles.ts` | Les sept moments du tableau, leurs durées, leur ciel, la neige, ce qu'on voit au loin, comment viennent les ombres. Le point de passage. Le déroulé de l'aube. |
+| `src/plaine/etat.ts` | L'état : Peter, le dinosaure, l'enfant et son sommeil, le bonhomme de neige, les ombres et les boules (des réserves fixes). Les mesures. Le bleu de la bulle, le souffle. |
+| `src/plaine/ombres.ts` | Le marcheur, le corbeau (il guette haut, pique, puis rase jusqu'à la bulle), le grand (trois boules, il recule). Leur venue, d'après le tableau. |
+| `src/plaine/plaine.ts` | `avancer(etat, commandes)`, un pas de 1/50 de seconde ; `reprendre(etat)` après la défaite. |
+| `tests/plaine.test.ts` | Les critères de l'étape 1, et la mémoire. |
+
+Ce qui est réglé, et qu'on pourra changer après l'essai de B2 :
+
+- **Les commandes** : gauche, droite, lancer, ramasser (tenus), et `viser` pour le doigt (toucher le haut d'un côté tourne Peter et lance). Un appui lance une boule.
+- **La boule** part en cloche basse : elle monte à 46 pixels et porte à 160 environ. Une ombre debout est toujours touchée ; un corbeau, seulement quand il pique ou rase.
+- **Le sommeil** : trois crans. Une ombre qui touche la bulle en retire un, et se défait en neige. Vingt secondes sans qu'une ombre touche, et un cran revient tout seul ; la bulle rebleuit peu à peu pendant l'attente (`bleuDeLaBulle`).
+- **La défaite** : au troisième frémissement, l'enfant se réveille une seconde (les ombres se défont toutes), puis l'événement `defaite`. `reprendre` ramène au début de la veille en cours : six boules, l'enfant rendormi, le dinosaure là où il était.
+- **L'aube** : la lumière défait les ombres qui restent ; le dinosaure marche encore dix secondes, bâille, s'assoit, se couche en rond ; un petit ronflement toutes les trois secondes et demie ; puis `fini`.
+- **Les veilles** : sept ombres environ à la première, dix à la deuxième, douze à la troisième (dont un grand). Un joueur de test qui réagit avec un peu de retard fait frémir la bulle quelques fois, sans jamais réveiller l'enfant.
+- **La mémoire** : un pas ne crée aucun objet. Les événements sont une liste fixe (`Evenements`) : vider un tableau par `length = 0` le fait recréer au pas suivant. Aucune petite fonction ne rend un nombre à virgule dans les boucles (le moteur l'emballerait à chaque appel). Mesuré : environ 2 octets par pas, reprises comprises. La mesure se refait avec `NODE_OPTIONS=--expose-gc npm test`.
+
+Prochaine étape : **B2**, l'écran dessiné par code, `#plaine`.

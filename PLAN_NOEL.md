@@ -109,15 +109,15 @@ Cinq pistes avancent en même temps, chacune dans ses dossiers ([PLAN_FIL.md](PL
 | A5 | Le fil | Chambre, étapes 3 et 4 : les images, la fenêtre | A3 | 17 déc. | à faire |
 | A6 | Le fil | Chambre, étape 6 simplifiée : la voix du poste | A4 | 18 déc. | à faire |
 | A7 | Le fil | La fin (`FinScene`) | A5 ; le texte de Mathieu | 21 déc. | à faire |
-| B1 | La plaine | Étape 1 : la logique | | 11 déc. | à faire |
+| B1 | La plaine | Étape 1 : la logique | | 11 déc. | **faite** (10 déc.) |
 | B2 | La plaine | Étape 2 : l'écran dessiné par code, `#plaine` | B1 | 13 déc. | à faire |
 | B3 | La plaine | Étape 3 : le ciel, la lumière, la neige ; écrire ses prompts d'images | B2 | 15 déc. | à faire |
 | B4 | La plaine | Étapes 4 et 6 : les images, la fin | B3 ; les images | 18 déc. | à faire |
-| C1 | Le vol | Étape 1 : la logique | | 11 déc. | à faire |
+| C1 | Le vol | Étape 1 : la logique | | 11 déc. | faite |
 | C2 | Le vol | Étape 2 : l'écran dessiné par code, `#evasion` ; écrire ses prompts | C1 | 13 déc. | à faire |
 | C3 | Le vol | Étape 3 : le ciel, l'aube, la neige | C2 | 15 déc. | à faire |
 | C4 | Le vol | Étapes 4 et 5 : les images, le looping, la fin | C3 ; les images | 18 déc. | à faire |
-| D1 | Les étangs | Étape 1 : la glisse, et un écran d'essai à régler avec Mathieu | | 12 déc. | à faire |
+| D1 | Les étangs | Étape 1 : la glisse, et un écran d'essai à régler avec Mathieu | | 12 déc. | **faite** (10 déc.) |
 | D2 | Les étangs | Étape 2 : les étangs, les étoiles, la glace mince | D1 | 14 déc. | à faire |
 | D3 | Les étangs | Étape 3 : l'écran complet, les traits, la vue d'ensemble ; écrire ses prompts | D2 | 16 déc. | à faire |
 | D4 | Les étangs | Étapes 4 à 6 : la lumière, les images, la fin | D3 ; les images | 19 déc. | à faire |
