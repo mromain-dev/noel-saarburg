@@ -3,7 +3,7 @@
 Peter vient de lire la lettre. Il cherche dans Saarburg la grande maison où l'enfant était enfermé.
 Vue subjective, case par case. Le plan complet, ses étapes et les choix de Mathieu : [PLAN_LEVEL_1.md](../PLAN_LEVEL_1.md).
 
-Où on en est : **les six étapes sont faites, et la musique** (plan, partie 4). Le niveau se joue du quai jusqu'au chat en peluche ; il suit la lettre de la bouteille et mène à l'écran « À suivre ». On parle aux trois habitants ; les corbeaux et le chien gardent le chemin. On se promène dans la ville vide, au clavier, à la manette ou au doigt ; on fait des boules de neige, on fouille le nid, on ouvre la porte de la cour avec la clé, on relit la lettre. On y arrive après la lettre de la bouteille, ou directement par l'adresse terminée par `#ville`, comme les autres écrans (voir [ecran-titre.md](ecran-titre.md)), ou par `?ville` (avec `?test&ville` pour les essais automatiques).
+Où on en est : **les six étapes sont faites, et la musique** (plan, partie 4). Le niveau se joue du quai jusqu'au chat en peluche ; il suit la lettre de la bouteille et passe la main au fil du jeu (la route, puis « À suivre »). On parle aux trois habitants ; les corbeaux et le chien gardent le chemin. On se promène dans la ville vide, au clavier, à la manette ou au doigt ; on fait des boules de neige, on fouille le nid, on ouvre la porte de la cour avec la clé, on relit la lettre. On y arrive après la lettre de la bouteille, ou directement par l'adresse terminée par `#ville`, comme les autres écrans (voir [ecran-titre.md](ecran-titre.md)), ou par `?ville` (avec `?test&ville` pour les essais automatiques).
 
 ## La carte
 
@@ -207,7 +207,7 @@ En haut, l'image de la pièce (320 × 224, sa palette à elle) ; derrière les b
 
 ### La sortie
 
-Le noir venu, la ville passe la main au « hub » (`src/scenes/HubScene.ts`) : un écran noir, la neige, « À suivre » qui apparaît en or. Après trois secondes, un appui ramène à l'écran titre. La chambre d'enfant d'où partent les mondes le remplacera : son design est dans [hub.md](hub.md).
+Le noir venu, la ville est finie : `halteFinie(this, 'ville')` (`src/scenes/fil.ts`, depuis le 10 décembre 2026). La partie est gardée, puis un fondu mène à la halte suivante qui a son écran. La chambre d'enfant ([hub.md](hub.md)) n'est pas encore programmée : elle est sautée, et la route commence. À la fin de la route, l'écran « À suivre » (`src/scenes/HubScene.ts`) : la neige, « À suivre » en or ; après trois secondes, un appui ramène à l'écran titre, où CONTINUER reprend la partie.
 
 Après la lettre de la bouteille, le jeu part maintenant dans la ville (`BouteilleScene`), au lieu de revenir à l'écran titre.
 
@@ -373,7 +373,7 @@ Toutes avec la palette de la marche (`assets/marche/marche.palette.json`). Quell
 ## À faire
 
 - La porte de la cour, une fois ouverte, se dessine encore fermée : la franchir fait entrer tout de suite dans la pièce.
-- Le « hub » n'est qu'un écran d'attente : la chambre d'enfant est conçue ([hub.md](hub.md)) et son plan est écrit ([PLAN_HUB.md](../PLAN_HUB.md)) ; elle reste à programmer.
+- La chambre d'enfant n'existe pas encore : le fil la saute. Elle est conçue ([hub.md](hub.md)) et son plan est écrit ([PLAN_HUB.md](../PLAN_HUB.md)) ; elle reste à programmer.
 - Faire écouter les deux musiques de la ville (les prompts sont plus haut, « Écouter »), puis l'avis de Mathieu.
 - La pièce de l'enfant garde la musique de la nuit : une musique à elle, plus intime, serait à essayer.
 - Les corbeaux et le chien n'ont qu'une pose par état : une animation de plus (battements d'ailes, queue qui remue) viendrait d'autres planches.

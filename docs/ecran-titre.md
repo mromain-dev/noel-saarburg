@@ -10,8 +10,12 @@ Mis en ordre le 29 novembre 2026, à la demande de Mathieu. L'écran titre s'ins
 | 2. L'intro du jeu (`MarcheScene`, `MonteeScene`, `OuvertureScene`) | 108 s | La marche du porteur (la musique de l'intro démarre), la montée, la fenêtre, minuit. Le titre s'écrit dans le givre. Voir [ouverture.md](ouverture.md). | L'écran titre |
 | 3. L'écran titre (`MenuScene`) | jusqu'au choix | La même fenêtre, le titre écrit, et le menu. | Selon le choix |
 | 4. La séquence de la bouteille (`BouteilleScene`) | 2 min environ | L'introduction avant le premier niveau. Voir [bouteille.md](bouteille.md). | Le premier niveau |
-| 5. Le premier niveau (`VilleScene`, la ville, [ville.md](ville.md)) | dix à quinze minutes | Du quai au chat en peluche, dans la pièce de l'enfant. | Le « hub » |
-| 6. Le « hub » (`HubScene`) | jusqu'à un appui | Noir, la neige, « À suivre », en attendant la chambre d'enfant ([hub.md](hub.md), conçue le 2 décembre 2026). | L'écran titre |
+| 5. Le premier niveau (`VilleScene`, la ville, [ville.md](ville.md)) | dix à quinze minutes | Du quai au chat en peluche, dans la pièce de l'enfant. | Le fil |
+| 6. Le fil (`src/scenes/fil.ts`) | | Depuis le 10 décembre 2026 : la partie est gardée, puis le passage (`PassageScene`) mène à la halte suivante qui a son écran ([progression.md](progression.md)). La chambre n'existe pas encore : elle est sautée. | La route |
+| 7. La route (`RouteScene`, [route.md](route.md)) | un quart d'heure | Les cinq étapes, d'une traite (le lot 2 s'arrêtera au bout de chacune). Une épreuve qui a son écran passera par la disquette ; aucune n'en a encore. | « À suivre » |
+| 8. « À suivre » (`HubScene`) | jusqu'à un appui | Noir, la neige, « À suivre » : l'écran de la fin, en attendant qu'elle soit faite. | L'écran titre |
+
+**Le passage.** Entre deux haltes. De la route vers une épreuve : le poste grésille, une ligne de l'enfant, la cloche, puis l'écran « Insère la disquette 2 » (3, 4…) : une petite main en manche de laine rouge tend la disquette, une lueur chaude l'entoure, deux flèches montrent la fente du lecteur. Un appui, pas avant une seconde : la main la lâche et fait un petit signe, la disquette descend dans la fente, le voyant s'allume, la tête du lecteur fait « tic ». Puis le noir. D'une épreuve vers la route : la cloche, le regard sur la chambre (quand elle existera), le noir. Sinon : un fondu au noir. Le numéro se compte : chaque épreuve qui a son écran prend le suivant (à Noël : 2, 3, 4). Le code : `src/passage/` (testé), `src/scenes/PassageScene.ts`.
 
 **Les appuis.**
 
@@ -22,7 +26,7 @@ Mis en ordre le 29 novembre 2026, à la demande de Mathieu. L'écran titre s'ins
 
 **La boucle.** Sur l'écran titre, sans un geste pendant une minute, l'intro repasse depuis le logo du studio, comme sur les jeux de l'époque.
 
-**Aller droit à un écran.** Ajouter son nom à la fin de l'adresse : `#titre`, `#bouteille`, `#marche`, `#montee`, `#fenetre`, `#studio`, `#ville` (le premier niveau), `#guru` (l'écran de défaite, [defaite.md](defaite.md)). Exemple : https://mromain-dev.github.io/noel-saarburg/#titre (`src/core/depart.ts`).
+**Aller droit à un écran.** Ajouter son nom à la fin de l'adresse : `#titre`, `#bouteille`, `#marche`, `#montee`, `#fenetre`, `#studio`, `#ville` (le premier niveau), `#route` (le deuxième), `#guru` (l'écran de défaite, [defaite.md](defaite.md)), `#passage` (l'écran de la disquette, de la route vers le relais). Exemple : https://mromain-dev.github.io/noel-saarburg/#titre (`src/core/depart.ts`).
 
 ## L'écran titre
 
@@ -34,7 +38,8 @@ Le menu tient dans le grand carreau, entre le titre et l'empreinte de la main :
 
 | Choix | Effet |
 | --- | --- |
-| JOUER | Lance la séquence de la bouteille. |
+| CONTINUER | Seulement avec une partie gardée, et alors en premier. Reprend le fil à la halte où on l'a laissé (`continuer`, `src/scenes/fil.ts`). Plus tard, il ramènera dans la chambre ([progression.md](progression.md), « La chambre »). |
+| JOUER | Efface la partie gardée et lance la séquence de la bouteille. |
 | REVOIR L'INTRO | Relance tout depuis le logo du studio ; la musique reprend au début. |
 | PLEIN ÉCRAN (ou FENÊTRE) | Seulement là où le navigateur le permet. Sur iPhone, une ligne explique à la place : Partager, puis écran d'accueil. |
 
@@ -71,7 +76,7 @@ Bruitage : le doigt sur la vitre, celui du titre. Musique : celle de l'intro con
 
 Repris : le titre en haut, le nom du studio, l'invite qui clignote et change selon les commandes, le choix en cours qui bat, le plein écran dans le menu, la ligne pour l'iPhone, l'intro qu'on peut revoir.
 Changé : les choix sont en colonne (le carreau est étroit), et le fond est l'image de l'intro, pas un décor à part.
-Pas repris, faute de matière pour l'instant : CONTINUER (pas encore de sauvegarde), NIVEAUX, SCORES.
+CONTINUER est venu le 10 décembre 2026, avec la partie gardée. Pas repris, faute de matière pour l'instant : NIVEAUX, SCORES.
 
 ## Le logo du studio
 
@@ -84,11 +89,10 @@ Dans le code, cet écran s'appelle `titre` ; dans une adresse, `#titre` ouvre l'
 Retiré le 29 novembre 2026, à la demande de Mathieu : il ne servait qu'à obtenir le geste que les navigateurs exigent avant de jouer du son.
 Ce geste reste nécessaire. Le logo du studio l'attend lui-même : les étoiles dérivent et « APPUIE POUR LANCER » clignote, comme sur sa page à part.
 Quand l'intro repasse, le son tourne déjà : le logo part tout seul.
-L'idée d'un écran « Insère la disquette 2 » entre deux mondes ([conception.md](conception.md)) reste ouverte.
+L'écran « Insère la disquette 2 » entre deux mondes ([conception.md](conception.md)) est venu le 10 décembre 2026 : c'est le passage (plus haut, « L'ordre »).
 
 ## À trancher
 
 
 - **Le juke-box** (menu pour réécouter les musiques, façon Turrican 2, prévu dans [conception.md](conception.md)) : sa place est sur cet écran. Pas fait : il n'y a que deux musiques. Autre place proposée le 2 décembre 2026 : le poste radio de la chambre ([hub.md](hub.md)).
-- **CONTINUER** : prévu avec la partie gardée, à l'étape 7 du plan de la chambre ([PLAN_HUB.md](../PLAN_HUB.md)).
 - **À l'œil** : la lisibilité du menu sur téléphone, le rouge du choix en cours.

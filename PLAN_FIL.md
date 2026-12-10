@@ -37,7 +37,7 @@ Ce qu'il ne faut pas faire : ajouter une dépendance ; dessiner avec les objets 
 | Lot | Quoi | À lire | Dépend de | État | Pour Noël ([PLAN_NOEL.md](PLAN_NOEL.md)) |
 | --- | --- | --- | --- | --- | --- |
 | 0 | **Le socle** : le fil et la partie gardée, sans Phaser | ce plan, partie « Le socle » | | **fait** (6 décembre 2026) | fait |
-| 1 | **Le passage** : la disquette, la cloche, le fil branché sur la ville, la route et l'écran titre | ce plan, partie « Lot 1 » | 0 ; la route fusionnée dans `main` | à faire | oui (A1) |
+| 1 | **Le passage** : la disquette, la cloche, le fil branché sur la ville, la route et l'écran titre | ce plan, partie « Lot 1 » | 0 ; la route fusionnée dans `main` | **fait** (10 décembre 2026) | fait (A1) |
 | 2 | **La route dans le fil** : s'arrêter au bout de chaque étape, la voix qui change | [PLAN_ROUTE.md](PLAN_ROUTE.md), étape 11 | 1 | à faire | oui (A2) |
 | 3 | **La chambre** | [docs/hub.md](docs/hub.md), [PLAN_HUB.md](PLAN_HUB.md) | 0 (1 pour son étape 5) | à faire | oui, simplifiée (A3 à A6) |
 | 4 | **La plaine** | [docs/plaine.md](docs/plaine.md) | 0 | à faire | oui (B1 à B4) |
@@ -74,7 +74,7 @@ Si deux sessions ont touché le même fichier commun : fusionner `main` dans sa 
 
 | Fichier | Contenu |
 | --- | --- |
-| `src/jeu/progression.ts` | `FIL` (les haltes dans l'ordre), `EPREUVES`, `DISQUETTE`, `JOUETS`. `partieNeuve()`, `halteEnCours(p)`, `finir(p, halte)` (n'avance que si c'est la halte en cours), `sauter(p, existe)` (saute les haltes sans écran), `estFaite`, `jeuFini`, `etapeDeLaRoute(halte)`, `epreuveDe(halte)`, `heure(p)` (la fenêtre de la chambre, 0 à 3), `etatDuJouet(p, jouet)`, `enTexte`, `depuisLeTexte`. |
+| `src/jeu/progression.ts` | `FIL` (les haltes dans l'ordre), `EPREUVES`, `disquette(epreuve, existe)` (le numéro se compte, lot 1), `JOUETS`. `partieNeuve()`, `halteEnCours(p)`, `finir(p, halte)` (n'avance que si c'est la halte en cours), `sauter(p, existe)` (saute les haltes sans écran), `suivante(halte, existe)` et `finirJusqua(p, halte, existe)` (lot 1 : la route courue d'une traite finit ses étapes), `estFaite`, `jeuFini`, `etapeDeLaRoute(halte)`, `epreuveDe(halte)`, `heure(p)` (la fenêtre de la chambre, 0 à 3), `etatDuJouet(p, jouet)`, `enTexte`, `depuisLeTexte`. |
 | `src/jeu/sauvegarde.ts` | `garder(p)`, `reprendre()`, `partieCommencee()`, `effacer()`, dans le `localStorage`, tout protégé. |
 | `tests/progression.test.ts` | L'ordre, l'avance, les sauts, les jouets, la partie gardée, les coffres qui refusent. |
 
@@ -99,6 +99,15 @@ Ce qui relie les haltes. Après lui, le jeu se joue de la ville à la fin, en sa
 | `src/core/depart.ts`, `src/main.ts` | modifier | L'écran `passage`. |
 | `docs/ecran-titre.md`, `docs/ville.md` | modifier | L'ordre des écrans, le nouveau choix. |
 | `tests/passage.test.ts`, `tests/menu.test.ts` | créer, modifier | Voir les critères. |
+
+**Fait le 10 décembre 2026 (session A1).** Ce qui diffère du tableau :
+
+- `planDuPassage(de, vers, { existe })` et `avancer(etat, appui)` rendent aussi `insere` (l'appui) et `tic` (la tête du lecteur). Avant le parc, pas de poste : la ligne du journal, sans grésillement.
+- L'écran de la disquette : la main de l'enfant, manche en laine rouge, tend la disquette depuis la gauche. Son étiquette porte le numéro au crayon et une étoile coloriée. Le lecteur est en bas, la fente sur le dessus. Une seconde passée, une lueur chaude et deux flèches d'or appellent l'appui ; l'invite dit « ENTRÉE : INSÉRER » (ou « TOUCHE POUR INSÉRER », « A : INSÉRER »). À l'appui, la main lâche et fait un petit signe, la disquette descend dans la fente, le voyant s'allume.
+- La route n'a lu que `etape` (pour CONTINUER) ; `uneSeule` attend le lot 2. Courue d'une traite, elle finit toutes ses étapes d'un coup (`finirJusqua`) ; une épreuve qui a son écran, en chemin, l'arrêterait et resterait à jouer.
+- `halteFinie` mène toujours à `suivante(halte)` : une halte ouverte par son adresse ne change pas la partie gardée, mais le fil continue.
+- `#passage` montre la disquette 2 : l'épreuve demandée compte toujours, même sans écran.
+- Le temps de calcul d'une image : 1,3 ms en moyenne, 3,3 ms au pire une fois lancé (mesuré dans Node).
 
 Critères de validation :
 

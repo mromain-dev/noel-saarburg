@@ -102,7 +102,7 @@ Cinq pistes avancent en même temps, chacune dans ses dossiers ([PLAN_FIL.md](PL
 
 | Session | Piste | Ce qu'elle fait | Dépend de | Visée | État |
 | --- | --- | --- | --- | --- | --- |
-| A1 | Le fil | Lot 1 : le passage, la disquette, `fil.ts`, CONTINUER | | 11 déc. | à faire |
+| A1 | Le fil | Lot 1 : le passage, la disquette, `fil.ts`, CONTINUER | | 11 déc. | **faite** (10 déc.) |
 | A2 | Le fil | Lot 2 : la route étape par étape, la voix | A1 | 12 déc. | à faire |
 | A3 | Le fil | Chambre, étapes 1 et 2 | | 13 déc. | à faire |
 | A4 | Le fil | Chambre, étape 5 : arriver, partir, le regard | A1, A3 | 15 déc. | à faire |
