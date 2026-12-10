@@ -23,7 +23,7 @@ export interface Temps {
 }
 
 /** Ce que le passage demande à l'écran : un son, ou la suite. */
-export type Evenement = 'gresille' | 'voix' | 'cloche' | 'disquette' | 'insere' | 'tic' | 'regard' | 'fini';
+export type Evenement = 'gresille' | 'voix' | 'cloche' | 'disquette' | 'insere' | 'regard' | 'fini';
 
 const S = PAS_PAR_SECONDE;
 
@@ -39,15 +39,12 @@ export const DUREES = {
   arrivee: Math.round(0.7 * S),
   /** La disquette attend un appui, mais pas avant une seconde : on ne la passe pas sans l'avoir vue. */
   garde: S,
-  /** La disquette descend dans le lecteur, la tête lit. */
-  insere: Math.round(1.4 * S),
+  /** La disquette descend dans le lecteur, le moteur tourne, la tête lit : le temps du bruit du lecteur (DUREE_DU_LECTEUR, src/audio/audio.ts). */
+  insere: Math.round(3.2 * S),
   /** Le regard sur la chambre. */
   regard: 3 * S,
   noir: Math.round(0.6 * S),
 } as const;
-
-/** Les pas de l'insertion où la tête du lecteur fait « tic » : la disquette se pose, puis le lecteur la lit. */
-export const TICS = [26, 32, 38, 44, 54] as const;
 
 export interface PlanDuPassage {
   de: Halte;
@@ -154,7 +151,6 @@ export function avancer(e: EtatDuPassage, appui: boolean): Evenement[] {
   }
   e.pas++;
   e.total++;
-  if (t.nom === 'insere' && (TICS as readonly number[]).includes(e.pas)) evenements.push('tic');
   if (e.pas >= t.duree) passer(e, evenements);
   return evenements;
 }

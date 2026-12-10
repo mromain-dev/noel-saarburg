@@ -5,6 +5,9 @@ import cloche from '../../assets/bruitages/cloche.wav';
  * de vrais sons libres de droits, passés en 8 bits comme à l'époque.
  */
 const BRUITAGES = { cloche } as const;
+
+/** La durée du bruit du lecteur de disquettes, en secondes (le passage attend la fin de la lecture). */
+export const DUREE_DU_LECTEUR = 3.2;
 export type NomDeBruitage = keyof typeof BRUITAGES;
 
 /**
@@ -576,6 +579,70 @@ class Audio {
   refus(volume = 0.08): void {
     this.note('triangle', 220, 0.08, volume);
     this.note('triangle', 165, 0.14, volume, 0.07);
+  }
+
+  /**
+   * Le lecteur de disquettes de l'Amiga, fabriqué par calcul : la disquette qui entre et se cale (« tchac »),
+   * le moteur qui tourne (un souffle grave qui bat à 5 coups par seconde, 300 tours par minute), la tête
+   * qui file d'un trait au début de la disquette (« brrrt »), puis qui avance d'une piste à la fois en lisant
+   * (« clic… clic… »). En 8 bits, sans hasard : un générateur à graine. Dure `DUREE_DU_LECTEUR` secondes.
+   */
+  lecteurDeDisquette(volume = 0.5): void {
+    const s = this.sortie;
+    if (!s) return;
+    const { ctx, out } = s;
+    const taux = ctx.sampleRate;
+    const n = Math.ceil(taux * DUREE_DU_LECTEUR);
+    const tampon = ctx.createBuffer(1, n, taux);
+    const d = tampon.getChannelData(0);
+    let graine = 0x1986c0de;
+    const bruit = () => {
+      graine = (Math.imul(graine, 1664525) + 1013904223) >>> 0;
+      return ((graine >>> 24) - 128) / 128;
+    };
+    // Le moteur : un bruit grave (filtré à la main), deux sons purs, et le battement de la rotation.
+    let filtre = 0;
+    const a = 1 - Math.exp((-2 * Math.PI * 380) / taux);
+    for (let i = 0; i < n; i++) {
+      const t = i / taux;
+      filtre += a * (bruit() - filtre);
+      const monte = Math.min(1, Math.max(0, (t - 0.28) / 0.3));
+      const baisse = Math.min(1, Math.max(0, (DUREE_DU_LECTEUR - t) / 0.25));
+      const battement = 0.8 + 0.2 * Math.sin(2 * Math.PI * 5 * t);
+      d[i] = monte * baisse * battement * (filtre * 0.55 + Math.sin(2 * Math.PI * 47 * t) * 0.07 + Math.sin(2 * Math.PI * 94 * t) * 0.04);
+    }
+    /** Ajoute un son court à l'instant `t0` : `forme(t)` pour t de 0 à `duree`. */
+    const ajouter = (t0: number, duree: number, forme: (t: number) => number) => {
+      const i0 = Math.floor(t0 * taux);
+      const fin = Math.min(n, i0 + Math.ceil(duree * taux));
+      for (let i = Math.max(0, i0); i < fin; i++) d[i] += forme((i - i0) / taux);
+    };
+    // Un pas de la tête : un claquement sec qui sonne dans le boîtier.
+    const pas = (t: number, force = 1) =>
+      ajouter(t, 0.03, (u) => force * (Math.sin(2 * Math.PI * 1150 * u) * Math.exp(-u / 0.004) * 0.5 + Math.sin(2 * Math.PI * 360 * u) * Math.exp(-u / 0.01) * 0.35 + bruit() * Math.exp(-u / 0.0015) * 0.5));
+    // La disquette entre (un frottement, un choc sourd), puis le loquet se ferme.
+    ajouter(0, 0.06, (u) => bruit() * Math.exp(-u / 0.012) * 0.45);
+    ajouter(0.02, 0.18, (u) => Math.sin(2 * Math.PI * (75 - 120 * u) * u) * Math.exp(-u / 0.04) * 0.9);
+    ajouter(0.13, 0.04, (u) => (Math.sin(2 * Math.PI * 2100 * u) * 0.6 + bruit() * 0.4) * Math.exp(-u / 0.005) * 0.8);
+    // La tête file au début de la disquette : quarante pas serrés.
+    for (let k = 0; k < 40; k++) pas(0.5 + k * 0.0062, 0.7);
+    // Puis elle lit, piste après piste ; de temps en temps, deux pas d'affilée.
+    let t = 0.95;
+    let k = 0;
+    while (t < DUREE_DU_LECTEUR - 0.3) {
+      pas(t);
+      if (k % 5 === 3) pas(t + 0.012, 0.8);
+      t += 0.17 + ((k * 37) % 7) * 0.006;
+      k++;
+    }
+    // En 8 bits, comme un échantillon de l'Amiga.
+    for (let i = 0; i < n; i++) d[i] = Math.round(Math.max(-1, Math.min(1, d[i])) * 127) / 127;
+    const source = ctx.createBufferSource();
+    source.buffer = tampon;
+    const g = ctx.createGain();
+    g.gain.value = volume;
+    source.connect(g).connect(out);
+    source.start();
   }
 
   /** Un objet passe en main, ou le curseur des objets bouge : un tic sec. */

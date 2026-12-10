@@ -5,7 +5,8 @@
  * L'éclat blanc de la cloche. Puis le rituel : une petite main, la manche en laine rouge, tend une disquette
  * 3,5 pouces. Son étiquette porte le numéro au crayon et une étoile coloriée. En bas, le lecteur attend,
  * sa fente ouverte. Une seconde passée, une lueur chaude entoure la disquette et deux flèches montrent la fente.
- * Un appui : la main lâche, la disquette descend dans la fente, le voyant s'allume, puis le noir.
+ * Un appui : la main lâche et se ferme, pouce levé ; la disquette descend dans la fente, le voyant s'allume,
+ * le lecteur lit (le bruit est dans src/audio/audio.ts), puis le noir.
  * Aucune marque nulle part.
  */
 import { H, W } from '../config';
@@ -41,7 +42,10 @@ const C = {
   // La main de l'enfant et sa manche.
   manche: [198, 46, 52] as Rgb,
   mancheSombre: [146, 28, 42] as Rgb,
-  poignet: [236, 232, 240] as Rgb,
+  mancheClaire: [228, 84, 82] as Rgb,
+  poignet: [240, 236, 244] as Rgb,
+  poignetCote: [206, 204, 222] as Rgb,
+  poignetSombre: [160, 156, 184] as Rgb,
   peau: [246, 196, 164] as Rgb,
   peauSombre: [214, 152, 124] as Rgb,
   // Le lecteur.
@@ -71,6 +75,64 @@ interface Flocon {
 }
 
 const lisse = (k: number) => k * k * (3 - 2 * k);
+
+/** Les teintes de la main de l'enfant : le contour, la peau, sa lumière, son ombre, l'ongle. */
+const TEINTES_DE_LA_MAIN: Record<string, Rgb | undefined> = {
+  o: [150, 84, 70],
+  p: [246, 196, 164],
+  l: [255, 226, 202],
+  s: [214, 150, 122],
+  n: [255, 238, 232],
+};
+
+/** Le dos de la main qui serre le bord de la disquette : les doigts filent derrière elle (colonnes 11 à 13). */
+const DOS_DE_LA_MAIN = [
+  '....ooooo.....',
+  '..oolllppoooo.',
+  '.ollllpppppppo',
+  'olllppppppsppo',
+  'ollpppppppsppo',
+  'olpppppppppppo',
+  'olppppppppsppo',
+  'oppppppppppppo',
+  'opppppppppsppo',
+  'osppppppppppso',
+  'osppppppppppso',
+  '.ospppppppppso',
+  '.ossppppppsso.',
+  '..ossssssssoo.',
+  '...ooooooooo..',
+];
+
+/** Le pouce, devant la disquette, qui la tient ; l'ongle au bout. */
+const POUCE = [
+  '.oooooooo..',
+  'ollllpppoo.',
+  'olppppppnno',
+  'ospppppnnno',
+  '.osssssssoo',
+  '..ooooooo..',
+];
+
+/** Lâchée, la main se ferme en un petit poing, le pouce dressé : « c'est bon ». */
+const POING = [
+  '........ooo...',
+  '.......olnso..',
+  '.......olpso..',
+  '.......olpso..',
+  '.......olpso..',
+  '..ooooooolpoo.',
+  '.olllppppppppo',
+  'ollpppppppsppo',
+  'olppsppppppppo',
+  'opppppppppsppo',
+  'oppssppppppppo',
+  'osppppppppsppo',
+  'osppssppppppso',
+  '.ospppppppppso',
+  '.ossssssssssoo',
+  '..oooooooooo..',
+];
 
 /** Les pixels de chaque lettre, calculés une fois : rien n'est jeté d'une image à l'autre. */
 const GLYPHES = new Map<string, [number, number][]>();
@@ -243,44 +305,51 @@ export class RenduDuPassage {
     });
   }
 
-  /** La manche et la main de l'enfant, qui tient la disquette par son bord gauche. `pouceLeve` : la main lâche. */
+  /** Pose un motif de pixels (une lettre par couleur, « . » : rien) ; rien sous la ligne `basMax`. */
+  private motif(lignes: readonly string[], x: number, y: number, basMax = H): void {
+    for (let j = 0; j < lignes.length; j++) {
+      if (y + j >= basMax) break;
+      const l = lignes[j];
+      for (let i = 0; i < l.length; i++) {
+        const c = TEINTES_DE_LA_MAIN[l[i]];
+        if (c) this.poser(x + i, y + j, c);
+      }
+    }
+  }
+
+  /**
+   * La manche et la main de l'enfant, qui tient la disquette par son bord gauche : le dos de la main derrière
+   * la disquette (`devant` faux), le pouce devant elle (`devant` vrai). `pouceLeve` : la main a lâché ; elle se
+   * ferme en un petit poing, le pouce dressé.
+   */
   private laMain(bordX: number, milieuY: number, pouceLeve: boolean, devant: boolean): void {
     const y0 = milieuY - 9;
     if (!devant) {
-      // La manche en laine, des côtes plus sombres, puis le poignet blanc.
-      for (let x = 0; x < bordX - 16; x++) {
+      // La manche en laine : des côtes, une lumière en haut, une ombre en bas, un bord qui ondule un peu.
+      const finDeManche = bordX - 17;
+      for (let x = 0; x < finDeManche; x++) {
         const haut = y0 - 1 + Math.round(Math.sin(x * 0.05) * 1.5);
         for (let y = haut; y < haut + 20; y++) {
-          const bordure = y === haut || y === haut + 19;
-          this.poser(x, y, bordure || x % 4 === 0 ? C.mancheSombre : C.manche);
+          const k = y - haut;
+          let c = C.manche;
+          if (k === 0 || k === 19) c = C.mancheSombre;
+          else if (k === 1 || k === 2) c = C.mancheClaire;
+          else if (k >= 16) c = C.mancheSombre;
+          else if (x % 4 === 0) c = C.mancheSombre;
+          else if (x % 4 === 2 && (k + (x >> 2)) % 3 === 0) c = C.mancheClaire;
+          this.poser(x, y, c);
         }
       }
-      this.rect(bordX - 16, y0, 6, 18, C.poignet);
-      this.rect(bordX - 16, y0 + 17, 6, 1, C.ligne);
-      // La paume, derrière la disquette.
-      for (let y = 0; y < 16; y++)
-        for (let x = 0; x < 12; x++) {
-          if ((x === 11 && (y < 2 || y > 13)) || (x > 9 && (y === 0 || y === 15))) continue;
-          this.poser(bordX - 10 + x, y0 + 1 + y, y > 12 ? C.peauSombre : C.peau);
+      // Le poignet tricoté, blanc, à côtes grises, un peu plus gros que la manche.
+      for (let x = 0; x < 7; x++)
+        for (let y = -1; y < 19; y++) {
+          const bord = y === -1 || y === 18 || x === 6;
+          this.poser(finDeManche + x, y0 + y, bord ? C.poignetSombre : x % 2 === 1 ? C.poignetCote : C.poignet);
         }
+      this.motif(pouceLeve ? POING : DOS_DE_LA_MAIN, bordX - 11, pouceLeve ? y0 - 5 : y0);
       return;
     }
-    // Lâchée, la main s'ouvre : le pouce se dresse, comme un petit signe.
-    if (pouceLeve) {
-      for (let y = 0; y < 7; y++)
-        for (let x = 0; x < 4; x++) {
-          if (y === 0 && (x === 0 || x === 3)) continue;
-          this.poser(bordX - 1 + x, y0 - 5 + y, x === 3 ? C.peauSombre : C.peau);
-        }
-      return;
-    }
-    // Le pouce, devant la disquette : il la tient.
-    const py = y0 + 4;
-    for (let y = 0; y < 5; y++)
-      for (let x = 0; x < 9; x++) {
-        if ((x === 8 && (y === 0 || y === 4)) || (x === 0 && y === 4)) continue;
-        this.poser(bordX - 2 + x, py + y, y === 4 ? C.peauSombre : C.peau);
-      }
+    if (!pouceLeve) this.motif(POUCE, bordX - 4, y0 + 5);
   }
 
   /** Le lecteur de disquettes, vu un peu d'en haut : la fente sur le dessus, le voyant et le bouton devant. */
