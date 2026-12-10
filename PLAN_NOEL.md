@@ -110,7 +110,7 @@ Cinq pistes avancent en même temps, chacune dans ses dossiers ([PLAN_FIL.md](PL
 | A6 | Le fil | Chambre, étape 6 simplifiée : la voix du poste | A4 | 18 déc. | à faire |
 | A7 | Le fil | La fin (`FinScene`) | A5 ; le texte de Mathieu | 21 déc. | à faire |
 | B1 | La plaine | Étape 1 : la logique | | 11 déc. | **faite** (10 déc.) |
-| B2 | La plaine | Étape 2 : l'écran dessiné par code, `#plaine` | B1 | 13 déc. | à faire |
+| B2 | La plaine | Étape 2 : l'écran dessiné par code, `#plaine` | B1 | 13 déc. | **faite** (10 déc.) |
 | B3 | La plaine | Étape 3 : le ciel, la lumière, la neige ; écrire ses prompts d'images | B2 | 15 déc. | à faire |
 | B4 | La plaine | Étapes 4 et 6 : les images, la fin | B3 ; les images | 18 déc. | à faire |
 | C1 | Le vol | Étape 1 : la logique | | 11 déc. | faite |

@@ -1,7 +1,7 @@
 # La plaine (épreuve 4, le dinosaure)
 
 Conçue le 2 décembre 2026 ([mondes.md](mondes.md)), précisée le 6 décembre 2026 pour le fil ([progression.md](progression.md)).
-Lot 4 de [PLAN_FIL.md](../PLAN_FIL.md). L'étape 1, la logique, est faite (10 décembre 2026).
+Lot 4 de [PLAN_FIL.md](../PLAN_FIL.md). L'étape 1, la logique, et l'étape 2, l'écran dessiné par code, sont faites (10 décembre 2026).
 
 ## En bref
 
@@ -125,7 +125,7 @@ Une par session. À chaque étape : les trois vérifications, puis une capture (
 
 ## Où en est la programmation
 
-**Étape 1, la logique sans image : faite** (session B1, 10 décembre 2026). Pas encore d'écran.
+**Étape 1, la logique sans image : faite** (session B1, 10 décembre 2026).
 
 | Fichier | Ce qu'il fait |
 | --- | --- |
@@ -145,4 +145,36 @@ Ce qui est réglé, et qu'on pourra changer après l'essai de B2 :
 - **Les veilles** : sept ombres environ à la première, dix à la deuxième, douze à la troisième (dont un grand). Un joueur de test qui réagit avec un peu de retard fait frémir la bulle quelques fois, sans jamais réveiller l'enfant.
 - **La mémoire** : un pas ne crée aucun objet. Les événements sont une liste fixe (`Evenements`) : vider un tableau par `length = 0` le fait recréer au pas suivant. Aucune petite fonction ne rend un nombre à virgule dans les boucles (le moteur l'emballerait à chaque appel). Mesuré : environ 2 octets par pas, reprises comprises. La mesure se refait avec `NODE_OPTIONS=--expose-gc npm test`.
 
-Prochaine étape : **B2**, l'écran dessiné par code, `#plaine`.
+**Étape 2, l'écran dessiné par code : faite** (session B2, 10 décembre 2026). L'adresse : `#plaine` (Échap ramène à l'écran titre ; `?graine=42` donne une autre nuit).
+
+| Fichier | Ce qu'il fait |
+| --- | --- |
+| `src/plaine/dessins.ts` | Les dessins faits par code, une fois au départ : les six plans en bandes qui se répètent, les ruines, la forêt, le chalet, le dinosaure (la marche en six poses, il se lève, il bâille, assis, couché en rond), Peter (debout, la marche, le lancer en trois poses, baissé), les trois ombres, le bonhomme de neige. Chaque famille a ses teintes de nuit et d'aube. |
+| `src/plaine/rendu.ts` | L'image, du fond vers l'avant. Le ciel, une teinte par ligne (le copper), ses étoiles et la lune ; il passe d'un moment à l'autre en huit secondes. Les teintes de chaque famille se mêlent de la nuit à l'aube d'après l'heure. |
+| `src/plaine/commandes.ts` | Le clavier, la manette et le doigt ramenés aux gestes de la logique. |
+| `src/plaine/textes.ts` | La seule ligne de l'épreuve : le récit de l'écran de défaite (proposé, à valider). |
+| `src/scenes/PlaineScene.ts` | L'écran mince : les commandes, les pas fixes, quelques bruitages de la ville, la défaite (« Guru Meditation », puis la veille reprend), la fin (`halteFinie(this, 'plaine')`). |
+| `tests/plaine-rendu.test.ts` | Les critères de l'étape 2, les commandes, la mémoire, le texte. |
+
+Ce qu'on voit :
+
+- **Six plans** : le ciel (immobile), les montagnes (vitesse 0,06), les collines et les ruines (0,18), les sapins lointains, la forêt et le chalet (0,42), le sol (1, en perspective : chaque ligne un peu plus vite que celle du dessus), le premier plan, ses herbes gelées et ses piquets (1,6). Il passe devant Peter et le dinosaure.
+- **Ce qui arrive au loin** est posé pour venir au bon moment : les ruines entrent par la droite au premier calme ; la forêt au second ; le chalet est là à l'aube, à droite du dinosaure couché.
+- **Le dinosaure** reste au milieu de l'écran. Il est vert, au long cou, avec des taches de jouet ; la capsule d'argent sur le dos, ses deux tuyères, la bulle de verre au-dessus. Dans la bulle, l'enfant dort sur un oreiller, sa couverture se soulève avec son souffle. La bulle passe du bleu au rouge d'après le sommeil, et tremble quand il frémit. Réveillé, il s'assoit.
+- **Les ombres** sont des silhouettes plates à chapeau, deux yeux pâles ; même le corbeau a un petit chapeau. Elles regardent vers le dinosaure. Touchées, elles se défont en neige : leurs pixels s'en vont un à un et tombent en flocons.
+- **Peter** porte sa lanterne dans la main de derrière (elle n'éclaire pas encore : c'est l'étape 3).
+- **En haut à gauche**, les boules qui restent : l'icône de la ville, réduite de moitié.
+- **Les commandes** : comme le tableau plus haut. Au doigt, toucher le haut de l'écran (le haut 45 %) lance du côté du doigt par rapport à Peter, une boule par toucher ; toucher le bas fait marcher vers ce côté de l'écran ; glisser de 14 pixels vers le bas fait se baisser, tant que le doigt reste posé.
+- **Les sons**, en attendant l'étape 5 : ceux de la ville pour la boule (lancée, écrasée) et pour ramasser ; une note de verre quand l'enfant frémit, une plus douce quand la bulle rebleuit ; le glas doux de la défaite ; la manette tremble un peu à chaque pas du dinosaure.
+
+La mesure (navigateur sans fenêtre, version compilée, 10 décembre) : **0,4 à 0,6 ms par image** en moyenne, 3,9 à 4,9 ms au pire une fois le jeu lancé. Aucune mémoire jetée par l'image (2 000 images d'affilée : 4,7 octets par image, contre 6,4 pour la même boucle sans image). Pour y arriver, les couleurs sont des entiers signés et les nombres à virgule ne passent pas d'une fonction à l'autre (le moteur les emballerait) : la caméra en 256es de pixel, l'heure et les mélanges en 1 024es.
+
+- **256 couleurs par ligne** : vérifié à chaque moment du ciel (au début, pendant la transition, à la fin), et sur une partie entière.
+- **Pas encore** : la neige qui tombe, la lumière de la lanterne et de la bulle, le halo de la lune, le ciel fin de l'aube (étape 3) ; les images (étape 4) ; la musique (étape 5) ; le sourire de la fin, mis en scène (étape 6). La plaine n'est pas encore dans le fil (`SCENES` la laisse à `null`) : on l'ouvre par son adresse ; à la fin, le fil mène à la suite (la route, étape 5).
+
+**Pour Mathieu** :
+
+- Essayer `#plaine` au clavier, à la manette et au doigt, et dire si marcher à côté du dinosaure et lancer sont agréables. Les réglages qui comptent le plus : la vitesse de Peter, la portée de la boule, le temps avant qu'une ombre touche.
+- Valider la ligne de l'écran de défaite : « IL S'EST RÉVEILLÉ. IL SE RENDORT. » (au lieu de « TU AS PERDU CONNAISSANCE DANS LA NEIGE. »).
+
+Prochaine étape : **B3**, le ciel, la lumière, la neige, et les prompts des images.
