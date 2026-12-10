@@ -183,7 +183,9 @@ Chaque session qui écrit des prompts les met dans [docs/prompts-gemini.md](docs
 
 ## 9. Les règles de ces deux semaines
 
-Celles de [PLAN_FIL.md](PLAN_FIL.md), « Pour la session qui arrive », plus quatre :
+Avant toutes les autres : **la règle la plus importante** ([CLAUDE.md](CLAUDE.md)). En filigrane, le jeu console l'enfant, et à travers lui l'adulte qui joue ; il lui apporte ce qu'il aurait dû recevoir. Chaque session dit, à la fin, ce que l'enfant reçoit dans ce qu'elle a fait.
+
+Puis celles de [PLAN_FIL.md](PLAN_FIL.md), « Pour la session qui arrive », plus quatre :
 
 1. **`main` marche toujours.** Chaque session fusionne un jeu jouable. Une épreuve pas finie n'est pas dans `SCENES`.
 2. **Mesurer chaque écran.** Le temps de calcul d'une image reste sous 6 ms sur PC. Aucune fonction appelée pour chaque pixel ne doit jeter de la mémoire. La route faisait des petits gels pour cette raison (corrigé le 9 décembre 2026). La mesure se fait comme pour la route : le temps de chaque image et la mémoire jetée, dans le navigateur sans fenêtre.
@@ -206,4 +208,4 @@ Une épreuve ajoutée après Noël prend sa place dans le fil. Une partie gardé
 
 À coller tel quel, en changeant le nom de la session :
 
-> Lis `CLAUDE.md`, puis `PLAN_NOEL.md`, `PLAN_FIL.md` et `docs/progression.md`. Tu fais la **session B2** de `PLAN_NOEL.md`, et seulement elle. Lis le document de son épreuve. Avant de coder, dis-moi en cinq lignes ce que tu vas faire et ce que tu attends de moi. À la fin, mesure l'écran, note « faite » dans la colonne « État » de la partie 5 de `PLAN_NOEL.md`, mets à jour le document de l'épreuve et fusionne dans `main`.
+> Lis `CLAUDE.md`, puis `PLAN_NOEL.md`, `PLAN_FIL.md` et `docs/progression.md`. Tu fais la **session B2** de `PLAN_NOEL.md`, et seulement elle. Lis le document de son épreuve. Avant de coder, dis-moi en cinq lignes ce que tu vas faire et ce que tu attends de moi. Garde en tête la règle la plus importante de `CLAUDE.md`. À la fin, dis ce que l'enfant reçoit dans ce que tu as fait, mesure l'écran, note « faite » dans la colonne « État » de la partie 5 de `PLAN_NOEL.md`, mets à jour le document de l'épreuve et fusionne dans `main`.

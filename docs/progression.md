@@ -47,6 +47,17 @@ Dans le code, cet ordre est `FIL` (`src/jeu/progression.ts`). Les noms des halte
 - **La nuit de l'enfant avance** d'épreuve en épreuve : le soir, la nuit, la nuit claire, l'aube, le matin. La fenêtre de la chambre la suit ([hub.md](hub.md), « Les quatre heures »).
 - **La boucle** de [mondes.md](mondes.md) tient toujours : Peter protège la nuit de l'enfant (la plaine) ; au matin, l'enfant a le courage d'écrire sa lettre. Le jeu ne le dit pas.
 
+## La règle la plus importante (entre nous)
+
+Dite par Mathieu le 10 décembre 2026. Elle passe avant tout le reste de ce document.
+
+**En filigrane, le jeu console l'enfant, et à travers lui l'adulte qui joue.** Il soigne les blessures de l'enfance en apportant ce qui aurait dû être reçu. Les gestes ci-dessous en sont la forme ; les règles de « Vécu, jamais dit » en sont la discrétion.
+
+- Une épreuve ne se juge pas d'abord à sa difficulté, mais à ce qu'elle donne.
+- La difficulté sert le geste, jamais l'inverse : on peut échouer, on n'est jamais humilié. La défaite reprend tout près, sans reproche.
+- Le jeu ne fait jamais de mal à l'enfant pour émouvoir. Il ne le montre ni blessé ni puni. Le danger reste au bord, et le joueur le tient loin.
+- Chaque épreuve finit mieux qu'elle n'a commencé, pour l'enfant comme pour le joueur.
+
 ## Les gestes (entre nous)
 
 Cette partie n'entre jamais dans le jeu. Elle guide ceux qui le font.

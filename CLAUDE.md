@@ -36,6 +36,16 @@ Deux licences, sans usage commercial. Le code (`src/`, `scripts/`, `tests/`, con
 Aucun nom, musique, image, sprite ou texte des jeux d'origine : ni Turrican, ni Lotus, ni Dynablaster, ni Arrakis, Fremen ou Atréides, ni la Bête. On reprend les sensations et les mécaniques, avec des noms, des images et des musiques nouvelles.
 Une seule exception : les instruments (les sons seuls) des musiques de Shadow of the Beast I et II, que le porteur du projet a été autorisé à utiliser. Jamais leurs mélodies ni leurs partitions (voir [assets/sotb/README.md](assets/sotb/README.md)).
 
+## La règle la plus importante
+
+Dite par Mathieu le 10 décembre 2026. Elle passe avant toutes les autres.
+
+**En filigrane, le jeu console l'enfant.** Il lui apporte ce qu'il aurait dû recevoir : être entendu, avoir chaud, avoir le droit de jouer, dormir sans peur, être libre, ne plus être seul. Et à travers lui, il console l'adulte qui joue.
+
+- Cela ne se dit jamais. Cela se vit, par les gestes du joueur ([docs/progression.md](docs/progression.md), « Les gestes » et « Vécu, jamais dit »).
+- Chaque choix se juge à cette aune : une mécanique, une image, un son, une ligne de texte. Si un détail fait peur, punit ou humilie, il n'a pas sa place. S'il réchauffe, il passe devant.
+- Avant de fusionner, se poser deux questions. Qu'est-ce que l'enfant reçoit ici ? Le joueur le ressent-il, sans qu'on le lui dise ?
+
 ## Écriture
 
 - Textes du jeu, documents, commentaires et messages de commit en français. Phrases courtes, mots simples.
