@@ -37,6 +37,9 @@ export const DUREES = {
   cloche: Math.round(1.6 * S),
   /** La main arrive avec la disquette. */
   arrivee: Math.round(0.7 * S),
+  /** L'enfant commence à tracer l'étiquette, et met tant de pas à la finir. */
+  debutDuTrace: 25,
+  trace: Math.round(1.8 * S),
   /** La disquette attend un appui, mais pas avant une seconde : on ne la passe pas sans l'avoir vue. */
   garde: S,
   /** La disquette descend dans le lecteur, le moteur tourne, la tête lit : le temps du bruit du lecteur (DUREE_DU_LECTEUR, src/audio/audio.ts). */
@@ -171,6 +174,28 @@ export function poseDeLaMain(e: EtatDuPassage): PoseDeLaMain {
   const t = tempsEnCours(e);
   if (t.nom === 'disquette') return e.pas < DUREES.arrivee ? 'arrive' : 'tend';
   return 'lache';
+}
+
+const lisse = (k: number) => k * k * (3 - 2 * k);
+
+/**
+ * L'angle de la disquette, en degrés (0 : de face). Elle arrive de profil, puis la main la tourne vers nous ;
+ * pendant qu'elle attend, elle balance un peu, tenue par son bord. Lâchée, elle est de face.
+ */
+export function angleDeLaDisquette(e: EtatDuPassage): number {
+  const t = tempsEnCours(e);
+  if (t.nom !== 'disquette') return t.nom === 'insere' || t.nom === 'noir' ? 0 : 85;
+  if (e.pas < 10) return 85;
+  if (e.pas < 45) return 85 * (1 - lisse((e.pas - 10) / 35));
+  const u = e.pas - 45;
+  return 7 * Math.sin((u / 50) * 1.7) * Math.min(1, u / 40);
+}
+
+/** La part de l'étiquette déjà tracée par l'enfant (0 à 1) : il dessine pendant que la disquette se tourne vers nous. */
+export function partDuTrace(e: EtatDuPassage): number {
+  const t = tempsEnCours(e);
+  if (t.nom === 'disquette') return Math.max(0, Math.min(1, (e.pas - DUREES.debutDuTrace) / DUREES.trace));
+  return t.nom === 'insere' || t.nom === 'noir' || e.fini ? 1 : 0;
 }
 
 /** L'invite sous le lecteur, selon ce que le joueur a en main. `bouton` : le nom du bouton de sa manette. */

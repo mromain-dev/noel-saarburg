@@ -3,8 +3,12 @@ import { COULEURS_MAX, H, W } from '../src/config';
 import { premierEcran } from '../src/core/depart';
 import { FONT_CHARS } from '../src/gfx/glyphs';
 import { EPREUVES, FIL, type Halte, finirJusqua, halteEnCours, partieNeuve, sauter, suivante } from '../src/jeu/progression';
+import { longueurDesTraits } from '../src/vectoriel/moteur';
+import { PAPIER, couperLesTraits, traitsDeLEtiquette } from '../src/passage/etiquette';
 import {
   DUREES,
+  angleDeLaDisquette,
+  partDuTrace,
   type Evenement,
   avancer,
   disquettePrete,
@@ -194,5 +198,61 @@ describe('le fil, sans épreuve', () => {
 
   it('s’ouvre seul par l’adresse « #passage »', () => {
     expect(premierEcran('#passage')).toBe('passage');
+  });
+});
+
+describe('la disquette en polygones et son étiquette', () => {
+  const versLaDisquette = () => {
+    const e = etatDuPassage(planDuPassage('route-1', 'relais', { existe: TOUT }));
+    while (tempsEnCours(e).nom !== 'disquette') avancer(e, false);
+    return e;
+  };
+
+  it('arrive de profil, se tourne vers nous, balance un peu, puis entre de face', () => {
+    const e = versLaDisquette();
+    expect(angleDeLaDisquette(e)).toBe(85);
+    for (let i = 0; i < 45; i++) avancer(e, false);
+    expect(Math.abs(angleDeLaDisquette(e))).toBeLessThan(1);
+    let plusGrand = 0;
+    for (let i = 0; i < 200; i++) {
+      avancer(e, false);
+      plusGrand = Math.max(plusGrand, Math.abs(angleDeLaDisquette(e)));
+    }
+    expect(plusGrand).toBeGreaterThan(3);
+    expect(plusGrand).toBeLessThanOrEqual(7);
+    avancer(e, true);
+    expect(angleDeLaDisquette(e)).toBe(0);
+  });
+
+  it('l’enfant trace l’étiquette peu à peu, et elle reste entière une fois la disquette lâchée', () => {
+    const e = versLaDisquette();
+    expect(partDuTrace(e)).toBe(0);
+    for (let i = 0; i < DUREES.debutDuTrace + DUREES.trace / 2; i++) avancer(e, false);
+    expect(partDuTrace(e)).toBeGreaterThan(0.3);
+    expect(partDuTrace(e)).toBeLessThan(0.7);
+    avancer(e, true);
+    expect(partDuTrace(e)).toBe(1);
+  });
+
+  it('trace le numéro et l’étoile dans le papier, pour chaque numéro de disquette', () => {
+    for (let n = 2; n <= 12; n++) {
+      const traits = traitsDeLEtiquette(n);
+      expect(traits.length).toBeGreaterThan(2);
+      for (const t of traits)
+        for (const [x, y] of t.points) {
+          expect(x).toBeGreaterThanOrEqual(PAPIER.x);
+          expect(x).toBeLessThanOrEqual(PAPIER.x + PAPIER.w);
+          expect(y).toBeGreaterThanOrEqual(PAPIER.y);
+          expect(y).toBeLessThanOrEqual(PAPIER.y + PAPIER.h);
+        }
+    }
+  });
+
+  it('coupe les traits à la part voulue de leur longueur', () => {
+    const traits = traitsDeLEtiquette(3);
+    const total = longueurDesTraits(traits);
+    expect(longueurDesTraits(couperLesTraits(traits, 0))).toBe(0);
+    expect(longueurDesTraits(couperLesTraits(traits, 0.5))).toBeCloseTo(total / 2, 3);
+    expect(longueurDesTraits(couperLesTraits(traits, 1))).toBeCloseTo(total, 6);
   });
 });
