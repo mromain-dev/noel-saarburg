@@ -87,9 +87,10 @@ export class PassageScene extends Phaser.Scene {
       else if (ev === 'voix') audio.gresillement(0.05);
       else if (ev === 'cloche') audio.son('cloche');
       else if (ev === 'insere') {
-        audio.prendre(0.14);
+        // Le lecteur de l'Amiga : la disquette qui se cale, le moteur, la tête qui lit.
+        audio.lecteurDeDisquette();
         rumble(0.2, 0.4, 120);
-      } else if (ev === 'tic') audio.tic(0.09);
+      }
       else if (ev === 'fini') lancer(this, this.vers);
     }
   }

@@ -6,7 +6,6 @@ import { EPREUVES, FIL, type Halte, finirJusqua, halteEnCours, partieNeuve, saut
 import {
   DUREES,
   type Evenement,
-  TICS,
   avancer,
   disquettePrete,
   etatDuPassage,
@@ -69,15 +68,15 @@ describe('le plan d’un passage', () => {
 describe('le passage, pas à pas', () => {
   it('joue les temps dans l’ordre, et la disquette attend un appui', () => {
     const { e, journal } = jouer('route-1', 'relais', [2000]);
-    const noms = journal.map(([, ev]) => ev).filter((ev) => ev !== 'tic');
+    const noms = journal.map(([, ev]) => ev);
     expect(noms).toEqual(['gresille', 'voix', 'cloche', 'disquette', 'insere', 'fini']);
     expect(e.fini).toBe(true);
     // La disquette est restée là jusqu'à l'appui.
     const pasDeLaDisquette = journal.find(([, ev]) => ev === 'disquette')![0];
     expect(journal.find(([, ev]) => ev === 'insere')![0]).toBe(2000);
     expect(pasDeLaDisquette).toBeLessThan(400);
-    // La tête du lecteur fait ses « tic ».
-    expect(journal.filter(([, ev]) => ev === 'tic').length).toBe(TICS.length);
+    // La lecture dure le temps du bruit du lecteur, puis le noir.
+    expect(journal.find(([, ev]) => ev === 'fini')![0]).toBe(2000 + DUREES.insere + DUREES.noir);
   });
 
   it('ne prend pas un appui avant une seconde de disquette', () => {
