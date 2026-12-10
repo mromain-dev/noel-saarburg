@@ -229,6 +229,7 @@ Les passages imposés par l'histoire sont posés à la main dans le tracé tiré
 | Clavier | flèches gauche et droite, ou Q et D | flèche haut, Z ou Espace | flèche bas ou S | R |
 | Manette | croix ou stick | bouton du bas, ou gâchette droite | bouton de gauche, ou gâchette gauche | bouton du haut |
 | Doigt | toucher la moitié gauche ou droite de l'écran | automatique | toucher le bas de l'écran, à deux doigts | toucher le poste, en haut |
+| Manette à l'écran (au doigt, à côté de l'image) | les flèches ◀ ▶, plus ou moins loin du milieu | GAZ | FREIN | RADIO |
 
 Au doigt, la voiture accélère seule : on ne fait que tourner et freiner.
 

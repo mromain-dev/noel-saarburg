@@ -11,6 +11,8 @@
  * Sur iPhone et iPad, Safari ne montre la manette qu'après un premier appui sur un de ses boutons.
  */
 
+import { manetteVirtuelle, uneVraieManetteSert } from './manetteAEcran';
+
 export type PadFamily = 'xbox' | 'playstation' | 'nintendo' | 'generic';
 
 /** L'état d'une manette, ramené à ce dont le jeu a besoin. */
@@ -163,11 +165,16 @@ function connected(): Gamepad[] {
   }
 }
 
-/** Toutes les manettes branchées, fondues en une : n’importe laquelle commande le jeu. */
+/**
+ * Toutes les manettes branchées, fondues en une : n’importe laquelle commande le jeu.
+ * La manette à l'écran (src/input/manetteAEcran.ts), quand elle est montrée, compte comme les autres.
+ */
 export function pollPads(): PadState {
   const pads = connected();
-  if (!pads.length) return EMPTY;
+  const virtuelle = manetteVirtuelle();
+  if (!pads.length) return virtuelle ?? EMPTY;
   const out: PadState = { ...EMPTY };
+  let reelle = false;
   for (const p of pads) {
     const s = readPad(p);
     if (Math.abs(s.x) > Math.abs(out.x)) out.x = s.x;
@@ -189,9 +196,22 @@ export function pollPads(): PadState {
     if (any) {
       lastFamily = familyOf(p.id);
       lastUse = typeof performance !== 'undefined' ? performance.now() : 0;
+      reelle = true;
     }
   }
+  if (reelle) uneVraieManetteSert();
+  if (virtuelle) fondre(out, virtuelle);
   return out;
+}
+
+/** Ajoute une manette à une autre : le stick le plus poussé, les boutons de l'une ou de l'autre. */
+function fondre(out: PadState, s: PadState): void {
+  if (Math.abs(s.x) > Math.abs(out.x)) out.x = s.x;
+  if (Math.abs(s.y) > Math.abs(out.y)) out.y = s.y;
+  for (const k of Object.keys(s) as (keyof PadState)[]) {
+    if (k === 'x' || k === 'y' || k === 'gachetteDroite' || k === 'gachetteGauche') continue;
+    if (s[k]) (out[k] as boolean) = true;
+  }
 }
 
 /** La famille de la dernière manette utilisée (null : aucune n'a encore servi). */

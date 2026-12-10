@@ -9,6 +9,8 @@ import { type ImageIndexee, indexer } from '../gfx/cycle';
 import { type CarteDeRelief, carteDeRelief } from '../gfx/lumiere';
 import { type Action, lireLesActions, memoireNeuve } from '../input/actions';
 import { pollPads, rumble } from '../input/gamepad';
+import { DISPOSITIONS } from '../input/manetteAEcran';
+import { montrerLaManetteAEcran } from '../input/manetteAEcranPage';
 import { avancer } from '../ville/deplacement';
 import { reprendre } from '../ville/combat';
 import { type EtatDeLaVille, etatDeDepart } from '../ville/etat';
@@ -69,6 +71,8 @@ export class VilleScene extends Phaser.Scene {
   }
 
   create(): void {
+    // Au doigt, sans clavier ni manette : la croix et les boutons dans les bandes noires.
+    montrerLaManetteAEcran(this, DISPOSITIONS.ville);
     this.horloge = new PasFixe(PAS);
     this.etat = etatDeDepart();
     this.memoire = memoireNeuve();

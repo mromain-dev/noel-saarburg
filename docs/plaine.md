@@ -69,6 +69,7 @@ Le point de passage : le début de chaque veille. Après la défaite, on y repre
 | Clavier | flèches gauche et droite | Espace | flèche bas |
 | Manette | croix ou stick | bouton du bas | bas |
 | Doigt | toucher la moitié gauche ou droite du bas de l'écran | toucher le haut de l'écran, du côté visé | glisser vers le bas |
+| Manette à l'écran (au doigt, à côté de l'image) | les flèches ◀ ▶ | LANCER | RAMASSER |
 
 Peter lance du côté où il regarde. Au doigt, toucher le haut le tourne et lance.
 

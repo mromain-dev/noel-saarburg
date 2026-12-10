@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { audio } from './audio/audio';
 import { cadrerLeJeu } from './core/cadrage';
+import { installerLaManetteAEcran } from './input/manetteAEcranPage';
 import { musique } from './audio/music';
 import { H, W } from './config';
 import { BootScene } from './scenes/BootScene';
@@ -50,4 +51,6 @@ const game = new Phaser.Game({
 // Pour les essais automatiques (adresse terminée par ?test).
 if (new URLSearchParams(window.location.search).has('test')) Object.assign(window, { __game: game, __audio: audio, __musique: musique });
 
-cadrerLeJeu(game);
+// La manette à l'écran, dans les bandes noires autour de l'image, pour jouer au doigt (src/input/manetteAEcranPage.ts).
+const manette = installerLaManetteAEcran(game);
+manette.brancher(cadrerLeJeu(game, { manette: manette.montree, apres: manette.apres }));

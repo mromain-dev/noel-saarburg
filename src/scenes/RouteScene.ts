@@ -5,6 +5,8 @@ import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
 import { type Doigt, lireLaConduite, memoireDeConduite } from '../input/conduite';
 import { pollPads, rumble } from '../input/gamepad';
+import { DISPOSITIONS } from '../input/manetteAEcran';
+import { montrerLaManetteAEcran } from '../input/manetteAEcranPage';
 import { GRAINE_DU_JEU, graineDuCode, recitDeLaDefaite } from '../route/code';
 import { adherence, avancer, reprendre, traceEnCours } from '../route/conduite';
 import { feuxDuPassage, passageANiveau, railsDe } from '../route/dangers';
@@ -99,6 +101,8 @@ export class RouteScene extends Phaser.Scene {
   }
 
   create(): void {
+    // Au doigt, sans clavier ni manette : la croix et les boutons dans les bandes noires.
+    montrerLaManetteAEcran(this, DISPOSITIONS.route);
     const params = new URLSearchParams(window.location.search);
     const graine = graineDuCode(params.get('code') ?? '') ?? GRAINE_DU_JEU;
     const etape = Math.max(0, Math.min(4, this.etapeDuFil ?? (Number(params.get('etape') ?? 0) || 0)));

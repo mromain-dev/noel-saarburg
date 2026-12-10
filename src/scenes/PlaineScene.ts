@@ -4,6 +4,8 @@ import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
 import { type ImageIndexee, indexer } from '../gfx/cycle';
 import { pollPads, rumble } from '../input/gamepad';
+import { DISPOSITIONS } from '../input/manetteAEcran';
+import { montrerLaManetteAEcran } from '../input/manetteAEcranPage';
 import { type DoigtDeLaPlaine, commandesVides, lireLesCommandes, memoireDesCommandes } from '../plaine/commandes';
 import { type EtatDeLaPlaine, etatDeDepart } from '../plaine/etat';
 import { avancer, reprendre } from '../plaine/plaine';
@@ -45,6 +47,8 @@ export class PlaineScene extends Phaser.Scene {
   }
 
   create(): void {
+    // Au doigt, sans clavier ni manette : la croix et les boutons dans les bandes noires.
+    montrerLaManetteAEcran(this, DISPOSITIONS.plaine);
     const params = new URLSearchParams(window.location.search);
     const graine = Number(params.get('graine')) || 1;
     this.horloge = new PasFixe(PAS);
