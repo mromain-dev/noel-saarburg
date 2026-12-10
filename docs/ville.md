@@ -104,6 +104,8 @@ Clavier, manette et doigt se ramènent à une liste d'actions : `avancer`, `recu
 | Se servir de l'objet en main | F | bouton de gauche | toucher la case « en main » |
 | Choisir un objet | 1 à 8 | bouton du haut (`choisir`) | toucher une case |
 
+Au doigt, sans clavier ni manette, une manette s'affiche aussi à côté de l'image : la croix avance, recule et tourne ; AGIR, SERVIR et OBJET tiennent les boutons du bas, de gauche et du haut (`src/input/manetteAEcran.ts`).
+
 L'écran garde un toucher très bref (posé et relevé entre deux pas fixes) jusqu'au pas suivant : sinon, un petit coup de doigt sur téléphone se perdait.
 
 ## Le déplacement (`src/ville/deplacement.ts`)

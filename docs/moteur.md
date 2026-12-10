@@ -32,7 +32,7 @@ La conséquence est importante : **les mêmes entrées donnent toujours la même
 | Taille et rythme | `src/config.ts` | `W` × `H` = 320 × 256, le pas `PAS` de 1/50 s, `COULEURS_MAX` (256 par ligne), `COULEURS_DECOR` (200). |
 | Horloge | `src/core/pasFixe.ts` | Fait avancer la logique par pas fixes, quelle que soit la fréquence de l'écran (60, 120, 144 Hz). |
 | Hasard | `src/core/hasard.ts` | Un générateur à graine (xorshift 32 bits). La même graine rend la même suite. Jamais `Math.random` dans la logique. |
-| Agrandissement | `src/core/cadrage.ts` | Agrandit l'image par un nombre entier : des pixels nets, tous de la même taille. |
+| Agrandissement | `src/core/cadrage.ts`, `src/core/cadre.ts` | Agrandit l'image par un nombre entier : des pixels nets, tous de la même taille. Quand la manette à l'écran est montrée, garde pour elle une bande de chaque côté de l'image (ou dessous, l'écran tenu debout). Les calculs sont dans `cadre.ts`, testés. |
 | Premier écran | `src/core/depart.ts` | Lit la fin de l'adresse (`#ville`, `#route`, `#guru`…) pour ouvrir un écran directement. |
 
 ### L'image façon Amiga (`src/gfx/`)
@@ -74,7 +74,8 @@ Les partitions sont dans `src/music/`. `npm run musique` les écrit en `.mod` da
 |---|---|---|
 | Actions | `actions.ts` | Clavier, manette et doigt ramenés à une seule liste d'actions. Le clavier se lit par place de touche : AZERTY et QWERTY jouent pareil. |
 | Conduite | `conduite.ts` | Ce qui est tenu (volant, accélérateur, frein), pour la route. |
-| Manettes | `gamepad.ts` | Xbox, PlayStation, Switch Pro, MFi et les autres. |
+| Manettes | `gamepad.ts` | Xbox, PlayStation, Switch Pro, MFi et les autres. `pollPads()` y ajoute la manette à l'écran. |
+| Manette à l'écran | `manetteAEcran.ts`, `manetteAEcranPage.ts` | Pour jouer au doigt sans clavier ni manette : une croix et des boutons dessinés en gros pixels dans les bandes noires, à côté de l'image. Chaque épreuve dit ce qu'elle montre (`DISPOSITIONS`) et l'appelle au début de son `create()` (`montrerLaManetteAEcran`). Elle se lit comme une vraie manette : la logique ne change pas. Elle se montre sur téléphone et tablette, ou au premier toucher ; une touche du clavier ou une vraie manette la cachent. Les doigts posés sur elle ne vont pas au jeu. `?tactile` dans l'adresse la montre à la souris, pour l'essayer sur ordinateur. |
 | Plein écran | `fullscreen.ts` | Sur ordinateur, Android et iPad. |
 
 ### Les outils de jeu (`src/jeu/`)

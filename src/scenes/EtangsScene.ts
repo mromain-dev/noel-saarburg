@@ -7,6 +7,8 @@ import { type EtatDesEtangs, GRAINE_DES_ETANGS, avancer, etatDeDepart, vitesse }
 import { type CommandeDeGlisse, reglagesDuJeu } from '../etangs/glisse';
 import { RenduDesEtangs } from '../etangs/rendu';
 import { pollPads, rumble } from '../input/gamepad';
+import { DISPOSITIONS } from '../input/manetteAEcran';
+import { montrerLaManetteAEcran } from '../input/manetteAEcranPage';
 
 /**
  * Les étangs gelés (docs/etangs.md), étape 1 : l'écran d'essai de la glisse, sur un étang nu, dessiné par code.
@@ -36,6 +38,8 @@ export class EtangsScene extends Phaser.Scene {
   }
 
   create(): void {
+    // Au doigt, sans clavier ni manette : la croix et les boutons dans les bandes noires.
+    montrerLaManetteAEcran(this, DISPOSITIONS.etangs);
     const params = new URLSearchParams(window.location.search);
     const graine = Number(params.get('graine')) || GRAINE_DES_ETANGS;
     const reglages = reglagesDuJeu();

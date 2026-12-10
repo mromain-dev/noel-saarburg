@@ -62,6 +62,7 @@ La ligne de la voix, avant la disquette 4 : « Tu sais patiner ? Moi oui. Regard
 | Clavier | les quatre flèches | Espace |
 | Manette | le stick, de préférence (la croix marche) | bouton du bas |
 | Doigt | toucher l'écran : l'enfant est poussé vers le doigt | toucher deux fois |
+| Manette à l'écran (au doigt, à côté de l'image) | le stick | TOURNE |
 | Téléphone penché (en bonus) | pencher le téléphone | toucher |
 
 La manette et le doigt sont les meilleures façons d'y jouer. Le téléphone penché est prévu par la conception : à faire en dernier, s'il se règle bien.
