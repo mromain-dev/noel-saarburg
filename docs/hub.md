@@ -5,6 +5,8 @@ Ce document est le **design**. Le plan de programmation, étape par étape : [PL
 
 Rien n'est encore programmé : l'écran actuel reste « À suivre » (`src/scenes/HubScene.ts`).
 
+**Pour Noël** ([PLAN_NOEL.md](../PLAN_NOEL.md)) : une chambre à huit choses, sans la boule à neige ni le micro, et un poste à trois répliques. Le juke-box et les jouets ouverts viennent après.
+
 **Le 6 décembre 2026, le rôle de la chambre a changé** ([progression.md](progression.md)). La route est le fil rouge, avec une épreuve après chaque étape : on ne revient plus dans la chambre entre deux niveaux. Les parties « Les portes », « Partir, revenir » et « La partie gardée » sont refaites pour cela ; le lieu, l'écran, la fenêtre et ce qui bouge ne changent pas.
 
 **Le 7 décembre 2026, la chambre perd ses couleurs.** Elle est en noir et blanc à l'arrivée, et reprend des couleurs à chaque halte finie : voir « Les couleurs qui reviennent ».

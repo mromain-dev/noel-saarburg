@@ -3,6 +3,8 @@
 Écrit le 6 décembre 2026, à la demande de Mathieu, pour être repris par d'autres sessions, une par lot.
 Le design du fil : [docs/progression.md](docs/progression.md). À lire en premier, toujours.
 
+**Jusqu'au 25 décembre 2026, [PLAN_NOEL.md](PLAN_NOEL.md) passe avant ce plan** : trois épreuves pour Noël (les étangs, la plaine, le vol), la chambre, le passage, la fin ; le reste après Noël. Les lots ci-dessous gardent leur détail.
+
 ## Pour la session qui arrive
 
 **Un lot par session.** Mathieu te dit lequel. Tu ne fais que lui.
@@ -32,20 +34,20 @@ Ce qu'il ne faut pas faire : ajouter une dépendance ; dessiner avec les objets 
 
 ## Les lots
 
-| Lot | Quoi | À lire | Dépend de | État |
-| --- | --- | --- | --- | --- |
-| 0 | **Le socle** : le fil et la partie gardée, sans Phaser | ce plan, partie « Le socle » | | **fait** (6 décembre 2026) |
-| 1 | **Le passage** : la disquette, la cloche, le fil branché sur la ville, la route et l'écran titre | ce plan, partie « Lot 1 » | 0 ; la route fusionnée dans `main` | à faire |
-| 2 | **La route dans le fil** : s'arrêter au bout de chaque étape, la voix qui change | [PLAN_ROUTE.md](PLAN_ROUTE.md), étape 11 | 1 | à faire |
-| 3 | **La chambre** | [docs/hub.md](docs/hub.md), [PLAN_HUB.md](PLAN_HUB.md) | 0 (1 pour son étape 5) | à faire |
-| 4 | **La plaine** | [docs/plaine.md](docs/plaine.md) | 0 | à faire |
-| 5 | **L'évasion, le vol** | [docs/evasion.md](docs/evasion.md), partie B | 0 | à faire |
-| 6 | **Le relais** | [docs/relais.md](docs/relais.md) | 0 | à faire |
-| 7 | **Les étangs gelés** | [docs/etangs.md](docs/etangs.md) | 0 | à faire |
-| 8 | **L'évasion, à pied** | [docs/evasion.md](docs/evasion.md), partie A | 5 | à faire |
-| 9 | **Le parc** | [docs/parc.md](docs/parc.md) | 0 | à faire |
-| 10 | **Le chalet** | [docs/chalet.md](docs/chalet.md) | 0 | à faire |
-| 11 | **La fin** | [docs/histoire.md](docs/histoire.md), quand Mathieu l'aura écrite | 9 | à écrire |
+| Lot | Quoi | À lire | Dépend de | État | Pour Noël ([PLAN_NOEL.md](PLAN_NOEL.md)) |
+| --- | --- | --- | --- | --- | --- |
+| 0 | **Le socle** : le fil et la partie gardée, sans Phaser | ce plan, partie « Le socle » | | **fait** (6 décembre 2026) | fait |
+| 1 | **Le passage** : la disquette, la cloche, le fil branché sur la ville, la route et l'écran titre | ce plan, partie « Lot 1 » | 0 ; la route fusionnée dans `main` | à faire | oui (A1) |
+| 2 | **La route dans le fil** : s'arrêter au bout de chaque étape, la voix qui change | [PLAN_ROUTE.md](PLAN_ROUTE.md), étape 11 | 1 | à faire | oui (A2) |
+| 3 | **La chambre** | [docs/hub.md](docs/hub.md), [PLAN_HUB.md](PLAN_HUB.md) | 0 (1 pour son étape 5) | à faire | oui, simplifiée (A3 à A6) |
+| 4 | **La plaine** | [docs/plaine.md](docs/plaine.md) | 0 | à faire | oui (B1 à B4) |
+| 5 | **L'évasion, le vol** | [docs/evasion.md](docs/evasion.md), partie B | 0 | à faire | oui (C1 à C4) |
+| 6 | **Le relais** | [docs/relais.md](docs/relais.md) | 0 | à faire | après Noël |
+| 7 | **Les étangs gelés** | [docs/etangs.md](docs/etangs.md) | 0 | à faire | oui (D1 à D4) |
+| 8 | **L'évasion, à pied** | [docs/evasion.md](docs/evasion.md), partie A | 5 | à faire | après Noël |
+| 9 | **Le parc** | [docs/parc.md](docs/parc.md) | 0 | à faire | après Noël ; la fin le montre sans le jouer |
+| 10 | **Le chalet** | [docs/chalet.md](docs/chalet.md) | 0 | à faire | après Noël |
+| 11 | **La fin** | [docs/histoire.md](docs/histoire.md), quand Mathieu l'aura écrite | 9 | à écrire | oui, sans le parc (A7) |
 
 **L'ordre** va du plus sûr au plus risqué : la plaine reprend le plus de code existant ; le chalet est le genre le plus neuf, et le premier à couper.
 Les lots 3 à 10 ne dépendent pas les uns des autres : plusieurs sessions peuvent avancer en même temps, chacune dans son dossier.
@@ -101,7 +103,7 @@ Ce qui relie les haltes. Après lui, le jeu se joue de la ville à la fin, en sa
 Critères de validation :
 
 - Un passage vers une épreuve joue, dans l'ordre : le grésillement, la voix, la cloche, la disquette, le noir. La disquette attend un appui, et pas avant une seconde.
-- Le numéro de la disquette est celui de `DISQUETTE`.
+- Le numéro de la disquette se compte (décidé pour Noël, [PLAN_NOEL.md](PLAN_NOEL.md), partie 2) : la ville et la route sont la 1, puis chaque épreuve qui a son écran prend le numéro suivant. À Noël : 2, 3, 4. `DISQUETTE` devient une fonction de ce qui existe.
 - Chaque ligne de la voix fait 53 lettres au plus, dit « tu », ne porte aucun prénom ni aucun mot interdit ([docs/progression.md](docs/progression.md), règle 6).
 - L'écran de la disquette fait 320 × 256, 256 couleurs au plus par ligne.
 - Une halte sans écran est sautée : avec les seules ville et route, on va du chat à « À suivre » sans voir de disquette.
@@ -115,7 +117,7 @@ Le détail est l'étape 11 de [PLAN_ROUTE.md](PLAN_ROUTE.md). En bref :
 
 - `RouteScene` reçoit `{ etape, uneSeule }`. Avec `uneSeule`, l'étape finie rend `etape-finie` après l'éclat blanc, et l'écran appelle `halteFinie(this, 'route-N')`.
 - Sans `uneSeule` (l'adresse `#route`, ou le poste une fois le jeu fini) : les cinq étapes d'affilée, comme aujourd'hui.
-- La voix prend le ton de l'étape ; à l'étape 1, elle est hachée (des points à la place de mots).
+- La voix prend le ton de l'étape ; à l'étape 1, elle est hachée (des points à la place de mots). Tant que le relais n'existe pas, elle est nette dès l'étape 2 ([PLAN_NOEL.md](PLAN_NOEL.md), partie 2).
 - En bonus : une station de plus sur le poste, l'air de la dernière épreuve finie.
 
 ## La musique des épreuves

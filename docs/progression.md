@@ -12,6 +12,7 @@ Le plan de travail, lot par lot, pour les sessions qui programment : [PLAN_FIL.m
 - **L'adulte va sauver l'enfant enlevé en 1986.** En chemin, il répare ses blessures.
 - **Rien n'est dit.** C'est discret, guérissant, joyeux. Ça ne se devine pas : ça se vit.
 - Les propositions de ce document (le parcours, les gestes, le relais, le chalet, un jouet par épreuve, l'enfant joué dès les étangs) sont validées.
+- **Le 10 décembre 2026 : le jeu est offert à Noël.** Pour le 25 décembre : les étangs gelés, la plaine et l'évasion en vol, avec la chambre, le passage et la fin. Le relais, le chalet, le parc à jouer et la forteresse viennent après Noël. Le plan : [PLAN_NOEL.md](../PLAN_NOEL.md).
 - **Le 7 décembre 2026 : la chambre reprend des couleurs à chaque niveau réussi.** Elle est en noir et blanc à l'arrivée. Après chaque épreuve, un regard de trois secondes sur la chambre montre les couleurs revenir. La liste des meubles et des objets, proposée : [hub.md](hub.md), « Les couleurs qui reviennent ».
 
 ## Le parcours

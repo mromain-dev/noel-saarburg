@@ -32,7 +32,7 @@ Peter, c'est Pierre en anglais. Le lien est là ; le jeu ne le dit jamais.
 6. **Le fil** (dicté par Mathieu le 6 décembre 2026, voir [progression.md](progression.md)). Dans la chambre, le poste radio appelle. Peter prend la route : cinq étapes, de 2026 à 1986. Après chaque étape, une épreuve, avec sa propre façon de jouer : le relais, le chalet, les étangs gelés, la plaine, l'évasion. Puis le parc, le matin de Noël.
 7. **Ce que le jeu ne dit pas** (entre nous). L'adulte va sauver l'enfant enlevé en 1986. En chemin, il répare ses blessures : à chaque épreuve, il fait un geste pour lui. C'est discret, guérissant, joyeux. Ça ne se devine pas : ça se vit.
 8. **La chambre, à la fin.** Le jeu fini, les jouets de la chambre se touchent et mènent droit à chaque niveau.
-9. **La fin.** À écrire.
+9. **La fin.** À écrire par Mathieu, pour le 17 décembre 2026. Une proposition sans texte, pour Noël : [PLAN_NOEL.md](../PLAN_NOEL.md), partie 3.
 
 ## Qui l'on joue
 
