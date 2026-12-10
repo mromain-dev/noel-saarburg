@@ -2,20 +2,35 @@
  * L'image du passage, sans Phaser, dessinée par code dans un tampon RGBA de 320 × 256.
  *
  * Le fond bleu nuit et la neige derrière. La bande du poste en bas, qui grésille, puis la ligne de l'enfant.
- * L'éclat blanc de la cloche. Puis le rituel : une petite main, la manche en laine rouge, tend une disquette
- * 3,5 pouces, en polygones : elle se tourne vers nous, puis l'enfant trace sur l'étiquette le numéro au crayon
- * et une étoile qu'il colorie, en vectoriel. En bas, le lecteur attend,
- * sa fente ouverte. Une seconde passée, une lueur chaude entoure la disquette et deux flèches montrent la fente.
- * Un appui : la main lâche et se ferme, pouce levé ; la disquette descend dans la fente, le voyant s'allume,
- * le lecteur lit (le bruit est dans src/audio/audio.ts), puis le noir.
- * Aucune marque nulle part.
+ * L'éclat blanc de la cloche. Puis le rituel : une disquette 3,5 pouces est posée dans le vide, à plat ; on n'en
+ * voit que la tranche. La main de l'enfant arrive, un crayon de couleur entre ses cinq doigts, le bras dans
+ * une manche de laine rouge, et dessine sur l'étiquette. Puis la disquette décolle, se redresse en tournant et
+ * vole jusqu'au-dessus du lecteur : on découvre le numéro et l'étoile. Elle attend, une lueur chaude autour
+ * d'elle, deux flèches montrent la fente. Un appui : elle descend dans la fente, le voyant s'allume, le lecteur
+ * lit (le bruit est dans src/audio/audio.ts), puis le noir. La disquette et la main sont en polygones
+ * (disquette3d.ts, main.ts), l'étiquette en traits (etiquette.ts). Aucune marque nulle part.
  */
 import { H, W } from '../config';
 import { generateur } from '../core/hasard';
 import { CELL_W, glyphPixels } from '../gfx/glyphs';
-import { IDENTITE, type Point, type Trait, remplir, teinte, tracer } from '../vectoriel/moteur';
-import { LIGNES_DU_PAPIER, PAPIER, couperLesTraits, traitsDeLEtiquette } from './etiquette';
-import { DUREES, type EtatDuPassage, angleDeLaDisquette, disquettePrete, partDuTrace, poseDeLaMain, tempsEnCours, texteDeLaDisquette, voixEcrite } from './passage';
+import { IDENTITE, type Point, type Trait, ellipse, remplir, teinte, tracer } from '../vectoriel/moteur';
+import { A_PLAT, ARRIERE, AVANT, CONTOUR, COTES, type Pose, TAILLE, eclairage, projeter } from './disquette3d';
+import { LIGNES_DU_PAPIER, PAPIER } from './etiquette';
+import { MAIN, MANCHE, type TeinteDeLaMain } from './main';
+import {
+  DUREES,
+  type EtatDuPassage,
+  RITUEL,
+  decalageDeLaMain,
+  disquettePrete,
+  etatDuDessin,
+  momentDeLaDisquette,
+  momentDeLaMain,
+  poseDeLaDisquette,
+  tempsEnCours,
+  texteDeLaDisquette,
+  voixEcrite,
+} from './passage';
 
 type Rgb = readonly [number, number, number];
 
@@ -45,8 +60,14 @@ const C = {
   poignet: [240, 236, 244] as Rgb,
   poignetCote: [206, 204, 222] as Rgb,
   poignetSombre: [160, 156, 184] as Rgb,
+  mancheBord: [104, 18, 32] as Rgb,
   peau: [246, 196, 164] as Rgb,
-  peauSombre: [214, 152, 124] as Rgb,
+  peauOmbre: [214, 150, 122] as Rgb,
+  peauLumiere: [255, 222, 196] as Rgb,
+  ongle: [255, 236, 228] as Rgb,
+  contourDeLaPeau: [140, 74, 62] as Rgb,
+  contourDuStylo: [36, 28, 44] as Rgb,
+  bois: [234, 202, 150] as Rgb,
   // Le lecteur.
   boitier: [174, 168, 152] as Rgb,
   boitierClair: [210, 204, 188] as Rgb,
@@ -56,8 +77,6 @@ const C = {
   voyant: [110, 255, 110] as Rgb,
 };
 
-/** La place de la disquette quand la main la tend (coin haut gauche), et sa taille. */
-export const DISQUETTE = { x: 132, y: 74, w: 58, h: 62 } as const;
 /** Le lecteur, en bas, et sa fente. */
 export const LECTEUR = { x: 84, y: 194, w: 152, h: 42, dessus: 12, fenteX: 124, fenteY: 199, fenteW: 74 } as const;
 /** La bande du poste, en bas de l'écran. */
@@ -72,66 +91,6 @@ interface Flocon {
   phase: number;
   pres: boolean;
 }
-
-const lisse = (k: number) => k * k * (3 - 2 * k);
-
-/** Les teintes de la main de l'enfant : le contour, la peau, sa lumière, son ombre, l'ongle. */
-const TEINTES_DE_LA_MAIN: Record<string, Rgb | undefined> = {
-  o: [150, 84, 70],
-  p: [246, 196, 164],
-  l: [255, 226, 202],
-  s: [214, 150, 122],
-  n: [255, 238, 232],
-};
-
-/** Le dos de la main qui serre le bord de la disquette : les doigts filent derrière elle (colonnes 11 à 13). */
-const DOS_DE_LA_MAIN = [
-  '....ooooo.....',
-  '..oolllppoooo.',
-  '.ollllpppppppo',
-  'olllppppppsppo',
-  'ollpppppppsppo',
-  'olpppppppppppo',
-  'olppppppppsppo',
-  'oppppppppppppo',
-  'opppppppppsppo',
-  'osppppppppppso',
-  'osppppppppppso',
-  '.ospppppppppso',
-  '.ossppppppsso.',
-  '..ossssssssoo.',
-  '...ooooooooo..',
-];
-
-/** Le pouce, devant la disquette, qui la tient ; l'ongle au bout. */
-const POUCE = [
-  '.oooooooo..',
-  'ollllpppoo.',
-  'olppppppnno',
-  'ospppppnnno',
-  '.osssssssoo',
-  '..ooooooo..',
-];
-
-/** Lâchée, la main se ferme en un petit poing, le pouce dressé : « c'est bon ». */
-const POING = [
-  '........ooo...',
-  '.......olnso..',
-  '.......olpso..',
-  '.......olpso..',
-  '.......olpso..',
-  '..ooooooolpoo.',
-  '.olllppppppppo',
-  'ollpppppppsppo',
-  'olppsppppppppo',
-  'opppppppppsppo',
-  'oppssppppppppo',
-  'osppppppppsppo',
-  'osppssppppppso',
-  '.ospppppppppso',
-  '.ossssssssssoo',
-  '..oooooooooo..',
-];
 
 /** Les pixels de chaque lettre, calculés une fois : rien n'est jeté d'une image à l'autre. */
 const GLYPHES = new Map<string, [number, number][]>();
@@ -244,41 +203,58 @@ export class RenduDuPassage {
     }
   }
 
+  /** Le cadre de la disquette à l'écran, pour la lueur. */
+  private boiteDe(pose: Pose): { x0: number; y0: number; x1: number; y1: number } {
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (const [px, py] of CONTOUR)
+      for (const pz of [0, TAILLE.t]) {
+        const [x, y] = projeter(pose, px, py, pz);
+        x0 = Math.min(x0, x);
+        y0 = Math.min(y0, y);
+        x1 = Math.max(x1, x);
+        y1 = Math.max(y1, y);
+      }
+    return { x0, y0, x1, y1 };
+  }
+
   /**
-   * La disquette, en polygones : une boîte plate de 58 × 62 × 3, tournée autour de son bord gauche (là où la main
-   * la tient), en perspective, éclairée selon l'angle, comme dans les démos de l'Amiga. Puis l'étiquette, où l'enfant
-   * trace le numéro et l'étoile (src/passage/etiquette.ts). (x, y) : le coin haut gauche quand elle est de face ;
-   * `angle` en degrés (0 : de face) ; `trace` : la part déjà dessinée (0 à 1) ; rien sous la ligne `basMax`.
+   * La disquette, en polygones : une boîte plate au coin coupé, posée dans l'espace (disquette3d.ts), en perspective,
+   * chaque face éclairée selon son angle, comme dans les démos de l'Amiga. Sur sa face avant, le volet de métal,
+   * l'étiquette et ce que l'enfant y a déjà tracé (`traits`, dans le repère de la face) ; sur l'arrière, le moyeu.
+   * Rien n'est dessiné sous la ligne `basMax` (la fente du lecteur).
    */
-  private laDisquette(x: number, y: number, numero: number, basMax: number, angle: number, trace: number): void {
-    const a = (angle * Math.PI) / 180;
-    const co = Math.cos(a);
-    const si = Math.sin(a);
-    const F = 240;
-    const mi = DISQUETTE.h / 2;
-    /** Un point de la disquette (px, py sur la face, pz dans l'épaisseur) vers l'écran. */
-    const projeter = (px: number, py: number, pz = 0): Point => {
-      const X = px * co - pz * si;
-      const Z = px * si + pz * co;
-      const k = F / (F + Z);
-      return [x + X * k, y + mi + (py - mi) * k];
-    };
+  private laDisquette(pose: Pose, basMax: number, traits: readonly Trait[]): void {
     const poser = (px: number, py: number, c: Rgb) => {
       if (py < basMax) this.poser(px, py, c);
     };
-    // La lumière vient de face : la face s'assombrit en tournant ; la tranche est dans l'ombre.
-    const lumiere = 0.55 + 0.45 * Math.max(0, co);
-    const teindre = (c: Rgb): Rgb => [c[0] * lumiere, c[1] * lumiere, c[2] * lumiere];
-    const face = (pts: readonly Point[], c: Rgb) => remplir(pts.map(([px, py]) => projeter(px, py)), poser, teindre(c));
+    const ombrer = (c: Rgb, l: number): Rgb => [c[0] * l, c[1] * l, c[2] * l];
     const rect = (rx: number, ry: number, rw: number, rh: number): Point[] => [[rx, ry], [rx + rw, ry], [rx + rw, ry + rh], [rx, ry + rh]];
-    const { w, h } = DISQUETTE;
-    const T = 3;
-    // La tranche gauche, vue quand la disquette tourne (la normale regarde vers nous).
-    if (si > 0.02) remplir([projeter(0, 0, 0), projeter(0, 0, T), projeter(0, h, T), projeter(0, h, 0)], poser, C.corpsSombre);
-    if (si < -0.02) remplir([projeter(w, 5, 0), projeter(w, 5, T), projeter(w, h, T), projeter(w, h, 0)], poser, C.corpsSombre);
-    // Le corps, le coin haut droit coupé en biais, ses bords clairs en haut et à gauche, sombres en bas.
-    const corps: Point[] = [[0, 0], [w - 5, 0], [w, 5], [w, h], [0, h]];
-    face(corps, C.corpsSombre);
+    const { w, h, t: T } = TAILLE;
+    // La tranche : les côtés qui regardent la caméra.
+    for (const cote of COTES) {
+      const { vue, lumiere } = eclairage(pose, cote);
+      if (!vue) continue;
+      const pts = [projeter(pose, cote.de[0], cote.de[1], 0), projeter(pose, cote.a[0], cote.a[1], 0), projeter(pose, cote.a[0], cote.a[1], T), projeter(pose, cote.de[0], cote.de[1], T)];
+      remplir(pts, poser, ombrer(C.corps, lumiere * 0.85));
+    }
+    // L'arrière : le corps, le volet, le moyeu de métal au milieu.
+    const arriere = eclairage(pose, ARRIERE);
+    if (arriere.vue) {
+      const face = (pts: readonly Point[], c: Rgb) => remplir(pts.map(([px, py]) => projeter(pose, px, py, T)), poser, ombrer(c, arriere.lumiere));
+      face(CONTOUR, C.corps);
+      face(rect(14, 1, 26, 20), C.metal);
+      face(ellipse(w / 2, 38, 8, 8, 12), C.metal);
+      face(rect(w / 2 - 2, 36, 4, 4), C.trou);
+    }
+    const avant = eclairage(pose, AVANT);
+    if (!avant.vue) return;
+    const l = avant.lumiere;
+    const face = (pts: readonly Point[], c: Rgb) => remplir(pts.map(([px, py]) => projeter(pose, px, py)), poser, ombrer(c, l));
+    // Le corps, ses bords clairs en haut et à gauche, sombres en bas.
+    face(CONTOUR, C.corpsSombre);
     face([[0.6, 0.6], [w - 5.2, 0.6], [w - 0.6, 5.2], [w - 0.6, h - 1], [0.6, h - 1]], C.corpsClair);
     face([[1.4, 1.4], [w - 5.5, 1.4], [w - 1.4, 5.5], [w - 1.4, h - 1.4], [1.4, h - 1.4]], C.corps);
     // Le creux du volet, le volet de métal, ses reflets, sa fenêtre.
@@ -290,67 +266,107 @@ export class RenduDuPassage {
     // Le trou de protection et le petit carré, en bas.
     face(rect(w - 7, h - 8, 4, 4), C.trou);
     face(rect(3, h - 8, 4, 4), C.corpsSombre);
-    // L'étiquette : le papier, ses lignes, puis ce que l'enfant y trace au crayon.
+    // L'étiquette : le papier, ses lignes, puis ce que l'enfant y a tracé.
     face(rect(PAPIER.x, PAPIER.y, PAPIER.w, PAPIER.h), C.papier);
-    const projeterLesTraits = (traits: readonly Trait[]): Trait[] => traits.map((t) => ({ ...t, points: t.points.map(([px, py]) => projeter(px, py)) }));
-    const teindreHex = (hex: string) => teindre(teinte(hex));
+    const projeterLesTraits = (ts: readonly Trait[]): Trait[] => ts.map((tr) => ({ ...tr, points: tr.points.map(([px, py]) => projeter(pose, px, py)) }));
+    const teindreHex = (hex: string) => ombrer(teinte(hex), l);
     tracer(projeterLesTraits(LIGNES_DU_PAPIER), 1, IDENTITE, poser, 1, teindreHex);
-    if (trace > 0) tracer(projeterLesTraits(couperLesTraits(this.traitsDe(numero), trace)), 1, IDENTITE, poser, 0.9, teindreHex);
-  }
-
-  /** Ce que l'enfant trace pour chaque numéro, gardé : rien n'est refait d'une image à l'autre. */
-  private readonly etiquettes = new Map<number, Trait[]>();
-  private traitsDe(numero: number): Trait[] {
-    let t = this.etiquettes.get(numero);
-    if (!t) this.etiquettes.set(numero, (t = traitsDeLEtiquette(numero)));
-    return t;
-  }
-
-  /** Pose un motif de pixels (une lettre par couleur, « . » : rien) ; rien sous la ligne `basMax`. */
-  private motif(lignes: readonly string[], x: number, y: number, basMax = H): void {
-    for (let j = 0; j < lignes.length; j++) {
-      if (y + j >= basMax) break;
-      const l = lignes[j];
-      for (let i = 0; i < l.length; i++) {
-        const c = TEINTES_DE_LA_MAIN[l[i]];
-        if (c) this.poser(x + i, y + j, c);
-      }
-    }
+    if (traits.length) tracer(projeterLesTraits(traits), 1, IDENTITE, poser, 0.9, teindreHex);
   }
 
   /**
-   * La manche et la main de l'enfant, qui tient la disquette par son bord gauche : le dos de la main derrière
-   * la disquette (`devant` faux), le pouce devant elle (`devant` vrai). `pouceLeve` : la main a lâché ; elle se
-   * ferme en un petit poing, le pouce dressé.
+   * Un morceau de manche, de `a` à `b`, large de `largeur` : de la laine rouge à côtes, une lumière en haut,
+   * une ombre en bas, un bord sombre. `rond` : arrondi au bout `a` (le coude).
    */
-  private laMain(bordX: number, milieuY: number, pouceLeve: boolean, devant: boolean): void {
-    const y0 = milieuY - 9;
-    if (!devant) {
-      // La manche en laine : des côtes, une lumière en haut, une ombre en bas, un bord qui ondule un peu.
-      const finDeManche = bordX - 17;
-      for (let x = 0; x < finDeManche; x++) {
-        const haut = y0 - 1 + Math.round(Math.sin(x * 0.05) * 1.5);
-        for (let y = haut; y < haut + 20; y++) {
-          const k = y - haut;
-          let c = C.manche;
-          if (k === 0 || k === 19) c = C.mancheSombre;
-          else if (k === 1 || k === 2) c = C.mancheClaire;
-          else if (k >= 16) c = C.mancheSombre;
-          else if (x % 4 === 0) c = C.mancheSombre;
-          else if (x % 4 === 2 && (k + (x >> 2)) % 3 === 0) c = C.mancheClaire;
-          this.poser(x, y, c);
-        }
-      }
-      // Le poignet tricoté, blanc, à côtes grises, un peu plus gros que la manche.
-      for (let x = 0; x < 7; x++)
-        for (let y = -1; y < 19; y++) {
-          const bord = y === -1 || y === 18 || x === 6;
-          this.poser(finDeManche + x, y0 + y, bord ? C.poignetSombre : x % 2 === 1 ? C.poignetCote : C.poignet);
-        }
-      this.motif(pouceLeve ? POING : DOS_DE_LA_MAIN, bordX - 11, pouceLeve ? y0 - 5 : y0);
-      return;
+  private unMembre(a: Point, b: Point, largeur: number, rond: boolean): void {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const l = Math.hypot(dx, dy);
+    const ax = dx / l;
+    const ay = dy / l;
+    // La normale qui monte (y vers le bas : on prend celle dont y est négatif).
+    let nx = -ay;
+    let ny = ax;
+    if (ny > 0) {
+      nx = -nx;
+      ny = -ny;
     }
-    if (!pouceLeve) this.motif(POUCE, bordX - 4, y0 + 5);
+    const r = largeur / 2;
+    const pts: Point[] = rond
+      ? [...Array.from({ length: 9 }, (_, i) => {
+          const t = Math.atan2(ny, nx) + (Math.PI * i) / 8;
+          return [a[0] + Math.cos(t) * r, a[1] + Math.sin(t) * r] as Point;
+        }), [b[0] - nx * r, b[1] - ny * r], [b[0] + nx * r, b[1] + ny * r]]
+      : [[a[0] + nx * r, a[1] + ny * r], [b[0] + nx * r, b[1] + ny * r], [b[0] - nx * r, b[1] - ny * r], [a[0] - nx * r, a[1] - ny * r]];
+    remplir(pts, (x, y) => {
+      const u = (x + 0.5 - a[0]) * nx + (y + 0.5 - a[1]) * ny;
+      const v = (x + 0.5 - a[0]) * ax + (y + 0.5 - a[1]) * ay;
+      let c = C.manche;
+      if (Math.abs(u) > r - 1.2 || (rond && v < 0 && Math.hypot(x + 0.5 - a[0], y + 0.5 - a[1]) > r - 1.2)) c = C.mancheBord;
+      else if (u > r - 4) c = C.mancheClaire;
+      else if (u < -r + 5) c = C.mancheSombre;
+      else if (Math.floor(u + 64) % 3 === 0) c = C.mancheSombre;
+      else if (Math.floor(u + 64) % 3 === 1 && Math.floor(v / 2) % 3 === 0) c = C.mancheClaire;
+      this.poser(x, y, c);
+    }, C.manche);
+  }
+
+  /** Le bord tricoté du poignet : blanc, à côtes grises, un peu plus large que la manche. */
+  private lePoignet(a: Point, b: Point, largeur: number): void {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const l = Math.hypot(dx, dy);
+    const nx = dy / l;
+    const ny = -dx / l;
+    const r = largeur / 2;
+    const pts: Point[] = [[a[0] + nx * r, a[1] + ny * r], [b[0] + nx * r, b[1] + ny * r], [b[0] - nx * r, b[1] - ny * r], [a[0] - nx * r, a[1] - ny * r]];
+    remplir(pts, (x, y) => {
+      const u = (x + 0.5 - a[0]) * nx + (y + 0.5 - a[1]) * ny;
+      const v = ((x + 0.5 - a[0]) * dx + (y + 0.5 - a[1]) * dy) / l;
+      let c = Math.floor(u + 64) % 2 === 0 ? C.poignet : C.poignetCote;
+      if (Math.abs(u) > r - 1.2 || v < 0.8 || v > l - 0.8) c = C.poignetSombre;
+      this.poser(x, y, c);
+    }, C.poignet);
+  }
+
+  /**
+   * Le bras et la main de l'enfant, la pointe du crayon en (ox, oy) : la manche du coude au poignet, puis la main
+   * en polygones (main.ts), chaque morceau cerné d'un trait sombre qui sépare les doigts. `couleur` : celle du
+   * crayon, la couleur du trait qu'il dessine.
+   */
+  private laMain(ox: number, oy: number, couleur: string): void {
+    const ici = (p: Point): Point => [p[0] + ox, p[1] + oy];
+    const poignet = ici(MANCHE.poignet);
+    const coude = ici(MANCHE.coude);
+    const epaule = ici(MANCHE.epaule);
+    this.unMembre(coude, epaule, MANCHE.bras, true);
+    this.unMembre(poignet, coude, MANCHE.avantBras, false);
+    const stylo = teinte(couleur);
+    const teintes: Record<TeinteDeLaMain, Rgb> = {
+      peau: C.peau,
+      peauOmbre: C.peauOmbre,
+      peauLumiere: C.peauLumiere,
+      ongle: C.ongle,
+      stylo,
+      styloOmbre: [stylo[0] * 0.65, stylo[1] * 0.65, stylo[2] * 0.65],
+      bois: C.bois,
+      mine: [stylo[0] * 0.8, stylo[1] * 0.8, stylo[2] * 0.8],
+    };
+    const poser = (x: number, y: number, c: Rgb) => this.poser(x, y, c);
+    MAIN.forEach((m, i) => {
+      const pts = m.points.map(ici);
+      if (m.contour) {
+        const trait = m.teinte === 'stylo' || m.teinte === 'bois' ? C.contourDuStylo : C.contourDeLaPeau;
+        for (const [ddx, ddy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) remplir(pts.map(([x, y]) => [x + ddx, y + ddy] as Point), poser, trait);
+      }
+      remplir(pts, poser, teintes[m.teinte]);
+      // Le bord tricoté vient juste après le dos de la main : il en couvre le poignet.
+      if (i === 3) {
+        const dir = [MANCHE.coude[0] - MANCHE.poignet[0], MANCHE.coude[1] - MANCHE.poignet[1]];
+        const n = Math.hypot(dir[0], dir[1]);
+        this.lePoignet(poignet, [poignet[0] + (dir[0] / n) * MANCHE.bord, poignet[1] + (dir[1] / n) * MANCHE.bord], MANCHE.avantBras + 2);
+      }
+    });
   }
 
   /** Le lecteur de disquettes, vu un peu d'en haut : la fente sur le dessus, le voyant et le bouton devant. */
@@ -383,14 +399,14 @@ export class RenduDuPassage {
   }
 
   /** Une lueur chaude autour de la disquette : elle donne envie d'appuyer (un effet calculé, sans limite de couleurs). */
-  private laLueur(x: number, y: number, force: number): void {
+  private laLueur(boite: { x0: number; y0: number; x1: number; y1: number }, force: number): void {
     if (force <= 0) return;
     const px = this.px;
     const R = 26;
-    const cx0 = x;
-    const cx1 = x + DISQUETTE.w;
-    const cy0 = y;
-    const cy1 = y + DISQUETTE.h;
+    const cx0 = Math.round(boite.x0);
+    const cx1 = Math.round(boite.x1);
+    const cy0 = Math.round(boite.y0);
+    const cy1 = Math.round(boite.y1);
     for (let j = Math.max(0, cy0 - R); j < Math.min(H, cy1 + R); j++) {
       const dy = j < cy0 ? cy0 - j : j > cy1 ? j - cy1 : 0;
       for (let i = Math.max(0, cx0 - R); i < Math.min(W, cx1 + R); i++) {
@@ -453,35 +469,25 @@ export class RenduDuPassage {
     }
     // Le rituel de la disquette.
     const numero = e.plan.disquette ?? 2;
-    const pose = poseDeLaMain(e);
-    const enAttente = t.nom === 'disquette';
-    const arrivee = enAttente ? lisse(Math.min(1, e.pas / DUREES.arrivee)) : 1;
-    // La main glisse depuis la gauche ; puis elle tend la disquette, qui respire d'un pixel.
-    const decale = Math.round((1 - arrivee) * -170);
-    const respire = 0;
-    let dx = DISQUETTE.x + decale;
-    let dy = DISQUETTE.y + respire;
-    // Lâchée, elle descend dans la fente : d'abord droit au-dessus, puis dedans, de plus en plus vite.
-    let mainX = dx;
-    if (t.nom === 'insere' || t.nom === 'noir' || e.fini) {
-      const k = t.nom === 'insere' && !e.fini ? Math.min(1, e.pas / 24) : 1;
-      const cible = LECTEUR.fenteX + Math.round((LECTEUR.fenteW - DISQUETTE.w) / 2);
-      dx = Math.round(DISQUETTE.x + (cible - DISQUETTE.x) * lisse(Math.min(1, k * 3)));
-      dy = Math.round(DISQUETTE.y + (LECTEUR.fenteY + 2 - DISQUETTE.y) * k * k);
-      mainX = DISQUETTE.x - Math.round(lisse(Math.min(1, (t.nom === 'insere' ? e.pas : 99) / 30)) * 60);
-    }
+    const md = momentDeLaDisquette(e);
+    const pose = poseDeLaDisquette(e);
+    const dessin = etatDuDessin(e);
     const prete = disquettePrete(e);
-    const appel = prete ? (e.pas - DUREES.garde) / 50 : 0;
-    // Le texte s'écrit en tramage pendant que la main arrive.
-    const part = enAttente ? Math.min(1, e.pas / DUREES.arrivee) : 1;
-    this.texte(texteDeLaDisquette(numero), Math.round((W - texteDeLaDisquette(numero).length * CELL_W * 2) / 2), HAUT_DU_TEXTE, C.or, 2, part);
+    const appel = prete ? (e.pas - RITUEL.pret) / 50 : 0;
+    // Le texte s'écrit en tramage pendant que la disquette vole vers le lecteur.
+    const part = md === 'posee' ? 0 : md === 'vol' ? (e.pas - RITUEL.envol) / (RITUEL.auLecteur - RITUEL.envol) : 1;
+    const texte = texteDeLaDisquette(numero);
+    if (part > 0) this.texte(texte, Math.round((W - texte.length * CELL_W * 2) / 2), HAUT_DU_TEXTE, C.or, 2, part);
     const voyant = t.nom === 'insere' && e.pas >= 20 && Math.floor(e.pas / 5) % 3 !== 0;
     this.leLecteur(voyant || t.nom === 'noir', appel);
-    if (prete) this.laLueur(dx, dy, 0.55 + 0.25 * Math.sin(appel * 3.2));
-    const milieu = DISQUETTE.y + respire + 34;
-    this.laMain(mainX, milieu, pose === 'lache', false);
-    this.laDisquette(dx, dy, numero, LECTEUR.fenteY + 2, angleDeLaDisquette(e), partDuTrace(e));
-    this.laMain(mainX, milieu, pose === 'lache', true);
+    if (prete) this.laLueur(this.boiteDe(pose), 0.55 + 0.25 * Math.sin(appel * 3.2));
+    this.laDisquette(pose, md === 'insere' ? LECTEUR.fenteY + 2 : H, dessin.traits);
+    // La main de l'enfant : la pointe du crayon sur l'étiquette de la disquette posée, un peu au-dessus quand il se lève.
+    if (momentDeLaMain(e) !== 'partie') {
+      const [x, y] = projeter(A_PLAT, dessin.pointe[0], dessin.pointe[1]);
+      const [dx, dy] = decalageDeLaMain(e);
+      this.laMain(Math.round(x + dx), Math.round(y + dy - (dessin.leve ? 3 : 0)), dessin.couleur);
+    }
     // L'invite, sous le lecteur, qui clignote doucement.
     if (prete && Math.floor(appel * 1.6) % 2 === 0) this.texte(invite, Math.round((W - [...invite].length * CELL_W) / 2), LECTEUR.y + LECTEUR.h + 6, C.invite);
     if (t.nom === 'noir') this.meler(-Math.min(1, e.pas / DUREES.noir));

@@ -86,3 +86,59 @@ export function couperLesTraits(traits: readonly Trait[], part: number): Trait[]
   }
   return out;
 }
+
+/** Ce que fait le stylo à un moment du dessin : les traits déjà faits, où est sa pointe, s'il est levé, sa couleur. */
+export interface EtatDuTrace {
+  traits: Trait[];
+  pointe: Point;
+  leve: boolean;
+  couleur: string;
+}
+
+/** Le stylo levé va plus vite d'un trait au suivant qu'il ne dessine : son trajet compte pour cette part de sa longueur. */
+const TRAJET_LEVE = 0.5;
+
+/**
+ * Le dessin à `part` (0 à 1) de son temps : le stylo dessine chaque trait, puis se lève et va au début du suivant.
+ * Avant le premier trait, il est levé au-dessus du début ; à la fin, levé au-dessus du dernier point.
+ */
+export function etatDuTrace(traits: readonly Trait[], part: number): EtatDuTrace {
+  const premier = traits[0];
+  if (!premier) return { traits: [], pointe: [PAPIER.x, PAPIER.y], leve: true, couleur: CRAYON };
+  const morceaux: { trait: number; leve: boolean; longueur: number }[] = [];
+  traits.forEach((t, i) => {
+    if (i > 0) {
+      const a = traits[i - 1].points.at(-1)!;
+      const b = t.points[0];
+      morceaux.push({ trait: i, leve: true, longueur: Math.hypot(b[0] - a[0], b[1] - a[1]) * TRAJET_LEVE });
+    }
+    morceaux.push({ trait: i, leve: false, longueur: longueur(t.points) });
+  });
+  const total = morceaux.reduce((s, m) => s + m.longueur, 0);
+  if (part <= 0) return { traits: [], pointe: premier.points[0], leve: true, couleur: premier.couleur };
+  if (part >= 1) {
+    const dernier = traits.at(-1)!;
+    return { traits: [...traits], pointe: dernier.points.at(-1)!, leve: true, couleur: dernier.couleur };
+  }
+  let reste = part * total;
+  const faits: Trait[] = [];
+  for (const m of morceaux) {
+    const t = traits[m.trait];
+    if (reste > m.longueur) {
+      reste -= m.longueur;
+      if (!m.leve) faits.push(t);
+      continue;
+    }
+    if (m.leve) {
+      const a = traits[m.trait - 1].points.at(-1)!;
+      const b = t.points[0];
+      const u = m.longueur > 0 ? reste / m.longueur : 1;
+      return { traits: faits, pointe: [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u], leve: true, couleur: t.couleur };
+    }
+    const coupe = couperLesTraits([t], m.longueur > 0 ? reste / m.longueur : 1)[0];
+    if (coupe) faits.push(coupe);
+    return { traits: faits, pointe: coupe?.points.at(-1) ?? t.points[0], leve: false, couleur: t.couleur };
+  }
+  const dernier = traits.at(-1)!;
+  return { traits: faits, pointe: dernier.points.at(-1)!, leve: true, couleur: dernier.couleur };
+}

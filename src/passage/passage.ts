@@ -11,6 +11,9 @@
  */
 import { PAS_PAR_SECONDE } from '../config';
 import { type Halte, disquette, epreuveDe, etapeDeLaRoute } from '../jeu/progression';
+import type { Point, Trait } from '../vectoriel/moteur';
+import { A_PLAT, AU_LECTEUR, type Pose } from './disquette3d';
+import { type EtatDuTrace, etatDuTrace, traitsDeLEtiquette } from './etiquette';
 import { VOIX_DU_PASSAGE } from './textes';
 
 /** Les temps d'un passage. */
@@ -23,7 +26,7 @@ export interface Temps {
 }
 
 /** Ce que le passage demande à l'écran : un son, ou la suite. */
-export type Evenement = 'gresille' | 'voix' | 'cloche' | 'disquette' | 'insere' | 'regard' | 'fini';
+export type Evenement = 'gresille' | 'voix' | 'cloche' | 'disquette' | 'crayon' | 'envol' | 'pose' | 'insere' | 'regard' | 'fini';
 
 const S = PAS_PAR_SECONDE;
 
@@ -35,13 +38,6 @@ export const DUREES = {
   /** La ligne écrite reste encore tant, pour la lire. */
   lecture: 2 * S,
   cloche: Math.round(1.6 * S),
-  /** La main arrive avec la disquette. */
-  arrivee: Math.round(0.7 * S),
-  /** L'enfant commence à tracer l'étiquette, et met tant de pas à la finir. */
-  debutDuTrace: 25,
-  trace: Math.round(1.8 * S),
-  /** La disquette attend un appui, mais pas avant une seconde : on ne la passe pas sans l'avoir vue. */
-  garde: S,
   /** La disquette descend dans le lecteur, le moteur tourne, la tête lit : le temps du bruit du lecteur (DUREE_DU_LECTEUR, src/audio/audio.ts). */
   insere: Math.round(3.2 * S),
   /** Le regard sur la chambre. */
@@ -57,6 +53,8 @@ export interface PlanDuPassage {
   disquette: number | null;
   /** La ligne de l'enfant, ou null. */
   voix: string | null;
+  /** Ce que l'enfant dessine sur l'étiquette (vide sans disquette). */
+  etiquette: Trait[];
 }
 
 export interface OptionsDuPassage {
@@ -78,19 +76,22 @@ export function planDuPassage(de: Halte, vers: Halte, { existe }: OptionsDuPassa
     temps.push({ nom: 'disquette', duree: Infinity });
     temps.push({ nom: 'insere', duree: DUREES.insere });
     temps.push({ nom: 'noir', duree: DUREES.noir });
-    return { de, vers, temps, disquette: disquette(epreuve, existe), voix };
+    const numero = disquette(epreuve, existe);
+    return { de, vers, temps, disquette: numero, voix, etiquette: traitsDeLEtiquette(numero) };
   }
   if (epreuveDe(de) && etapeDeLaRoute(vers) !== null) {
     const temps: Temps[] = [{ nom: 'cloche', duree: DUREES.cloche }];
     if (existe('chambre')) temps.push({ nom: 'regard', duree: DUREES.regard });
     temps.push({ nom: 'noir', duree: DUREES.noir });
-    return { de, vers, temps, disquette: null, voix: null };
+    return { de, vers, temps, disquette: null, voix: null, etiquette: [] };
   }
-  return { de, vers, temps: [{ nom: 'noir', duree: DUREES.noir }], disquette: null, voix: null };
+  return { de, vers, temps: [{ nom: 'noir', duree: DUREES.noir }], disquette: null, voix: null, etiquette: [] };
 }
 
 export interface EtatDuPassage {
   plan: PlanDuPassage;
+  /** Le joueur a appuyé avant que la disquette soit prête : le rituel va trois fois plus vite. */
+  vite: boolean;
   /** Le rang du temps en cours. */
   rang: number;
   /** Les pas passés dans le temps en cours. */
@@ -102,7 +103,7 @@ export interface EtatDuPassage {
 }
 
 export function etatDuPassage(plan: PlanDuPassage): EtatDuPassage {
-  return { plan, rang: 0, pas: 0, total: 0, commence: false, fini: false };
+  return { plan, rang: 0, pas: 0, total: 0, commence: false, fini: false, vite: false };
 }
 
 /** Le temps en cours (le dernier, une fois fini). */
@@ -133,10 +134,38 @@ function passer(e: EtatDuPassage, evenements: Evenement[]): void {
   } else annoncer(e.plan.temps[e.rang], evenements);
 }
 
-/** La disquette accepte-t-elle un appui ? Seulement une fois là depuis une seconde. */
+/**
+ * Le rituel de la disquette, en pas depuis le début de son temps. La disquette est posée dans le vide, à plat :
+ * on n'en voit que la tranche. La main de l'enfant arrive avec un crayon, dessine sur l'étiquette, repart.
+ * La disquette décolle, se redresse en tournant et vole jusqu'au-dessus du lecteur, où elle attend un appui.
+ */
+export const RITUEL = {
+  /** La main est arrivée, le crayon se pose. */
+  dessin: 28,
+  /** Le dessin est fini, la main repart. */
+  finDuDessin: 148,
+  /** La main est sortie de l'écran. */
+  mainPartie: 172,
+  /** La disquette décolle. */
+  envol: 160,
+  /** Elle est au-dessus du lecteur. */
+  auLecteur: 224,
+  /** Elle accepte un appui. */
+  pret: 238,
+} as const;
+
+/** La disquette accepte-t-elle un appui ? Seulement une fois au-dessus du lecteur. */
 export function disquettePrete(e: EtatDuPassage): boolean {
-  return !e.fini && tempsEnCours(e).nom === 'disquette' && e.pas >= DUREES.garde;
+  return !e.fini && tempsEnCours(e).nom === 'disquette' && e.pas >= RITUEL.pret;
 }
+
+/** Le dessin de l'étiquette à ce moment : ce qui est tracé, la pointe du crayon, levé ou non. */
+export function etatDuDessin(e: EtatDuPassage): EtatDuTrace {
+  return etatDuTrace(e.plan.etiquette, partDuTrace(e));
+}
+
+/** A-t-on franchi le pas `cible` en passant de `avant` à `apres` ? */
+const franchi = (avant: number, apres: number, cible: number) => avant < cible && apres >= cible;
 
 /** Avance le passage d'un pas. `appui` : le joueur vient d'appuyer (touche, bouton, doigt). */
 export function avancer(e: EtatDuPassage, appui: boolean): Evenement[] {
@@ -147,13 +176,23 @@ export function avancer(e: EtatDuPassage, appui: boolean): Evenement[] {
     annoncer(e.plan.temps[0], evenements);
   }
   const t = tempsEnCours(e);
-  if (t.nom === 'disquette' && appui && disquettePrete(e)) {
-    e.total++;
-    passer(e, evenements);
-    return evenements;
+  if (t.nom === 'disquette' && appui) {
+    if (disquettePrete(e)) {
+      e.total++;
+      passer(e, evenements);
+      return evenements;
+    }
+    // Trop tôt : le rituel se presse, sans rien sauter.
+    e.vite = true;
   }
-  e.pas++;
+  const avant = e.pas;
+  e.pas = t.nom === 'disquette' && e.vite ? Math.min(Math.max(avant + 1, RITUEL.pret), avant + 3) : avant + 1;
   e.total++;
+  if (t.nom === 'disquette') {
+    if (e.pas > RITUEL.dessin && e.pas <= RITUEL.finDuDessin && Math.floor(avant / 4) !== Math.floor(e.pas / 4) && !etatDuDessin(e).leve) evenements.push('crayon');
+    if (franchi(avant, e.pas, RITUEL.envol)) evenements.push('envol');
+    if (franchi(avant, e.pas, RITUEL.auLecteur)) evenements.push('pose');
+  }
   if (e.pas >= t.duree) passer(e, evenements);
   return evenements;
 }
@@ -167,35 +206,81 @@ export function voixEcrite(e: EtatDuPassage): string {
   return [...voix].slice(0, Math.floor(e.pas / DUREES.lettre)).join('');
 }
 
-/** La pose de la main qui tend la disquette : elle arrive, elle la tend, elle la lâche. */
-export type PoseDeLaMain = 'arrive' | 'tend' | 'lache';
+const lisse = (k: number) => Math.max(0, Math.min(1, k)) ** 2 * (3 - 2 * Math.max(0, Math.min(1, k)));
+/** Dépasse un peu son but, puis y revient : la disquette se redresse avec un petit élan. */
+const elan = (u: number) => 1 + 2.4 * (u - 1) ** 3 + 1.4 * (u - 1) ** 2;
 
-export function poseDeLaMain(e: EtatDuPassage): PoseDeLaMain {
-  const t = tempsEnCours(e);
-  if (t.nom === 'disquette') return e.pas < DUREES.arrivee ? 'arrive' : 'tend';
-  return 'lache';
+/** Où en est la main de l'enfant : elle arrive, dessine, repart ; puis elle n'est plus là. */
+export type MomentDeLaMain = 'arrive' | 'dessine' | 'repart' | 'partie';
+
+export function momentDeLaMain(e: EtatDuPassage): MomentDeLaMain {
+  if (tempsEnCours(e).nom !== 'disquette' || e.fini) return 'partie';
+  if (e.pas < RITUEL.dessin) return 'arrive';
+  if (e.pas < RITUEL.finDuDessin) return 'dessine';
+  if (e.pas < RITUEL.mainPartie) return 'repart';
+  return 'partie';
 }
 
-const lisse = (k: number) => k * k * (3 - 2 * k);
-
-/**
- * L'angle de la disquette, en degrés (0 : de face). Elle arrive de profil, puis la main la tourne vers nous ;
- * pendant qu'elle attend, elle balance un peu, tenue par son bord. Lâchée, elle est de face.
- */
-export function angleDeLaDisquette(e: EtatDuPassage): number {
-  const t = tempsEnCours(e);
-  if (t.nom !== 'disquette') return t.nom === 'insere' || t.nom === 'noir' ? 0 : 85;
-  if (e.pas < 10) return 85;
-  if (e.pas < 45) return 85 * (1 - lisse((e.pas - 10) / 35));
-  const u = e.pas - 45;
-  return 7 * Math.sin((u / 50) * 1.7) * Math.min(1, u / 40);
+/** Le décalage de la main et du bras, en pixels : ils glissent depuis la gauche, et y repartent. */
+export function decalageDeLaMain(e: EtatDuPassage): Point {
+  const m = momentDeLaMain(e);
+  const loin: Point = [-200, -36];
+  if (m === 'arrive') {
+    const k = 1 - lisse(e.pas / RITUEL.dessin);
+    return [loin[0] * k, loin[1] * k];
+  }
+  if (m === 'repart') {
+    const k = lisse((e.pas - RITUEL.finDuDessin) / (RITUEL.mainPartie - RITUEL.finDuDessin));
+    return [loin[0] * k, loin[1] * k];
+  }
+  return m === 'partie' ? loin : [0, 0];
 }
 
-/** La part de l'étiquette déjà tracée par l'enfant (0 à 1) : il dessine pendant que la disquette se tourne vers nous. */
+/** La part de l'étiquette déjà tracée par l'enfant (0 à 1). */
 export function partDuTrace(e: EtatDuPassage): number {
   const t = tempsEnCours(e);
-  if (t.nom === 'disquette') return Math.max(0, Math.min(1, (e.pas - DUREES.debutDuTrace) / DUREES.trace));
+  if (t.nom === 'disquette' && !e.fini) return Math.max(0, Math.min(1, (e.pas - RITUEL.dessin) / (RITUEL.finDuDessin - RITUEL.dessin)));
   return t.nom === 'insere' || t.nom === 'noir' || e.fini ? 1 : 0;
+}
+
+/** Ce que la disquette fait : posée dans le vide, en vol, au-dessus du lecteur, dans le lecteur. */
+export type MomentDeLaDisquette = 'posee' | 'vol' | 'attend' | 'insere';
+
+export function momentDeLaDisquette(e: EtatDuPassage): MomentDeLaDisquette {
+  const t = tempsEnCours(e);
+  if (t.nom === 'insere' || t.nom === 'noir' || e.fini) return 'insere';
+  if (t.nom !== 'disquette' || e.pas < RITUEL.envol) return 'posee';
+  return e.pas < RITUEL.auLecteur ? 'vol' : 'attend';
+}
+
+/** De combien la disquette est descendue dans la fente du lecteur, en pixels. */
+export const DESCENTE = 95;
+
+/** La pose de la disquette dans l'espace (src/passage/disquette3d.ts). */
+export function poseDeLaDisquette(e: EtatDuPassage): Pose {
+  const m = momentDeLaDisquette(e);
+  if (m === 'posee') return A_PLAT;
+  if (m === 'vol') {
+    const u = (e.pas - RITUEL.envol) / (RITUEL.auLecteur - RITUEL.envol);
+    const v = lisse(u);
+    // Une courbe : elle monte d'abord, puis vient vers nous et descend sur le lecteur.
+    const haut = { x: 178, y: 30, z: 45 };
+    const b = (a: number, c: number, d: number) => (1 - v) * (1 - v) * a + 2 * (1 - v) * v * c + v * v * d;
+    return {
+      x: b(A_PLAT.x, haut.x, AU_LECTEUR.x),
+      y: b(A_PLAT.y, haut.y, AU_LECTEUR.y),
+      z: b(A_PLAT.z, haut.z, AU_LECTEUR.z),
+      tangage: -90 * (1 - elan(Math.min(1, u * 1.15))),
+      lacet: 360 * v,
+      roulis: 14 * Math.sin(u * Math.PI * 2) * (1 - u),
+    };
+  }
+  if (m === 'attend') {
+    const s = (e.pas - RITUEL.auLecteur) / 50;
+    return { ...AU_LECTEUR, y: AU_LECTEUR.y + Math.sin(s * 2.4) * 1.5, lacet: 6 * Math.sin(s * 1.3) * Math.min(1, s) };
+  }
+  const k = tempsEnCours(e).nom === 'insere' && !e.fini ? Math.min(1, e.pas / 24) : 1;
+  return { ...AU_LECTEUR, y: AU_LECTEUR.y + DESCENTE * k * k };
 }
 
 /** L'invite sous le lecteur, selon ce que le joueur a en main. `bouton` : le nom du bouton de sa manette. */

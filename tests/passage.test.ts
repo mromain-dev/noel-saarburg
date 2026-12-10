@@ -4,18 +4,25 @@ import { premierEcran } from '../src/core/depart';
 import { FONT_CHARS } from '../src/gfx/glyphs';
 import { EPREUVES, FIL, type Halte, finirJusqua, halteEnCours, partieNeuve, sauter, suivante } from '../src/jeu/progression';
 import { longueurDesTraits } from '../src/vectoriel/moteur';
-import { PAPIER, couperLesTraits, traitsDeLEtiquette } from '../src/passage/etiquette';
+import { AU_LECTEUR, A_PLAT, projeter } from '../src/passage/disquette3d';
+import { PAPIER, couperLesTraits, etatDuTrace, traitsDeLEtiquette } from '../src/passage/etiquette';
+import { MAIN, MANCHE } from '../src/passage/main';
 import {
+  DESCENTE,
   DUREES,
-  angleDeLaDisquette,
+  RITUEL,
+  decalageDeLaMain,
+  etatDuDessin,
+  momentDeLaDisquette,
+  momentDeLaMain,
   partDuTrace,
+  poseDeLaDisquette,
   type Evenement,
   avancer,
   disquettePrete,
   etatDuPassage,
   inviteDuPassage,
   planDuPassage,
-  poseDeLaMain,
   tempsEnCours,
   texteDeLaDisquette,
   voixEcrite,
@@ -72,7 +79,7 @@ describe('le plan d’un passage', () => {
 describe('le passage, pas à pas', () => {
   it('joue les temps dans l’ordre, et la disquette attend un appui', () => {
     const { e, journal } = jouer('route-1', 'relais', [2000]);
-    const noms = journal.map(([, ev]) => ev);
+    const noms = journal.map(([, ev]) => ev).filter((ev) => ev !== 'crayon' && ev !== 'envol' && ev !== 'pose');
     expect(noms).toEqual(['gresille', 'voix', 'cloche', 'disquette', 'insere', 'fini']);
     expect(e.fini).toBe(true);
     // La disquette est restée là jusqu'à l'appui.
@@ -81,17 +88,35 @@ describe('le passage, pas à pas', () => {
     expect(pasDeLaDisquette).toBeLessThan(400);
     // La lecture dure le temps du bruit du lecteur, puis le noir.
     expect(journal.find(([, ev]) => ev === 'fini')![0]).toBe(2000 + DUREES.insere + DUREES.noir);
+    // Le crayon gratte pendant le dessin ; la disquette décolle, puis se pose au-dessus du lecteur.
+    expect(journal.filter(([, ev]) => ev === 'crayon').length).toBeGreaterThan(10);
+    const envol = journal.find(([, ev]) => ev === 'envol')![0];
+    expect(envol - pasDeLaDisquette).toBe(RITUEL.envol);
+    expect(journal.find(([, ev]) => ev === 'pose')![0] - pasDeLaDisquette).toBe(RITUEL.auLecteur);
   });
 
-  it('ne prend pas un appui avant une seconde de disquette', () => {
+  it('ne prend pas un appui avant que la disquette soit au-dessus du lecteur', () => {
     const e = etatDuPassage(planDuPassage('route-1', 'relais', { existe: TOUT }));
     while (tempsEnCours(e).nom !== 'disquette') avancer(e, false);
-    for (let i = 0; i < DUREES.garde; i++) {
+    for (let i = 0; i < RITUEL.pret; i++) {
       expect(disquettePrete(e)).toBe(false);
-      expect(avancer(e, true)).not.toContain('insere');
+      expect(avancer(e, false)).not.toContain('insere');
     }
     expect(disquettePrete(e)).toBe(true);
     expect(avancer(e, true)).toContain('insere');
+  });
+
+  it('un appui trop tôt presse le rituel, sans rien sauter', () => {
+    const e = etatDuPassage(planDuPassage('route-1', 'relais', { existe: TOUT }));
+    while (tempsEnCours(e).nom !== 'disquette') avancer(e, false);
+    const vus: string[] = [];
+    let pas = 0;
+    for (; pas < RITUEL.pret && !disquettePrete(e); pas++) vus.push(...avancer(e, pas === 5));
+    expect(vus).not.toContain('insere');
+    expect(vus).toContain('envol');
+    expect(vus).toContain('pose');
+    expect(e.pas).toBe(RITUEL.pret);
+    expect(pas).toBeLessThan(RITUEL.pret / 2);
   });
 
   it('rejoué, donne les mêmes événements aux mêmes pas', () => {
@@ -109,14 +134,19 @@ describe('le passage, pas à pas', () => {
     expect(voixEcrite(e)).toBe(VOIX_DU_PASSAGE.etangs);
   });
 
-  it('montre la main qui arrive, qui tend, qui lâche', () => {
+  it('la main arrive, dessine, repart ; la disquette posée décolle, vole, attend, entre', () => {
     const e = etatDuPassage(planDuPassage('route-3', 'etangs', { existe: TOUT }));
     while (tempsEnCours(e).nom !== 'disquette') avancer(e, false);
-    expect(poseDeLaMain(e)).toBe('arrive');
-    for (let i = 0; i < DUREES.garde; i++) avancer(e, false);
-    expect(poseDeLaMain(e)).toBe('tend');
+    const suite: string[] = [];
+    while (!disquettePrete(e)) {
+      const moment = `${momentDeLaMain(e)}/${momentDeLaDisquette(e)}`;
+      if (suite.at(-1) !== moment) suite.push(moment);
+      avancer(e, false);
+    }
+    expect(suite).toEqual(['arrive/posee', 'dessine/posee', 'repart/posee', 'repart/vol', 'partie/vol', 'partie/attend']);
+    expect(decalageDeLaMain(e)[0]).toBeLessThan(-150);
     avancer(e, true);
-    expect(poseDeLaMain(e)).toBe('lache');
+    expect(momentDeLaDisquette(e)).toBe('insere');
   });
 });
 
@@ -150,23 +180,24 @@ describe('l’écran de la disquette', () => {
   it('fait 320 × 256, 256 couleurs au plus par ligne, à chaque temps', () => {
     for (let pas = 0; pas < 700; pas += 9) {
       const d = image((e) => {
-        for (let i = 0; i < pas; i++) avancer(e, i === 500);
+        for (let i = 0; i < pas; i++) avancer(e, i % 120 === 0);
       });
       expect(d.length).toBe(W * H * 4);
       expect(maxCouleursParLigne(d, W, H)).toBeLessThanOrEqual(COULEURS_MAX);
     }
   });
 
-  it('montre la disquette et le lecteur, puis finit dans le noir', () => {
+  it('montre la disquette au-dessus du lecteur, puis finit dans le noir', () => {
     const attente = image((e) => {
       while (tempsEnCours(e).nom !== 'disquette') avancer(e, false);
-      for (let i = 0; i < 80; i++) avancer(e, false);
+      while (!disquettePrete(e)) avancer(e, false);
     });
-    // Le bleu de la disquette, au milieu de l'écran.
-    const o = (100 * W + 185) * 4;
-    expect(attente[o + 2]).toBeGreaterThan(attente[o]);
+    // Le bleu de la disquette, sur le côté droit de sa face, au-dessus du lecteur.
+    const [x, y] = projeter(AU_LECTEUR, 53, 36);
+    const o = (Math.round(y) * W + Math.round(x)) * 4;
+    expect(attente[o + 2]).toBeGreaterThan(attente[o] + 60);
     const fin = image((e) => {
-      for (let i = 0; i < 2000 && !e.fini; i++) avancer(e, i === 400);
+      for (let i = 0; i < 3000 && !e.fini; i++) avancer(e, disquettePrete(e));
     });
     let allumes = 0;
     for (let i = 0; i < W * H; i++) if (fin[i * 4] + fin[i * 4 + 1] + fin[i * 4 + 2] > 0) allumes++;
@@ -208,30 +239,82 @@ describe('la disquette en polygones et son étiquette', () => {
     return e;
   };
 
-  it('arrive de profil, se tourne vers nous, balance un peu, puis entre de face', () => {
+  it('posée à plat, on n’en voit que la tranche ; au-dessus du lecteur, elle est de face et plus grande', () => {
     const e = versLaDisquette();
-    expect(angleDeLaDisquette(e)).toBe(85);
-    for (let i = 0; i < 45; i++) avancer(e, false);
-    expect(Math.abs(angleDeLaDisquette(e))).toBeLessThan(1);
-    let plusGrand = 0;
-    for (let i = 0; i < 200; i++) {
-      avancer(e, false);
-      plusGrand = Math.max(plusGrand, Math.abs(angleDeLaDisquette(e)));
-    }
-    expect(plusGrand).toBeGreaterThan(3);
-    expect(plusGrand).toBeLessThanOrEqual(7);
-    avancer(e, true);
-    expect(angleDeLaDisquette(e)).toBe(0);
+    expect(poseDeLaDisquette(e)).toEqual(A_PLAT);
+    const haut = projeter(A_PLAT, 29, 0);
+    const bas = projeter(A_PLAT, 29, 62);
+    const gauche = projeter(A_PLAT, 0, 31);
+    const droite = projeter(A_PLAT, 58, 31);
+    // À plat, la face se voit à peine : quelques pixels de haut, pour plus de quarante de large.
+    expect(Math.abs(bas[1] - haut[1])).toBeLessThan(4);
+    expect(droite[0] - gauche[0]).toBeGreaterThan(40);
+    while (!disquettePrete(e)) avancer(e, false);
+    const p = poseDeLaDisquette(e);
+    expect(p.z).toBe(0);
+    expect(p.tangage).toBe(0);
+    expect(Math.abs(p.lacet)).toBeLessThanOrEqual(6);
+    expect(projeter(p, 58, 31)[0] - projeter(p, 0, 31)[0]).toBeGreaterThan(55);
   });
 
-  it('l’enfant trace l’étiquette peu à peu, et elle reste entière une fois la disquette lâchée', () => {
+  it('se redresse en volant, avec un tour sur elle-même, puis descend dans la fente', () => {
+    const e = versLaDisquette();
+    while (momentDeLaDisquette(e) !== 'vol') avancer(e, false);
+    let plusHaut = Infinity;
+    while (momentDeLaDisquette(e) === 'vol') {
+      plusHaut = Math.min(plusHaut, poseDeLaDisquette(e).y);
+      avancer(e, false);
+    }
+    // Elle monte d'abord, plus haut que là où elle était posée.
+    expect(plusHaut).toBeLessThan(A_PLAT.y - 20);
+    while (!disquettePrete(e)) avancer(e, false);
+    avancer(e, true);
+    for (let i = 0; i < 30; i++) avancer(e, false);
+    expect(poseDeLaDisquette(e).y).toBeCloseTo(AU_LECTEUR.y + DESCENTE, 5);
+  });
+
+  it('l’enfant trace l’étiquette peu à peu, et elle reste entière ensuite', () => {
     const e = versLaDisquette();
     expect(partDuTrace(e)).toBe(0);
-    for (let i = 0; i < DUREES.debutDuTrace + DUREES.trace / 2; i++) avancer(e, false);
-    expect(partDuTrace(e)).toBeGreaterThan(0.3);
-    expect(partDuTrace(e)).toBeLessThan(0.7);
+    while (e.pas < (RITUEL.dessin + RITUEL.finDuDessin) / 2) avancer(e, false);
+    expect(partDuTrace(e)).toBeCloseTo(0.5, 1);
+    expect(etatDuDessin(e).traits.length).toBeGreaterThan(0);
+    while (!disquettePrete(e)) avancer(e, false);
+    expect(partDuTrace(e)).toBe(1);
     avancer(e, true);
     expect(partDuTrace(e)).toBe(1);
+  });
+
+  it('le crayon dessine chaque trait, se lève entre deux, et sa pointe suit le trait', () => {
+    const traits = traitsDeLEtiquette(4);
+    let leve = 0;
+    let pose = 0;
+    for (let k = 0; k <= 200; k++) {
+      const d = etatDuTrace(traits, k / 200);
+      if (d.leve) leve++;
+      else {
+        pose++;
+        // Le crayon posé : sa pointe est au bout du dernier trait tracé.
+        expect(d.pointe).toEqual(d.traits.at(-1)!.points.at(-1));
+        expect(d.couleur).toBe(d.traits.at(-1)!.couleur);
+      }
+    }
+    expect(leve).toBeGreaterThan(2);
+    expect(pose).toBeGreaterThan(150);
+    expect(etatDuTrace(traits, 1).traits).toEqual(traits);
+  });
+
+  it('dessine une main à cinq doigts, aux proportions d’un enfant', () => {
+    // Cinq doigts : trois repliés, l'index en deux phalanges, le pouce en deux phalanges, chacun cerné d'un trait.
+    const doigts = MAIN.filter((m) => m.contour && m.teinte.startsWith('peau') && m.points.length > 10);
+    expect(doigts.length).toBe(7);
+    // La main repliée sur le crayon fait environ 40 pixels ; l'avant-bras (18 cm) un peu plus du double, et il est large.
+    const xs = MAIN[3].points.map((p) => p[0]);
+    const main = -Math.min(...xs);
+    const avantBras = Math.hypot(MANCHE.coude[0] - MANCHE.poignet[0], MANCHE.coude[1] - MANCHE.poignet[1]);
+    expect(avantBras / main).toBeGreaterThan(1.8);
+    expect(avantBras / main).toBeLessThan(2.6);
+    expect(MANCHE.avantBras).toBeGreaterThan(20);
   });
 
   it('trace le numéro et l’étoile dans le papier, pour chaque numéro de disquette', () => {
