@@ -1,7 +1,7 @@
 # L'évasion (épreuve 5, la navette)
 
 Conçue le 2 décembre 2026 ([mondes.md](mondes.md)), précisée le 6 décembre 2026 pour le fil ([progression.md](progression.md)).
-Deux lots de [PLAN_FIL.md](../PLAN_FIL.md) : le vol (lot 5) d'abord, la partie à pied (lot 8) ensuite. Rien n'est encore programmé.
+Deux lots de [PLAN_FIL.md](../PLAN_FIL.md) : le vol (lot 5) d'abord, la partie à pied (lot 8) ensuite. La logique du vol est faite (étape 1).
 
 ## En bref
 
@@ -146,4 +146,23 @@ Aucun jouet ne ressemble à un jouet de marque. Aucune lettre, aucun logo.
 
 ## Où en est la programmation
 
-Rien n'est fait.
+**Le vol, étape 1 : faite** (session C1, 10 décembre 2026). La logique, sans image et sans Phaser, dans `src/evasion/vol/` :
+
+- `etat.ts` : l'état du vol, en nombres simples. Les ennemis, les tirs et les événements vivent dans des listes de taille fixe, faites une fois. La pose de la navette pour l'image (`poseDe` : droite, monte, descend, penche, looping).
+- `vagues.ts` : ce qui vient dans chaque temps, tiré de la graine. Rien dans la sortie ni dans le ciel. Dans la Sarre, des files d'hélices qui ondulent, des hélices qui entrent à la hauteur de la navette, des ballons lents. Dans les sapins, les trois ombres, l'une après l'autre.
+- `vol.ts` : `avancer(etat, commandes)`, un pas de 1/50 s, et `reprendre(etat)` après la défaite. Les commandes : une direction de −1 à 1 (flèches, croix, stick), le tir tenu, ou le doigt (la navette se tient 28 pixels devant lui et tire toute seule).
+
+Ce qui est réglé, et qu'on pourra retoucher à l'écran :
+
+- La navette : 2,4 pixels par pas, avec un peu d'élan. Un tir toutes les 8 pas. Sa boîte de choc est plus petite que son image : elle pardonne.
+- Un choc : une aile en panne une seconde (la navette penche, ralentit, s'enfonce un peu), puis deux secondes de garde. Le jouet qui l'a touchée tombe en pièces ; l'ombre remonte guetter, les mains vides.
+- Une ombre guette à droite une à trois secondes, en suivant la navette des yeux, puis fond sur elle. Trois coups : elle perd son chapeau, qui saute et tombe en tournant ; elle se défait en neige ; son corbeau s'en va. Au bout de trente secondes, elle s'en va d'elle-même.
+- Le ciel : plus de tir, et ce qui restait s'en va sans rien toucher. Deux secondes sans toucher aux commandes : un looping de deux secondes, sur un cercle de 30 pixels, vers l'avant et par-dessus. Trop près d'un bord, la navette glisse d'abord vers le milieu. Une commande l'arrête net.
+- Le décor défile de 1 à 1,5 pixel par pas (`distance`, pour la parallaxe de l'étape 2).
+- Les événements de chaque pas, pour le son et l'image : `barreaux`, `tir`, `touche`, `pieces`, `chapeau`, `choc`, `defaite`, `temps`, `looping`, `fin`.
+
+Les tests (`tests/evasion-vol.test.ts`) : un pilote de test qui esquive et tire finit le vol sans défaite, pour cinq graines, et défait au moins deux ombres ; un joueur immobile perd dans « La Sarre » ; rien ne touche dans le ciel, même une ombre posée sur la navette ; la navette ne sort jamais de l'écran, sous des commandes au hasard, le doigt hors de l'écran, la panne et le looping ; la même graine et les mêmes commandes donnent le même vol ; un pas ne crée rien.
+
+**La mesure** : un pas prend environ 0,2 µs sur PC et ne jette presque rien (moins d'un octet par pas, seulement quand un ennemi entre). Deux pièges évités, à retenir pour la suite : une petite fonction qui rend un nombre à virgule (`borne`) et un `? :` qui mêle un entier et un nombre à virgule font jeter de la mémoire à chaque appel. Dans le code d'un pas, on écrit `Math.max(a, Math.min(b, v))`.
+
+À faire ensuite : l'étape 2, l'écran dessiné par code (session C2).

@@ -17,8 +17,8 @@ export const STUDIO = {
   presente: LIGNES_DU_JINGLE + 4,
 } as const;
 
-/** Les écrans du jeu, dans l'ordre où ils s'enchaînent (voir docs/ecran-titre.md) ; la route vient après la chambre ; le dernier, « Guru Meditation », est la défaite. */
-export const ECRANS = ['titre', 'marche', 'montee', 'ouverture', 'menu', 'bouteille', 'ville', 'route', 'guru'] as const;
+/** Les écrans du jeu, dans l'ordre où ils s'enchaînent (voir docs/ecran-titre.md) ; la route vient après la chambre, puis les épreuves (ouvertes seules par leur adresse en attendant le fil) ; le dernier, « Guru Meditation », est la défaite. */
+export const ECRANS = ['titre', 'marche', 'montee', 'ouverture', 'menu', 'bouteille', 'ville', 'route', 'etangs', 'guru'] as const;
 export type Ecran = (typeof ECRANS)[number];
 
 /**
