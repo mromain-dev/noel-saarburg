@@ -1,7 +1,7 @@
 # Les étangs gelés (épreuve 3, la toupie)
 
 En réserve depuis le 2 décembre 2026 ([mondes.md](mondes.md)), retenue le 6 décembre 2026 pour le fil ([progression.md](progression.md)).
-Lot 7 de [PLAN_FIL.md](../PLAN_FIL.md). Rien n'est encore programmé.
+Lot 7 de [PLAN_FIL.md](../PLAN_FIL.md). L'étape 1 est faite : la glisse, sur un étang d'essai (`#etangs`).
 
 ## En bref
 
@@ -115,4 +115,16 @@ Palette commune aux cinq étangs. L'enfant garde ses couleurs de l'intro (cheveu
 
 ## Où en est la programmation
 
-Rien n'est fait.
+**Étape 1, faite le 10 décembre 2026 (session D1)** : la glisse, sur un étang nu, et son écran d'essai dessiné par code.
+
+- **L'adresse** : `#etangs` (Échap ramène à l'écran titre). `?banc#etangs` ouvre le banc de la glisse : des curseurs pour régler la sensation à la main, le temps de calcul de l'image, « Copier mes réglages » pour les renvoyer. `?graine=42` donne un autre étang.
+- **La glisse** (`src/etangs/glisse.ts`) : tous les réglages dans `GLISSE`. La direction pousse ; sans commande, on garde 92 % de sa vitesse après une seconde (`garde`). Pousser de côté tourne la vitesse sans la perdre : le rayon vaut vitesse² / `virage`, plus large quand on va vite. Pousser à l'envers retient un peu (`retenue`), ce n'est pas un frein. La pirouette garde l'élan et part dans l'autre sens, ou vers où l'on pousse ; deux tours en une demi-seconde, un petit saut.
+- **La congère** : une bande de neige tassée sur le bord de la glace (`neige`, 10 pixels). Elle amortit d'autant plus qu'on s'y enfonce (`amorti`) : on s'arrête en un quart de seconde environ, jamais d'un coup, jamais de rebond. Un « pouf » de neige vole au-dessus de `vitessePouf`. Le bord ne se passe jamais. On repart en poussant vers la glace.
+- **L'état** (`src/etangs/etat.ts`) : l'étang (un ovale bosselé tiré de la graine), l'enfant, les traits des patins (une couche de 320 × 256 gardée pour tout l'étang), la neige qui vole (un réservoir de 48 flocons).
+- **Les commandes** (`src/etangs/commandes.ts`) : les flèches ou Z Q S D, Espace ; le stick en continu, la croix, le bouton du bas ; le doigt pousse l'enfant vers lui, deux touches rapides font la pirouette. Le clavier et les boutons passent par `src/input/actions.ts`.
+- **L'image d'essai** (`src/etangs/rendu.ts`) : la neige et les sapins au clair de lune, la congère, la glace et le reflet de la lune, quelques fêlures, les deux traits des patins, l'enfant (quatre poses de 12 × 16, dessinées par code) et son ombre, il penche dans les virages. Le fond se fait une fois ; les traits s'y ajoutent au fur et à mesure.
+- **La mesure** (navigateur sans fenêtre, 10 décembre) : 0,05 ms par image en moyenne, 1,4 ms au pire ; aucune mémoire jetée par l'image (2 000 images d'affilée).
+- **Les tests** (`tests/etangs.test.ts`) : les 90 %, la poussée qui n'est pas une vitesse, la vitesse la plus grande, le virage plus large quand on va vite, la pirouette, la congère qui arrête en douceur, on repart de la congère, jamais hors de la glace (6 000 pas au hasard, et les réglages les plus forts du banc), même graine même trajet, les traits, les commandes, l'image sous 256 couleurs par ligne.
+- **Pas encore** : le son (pas un bruit pour l'instant), le fil (`SCENES` ne connaît pas encore les étangs). La suite : l'étape 2, les cinq étangs et les étoiles (session D2).
+
+**Pour Mathieu** : essayer la glisse, au clavier, à la manette et au doigt, et dire si c'est joyeux. Les trois réglages qui comptent le plus : l'élan, la glisse, le virage.

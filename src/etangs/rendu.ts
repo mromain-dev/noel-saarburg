@@ -1,0 +1,400 @@
+/**
+ * L'image de l'étang d'essai, dessinée par code (étape 1 de docs/etangs.md) : la neige et les sapins autour,
+ * la congère sur le bord, la glace et le reflet de la lune, les traits des patins, l'enfant et son ombre,
+ * la neige qui vole. Sans Phaser.
+ *
+ * Le fond se fait une fois. Les traits des patins s'y ajoutent au fur et à mesure (jamais effacés) ;
+ * chaque image ne fait que recopier ce fond et poser l'enfant par-dessus. Rien n'est jeté dans les boucles.
+ * Couleurs : une petite palette, tramée ; le pixel art reste sous 256 couleurs par ligne.
+ */
+
+import { H, PAS, W } from '../config';
+import { melange, pasDuHasard } from '../core/hasard';
+import { bayer, rgb } from '../gfx/palette';
+import { type EtatDesEtangs, FLOCONS, lireLesTraitsNeufs } from './etat';
+import { profondeur, tourDeLaPirouette } from './glisse';
+
+/** Une couleur en un nombre, rangée comme dans un tampon RGBA lu en mots de 32 bits (petit-boutiste). */
+export function mot(hex: string): number {
+  const [r, g, b] = rgb(hex);
+  return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+}
+
+/** La palette de l'étang, la nuit claire. */
+export const COULEURS = {
+  /** La neige au clair de lune, du plus clair au plus bleu. */
+  neige: ['#eeeeff', '#d6dcf6', '#bcc6ec', '#9eaadc', '#7f8cc6'],
+  /** La glace, du plus profond au reflet de la lune. */
+  glace: ['#0f2450', '#173266', '#1f427c', '#2a5694', '#3a6eac', '#5a8ec8', '#8cb8e6', '#cfe4fa'],
+  /** Les sapins. */
+  sapin: ['#0b1c2c', '#143040', '#1e4650'],
+  /** Les traits des patins : la glace rayée devient plus claire. */
+  rayure: '#c8e0fa',
+  /** L'enfant. */
+  bonnet: '#d23c3c',
+  pompon: '#eeeeff',
+  cheveux: '#b08850',
+  peau: '#f2c6a0',
+  yeux: '#3a2418',
+  echarpe: '#f5c451',
+  manteau: '#3a6fd0',
+  manteauOmbre: '#284e9e',
+  gants: '#d23c3c',
+  pantalon: '#2a2a4a',
+  bottes: '#4a2c20',
+  lames: '#dfe6f2',
+} as const;
+
+/**
+ * Les poses de l'enfant, 12 × 16, vu de dessus un peu penché. « face » : il va vers le bas ; « dos » : vers le haut ;
+ * « profil » : vers la droite (retourné pour la gauche).
+ * b bonnet, p pompon, h cheveux, f peau, e yeux, s écharpe, m manteau, M son ombre, g gants, j pantalon, k bottes, l lames.
+ */
+const POSES = {
+  face: [
+    '.....pp.....',
+    '....bbbb....',
+    '...bbbbbb...',
+    '...hhhhhh...',
+    '...hffffh...',
+    '...feffef...',
+    '....ffff....',
+    '..ssssssss..',
+    '.gmmmmmmmmg.',
+    '.gmmmmmmmmg.',
+    '..mmmmmmmm..',
+    '..MMMMMMMM..',
+    '...jj..jj...',
+    '...jj..jj...',
+    '...kk..kk...',
+    '..lll..lll..',
+  ],
+  dos: [
+    '.....pp.....',
+    '....bbbb....',
+    '...bbbbbb...',
+    '...hhhhhh...',
+    '...hhhhhh...',
+    '...hhhhhh...',
+    '....hhhh....',
+    '..ssssssss..',
+    '.gmmmsmmmmg.',
+    '.gmmmsmmmmg.',
+    '..mmmmmmmm..',
+    '..MMMMMMMM..',
+    '...jj..jj...',
+    '...jj..jj...',
+    '...kk..kk...',
+    '..lll..lll..',
+  ],
+  profil: [
+    '....pp......',
+    '....bbbb....',
+    '...bbbbbb...',
+    '...hhhhff...',
+    '...hhhffef..',
+    '...hhhffff..',
+    '....hfff....',
+    '..sssssss...',
+    '.sssmmmmm...',
+    '...mmmmmmg..',
+    '...mmmmmm...',
+    '...MMMMMM...',
+    '....jjj.....',
+    '....jj.j....',
+    '....kk.kk...',
+    '..llllllll..',
+  ],
+} as const;
+
+type Pose = keyof typeof POSES;
+
+/** Une pose prête à poser : un mot de couleur par pixel, 0 pour le vide. */
+type Lutin = Uint32Array;
+
+const LARGEUR_ENFANT = 12;
+const HAUTEUR_ENFANT = 16;
+
+function faireLutin(lignes: readonly string[], miroir: boolean): Lutin {
+  const c: Record<string, number> = {
+    b: mot(COULEURS.bonnet),
+    p: mot(COULEURS.pompon),
+    h: mot(COULEURS.cheveux),
+    f: mot(COULEURS.peau),
+    e: mot(COULEURS.yeux),
+    s: mot(COULEURS.echarpe),
+    m: mot(COULEURS.manteau),
+    M: mot(COULEURS.manteauOmbre),
+    g: mot(COULEURS.gants),
+    j: mot(COULEURS.pantalon),
+    k: mot(COULEURS.bottes),
+    l: mot(COULEURS.lames),
+  };
+  const out = new Uint32Array(LARGEUR_ENFANT * HAUTEUR_ENFANT);
+  for (let y = 0; y < HAUTEUR_ENFANT; y++)
+    for (let x = 0; x < LARGEUR_ENFANT; x++) {
+      const ch = lignes[y][miroir ? LARGEUR_ENFANT - 1 - x : x];
+      out[y * LARGEUR_ENFANT + x] = c[ch] ?? 0;
+    }
+  return out;
+}
+
+/** Une teinte entre deux mots de couleur (t de 0 à 1). */
+function entre(a: number, b: number, t: number): number {
+  const r = (a & 255) + ((b & 255) - (a & 255)) * t;
+  const g = ((a >>> 8) & 255) + (((b >>> 8) & 255) - ((a >>> 8) & 255)) * t;
+  const bl = ((a >>> 16) & 255) + (((b >>> 16) & 255) - ((a >>> 16) & 255)) * t;
+  return ((255 << 24) | (Math.round(bl) << 16) | (Math.round(g) << 8) | Math.round(r)) >>> 0;
+}
+
+/** Une rampe tramée : la valeur u (0 à 1) choisit deux teintes voisines, la trame de Bayer les alterne. */
+function rampe(teintes: readonly number[], u: number, x: number, y: number): number {
+  const v = Math.max(0, Math.min(0.9999, u)) * (teintes.length - 1);
+  const i = Math.floor(v);
+  return v - i > bayer(x, y) ? teintes[Math.min(teintes.length - 1, i + 1)] : teintes[i];
+}
+
+/** L'ombre : la couleur deux fois plus sombre. */
+const ombre = (c: number) => (((c >>> 1) & 0x7f7f7f) | 0xff000000) >>> 0;
+
+export class RenduDesEtangs {
+  /** Le fond nu, sans traits. */
+  private readonly nu = new Uint32Array(W * H);
+  /** Le fond avec les traits des patins, tenu à jour. */
+  private readonly fond = new Uint32Array(W * H);
+  private readonly poses: Record<Pose | 'profilGauche', Lutin>;
+  private readonly glace: number[];
+  private readonly neige: number[];
+  private readonly rayure = mot(COULEURS.rayure);
+  private readonly blanc = mot(COULEURS.neige[0]);
+  private readonly ombreDeFlocon = mot(COULEURS.neige[3]);
+  /** La fonction qui pose un trait neuf, faite une fois. */
+  private readonly poserUnTrait: (i: number, fois: number) => void;
+
+  constructor(private readonly etat: EtatDesEtangs) {
+    this.glace = COULEURS.glace.map(mot);
+    this.neige = COULEURS.neige.map(mot);
+    this.poses = {
+      face: faireLutin(POSES.face, false),
+      dos: faireLutin(POSES.dos, false),
+      profil: faireLutin(POSES.profil, false),
+      profilGauche: faireLutin(POSES.profil, true),
+    };
+    this.peindreLeFond();
+    this.fond.set(this.nu);
+    this.poserUnTrait = (i, fois) => {
+      this.fond[i] = this.couleurRayee(i, fois);
+    };
+    this.relireLesTraits();
+  }
+
+  /** La glace rayée : plus claire à chaque passage, jusqu'à trois. */
+  private couleurRayee(i: number, fois: number): number {
+    if (fois === 0) return this.nu[i];
+    return entre(this.nu[i], this.rayure, Math.min(3, fois) * 0.2 + 0.1);
+  }
+
+  /** Relit tous les traits (au départ, ou après trop de traits d'un coup). */
+  private relireLesTraits(): void {
+    const t = this.etat.traits;
+    for (let i = 0; i < t.length; i++) this.fond[i] = t[i] ? this.couleurRayee(i, t[i]) : this.nu[i];
+    this.etat.traitsNeufs = 0;
+    this.etat.toutRelire = false;
+  }
+
+  /** Le fond : neige et sapins, congère, glace et reflet de la lune, quelques fêlures. Fait une fois. */
+  private peindreLeFond(): void {
+    const e = this.etat;
+    const f = e.forme;
+    const neigeEp = e.reglages.neige;
+    const sapins = this.placerLesSapins();
+    const n = { x: 0, y: 0 };
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        const p = profondeur(f, x, y, n);
+        let c: number;
+        if (p >= neigeEp) {
+          // La glace : plus profonde au milieu, plus claire vers le haut de l'écran (la lune est en haut, à gauche).
+          const ux = (x - f.cx) / f.a;
+          const uy = (y - f.cy) / f.b;
+          let u = 0.18 + 0.22 * Math.min(1, (p - neigeEp) / 30) - uy * 0.08;
+          // Le reflet de la lune : une tache longue et douce, en haut à gauche.
+          const rx = (ux + 0.38) / 0.32;
+          const ry = (uy + 0.42) / 0.16;
+          const reflet = Math.max(0, 1 - Math.sqrt(rx * rx + ry * ry));
+          u += reflet * reflet * 0.75;
+          // Près de la neige, la glace s'éclaire un peu (la neige renvoie la lune).
+          u += Math.max(0, 1 - (p - neigeEp) / 6) * 0.12;
+          c = rampe(this.glace, u, x, y);
+        } else if (p >= -7) {
+          // La congère : une crête de neige tassée sur le bord. Sa pente vers la glace est à l'ombre en bas, au soleil de lune en haut.
+          const crete = 1 - Math.abs(p - (neigeEp * 0.35)) / (neigeEp * 0.65 + 7);
+          const lune = -n.y * 0.5 - n.x * 0.3;
+          const u = 1 - Math.max(0, Math.min(1, crete * 0.8 + 0.1 + (p > neigeEp * 0.35 ? lune * 0.5 : 0.15)));
+          c = rampe(this.neige, u * 0.85, x, y);
+        } else {
+          // La neige autour, sous la lune.
+          const u = 0.25 + 0.2 * (y / H) + 0.1 * Math.sin(x * 0.05 + y * 0.03);
+          c = rampe(this.neige, u, x, y);
+        }
+        this.nu[i] = c;
+      }
+    this.peindreLesFelures();
+    for (const s of sapins) this.peindreUnSapin(s.x, s.y, s.r);
+  }
+
+  /** Quelques fêlures claires dans la glace, tirées de la graine. */
+  private peindreLesFelures(): void {
+    const e = this.etat;
+    let h = melange(e.graine, 7);
+    const t = () => (h = pasDuHasard(h)) / 4294967296;
+    const clair = this.glace[4];
+    for (let k = 0; k < 9; k++) {
+      let x = e.forme.cx + (t() - 0.5) * e.forme.a * 1.4;
+      let y = e.forme.cy + (t() - 0.5) * e.forme.b * 1.4;
+      let a = t() * Math.PI * 2;
+      const long = 10 + t() * 26;
+      for (let s = 0; s < long; s++) {
+        a += (t() - 0.5) * 0.6;
+        x += Math.cos(a);
+        y += Math.sin(a) * 0.8;
+        const xi = Math.round(x);
+        const yi = Math.round(y);
+        if (xi < 0 || yi < 0 || xi >= W || yi >= H) break;
+        if (profondeur(e.forme, xi, yi) < e.reglages.neige + 2) break;
+        this.nu[yi * W + xi] = clair;
+      }
+    }
+  }
+
+  /** Des sapins sur la neige, loin de la glace. */
+  private placerLesSapins(): { x: number; y: number; r: number }[] {
+    const e = this.etat;
+    let h = melange(e.graine, 5);
+    const t = () => (h = pasDuHasard(h)) / 4294967296;
+    const out: { x: number; y: number; r: number }[] = [];
+    for (let essai = 0; essai < 400 && out.length < 26; essai++) {
+      const x = t() * W;
+      const y = t() * H;
+      const r = 6 + t() * 8;
+      if (profondeur(e.forme, x, y + r) > -r - 6) continue;
+      if (out.some((s) => Math.hypot(s.x - x, s.y - y) < (s.r + r) * 0.9)) continue;
+      out.push({ x, y, r });
+    }
+    // Du haut vers le bas : ceux de devant passent devant.
+    return out.sort((a, b) => a.y - b.y);
+  }
+
+  /** Un sapin vu de dessus, un peu penché : des étages de branches, la neige dessus, l'ombre sur la neige. */
+  private peindreUnSapin(cx: number, cy: number, r: number): void {
+    const sapin = COULEURS.sapin.map(mot);
+    // L'ombre, vers le bas à droite.
+    for (let y = Math.floor(cy - r); y <= cy + r * 1.4; y++)
+      for (let x = Math.floor(cx - r); x <= cx + r * 2; x++) {
+        if (x < 0 || y < 0 || x >= W || y >= H) continue;
+        const dx = (x - cx - r * 0.6) / (r * 1.1);
+        const dy = (y - cy - r * 0.5) / (r * 0.6);
+        if (dx * dx + dy * dy < 1) this.nu[y * W + x] = this.neige[4];
+      }
+    // Le sapin : trois étages, du bas vers le haut.
+    for (let etage = 0; etage < 3; etage++) {
+      const re = r * (1 - etage * 0.28);
+      const ey = cy - etage * r * 0.45;
+      for (let y = Math.floor(ey - re * 0.7); y <= ey + re * 0.5; y++)
+        for (let x = Math.floor(cx - re); x <= cx + re; x++) {
+          if (x < 0 || y < 0 || x >= W || y >= H) continue;
+          const dx = (x - cx) / re;
+          const dy = (y - ey) / (re * 0.6);
+          const d = dx * dx + dy * dy;
+          if (d >= 1) continue;
+          // La lune éclaire le haut à gauche ; la neige tient sur le dessus des branches.
+          const l = -dx * 0.5 - dy * 0.8;
+          let c = l > 0.55 && d < 0.8 ? this.neige[1] : l > 0.2 ? sapin[2] : l > -0.3 ? sapin[1] : sapin[0];
+          if (l > 0.3 && (x + y * 3) % 5 === 0) c = this.neige[2];
+          this.nu[y * W + x] = c;
+        }
+    }
+  }
+
+  /**
+   * Dessine l'image dans `pixels` (mots de 32 bits RGBA, 320 × 256).
+   * `fraction` : la part du pas entamée, pour placer l'enfant entre deux pas.
+   */
+  dessiner(pixels: Uint32Array, fraction = 0): void {
+    const e = this.etat;
+    if (!lireLesTraitsNeufs(e, this.poserUnTrait)) this.relireLesTraits();
+    pixels.set(this.fond);
+
+    const p = e.enfant;
+    const x = p.x + p.vx * PAS * fraction;
+    const y = p.y + p.vy * PAS * fraction;
+
+    // La neige qui vole, derrière l'enfant quand elle est plus haut que lui à l'écran.
+    this.dessinerLesFlocons(pixels, y, false);
+
+    // L'ombre sous lui : elle dit où il est quand il tournoie.
+    const ox = Math.round(x);
+    const oy = Math.round(y);
+    for (let j = -1; j <= 1; j++)
+      for (let i = -4; i <= 4; i++) {
+        if ((j !== 0 && Math.abs(i) > 2) || ox + i < 0 || oy + j < 0 || ox + i >= W || oy + j >= H) continue;
+        const k = (oy + j) * W + ox + i;
+        pixels[k] = ombre(this.fond[k]);
+      }
+
+    // L'enfant : la pose d'après où il regarde (et la pirouette qui le fait tourner), un petit saut pendant qu'il tourne.
+    const angle = p.cap + tourDeLaPirouette(p, e.reglages);
+    const pose = this.poseDe(angle);
+    const saut = p.pirouette > 0 ? Math.round(Math.sin((p.pirouette / Math.max(1, e.reglages.pirouette * 50)) * Math.PI) * 2) : 0;
+    const penche = p.pirouette > 0 ? 0 : Math.round(p.penche * 1.4);
+    const gauche = ox - LARGEUR_ENFANT / 2;
+    const haut = oy - HAUTEUR_ENFANT + 1 - saut;
+    for (let j = 0; j < HAUTEUR_ENFANT; j++) {
+      // Le haut du corps penche dans le virage.
+      const decale = j < 11 ? penche : 0;
+      const yy = haut + j;
+      if (yy < 0 || yy >= H) continue;
+      for (let i = 0; i < LARGEUR_ENFANT; i++) {
+        const c = pose[j * LARGEUR_ENFANT + i];
+        if (c === 0) continue;
+        const xx = gauche + i + decale;
+        if (xx < 0 || xx >= W) continue;
+        pixels[yy * W + xx] = c;
+      }
+    }
+
+    this.dessinerLesFlocons(pixels, y, true);
+  }
+
+  /** La pose qui regarde le plus près de cet angle. */
+  private poseDe(angle: number): Lutin {
+    const q = Math.round(angle / (Math.PI / 2));
+    const k = ((q % 4) + 4) % 4;
+    return k === 0 ? this.poses.profil : k === 1 ? this.poses.face : k === 2 ? this.poses.profilGauche : this.poses.dos;
+  }
+
+  /** Les flocons : devant l'enfant ceux qui sont plus bas que lui à l'écran, derrière les autres. */
+  private dessinerLesFlocons(pixels: Uint32Array, yEnfant: number, devant: boolean): void {
+    const f = this.etat.flocons;
+    // D'abord les ombres des flocons en l'air, sur la neige : c'est elles qu'on voit voler sur le blanc.
+    if (!devant)
+      for (let i = 0; i < FLOCONS; i++) {
+        if (f.vie[i] === 0 || f.z[i] < 1) continue;
+        const x = Math.round(f.x[i]);
+        const y = Math.round(f.y[i]);
+        if (x < 0 || y < 0 || x >= W || y >= H) continue;
+        pixels[y * W + x] = this.ombreDeFlocon;
+      }
+    for (let i = 0; i < FLOCONS; i++) {
+      if (f.vie[i] === 0) continue;
+      if (f.y[i] >= yEnfant !== devant) continue;
+      const x = Math.round(f.x[i]);
+      const y = Math.round(f.y[i] - f.z[i]);
+      if (x < 0 || y < 0 || x >= W || y >= H) continue;
+      pixels[y * W + x] = this.blanc;
+      // Les gros flocons, tout près du sol, font deux pixels.
+      if (f.z[i] > 4 && x + 1 < W && (i & 1) === 0) pixels[y * W + x + 1] = this.blanc;
+    }
+  }
+}

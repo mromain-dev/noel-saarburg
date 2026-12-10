@@ -117,7 +117,7 @@ Cinq pistes avancent en même temps, chacune dans ses dossiers ([PLAN_FIL.md](PL
 | C2 | Le vol | Étape 2 : l'écran dessiné par code, `#evasion` ; écrire ses prompts | C1 | 13 déc. | à faire |
 | C3 | Le vol | Étape 3 : le ciel, l'aube, la neige | C2 | 15 déc. | à faire |
 | C4 | Le vol | Étapes 4 et 5 : les images, le looping, la fin | C3 ; les images | 18 déc. | à faire |
-| D1 | Les étangs | Étape 1 : la glisse, et un écran d'essai à régler avec Mathieu | | 12 déc. | à faire |
+| D1 | Les étangs | Étape 1 : la glisse, et un écran d'essai à régler avec Mathieu | | 12 déc. | **faite** (10 déc.) |
 | D2 | Les étangs | Étape 2 : les étangs, les étoiles, la glace mince | D1 | 14 déc. | à faire |
 | D3 | Les étangs | Étape 3 : l'écran complet, les traits, la vue d'ensemble ; écrire ses prompts | D2 | 16 déc. | à faire |
 | D4 | Les étangs | Étapes 4 à 6 : la lumière, les images, la fin | D3 ; les images | 19 déc. | à faire |
