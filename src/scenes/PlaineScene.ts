@@ -1,0 +1,186 @@
+import * as Phaser from 'phaser';
+import { audio } from '../audio/audio';
+import { H, PAS, W } from '../config';
+import { PasFixe } from '../core/pasFixe';
+import { type ImageIndexee, indexer } from '../gfx/cycle';
+import { pollPads, rumble } from '../input/gamepad';
+import { type DoigtDeLaPlaine, commandesVides, lireLesCommandes, memoireDesCommandes } from '../plaine/commandes';
+import { type EtatDeLaPlaine, etatDeDepart } from '../plaine/etat';
+import { avancer, reprendre } from '../plaine/plaine';
+import { CENTRE, RenduDeLaPlaine } from '../plaine/rendu';
+import { RECIT_DE_LA_DEFAITE } from '../plaine/textes';
+import palette from '../../assets/marche/marche.palette.json';
+import { halteFinie } from './fil';
+import type { DonneesDuGuru } from './GuruScene';
+
+/**
+ * La plaine (docs/plaine.md), étape 2 : l'écran dessiné par code. Peter marche à côté du dinosaure, qui porte l'enfant
+ * endormi dans sa bulle ; il repousse les ombres à coups de boules de neige, jusqu'à l'aube.
+ * Toute la logique et toute l'image viennent de src/plaine/ (testé) ; cet écran lit les commandes et avance par pas fixes.
+ * On y entre par l'adresse terminée par « #plaine » ; « ?graine=42 » donne une autre nuit. Échap ramène à l'écran titre.
+ * La défaite : l'écran « Guru Meditation » passe devant, puis la veille reprend. La fin : le fil mène à la suite.
+ */
+export class PlaineScene extends Phaser.Scene {
+  private horloge = new PasFixe(PAS);
+  etat!: EtatDeLaPlaine;
+  private rendu!: RenduDeLaPlaine;
+  private memoire = memoireDesCommandes();
+  private readonly commandes = commandesVides();
+  private readonly touches = new Set<string>();
+  private readonly doigtsPoses: DoigtDeLaPlaine[] = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
+  private readonly doigtsDuPas: DoigtDeLaPlaine[] = [];
+  private surcouche!: Phaser.Textures.CanvasTexture;
+  private ctx!: CanvasRenderingContext2D;
+  private pixels!: ImageData;
+  private mots!: Uint32Array;
+  /** L'écran « Guru Meditation » est devant : la plaine ne le relance pas. */
+  private guruLance = false;
+  private finie = false;
+  /** Le temps moyen de calcul d'une image, en millisecondes, et le plus long depuis le début. */
+  tempsDeLImage = 0;
+  tempsLePlusLong = 0;
+
+  constructor() {
+    super('plaine');
+  }
+
+  create(): void {
+    const params = new URLSearchParams(window.location.search);
+    const graine = Number(params.get('graine')) || 1;
+    this.horloge = new PasFixe(PAS);
+    this.memoire = memoireDesCommandes();
+    this.touches.clear();
+    this.guruLance = false;
+    this.finie = false;
+    this.tempsDeLImage = 0;
+    this.tempsLePlusLong = 0;
+    this.etat = etatDeDepart(graine);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    this.ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    this.pixels = this.ctx.createImageData(W, H);
+    this.mots = new Uint32Array(this.pixels.data.buffer);
+    if (this.textures.exists('plaine')) this.textures.remove('plaine');
+    this.surcouche = this.textures.addCanvas('plaine', canvas)!;
+    this.add.image(0, 0, 'plaine').setOrigin(0);
+    this.rendu = new RenduDeLaPlaine(this.etat, this.iconeDeLaBoule());
+
+    // Le clavier se lit par place de touche (AZERTY et QWERTY jouent pareil).
+    const bas = (e: KeyboardEvent) => {
+      if (e.code === 'Escape') {
+        this.scene.start('menu');
+        return;
+      }
+      this.touches.add(e.code);
+      if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+    };
+    const haut = (e: KeyboardEvent) => this.touches.delete(e.code);
+    const perdu = () => this.touches.clear();
+    window.addEventListener('keydown', bas);
+    window.addEventListener('keyup', haut);
+    window.addEventListener('blur', perdu);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      window.removeEventListener('keydown', bas);
+      window.removeEventListener('keyup', haut);
+      window.removeEventListener('blur', perdu);
+    });
+    // Après l'écran « Guru Meditation » : on reprend au début de la veille, les mains pleines.
+    const reprise = () => {
+      this.touches.clear();
+      this.memoire = memoireDesCommandes();
+      this.horloge = new PasFixe(PAS);
+      if (this.etat.mode === 'defaite') reprendre(this.etat);
+      this.guruLance = false;
+    };
+    this.events.on(Phaser.Scenes.Events.RESUME, reprise);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.RESUME, reprise));
+    this.dessiner();
+  }
+
+  /** L'icône de la boule de neige de la ville, si elle est chargée (sinon le rendu la dessine). */
+  private iconeDeLaBoule(): ImageIndexee | undefined {
+    const cle = 'ville-icone-boule-de-neige';
+    if (!this.textures.exists(cle)) return undefined;
+    const source = this.textures.get(cle).getSourceImage() as HTMLImageElement;
+    const tampon = document.createElement('canvas');
+    tampon.width = source.width;
+    tampon.height = source.height;
+    const tctx = tampon.getContext('2d', { willReadFrequently: true })!;
+    tctx.drawImage(source, 0, 0);
+    const p = tctx.getImageData(0, 0, source.width, source.height);
+    return indexer(p.data, p.width, p.height, palette.palette, false);
+  }
+
+  /** Les doigts posés (ou la souris enfoncée), en pixels du jeu. Les tableaux sont gardés d'un pas à l'autre. */
+  private doigts(): DoigtDeLaPlaine[] {
+    this.doigtsDuPas.length = 0;
+    const pointeurs = this.input.manager.pointers;
+    for (let i = 0; i < pointeurs.length && this.doigtsDuPas.length < this.doigtsPoses.length; i++) {
+      const p = pointeurs[i];
+      if (!p?.isDown) continue;
+      const d = this.doigtsPoses[this.doigtsDuPas.length];
+      d.x = p.x;
+      d.y = p.y;
+      d.pose = p.downTime;
+      this.doigtsDuPas.push(d);
+    }
+    return this.doigtsDuPas;
+  }
+
+  update(_time: number, delta: number): void {
+    if (!this.guruLance) this.horloge.avancer(delta / 1000, () => this.pas());
+    this.dessiner();
+  }
+
+  private pas(): void {
+    const e = this.etat;
+    if (e.mode === 'defaite') {
+      this.defaite();
+      return;
+    }
+    if (e.mode === 'fini') {
+      if (!this.finie) {
+        this.finie = true;
+        halteFinie(this, 'plaine');
+      }
+      return;
+    }
+    const peterX = e.peter.x - e.dino.x + CENTRE;
+    const c = lireLesCommandes(this.memoire, this.touches, pollPads(), this.doigts(), peterX, this.commandes);
+    const evenements = avancer(e, c);
+    for (let i = 0; i < evenements.n; i++) {
+      const ev = evenements.a(i);
+      if (ev === 'lance') audio.lancer();
+      else if (ev === 'ecrase' || ev === 'touche') audio.bouleQuiSEcrase();
+      else if (ev === 'ramasse') audio.prendre();
+      // Le pas lourd du dinosaure : la manette tremble un peu.
+      else if (ev === 'pas-du-dino') rumble(0.12, 0.04, 90);
+      // Le frémissement : une note de verre.
+      else if (ev === 'fremit') audio.cloche(1568, 0.08);
+      else if (ev === 'repare') audio.cloche(1175, 0.05);
+      // Le réveil : un glas doux en ré, comme dans la ville.
+      else if (ev === 'defaite') audio.cloche(73.4, 0.4);
+    }
+  }
+
+  /** La défaite : l'écran « Guru Meditation » passe devant, la plaine attend derrière, en pause. Une seule fois par défaite. */
+  private defaite(): void {
+    if (this.guruLance) return;
+    this.guruLance = true;
+    const donnees: DonneesDuGuru = { defaites: this.etat.defaites, reprendre: 'plaine', recit: RECIT_DE_LA_DEFAITE };
+    this.scene.launch('guru', donnees);
+    this.scene.pause();
+  }
+
+  private dessiner(): void {
+    const t0 = performance.now();
+    this.rendu.dessiner(this.mots, this.horloge.fraction);
+    const t = performance.now() - t0;
+    this.tempsDeLImage = this.tempsDeLImage * 0.95 + t * 0.05;
+    if (t > this.tempsLePlusLong && this.etat.pas > 10) this.tempsLePlusLong = t;
+    this.ctx.putImageData(this.pixels, 0, 0);
+    this.surcouche.refresh();
+  }
+}
