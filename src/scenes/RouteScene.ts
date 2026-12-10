@@ -16,6 +16,7 @@ import { MOTEUR, MOTEUR_SEUL, type Radio, avancerLaRadio, hauteurDuMoteur, radio
 import { partDuNoir } from '../route/poursuite';
 import { RenduDeLaRoute } from '../route/rendu';
 import type { DonneesDuGuru } from './GuruScene';
+import { halteFinie } from './fil';
 import { ouvrirLeBancDeLaRoute } from './bancDeLaRoute';
 
 /**
@@ -23,7 +24,8 @@ import { ouvrirLeBancDeLaRoute } from './bancDeLaRoute';
  * Toute la logique et toute l'image viennent de src/route/ (testé) ; cet écran lit les commandes tenues
  * (clavier, manette, doigts), avance la course par pas fixes et joue les sons : la radio (src/route/musique.ts),
  * le moteur, le vent, les bruitages.
- * On y entre par l'adresse terminée par « #route » (en attendant le poste radio de la chambre) ;
+ * On y entre par le fil (src/scenes/fil.ts : après la ville, ou CONTINUER), ou par l'adresse terminée par « #route » ;
+ * à la fin de la course, le fil reprend la main (`halteFinie`, la halte route-5) ;
  * « ?code=XXXXXXXX » court une autre route, « ?etape=3 » commence plus loin, « ?banc » ouvre le banc de la lumière.
  */
 /** La palette des images de la route (assets/route/palette.json), si elles ont été converties. */
@@ -52,8 +54,19 @@ export class RouteScene extends Phaser.Scene {
   /** La commande d'accélérateur au dernier pas, pour la charge du moteur. */
   private gazAvant = 0;
 
+  /** L'étape où commencer, donnée par le fil (src/scenes/fil.ts), ou null : celle de l'adresse. */
+  private etapeDuFil: number | null = null;
+
   constructor() {
     super('route');
+  }
+
+  /**
+   * `etape` : l'étape où commencer (0 à 4), donnée par le fil. `uneSeule` sera lu par le lot 2 (s'arrêter au bout
+   * de l'étape) ; pour l'instant, la course va jusqu'au bout de la cinquième.
+   */
+  init(data: { etape?: number; uneSeule?: boolean }): void {
+    this.etapeDuFil = typeof data?.etape === 'number' ? data.etape : null;
   }
 
   /** Les pixels d'une image chargée (RGBA), ou rien. */
@@ -88,7 +101,7 @@ export class RouteScene extends Phaser.Scene {
   create(): void {
     const params = new URLSearchParams(window.location.search);
     const graine = graineDuCode(params.get('code') ?? '') ?? GRAINE_DU_JEU;
-    const etape = Math.max(0, Math.min(4, Number(params.get('etape') ?? 0) || 0));
+    const etape = Math.max(0, Math.min(4, this.etapeDuFil ?? (Number(params.get('etape') ?? 0) || 0)));
     this.horloge = new PasFixe(PAS);
     this.etat = etatDeDepart(graine, etape);
     const meteo = params.get('meteo') as Meteo | null;
@@ -175,7 +188,7 @@ export class RouteScene extends Phaser.Scene {
       audio.arreterLeMoteur();
       audio.arreterLeDerapage();
       musique.arreter(0.5);
-      this.scene.start('hub');
+      halteFinie(this, 'route-5');
       return;
     }
     const conduite = lireLaConduite(this.memoire, this.touches, pollPads(), this.doigts());

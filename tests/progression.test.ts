@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DISQUETTE,
+  disquette,
+  finirJusqua,
+  suivante,
   EPREUVES,
   FIL,
   JOUETS,
@@ -98,7 +100,39 @@ describe('le fil du jeu', () => {
   });
 
   it('numérote les disquettes de 2 à 7, dans l’ordre des épreuves', () => {
-    expect(EPREUVES.map((e) => DISQUETTE[e])).toEqual([2, 3, 4, 5, 6, 7]);
+    expect(EPREUVES.map((e) => disquette(e))).toEqual([2, 3, 4, 5, 6, 7]);
+  });
+
+  it('compte les disquettes d’après les épreuves qui ont leur écran : à Noël, 2, 3, 4', () => {
+    const noel = (h: string) => !['relais', 'chalet', 'parc'].includes(h);
+    expect(disquette('etangs', noel)).toBe(2);
+    expect(disquette('plaine', noel)).toBe(3);
+    expect(disquette('evasion', noel)).toBe(4);
+    const seulePlaine = (h: string) => h !== 'relais' && h !== 'chalet' && h !== 'etangs' && h !== 'evasion' && h !== 'parc';
+    expect(disquette('plaine', seulePlaine)).toBe(2);
+  });
+
+  it('trouve la halte suivante qui a son écran', () => {
+    const ville = (h: string) => h === 'ville' || h.startsWith('route-') || h === 'fin';
+    expect(suivante('ville', ville)).toBe('route-1');
+    expect(suivante('route-1', ville)).toBe('route-2');
+    expect(suivante('route-5', ville)).toBe('fin');
+    expect(suivante('fin', ville)).toBe('fin');
+  });
+
+  it('finit d’une traite les étapes de la route courues d’affilée, sans passer une épreuve qui existe', () => {
+    const ville = (h: string) => h === 'ville' || h.startsWith('route-') || h === 'fin';
+    expect(halteEnCours(finirJusqua(jusqua('route-1'), 'route-5', ville))).toBe('fin');
+    expect(halteEnCours(finirJusqua(jusqua('route-3'), 'route-5', ville))).toBe('fin');
+    // Une épreuve qui a son écran, en chemin : elle reste à jouer.
+    const avecEtangs = (h: string) => ville(h) || h === 'etangs';
+    expect(halteEnCours(finirJusqua(jusqua('route-1'), 'route-5', avecEtangs))).toBe('etangs');
+    // La ville : on passe la chambre absente, on arrive à la route.
+    expect(halteEnCours(finirJusqua(partieNeuve(), 'ville', ville))).toBe('route-1');
+    // La route ouverte par son adresse, la ville pas finie : rien ne change.
+    expect(halteEnCours(finirJusqua(partieNeuve(), 'route-5', ville))).toBe('ville');
+    // Une halte déjà derrière : rien ne change.
+    expect(halteEnCours(finirJusqua(jusqua('route-3'), 'ville', ville))).toBe('route-3');
   });
 });
 

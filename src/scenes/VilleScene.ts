@@ -24,6 +24,7 @@ import { HABITANTS, type Habitant } from '../ville/carte';
 import { type Bascule, type Consigne, FONDUS, MORCEAUX, avancerLaBascule, basculeNeuve, ordreA, reprendreLaBascule, tempsDeLOrdre } from '../ville/musique';
 import palette from '../../assets/marche/marche.palette.json';
 import type { DonneesDuGuru } from './GuruScene';
+import { halteFinie } from './fil';
 
 /** La palette de la pièce de l'enfant, si son image existe. */
 const PALETTE_DE_LA_PIECE = import.meta.glob<{ palette: string[] }>('../../assets/ville/piece.palette.json', { eager: true, import: 'default' });
@@ -234,9 +235,9 @@ export class VilleScene extends Phaser.Scene {
       this.defaite();
       return;
     }
-    // Le chat touché, le noir venu : la suite, le « hub » (en attendant la chambre d'enfant).
+    // Le chat touché, le noir venu : la halte est finie, le fil mène à la suivante (src/scenes/fil.ts).
     if (this.etat.mode === 'fini') {
-      this.scene.start('hub');
+      halteFinie(this, 'ville');
       return;
     }
     const actions = lireLesActions(this.memoire, this.touches, pollPads(), this.toucher());

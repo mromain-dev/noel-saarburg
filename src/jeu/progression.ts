@@ -29,8 +29,20 @@ export const FIL = [
 ] as const;
 export type Halte = (typeof FIL)[number];
 
-/** Le numéro de la disquette demandée avant chaque épreuve (la ville et la route tiennent sur la première). */
-export const DISQUETTE: Readonly<Record<Epreuve, number>> = { relais: 2, chalet: 3, etangs: 4, plaine: 5, evasion: 6, parc: 7 };
+/**
+ * Le numéro de la disquette demandée avant une épreuve. Il se compte (décidé pour Noël, PLAN_NOEL.md, partie 2) :
+ * la ville et la route tiennent sur la première ; puis chaque épreuve qui a son écran prend le numéro suivant.
+ * Avec toutes les épreuves : 2 à 7. À Noël, avec les étangs, la plaine et le vol : 2, 3, 4.
+ * `existe` dit si une halte a son écran. L'épreuve demandée compte toujours : sa disquette porte au moins le 2.
+ */
+export function disquette(epreuve: Epreuve, existe: (halte: Halte) => boolean = () => true): number {
+  let numero = 1;
+  for (const e of EPREUVES) {
+    if (existe(e) || e === epreuve) numero++;
+    if (e === epreuve) break;
+  }
+  return numero;
+}
 
 /** Ce qu'on touche dans la chambre, et la halte où chacun mène une fois le jeu fini. Le poste mène à la route entière. */
 export const JOUETS = {
@@ -98,6 +110,27 @@ export function sauter(progression: Progression, existe: (halte: Halte) => boole
   let rang = borner(progression.rang);
   while (rang < DERNIER && !existe(FIL[rang])) rang++;
   return rang === progression.rang ? progression : { rang };
+}
+
+/** La première halte après `halte` qui a son écran (ou la « fin ») : là où mène le passage. */
+export function suivante(halte: Halte, existe: (halte: Halte) => boolean): Halte {
+  let rang = FIL.indexOf(halte) + 1;
+  while (rang < DERNIER && !existe(FIL[rang])) rang++;
+  return FIL[Math.min(rang, DERNIER)];
+}
+
+/**
+ * Une halte vient d'être finie, peut-être plus loin que la halte en cours : la route courue d'une traite finit
+ * toutes ses étapes à la fois. On avance tant que la halte en cours est une étape de la route (ou n'a pas d'écran),
+ * jusqu'à `halte` comprise. Une épreuve qui a son écran, rencontrée en chemin, arrête l'avance : elle reste à jouer.
+ * Une halte qui n'est ni en cours ni devant (ouverte par son adresse) ne change rien.
+ */
+export function finirJusqua(progression: Progression, halte: Halte, existe: (halte: Halte) => boolean): Progression {
+  const cible = FIL.indexOf(halte);
+  let p = sauter(progression, existe);
+  const avance = () => !jeuFini(p) && p.rang <= cible && (p.rang === cible || etapeDeLaRoute(halteEnCours(p)) !== null);
+  while (avance()) p = sauter(finir(p, halteEnCours(p)), existe);
+  return p;
 }
 
 /** L'étape de la route d'une halte, de 0 à 4 ; null si ce n'est pas la route. */

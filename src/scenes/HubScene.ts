@@ -12,8 +12,9 @@ export const A_SUIVRE = 'À SUIVRE';
 const ATTENTE = 150;
 
 /**
- * Le « hub », en attendant la chambre d'enfant d'où partent les mondes : un écran noir, « À suivre », la neige qui tombe.
- * On y arrive en touchant le chat en peluche, à la fin de la ville. Un appui ramène à l'écran titre.
+ * L'écran « À suivre » : un écran noir, « À suivre », la neige qui tombe. C'est l'écran de la halte « fin » tant que
+ * la fin n'est pas faite (src/scenes/fil.ts) : on y arrive au bout de la route. Un appui ramène à l'écran titre,
+ * où CONTINUER reprend la partie gardée.
  */
 export class HubScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
