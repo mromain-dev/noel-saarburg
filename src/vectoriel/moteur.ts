@@ -3,8 +3,9 @@ import { bayer, rgb } from '../gfx/palette';
 
 /**
  * Le moteur vectoriel : des polygones en aplats et des traits, recalculés à chaque image, posés dans un repère
- * (placé, tourné, agrandi). Le jeu est en images ; le vectoriel ne sert qu'à la lettre de l'enfant :
- * son écriture, ses dessins qui se tracent au crayon (src/bouteille/lettre.ts), et à quelques effets (les ronds dans l'eau).
+ * (placé, tourné, agrandi). Le jeu est surtout en images ; le vectoriel sert là où il est plus juste (décidé par Mathieu
+ * le 11 décembre 2026) : la lettre de l'enfant, son écriture, ses dessins qui se tracent au crayon (src/bouteille/lettre.ts),
+ * l'étiquette de la disquette du passage (src/passage/etiquette.ts), et quelques effets (les ronds dans l'eau).
  * On y trouve aussi les clés d'animation (une valeur par temps, en douceur) et le montage des plans d'une séquence.
  * Sans Phaser : les tests dessinent les images.
  */

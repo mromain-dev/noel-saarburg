@@ -54,7 +54,7 @@ La méthode pour faire un nouvel effet est dans [effets.md](effets.md).
 
 ### Le moteur vectoriel (`src/vectoriel/`)
 
-La seule exception au « tout en images ». Des polygones et des traits recalculés à chaque image, des clés d'animation et un montage de plans. Il sert à la lettre de l'enfant (l'écriture, les dessins au crayon) et à quelques effets, comme les ronds dans l'eau.
+Des polygones et des traits recalculés à chaque image, des clés d'animation et un montage de plans. Depuis le 11 décembre 2026, il a sa place partout où il est plus juste qu'une image, ou quand Mathieu le demande. Il sert à la lettre de l'enfant (l'écriture, les dessins au crayon), au numéro et à l'étoile que l'enfant trace sur l'étiquette de la disquette (`src/passage/etiquette.ts`), et à quelques effets, comme les ronds dans l'eau.
 
 ### Le son (`src/audio/`)
 
