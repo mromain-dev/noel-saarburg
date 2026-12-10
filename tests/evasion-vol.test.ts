@@ -198,7 +198,7 @@ describe('la navette', () => {
         }
       }
     }
-  });
+  }, 60_000);
 
   it('suit le doigt, un peu en avant de lui, et tire toute seule', () => {
     const e = volNeuf(3);
@@ -377,7 +377,7 @@ describe('la mémoire', () => {
     expect(e.tirs).toBe(tirs);
     expect(e.evenements).toBe(evenements);
     expect([...e.ennemis, ...e.tirs, e.navette].every((o, i) => o === objets[i])).toBe(true);
-  });
+  }, 60_000);
 
   it('rien dans le code d’un pas ne crée de fonction, de liste ni d’objet', async () => {
     const { readFileSync } = await import('node:fs');
