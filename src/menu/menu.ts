@@ -8,19 +8,21 @@ import { EMPREINTE, TEMPS } from '../ouverture/sequence';
  * L'image est dans rendu.ts ; l'écran (clavier, manette, tactile) dans src/scenes/MenuScene.ts.
  */
 
-export type Choix = 'jouer' | 'intro' | 'plein-ecran';
+export type Choix = 'continuer' | 'jouer' | 'intro' | 'plein-ecran';
 
 export interface Option {
   choix: Choix;
   texte: string;
 }
 
-/** Les choix du menu. Le plein écran n'est proposé que là où le navigateur le permet (pas sur iPhone). */
-export function optionsDuMenu(pleinEcranPossible: boolean, enPleinEcran: boolean): Option[] {
-  const options: Option[] = [
-    { choix: 'jouer', texte: 'JOUER' },
-    { choix: 'intro', texte: "REVOIR L'INTRO" },
-  ];
+/**
+ * Les choix du menu. CONTINUER n'est proposé qu'avec une partie gardée (src/jeu/sauvegarde.ts), et vient en premier :
+ * c'est lui qu'on veut d'ordinaire. Le plein écran n'est proposé que là où le navigateur le permet (pas sur iPhone).
+ */
+export function optionsDuMenu(pleinEcranPossible: boolean, enPleinEcran: boolean, partieGardee = false): Option[] {
+  const options: Option[] = [];
+  if (partieGardee) options.push({ choix: 'continuer', texte: 'CONTINUER' });
+  options.push({ choix: 'jouer', texte: 'JOUER' }, { choix: 'intro', texte: "REVOIR L'INTRO" });
   if (pleinEcranPossible) options.push({ choix: 'plein-ecran', texte: enPleinEcran ? 'FENÊTRE' : 'PLEIN ÉCRAN' });
   return options;
 }

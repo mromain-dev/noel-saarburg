@@ -9,11 +9,14 @@ import { padActive, padButton, pollPads } from '../input/gamepad';
 import { type Choix, type Commande, DUREES, deplacer, invite, optionSous, optionsDuMenu, pied } from '../menu/menu';
 import { RenduDuMenu } from '../menu/rendu';
 import { DEBUT_DU_MENU, MORCEAU_DE_L_INTRO, ORDRE_DU_MENU } from '../ouverture/musique';
+import { effacer, partieCommencee } from '../jeu/sauvegarde';
 import { construireLaFenetre } from './fenetre';
+import { continuer } from './fil';
 
 /**
  * L'écran titre (docs/ecran-titre.md) : la fenêtre givrée où le titre vient de s'écrire, et le menu dans le grand carreau.
- * JOUER lance la séquence de la bouteille ; REVOIR L'INTRO la relance depuis le studio ; PLEIN ÉCRAN là où c'est possible.
+ * CONTINUER (avec une partie gardée) reprend le fil (src/scenes/fil.ts) ; JOUER efface la partie gardée et lance la séquence
+ * de la bouteille ; REVOIR L'INTRO la relance depuis le studio ; PLEIN ÉCRAN là où c'est possible.
  * Clavier : flèches et Entrée. Manette : croix ou stick, puis le bouton du bas. Tactile et souris : on touche un choix.
  * Sans un geste pendant une minute, l'intro repasse, comme sur les jeux de l'époque.
  * Toute l'image vient de src/menu/ (testé).
@@ -26,6 +29,8 @@ export class MenuScene extends Phaser.Scene {
   /** Temps depuis qu'on quitte l'écran ; négatif tant qu'on y reste. */
   sortie = -1;
   private suite = 'bouteille';
+  /** Une partie est gardée : CONTINUER est proposé. Lu une fois, à l'arrivée sur l'écran. */
+  private partieGardee = false;
   private duNoir = false;
   private dernierGeste = 0;
   private commande: Commande = 'clavier';
@@ -50,6 +55,7 @@ export class MenuScene extends Phaser.Scene {
     this.selection = 0;
     this.sortie = -1;
     this.dernierGeste = 0;
+    this.partieGardee = partieCommencee();
     this.padAvant = { haut: true, bas: true, valider: true };
     this.commande = window.matchMedia?.('(pointer: coarse)').matches ? 'tactile' : 'clavier';
     audio.precharger();
@@ -76,7 +82,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private options() {
-    return optionsDuMenu(fullscreenSupported(), isFullscreen());
+    return optionsDuMenu(fullscreenSupported(), isFullscreen(), this.partieGardee);
   }
 
   /** Vrai si les gestes comptent : pas dans les premiers instants, ni une fois l'écran quitté. */
@@ -130,7 +136,9 @@ export class MenuScene extends Phaser.Scene {
       toggleFullscreen();
       return;
     }
-    this.quitter(choix === 'jouer' ? 'bouteille' : 'titre');
+    // JOUER repart de la bouteille, avec une partie neuve ; CONTINUER reprend la partie gardée.
+    if (choix === 'jouer') effacer();
+    this.quitter(choix === 'jouer' ? 'bouteille' : choix === 'continuer' ? 'continuer' : 'titre');
   }
 
   /** Quitte l'écran : le menu s'efface, le givre recouvre le titre, puis l'écran suivant commence. */
@@ -149,7 +157,10 @@ export class MenuScene extends Phaser.Scene {
     this.rendu.pas();
     if (this.sortie >= 0) {
       this.sortie += PAS;
-      if (this.sortie >= DUREES.sortie) this.scene.start(this.suite, this.suite === 'titre' ? STUDIO : undefined);
+      if (this.sortie >= DUREES.sortie) {
+        if (this.suite === 'continuer') continuer(this);
+        else this.scene.start(this.suite, this.suite === 'titre' ? STUDIO : undefined);
+      }
       return;
     }
     const pad = pollPads();

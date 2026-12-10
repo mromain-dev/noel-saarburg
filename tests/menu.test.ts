@@ -36,7 +36,7 @@ const etat = (e: Partial<EtatDuMenu> = {}): EtatDuMenu => ({
 
 describe('l’ordre des écrans', () => {
   it('commence au studio, sauf si l’adresse nomme un écran', () => {
-    expect(ECRANS).toEqual(['titre', 'marche', 'montee', 'ouverture', 'menu', 'bouteille', 'ville', 'route', 'guru']);
+    expect(ECRANS).toEqual(['titre', 'marche', 'montee', 'ouverture', 'menu', 'bouteille', 'ville', 'route', 'guru', 'passage']);
     expect(premierEcran('')).toBe('titre');
     expect(premierEcran('#studio')).toBe('titre');
     expect(premierEcran('#titre')).toBe('menu');
@@ -64,6 +64,12 @@ describe('le menu de l’écran titre', () => {
     expect(optionsDuMenu(true, true)[2].texte).toBe('FENÊTRE');
   });
 
+  it('propose CONTINUER en premier, seulement avec une partie gardée', () => {
+    expect(optionsDuMenu(true, false, false).map((o) => o.choix)).toEqual(['jouer', 'intro', 'plein-ecran']);
+    expect(optionsDuMenu(true, false, true).map((o) => o.choix)).toEqual(['continuer', 'jouer', 'intro', 'plein-ecran']);
+    expect(optionsDuMenu(true, false, true)[0].texte).toBe('CONTINUER');
+  });
+
   it('fait le tour des choix, dans les deux sens', () => {
     expect(deplacer(0, 3, 1)).toBe(1);
     expect(deplacer(2, 3, 1)).toBe(0);
@@ -72,7 +78,7 @@ describe('le menu de l’écran titre', () => {
 
   it('tient dans le grand carreau, entre le titre et l’empreinte de la main', () => {
     const textes = [
-      ...optionsDuMenu(true, false).map((o) => `> ${o.texte} <`),
+      ...optionsDuMenu(true, false, true).map((o) => `> ${o.texte} <`),
       '> FENÊTRE <',
       invite('clavier'),
       invite('tactile'),
@@ -107,6 +113,9 @@ describe('le menu de l’écran titre', () => {
     expect(optionSous(10, zones[0].y + 2, 3)).toBe(-1);
     expect(optionSous(160, zones[2].y + zones[2].h, 3)).toBe(-1);
     expect(optionSous(160, MISE_EN_PAGE.invite, 3)).toBe(-1);
+    // Avec CONTINUER, quatre choix : le dernier reste au-dessus de l'invite.
+    const quatre = zonesDesOptions(4);
+    expect(quatre[3].y + quatre[3].h).toBeLessThanOrEqual(MISE_EN_PAGE.invite);
   });
 
   it('parle au joueur selon ce qu’il a en main', () => {
