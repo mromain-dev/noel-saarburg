@@ -4,6 +4,7 @@ import { CELL_W, glyphPixels } from '../gfx/glyphs';
 import {
   BOUTON,
   type Disposition,
+  TEINTES_DES_BOUTONS,
   type GenreDeCroix,
   type Rect,
   montrerLaManette,
@@ -11,6 +12,7 @@ import {
   poserLeStick,
   surUneVraieManette,
   tailleDeLaCroix,
+  lireLaCroix,
   tenirLeBouton,
   toutLacher,
 } from './manetteAEcran';
@@ -29,6 +31,67 @@ import {
 const GIVRE: readonly [number, number, number] = [0xee, 0xee, 0xff];
 const NUIT: readonly [number, number, number] = [0x10, 0x14, 0x3a];
 const OR: readonly [number, number, number] = [0xff, 0xc8, 0x5a];
+
+/** Le mot sous un bouton : l'or d'une lampe, qui s'éclaire quand on appuie, cerné de nuit pour se lire sur tout. */
+const MOT: readonly [number, number, number] = [0xe3, 0x9b, 0x27];
+const MOT_ALLUME: readonly [number, number, number] = [0xff, 0xe6, 0xa0];
+
+// ——— Les images de la manette (assets/manette/, faites par `npm run manette`) ———
+
+const URLS_DES_IMAGES = import.meta.glob<string>('../../assets/manette/*.png', { eager: true, import: 'default' });
+
+interface Pixels {
+  l: number;
+  h: number;
+  data: Uint8ClampedArray;
+}
+/** Les images lues, par nom ; vide tant qu'elles ne sont pas toutes chargées : la manette est alors dessinée par code. */
+const images = new Map<string, Pixels>();
+let imagesPretes = false;
+
+/** Charge les images une fois ; quand toutes sont là, les commandes se redessinent avec elles. */
+function chargerLesImages(): void {
+  const entrees = Object.entries(URLS_DES_IMAGES);
+  const lues = new Map<string, Pixels>();
+  let reste = entrees.length;
+  for (const [chemin, url] of entrees) {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = img.width;
+      c.height = img.height;
+      const ctx = c.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(img, 0, 0);
+        lues.set(chemin.replace(/^.*\/(.*)\.png$/, '$1'), { l: img.width, h: img.height, data: ctx.getImageData(0, 0, img.width, img.height).data });
+      }
+      if (--reste > 0) return;
+      for (const [nom, p] of lues) images.set(nom, p);
+      imagesPretes = true;
+      for (const commande of commandes) commande.dessiner();
+    };
+    img.onerror = () => {
+      reste--;
+    };
+    img.src = url;
+  }
+}
+
+/** Le pixel (x, y) d'une image, ou null : hors d'elle, ou transparent. */
+function pixelDe(nom: string, x: number, y: number): readonly [readonly [number, number, number], number] | null {
+  const p = images.get(nom);
+  if (!p || x < 0 || y < 0 || x >= p.l || y >= p.h) return null;
+  const i = (y * p.l + x) * 4;
+  return p.data[i + 3] ? [[p.data[i], p.data[i + 1], p.data[i + 2]], 255] : null;
+}
+
+/** Les branches de la croix que le pouce enfonce : une seule pour la ville, deux pour une diagonale des étangs. */
+function branchesTenues(genre: GenreDeCroix): { haut: boolean; droite: boolean; bas: boolean; gauche: boolean } {
+  const s = { x: 0, y: 0 };
+  if (pouce.pose) lireLaCroix(genre, pouce.x, pouce.y, s);
+  const seuil = 0.38;
+  return { haut: s.y < -seuil, droite: s.x > seuil, bas: s.y > seuil, gauche: s.x < -seuil };
+}
 
 interface Commande {
   toile: HTMLCanvasElement;
@@ -148,7 +211,33 @@ function dansLaFleche(x: number, y: number, cx: number, cy: number, dx: number, 
   return a >= -t && a <= t && b <= (t - a) / 2;
 }
 
+/** La croix en images : le bois au repos, et par-dessus, chaque branche enfoncée ; pour les courses, deux touches. */
+function dessinerLaCroixEnImages(c: HTMLCanvasElement, genre: GenreDeCroix): void {
+  const tenues = branchesTenues(genre);
+  if (genre === 'horizontale') {
+    const { l, h } = tailleDeLaCroix(genre);
+    peindre(c, (x, y) => {
+      if (x < h) return pixelDe(tenues.gauche ? 'gauche-enfoncee' : 'gauche', x, y);
+      if (x >= l - h) return pixelDe(tenues.droite ? 'droite-enfoncee' : 'droite', x - (l - h), y);
+      return null;
+    });
+    return;
+  }
+  const dessus = (['haut', 'droite', 'bas', 'gauche'] as const).filter((b) => tenues[b]).map((b) => `croix-${b}`);
+  peindre(c, (x, y) => {
+    for (const nom of dessus) {
+      const p = pixelDe(nom, x, y);
+      if (p) return p;
+    }
+    return pixelDe('croix', x, y);
+  });
+}
+
 function dessinerLaCroix(c: HTMLCanvasElement, genre: GenreDeCroix): void {
+  if (imagesPretes) {
+    dessinerLaCroixEnImages(c, genre);
+    return;
+  }
   const { l, h } = tailleDeLaCroix(genre);
   const cx = (l - 1) / 2;
   const cy = (h - 1) / 2;
@@ -206,15 +295,26 @@ function dessinerLaCroix(c: HTMLCanvasElement, genre: GenreDeCroix): void {
   });
 }
 
-function dessinerLeBouton(c: HTMLCanvasElement, texte: string, tenu: boolean): void {
+/**
+ * Un bouton : en images, le verre serti de laiton sur son socle de bois, enfoncé et allumé quand on le tient ;
+ * sinon, un rond dessiné par code. Dessous, ce qu'il fait, en or cerné de nuit.
+ */
+function dessinerLeBouton(c: HTMLCanvasElement, texte: string, tenu: boolean, rang: number): void {
   const cx = (BOUTON.l - 1) / 2;
-  const cy = BOUTON.rayon - 0.5;
-  const mot = lettres(texte, cx, BOUTON.rayon * 2 + 1 - 3);
+  const mot = lettres(texte, cx, BOUTON.socle - 2);
+  const cerne = new Set<number>();
+  for (const k of mot) for (const v of [k - 1, k + 1, k - 1000, k + 1000]) if (!mot.has(v)) cerne.add(v);
+  const x0 = Math.round((BOUTON.l - BOUTON.socle) / 2);
+  const image = `bouton-${TEINTES_DES_BOUTONS[Math.min(rang, TEINTES_DES_BOUTONS.length - 1)]}${tenu ? '-enfoncee' : ''}`;
+  const rayon = BOUTON.socle / 2 - 1;
+  const cy = BOUTON.socle / 2 - 0.5;
   peindre(c, (x, y) => {
-    if (mot.has(y * 1000 + x)) return [tenu ? OR : GIVRE, tenu ? 255 : 210];
+    if (mot.has(y * 1000 + x)) return [tenu ? MOT_ALLUME : MOT, 255];
+    if (cerne.has(y * 1000 + x)) return [NUIT, 255];
+    if (imagesPretes) return pixelDe(image, x - x0, y);
     const r = Math.hypot(x - cx, y - cy);
-    if (r > BOUTON.rayon) return null;
-    if (r > BOUTON.rayon - 1.4) return [GIVRE, tenu ? 240 : 170];
+    if (r > rayon) return null;
+    if (r > rayon - 1.4) return [GIVRE, tenu ? 240 : 170];
     return tenu ? [OR, 220] : [NUIT, 120];
   });
 }
@@ -261,10 +361,10 @@ function construire(d: Disposition): void {
   commandes.push(laCroix);
 
   // Les boutons : tenus tant qu'un doigt est dessus.
-  for (const b of d.boutons) {
+  d.boutons.forEach((b, rang) => {
     const c = toile(BOUTON.l, BOUTON.h);
     const doigts = new Set<number>();
-    const dessiner = () => dessinerLeBouton(c, b.texte, doigts.size > 0);
+    const dessiner = () => dessinerLeBouton(c, b.texte, doigts.size > 0, rang);
     c.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       doigts.add(e.pointerId);
@@ -280,7 +380,7 @@ function construire(d: Disposition): void {
     };
     for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) c.addEventListener(ev, lacher);
     commandes.push({ toile: c, dessiner });
-  }
+  });
   for (const c of commandes) {
     calque.appendChild(c.toile);
     c.dessiner();
@@ -302,6 +402,7 @@ function vibrer(): void {
  */
 export function installerLaManetteAEcran(game: Phaser.Game): { montree: () => boolean; apres: (place: PlaceDeLaManette | null) => void; brancher: (recadrer: () => void) => void } {
   jeu = game;
+  chargerLesImages();
   calque = document.createElement('div');
   const s = calque.style;
   s.position = 'fixed';

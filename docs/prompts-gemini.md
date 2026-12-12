@@ -1349,6 +1349,35 @@ Les quatre images sont venues au premier essai (Nano Banana 3), belles, dans les
 
 Le cadre est avivé à moitié (`eclat` 0,5) : à plein, le bois tire sur l'orange et prend le pas sur la vue. Les boutons et la jauge sont avivés à plein. Tout est dans la palette de la marche. Voir [ville.md](ville.md), « L'habillage ».
 
+## S. La manette à l'écran (12 décembre 2026)
+
+Au doigt, la manette à l'écran était grise et creuse, « triste ». Elle reprend le bois, le laiton et la glace de l'interface de la ville (partie R) : de vrais boutons sur un vrai objet de bois, comme un vieux poste de radio. Un premier essai en boules de Noël a été jugé trop kitsch par Mathieu : on a gardé le verre qui s'allume, pas la décoration.
+
+Ce que l'enfant reçoit ici : chaque appui allume une petite lumière chaude sous le doigt.
+
+Avec chaque prompt, joindre une image de la même famille, pour garder le même bois et le même or : R3 (`ville-interface-fleches-gemini.jpg`) pour S2, puis S2 pour S1.
+
+| Ordre | Fichier | Sujet | Format | Taille dans le jeu | État |
+| --- | --- | --- | --- | --- | --- |
+| S2 | `manette-croix-gemini.jpg` | la croix au repos, puis chaque branche enfoncée | 2:1 | 48 × 48 | reçue, dans le jeu |
+| S1 | `manette-boutons-gemini.jpg` | quatre boutons de verre, au repos puis enfoncés | 2:1 | 30 × 30, le mot dessous | reçue au deuxième essai, dans le jeu |
+
+Le premier S1 avait un bouton ambre qui se perdait sur le bois, et des dômes enfoncés qui ne descendaient pas : le deuxième prompt demande un verre de givre et un enfoncement visible sans la lumière (un croissant d'ombre en haut, l'ombre portée qui disparaît).
+
+### S1. Les boutons
+
+« Reprendre exactement le socle de bois, ses rivets, le laiton doré et la façon de dessiner de l'image jointe. Chaque socle doit avoir exactement la taille d'un socle de l'image jointe. Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou : ombrage en trois ou quatre paliers, tramage ordonné discret. Lumière d'en haut à gauche. Aucun texte, aucune lettre, aucun chiffre, aucun symbole sur les boutons. Une planche de huit boutons d'appareil, réalistes et sobres, comme sur un vieux poste de radio en bois ou une console de jeu de 1985 : chaque bouton est un dôme de verre épais, teinté, parfaitement rond, serti dans une bague de laiton (#7d2300, #e39b27, #ffbe11), au milieu d'un socle carré de bois aux rivets dorés, identique à ceux de l'image jointe. Vus de face, en deux rangées de quatre, bien séparés, à intervalles égaux, tous exactement de la même taille. Les quatre teintes du verre, dans cet ordre, sourdes et profondes, et qui tranchent nettement sur le bois brun : 1. rubis (#3a0400, #7a1500, #cd2304) ; 2. saphir (#090c39, #2e2486, #305ba1) ; 3. vert sapin (#0a2414, #1f4a2a, #3f7a3a) ; 4. givre, un verre blanc bleuté laiteux (#6d7fba, #9db0e3, #eeeeff), jamais jaune ni brun. Rangée du haut : les quatre boutons au repos, bien en relief au-dessus du bois. Le dôme est bombé, un seul reflet net et étroit en haut à gauche, une ombre franche portée sur le bois en bas à droite. Rangée du bas : exactement les mêmes boutons, enfoncés, et cela doit se voir sans la lumière : le socle de bois, ses rivets et la bague de laiton restent identiques au pixel près ; le dôme est descendu de trois pixels dans sa bague : en haut, entre la bague et le verre, un croissant d'ombre très sombre apparaît ; en bas, le verre touche la bague ; le dôme paraît plus plat : son reflet est plus petit et plus pâle ; l'ombre portée sur le bois a disparu ; une lumière chaude s'allume sous le verre, comme une lampe de poste : une lueur diffuse qui remplit le tiers central du dôme, de sa propre couleur jusqu'à un cœur clair (#ffbe11), sans halo hors de la bague, sans étincelle, sans point lumineux minuscule. Tout autour et entre les socles : un aplat magenta pur #ff00ff, uni, sans ombre portée, sans damier. Format 2:1. »
+
+### S2. La croix
+
+« Reprendre exactement le bois, le laiton doré, la glace bleue et la façon de dessiner de l'image jointe. Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou : ombrage en trois ou quatre paliers, tramage ordonné discret. Lumière d'en haut à gauche. Aucun texte, aucune lettre, aucun chiffre. Une planche de cinq croix directionnelles identiques, comme sur une manette de jeu réelle de 1985, côte à côte sur une seule rangée, bien séparées, vues de face, toutes exactement de la même taille. Chaque croix est une pièce épaisse de bois sombre et poli (#3f1000, #7d2300, #934000), aux bords arrondis, posée dans un creux rond cerclé d'un anneau de laiton (#7d2300, #e39b27, #ffbe11). Au bout de chaque branche, une flèche taillée dans une glace bleue est incrustée dans le bois (#2e2486, #305ba1, #678dee, #9db0e3), pointée vers l'extérieur. Au centre, un petit creux rond. 1. La croix au repos : les quatre branches au même niveau, les flèches froides. 2. La même croix, la branche du haut enfoncée : cette branche est un peu plus sombre et plus basse, son ombre inversée, et sa flèche s'éclaire d'une lumière chaude par-dessous (#ffbe11). Les trois autres ne changent pas. 3. La même chose avec la branche de droite enfoncée. 4. La même chose avec la branche du bas enfoncée. 5. La même chose avec la branche de gauche enfoncée. Sans halo autour de la croix, sans étincelle. Tout autour et entre les croix : un aplat magenta pur #ff00ff, uni, sans ombre portée, sans damier. Format 2:1. »
+
+### La conversion
+
+`npm run manette` (`scripts/manette.ts`) écrit `assets/manette/` dans la palette de la marche. La croix au repos en 48 × 48 ; pour chaque branche, seulement les pixels qui changent, sur la branche elle-même (ailleurs, ce n'est que le bruit de l'image), posés par-dessus la croix au repos : deux branches à la fois font une diagonale. La croix des courses prend les touches gauche et droite de R3, en 30 × 30. Les boutons font 30 × 30 : le principal en rubis, puis saphir, sapin, givre. Les mots sous les boutons, en or cerné de nuit, restent écrits par le code.
+
+![La manette à l'écran, la ville tenue couchée](manette-ville.png)
+
 ## Avant de m'envoyer les images
 
 Pour chaque image, vérifier :

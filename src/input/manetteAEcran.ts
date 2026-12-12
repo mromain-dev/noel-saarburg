@@ -65,8 +65,14 @@ export const DISPOSITIONS = {
 export function tailleDeLaCroix(genre: GenreDeCroix): { l: number; h: number } {
   return genre === 'horizontale' ? { l: 64, h: 30 } : { l: 48, h: 48 };
 }
-/** Un bouton : un rond de 24 pixels, et ce qu'il fait écrit dessous. */
-export const BOUTON = { l: 50, h: 34, rayon: 12 } as const;
+/** Un bouton : un socle carré de 30 pixels, et ce qu'il fait écrit dessous. */
+export const BOUTON = { l: 50, h: 42, socle: 30 } as const;
+
+/**
+ * La teinte du verre de chaque bouton, dans l'ordre de la disposition : le principal en rubis, puis le saphir, le sapin,
+ * le givre (assets/manette/bouton-*.png, faits par `npm run manette`).
+ */
+export const TEINTES_DES_BOUTONS = ['rubis', 'saphir', 'sapin', 'givre'] as const;
 
 /** L'agrandissement des commandes, en pixels CSS par pixel du dessin : jamais énorme. */
 const ECHELLE_MAX = 3;
