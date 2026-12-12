@@ -1258,6 +1258,90 @@ Le premier pas étant trop grand, deux crans doux ont été demandés à part, a
 
 Reçus : `route-virages-doux-gemini.jpg` et `route-virages-doux-2-gemini.jpg`. Dans le jeu, sept poses par voiture : `peter-AAAA-virage-0` (de dos), `-1` et `-2` (les crans doux), `-3` à `-6` (les poses 2 à 5 de la planche). Mesurés par la largeur divisée par la hauteur, les pas ne sont pas égaux (1,45, 1,56, 1,81, 1,90, 2,10, 2,22, 2,40) : les seuils du volant (`VIRAGE.etapes`, `src/route/rendu.ts`) s'y plient. Les deux dernières poses ne viennent qu'avec la glissade : le dérapage. Les feux arrière de chaque pose ont été relevés à l'œil sur une grille (`FEUX_DE_PETER`, `src/route/images.ts`) : les traînées des feux en partent.
 
+## R. L'interface de la ville, façon Ishar (12 décembre 2026)
+
+Mathieu a joint une capture d'Ishar (le panneau de droite : un cadre de bronze en nœuds entrelacés, une rose des vents, des boutons en pierre taillée en pointes de diamant). On reprend la **sensation** : un cadre sculpté, lourd et précieux, des boutons qui ont du relief. Rien d'Ishar n'est copié : ni son nom, ni ses motifs, ni ses lettres.
+
+Le sujet change pour coller à la ville : le bronze devient du **bois sculpté de maison à colombages**, doré par la lumière des fenêtres ; la pierre grise des boutons devient de la **glace bleue taillée**, avec du givre. Le cadre est chaud, les boutons sont froids : la chaleur entoure le joueur.
+
+Ce que l'enfant reçoit ici : l'écran est un cadre de bois chaud autour de la nuit froide, comme une fenêtre d'où l'on regarde dehors bien à l'abri. Rien de menaçant : pas de crâne, pas de griffe, pas de pointe. Du houx, des étoiles, des branches de sapin.
+
+**Les couleurs.** Celles de la palette de la marche (`assets/marche/marche.palette.json`), que la ville partage. Les écrire dans le prompt aide Gemini ; la conversion ramène de toute façon chaque pixel à la palette.
+
+- le bois, du plus sombre au plus clair : `#3f1000`, `#7d2300`, `#934000`, `#c05416`, `#e39b27` ;
+- l'or des arêtes et des reflets : `#ffbe11`, `#ffcc44` ;
+- le fond des cases, la nuit : `#0c0818`, `#221a3c`, `#090c39` ;
+- la glace des boutons, du creux à l'éclat : `#2e2486`, `#305ba1`, `#678dee`, `#9db0e3`, `#eeeeff` ;
+- le rouge du houx et de la vie : `#cd2304`, `#dd2233`.
+
+**Bloc de style** (déjà dans chaque prompt) : « Pixel art 16 bits, comme l'interface d'un jeu de rôle Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné, ombrage en trois ou quatre paliers. Lumière qui vient d'en haut à gauche : arêtes claires en haut à gauche, ombres en bas à droite. Couleurs vives et saturées. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune signature. »
+
+Les lettres de la boussole (N, E, S, O) et le texte du journal restent écrits par le code, avec la police du jeu : Gemini invente des lettres, et le jeu doit pouvoir les changer.
+
+**La mise en page** ne bouge pas (`src/ville/interface.ts`) : la vue 224 × 152 en (8, 8), la colonne de droite 72 × 152 en (240, 8), les huit cases de 24 × 24 en bas, le journal dessous. Les images viennent habiller ces rectangles.
+
+| Ordre | Fichier | Sujet | Format | Taille dans le jeu | État |
+| --- | --- | --- | --- | --- | --- |
+| R1 | `ville-interface-cadre-gemini.jpg` | le cadre entier, trous en magenta | 5:4 | 320 × 256 | à demander |
+| R2 | `ville-interface-boussole-gemini.jpg` | la plaque de la boussole | 4:1 | 72 × 20 | à demander |
+| R3 | `ville-interface-fleches-gemini.jpg` | les six boutons, au repos et enfoncés | 3:2 | 12 de 24 × 24 | à demander |
+| R4 | `ville-interface-cases-gemini.jpg` | la case d'inventaire, la case « en main », la jauge de vie | 2:1 | 24 × 24, 72 × 12 | à demander |
+
+Tout faire dans la même conversation, dans l'ordre. R1 sert de modèle : le joindre à R2, R3 et R4 avec la consigne « reprendre exactement le bois, l'or et la glace de l'image jointe ». Joindre aussi la capture d'Ishar à R1 seulement, avec la consigne « reprendre seulement la sensation de cette interface (cadre sculpté, boutons taillés), pas ses motifs ni ses couleurs ».
+
+Si une partie rate, garder ce qui est bon : le code peut prendre le cadre de R1 et les boutons de R3, et dessiner le reste.
+
+### R1. Le cadre entier
+
+« Pixel art 16 bits, comme l'interface d'un jeu de rôle Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné, ombrage en trois ou quatre paliers. Lumière qui vient d'en haut à gauche. Couleurs vives et saturées. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune signature.
+
+L'écran d'interface complet d'un jeu d'aventure, vu parfaitement de face, sans perspective, au format 5:4. Tout l'écran est un cadre de bois sculpté chaud, comme les poutres d'une vieille maison à colombages d'Allemagne un soir de Noël : bois brun rouge (#7d2300, #934000, #c05416), creux très sombres (#3f1000), arêtes dorées qui brillent (#e39b27, #ffbe11). Le bois est sculpté de rinceaux entrelacés, de branches de sapin, de feuilles de houx avec leurs baies rouges (#cd2304) et de petites étoiles dorées. Un peu de neige blanc bleuté (#eeeeff) tient sur les rebords du haut.
+
+Dans ce cadre, quatre ouvertures remplies d'un aplat magenta pur #ff00ff, uni, sans aucune variation :
+1. en haut à gauche, une grande fenêtre rectangulaire qui occupe 70 % de la largeur et 60 % de la hauteur ;
+2. à sa droite, une colonne étroite, de la même hauteur, coupée en trois : en haut une petite bande horizontale, au milieu un bloc carré, en bas un petit carré ;
+3. sous la grande fenêtre, une rangée de huit petits carrés identiques, côte à côte, à intervalles égaux ;
+4. tout en bas, sur toute la largeur, une bande basse et large.
+Les bords du cadre autour de chaque ouverture sont des moulures dorées qui font un léger relief. »
+
+### R2. La plaque de la boussole
+
+« Pixel art 16 bits, comme l'interface d'un jeu de rôle Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou : tramage ordonné. Lumière d'en haut à gauche. Aucun texte, aucune lettre, aucun chiffre.
+
+Une plaque horizontale très allongée, quatre fois plus large que haute, vue de face, sans perspective, dans le même bois sculpté et doré que l'image jointe. Au centre, une petite rose des vents à quatre branches, taillée dans une glace bleue (#305ba1, #678dee, #9db0e3) avec un éclat blanc (#eeeeff) au cœur, comme une étoile de givre. De chaque côté de la rose, un cartouche vide, lisse, couleur bleu nuit (#090c39), bordé d'un filet doré : on y écrira la direction. Les deux bouts de la plaque finissent en volutes de bois avec une feuille de houx. Tout autour de la plaque : un aplat magenta pur #ff00ff, uni, sans ombre portée. »
+
+### R3. Les six boutons des flèches
+
+Deux rangées de six : en haut au repos, en bas enfoncés. Le code découpe la planche en douze cases et met le bouton enfoncé tant que la touche est tenue.
+
+« Pixel art 16 bits, comme l'interface d'un jeu de rôle Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : facettes nettes en trois ou quatre paliers. Lumière d'en haut à gauche. Aucun texte, aucune lettre, aucun chiffre.
+
+Une planche de douze boutons carrés identiques, en deux rangées de six, bien séparés, à intervalles égaux, vus de face. Chaque bouton est un carré de bois doré (le bois de l'image jointe) qui sertit une flèche taillée en pointe de diamant dans une glace bleue, avec des facettes nettes : faces sombres #2e2486 et #305ba1, faces claires #678dee et #9db0e3, arête éclatante #eeeeff. Les six flèches, dans cet ordre : 1. une flèche courbe qui tourne vers la gauche ; 2. une flèche droite vers le haut ; 3. une flèche courbe qui tourne vers la droite ; 4. une flèche droite vers la gauche ; 5. une flèche droite vers le bas ; 6. une flèche droite vers la droite.
+Rangée du haut : les six boutons au repos, en relief, la glace froide.
+Rangée du bas : exactement les mêmes six boutons, enfoncés : le cadre est un pixel plus bas, l'ombre est inversée, et la glace s'éclaire d'une lueur dorée chaude (#ffbe11) en son centre, comme une bougie derrière une vitre givrée.
+Tout autour et entre les boutons : un aplat magenta pur #ff00ff, uni, sans ombre portée, sans damier. »
+
+### R4. Les cases et la jauge de vie
+
+« Pixel art 16 bits, comme l'interface d'un jeu de rôle Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou : tramage ordonné. Lumière d'en haut à gauche. Aucun texte, aucune lettre, aucun chiffre.
+
+Une planche de quatre éléments, sur une rangée, bien séparés, vus de face, dans le bois sculpté et doré de l'image jointe :
+1. une case carrée vide, comme un petit tiroir de bois creusé, le fond bleu nuit très sombre (#0c0818, #221a3c), bordée d'un filet doré ;
+2. la même case, un peu plus ornée, avec une couronne de houx et deux baies rouges (#cd2304) sur le haut du cadre : c'est la case de l'objet tenu en main ;
+3. une jauge horizontale, six fois plus large que haute : un tube de verre serti de bois doré, rempli d'une lumière rouge chaude (#dd2233) qui brille comme une braise, coupée en douze petits segments égaux ;
+4. la même jauge, vide : le verre sombre (#3a1424), sans lumière.
+Tout autour et entre les éléments : un aplat magenta pur #ff00ff, uni, sans ombre portée, sans damier. »
+
+### Pour la conversion
+
+À faire dans la session qui posera ces images (pas encore de code pour elles) :
+
+- les convertir avec la palette de la marche (`--palette assets/marche/marche.palette.json`), magenta coupé ;
+- R1 : `--entiere 1`, puis relever les ouvertures et vérifier qu'elles tombent sur les rectangles de `interface.ts` ; sinon, déplacer les rectangles plutôt que tordre l'image, et garder les zones touchées au doigt d'au moins 24 × 24 ;
+- R3 et R4 : découper case par case dans un fichier de couches, comme les icônes (`assets/ville/couches.json`) ;
+- les couleurs de l'interface (`TEINTES_INTERFACE`, `src/ville/rendu.ts`) restent pour le texte du journal et les lettres de la boussole ;
+- compter les couleurs par ligne : le cadre ne doit pas pousser une ligne de la vue au-delà de 256.
+
 ## Avant de m'envoyer les images
 
 Pour chaque image, vérifier :
