@@ -30,7 +30,8 @@ import { DATE_DE_LA_LETTRE, PARAGRAPHES, couper } from '../bouteille/lettre';
 import type { ImageIndexee } from '../gfx/cycle';
 import { type Lutin, lutin, poserLutin } from '../gfx/lutin';
 import { objetEnMain } from '../jeu/inventaire';
-import { BOUSSOLE, CASES, EN_MAIN, FLECHES, JOURNAL, LIGNES_VISIBLES, type Rect, TITRE_EN_MAIN, VIE, VUE } from './interface';
+import type { Action } from '../input/actions';
+import { BOUSSOLE, CARTOUCHES, CASES, EN_MAIN, FLECHES, JOURNAL, LIGNES_VISIBLES, type Rect, ROSE, TUBE, VIE, VUE } from './interface';
 import { NID, OBJETS, type ObjetDeLaVille, iconeDessinee } from './objets';
 import { type Habitant, HABITANTS, habitantEn } from './carte';
 import { TAILLE_EN_PIED, enPiedDessine } from './habitants';
@@ -134,6 +135,35 @@ const DESSINS_DES_FLECHES: Readonly<Record<string, readonly string[]>> = {
   'pas-droite': ['.............', '.............', '........#....', '........##...', '........###..', '############.', '#############', '############.', '........###..', '........##...', '........#....', '.............', '.............'],
 };
 
+/**
+ * L'habillage de l'écran, fait de quatre images de Gemini recomposées (scripts/interface-ville.ts) :
+ * le cadre de bois doré, tout ce qui ne bouge pas ; les six boutons de glace, au repos et tenus ; la jauge de vie pleine.
+ * Sans lui, l'écran est dessiné par code.
+ */
+export interface Habillage {
+  cadre: ImageIndexee;
+  vie: ImageIndexee;
+  fleches: Readonly<Record<string, { repos: ImageIndexee; enfoncee: ImageIndexee }>>;
+}
+
+/** Les noms des images de l'habillage, dans assets/ville/. */
+export const IMAGES_DE_L_HABILLAGE: readonly string[] = ['interface-cadre', 'interface-vie', ...FLECHES.flatMap((f) => [`interface-fleche-${f.action}`, `interface-fleche-${f.action}-enfoncee`])];
+
+/** Range les images lues en habillage ; null s'il en manque une (l'écran est alors dessiné par code). */
+export function habillageDe(lire: (nom: string) => ImageIndexee | undefined): Habillage | null {
+  const cadre = lire('interface-cadre');
+  const vie = lire('interface-vie');
+  if (!cadre || !vie || cadre.largeur !== W || cadre.hauteur !== H) return null;
+  const fleches: Record<string, { repos: ImageIndexee; enfoncee: ImageIndexee }> = {};
+  for (const f of FLECHES) {
+    const repos = lire(`interface-fleche-${f.action}`);
+    const enfoncee = lire(`interface-fleche-${f.action}-enfoncee`);
+    if (!repos || !enfoncee) return null;
+    fleches[f.action] = { repos, enfoncee };
+  }
+  return { cadre, vie, fleches };
+}
+
 /** La lettre de chaque direction sur la boussole. */
 const LETTRES: Readonly<Record<Direction, string>> = { nord: 'N', est: 'E', sud: 'S', ouest: 'O' };
 
@@ -203,6 +233,13 @@ export class RenduDeLaVille {
   private readonly drapeauxDesTeintes = new Map<readonly Rgb[], Uint8Array>();
   /** Le lointain la nuit : chaque teinte assombrie par la nuit et la lune, sauf ce qui brille seul. */
   private readonly teintesDeNuit: Rgb[];
+  /** L'habillage en images, ou null : l'écran dessiné par code. */
+  private readonly habillage: Habillage | null;
+  /**
+   * La flèche que le joueur tient (clavier, manette ou doigt), ou null : son bouton s'enfonce et s'éclaire.
+   * Seulement pour l'image : l'écran la donne, la logique ne la lit pas.
+   */
+  flecheTenue: Action | null = null;
 
   /**
    * `images.icones` : les icônes lues (assets/ville/icone-*.png) ; `images.enPied` : les habitants debout (assets/ville/en-pied-*.png).
@@ -212,9 +249,10 @@ export class RenduDeLaVille {
   constructor(
     readonly facades: Facades,
     readonly palette: readonly string[],
-    images: { icones?: Partial<Record<ObjetDeLaVille, ImageIndexee>>; enPied?: Partial<Record<Habitant, ImageIndexee>>; lutins?: Partial<Record<Pose, ImageIndexee>> } = {},
+    images: { icones?: Partial<Record<ObjetDeLaVille, ImageIndexee>>; enPied?: Partial<Record<Habitant, ImageIndexee>>; lutins?: Partial<Record<Pose, ImageIndexee>>; habillage?: Habillage | null } = {},
     options: { lumiere?: boolean } = {},
   ) {
+    this.habillage = images.habillage ?? null;
     const lus = poses(images.lutins ?? {}, palette);
     this.lutins = lus.images;
     this.lutinsDessines = lus.dessinees;
@@ -306,6 +344,7 @@ export class RenduDeLaVille {
       sortie[o + 3] = 255;
     };
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) poser(x, y, this.c.fond);
+    if (this.habillage && etat.mode !== 'lettre') this.poserImage(poser, this.habillage.cadre, 0, 0);
 
     const t = (etat.pas + fraction) / PAS_PAR_SECONDE;
     if (etat.mode === 'lettre') {
@@ -696,6 +735,16 @@ export class RenduDeLaVille {
     }
   }
 
+  /** Une image de l'habillage, son coin en (x, y) ; `jusqua` : seulement ses colonnes avant celle-là (la jauge de vie). */
+  private poserImage(poser: (x: number, y: number, c: Rgb) => void, image: ImageIndexee, x: number, y: number, jusqua = image.largeur): void {
+    for (let j = 0; j < image.hauteur; j++) {
+      for (let i = 0; i < jusqua; i++) {
+        const r = image.registres[j * image.largeur + i];
+        if (r !== TRANSPARENT) poser(x + i, y + j, this.teintes[r]);
+      }
+    }
+  }
+
   /** L'icône d'un objet, au milieu d'une case. */
   private poserIcone(poser: (x: number, y: number, c: Rgb) => void, objet: ObjetDeLaVille, r: Rect): void {
     const l = this.icones[objet];
@@ -703,9 +752,9 @@ export class RenduDeLaVille {
   }
 
   /** Un nombre en blanc, cerné de noir pour se lire sur l'icône. */
-  private chiffre(poser: (x: number, y: number, c: Rgb) => void, texte: string, x: number, y: number): void {
+  private chiffre(poser: (x: number, y: number, c: Rgb) => void, texte: string, x: number, y: number, c: Rgb = this.c.texte): void {
     for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) this.texte(poser, texte, x + dx, y + dy, this.c.sombre);
-    this.texte(poser, texte, x, y, this.c.texte);
+    this.texte(poser, texte, x, y, c);
   }
 
   /** La lettre relue, en plein écran. */
@@ -741,7 +790,53 @@ export class RenduDeLaVille {
     });
   }
 
+  /** L'écran habillé : le cadre est déjà posé, il reste ce qui change. */
+  private dessinerLHabillage(h: Habillage, etat: EtatDeLaVille, t: number, poser: (x: number, y: number, c: Rgb) => void): void {
+    // La boussole : la direction du regard en or sur la rose de givre ; dans les cartouches, celles d'un quart de tour.
+    const i = DIRECTIONS.indexOf(etat.direction);
+    const auMilieu = (r: Rect) => [r.x + Math.floor((r.largeur - 5) / 2), r.y + Math.floor(r.hauteur / 2) - 7] as const;
+    const [gx, gy] = auMilieu(CARTOUCHES[0]);
+    const [dx, dy] = auMilieu(CARTOUCHES[1]);
+    const [rx, ry] = auMilieu(ROSE);
+    this.texte(poser, LETTRES[DIRECTIONS[(i + 3) % 4]], gx, gy, this.c.pale);
+    this.texte(poser, LETTRES[DIRECTIONS[(i + 1) % 4]], dx, dy, this.c.pale);
+    this.chiffre(poser, LETTRES[etat.direction], rx, ry, this.c.or);
+
+    // Les six flèches : celle qu'on tient s'enfonce et s'éclaire.
+    for (const f of FLECHES) {
+      const images = h.fleches[f.action];
+      this.poserImage(poser, this.flecheTenue === f.action ? images.enfoncee : images.repos, f.rect.x, f.rect.y);
+    }
+
+    // La vie : la lumière rouge remplit le tube de gauche à droite.
+    const plein = Math.round((TUBE.largeur * Math.max(0, etat.vie)) / VIE_MAX);
+    if (etat.vie > 0) this.poserImage(poser, h.vie, VIE.x, VIE.y, etat.vie >= VIE_MAX ? h.vie.largeur : TUBE.x - VIE.x + plein);
+
+    // L'objet en main, les huit cases, le journal.
+    const inv = etat.inventaire;
+    const enMain = objetEnMain(inv) as ObjetDeLaVille | null;
+    if (enMain) this.poserIcone(poser, enMain, EN_MAIN);
+    CASES.forEach((r, k) => {
+      const pile = inv.cases[k];
+      if (pile) {
+        this.poserIcone(poser, pile.objet as ObjetDeLaVille, r);
+        if (pile.nombre > 1) this.chiffre(poser, String(pile.nombre), r.x + r.largeur - 7, r.y + r.hauteur - 13);
+      }
+      if (inv.enMain === k) this.bord(poser, r, this.c.or);
+      if (etat.curseur === k && Math.floor(t * 4) % 2 === 0) this.bord(poser, { x: r.x - 1, y: r.y - 1, largeur: r.largeur + 2, hauteur: r.hauteur + 2 }, this.c.texte);
+    });
+    const lignes = etat.journal.slice(-LIGNES_VISIBLES);
+    lignes.forEach((ligne, k) => {
+      const recente = k === lignes.length - 1;
+      this.texte(poser, ligne, JOURNAL.x, JOURNAL.y + 1 + k * 12, recente ? this.c.texte : this.c.pale);
+    });
+  }
+
   private dessinerLInterface(etat: EtatDeLaVille, t: number, poser: (x: number, y: number, c: Rgb) => void): void {
+    if (this.habillage) {
+      this.dessinerLHabillage(this.habillage, etat, t, poser);
+      return;
+    }
     // Le cadre de la vue.
     this.relief(poser, { x: VUE.x - 2, y: VUE.y - 2, largeur: VUE.largeur + 4, hauteur: VUE.hauteur + 4 }, false);
     this.relief(poser, { x: VUE.x - 1, y: VUE.y - 1, largeur: VUE.largeur + 2, hauteur: VUE.hauteur + 2 }, true);
@@ -769,15 +864,15 @@ export class RenduDeLaVille {
     }
 
     // La vie : douze traits.
-    this.texte(poser, 'VIE', VIE.x, VIE.y, this.c.pale);
+    this.texte(poser, 'VIE', VIE.x, VIE.y + 4, this.c.pale);
     for (let k = 0; k < VIE_MAX; k++) {
       const plein = k < etat.vie;
-      this.rect(poser, { x: VIE.x + 22 + k * 4, y: VIE.y + 3, largeur: 3, hauteur: 8 }, plein ? this.c.vie : this.c.vieVide);
+      this.rect(poser, { x: VIE.x + 22 + k * 4, y: VIE.y + 7, largeur: 3, hauteur: 8 }, plein ? this.c.vie : this.c.vieVide);
     }
 
     // L'objet en main.
     const inv = etat.inventaire;
-    this.texte(poser, 'EN MAIN', TITRE_EN_MAIN.x + 15, TITRE_EN_MAIN.y, this.c.pale);
+    this.texte(poser, 'EN MAIN', BOUSSOLE.x + 15, EN_MAIN.y - 14, this.c.pale);
     this.rect(poser, EN_MAIN, this.c.panneau);
     this.relief(poser, EN_MAIN, true);
     const enMain = objetEnMain(inv) as ObjetDeLaVille | null;

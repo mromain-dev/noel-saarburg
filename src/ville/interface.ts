@@ -13,6 +13,9 @@
  *  │ inventaire : huit cases de 24 × 24     │
  *  │ journal : quatre lignes de texte       │
  *  └────────────────────────────────────────┘
+ *
+ * Ces rectangles sont habillés d'images (le cadre de bois doré, voir `habillageDe`, rendu.ts) : scripts/interface-ville.ts
+ * les lit pour recomposer le cadre. En changer un demande de relancer `npm run interface`.
  */
 
 import type { Action } from '../input/actions';
@@ -44,12 +47,20 @@ export const FLECHES: readonly { action: Action; rect: Readonly<Rect> }[] = [
   { action: 'pas-droite', rect: { x: 288, y: 56, largeur: 24, hauteur: 24 } },
 ];
 
-/** La barre de vie. */
-export const VIE: Readonly<Rect> = { x: 240, y: 90, largeur: 72, hauteur: 12 };
+/** La rose de givre, au milieu de la boussole : la direction du regard s'y écrit. */
+export const ROSE: Readonly<Rect> = { x: 266, y: 8, largeur: 20, hauteur: 20 };
+/** Les deux cartouches de la boussole : ce qu'on verrait en tournant à gauche, à droite. */
+export const CARTOUCHES: readonly Readonly<Rect>[] = [
+  { x: 240, y: 11, largeur: 25, hauteur: 14 },
+  { x: 287, y: 11, largeur: 25, hauteur: 14 },
+];
 
-/** La case de l'objet en main, sous son titre. */
-export const EN_MAIN: Readonly<Rect> = { x: 264, y: 126, largeur: 24, hauteur: 24 };
-export const TITRE_EN_MAIN: Readonly<Rect> = { x: 240, y: 110, largeur: 72, hauteur: 12 };
+/** La jauge de vie ; `TUBE` : le verre où la lumière monte, de gauche à droite. */
+export const VIE: Readonly<Rect> = { x: 240, y: 84, largeur: 72, hauteur: 21 };
+export const TUBE: Readonly<Rect> = { x: 249, y: 91, largeur: 55, hauteur: 8 };
+
+/** La case de l'objet en main, dans son cadre au houx. */
+export const EN_MAIN: Readonly<Rect> = { x: 264, y: 124, largeur: 24, hauteur: 24 };
 
 /** Les huit cases de l'inventaire, sur une rangée. */
 export const CASES: readonly Readonly<Rect>[] = Array.from({ length: 8 }, (_, i) => ({ x: 8 + i * 28, y: 168, largeur: 24, hauteur: 24 }));

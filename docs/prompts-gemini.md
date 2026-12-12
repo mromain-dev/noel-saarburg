@@ -1283,10 +1283,10 @@ Les lettres de la boussole (N, E, S, O) et le texte du journal restent écrits p
 
 | Ordre | Fichier | Sujet | Format | Taille dans le jeu | État |
 | --- | --- | --- | --- | --- | --- |
-| R1 | `ville-interface-cadre-gemini.jpg` | le cadre entier, trous en magenta | 5:4 | 320 × 256 | à demander |
-| R2 | `ville-interface-boussole-gemini.jpg` | la plaque de la boussole | 4:1 | 72 × 20 | à demander |
-| R3 | `ville-interface-fleches-gemini.jpg` | les six boutons, au repos et enfoncés | 3:2 | 12 de 24 × 24 | à demander |
-| R4 | `ville-interface-cases-gemini.jpg` | la case d'inventaire, la case « en main », la jauge de vie | 2:1 | 24 × 24, 72 × 12 | à demander |
+| R1 | `ville-interface-cadre-gemini.jpg` | le cadre entier, trous en magenta | 5:4 | 320 × 256 | reçue le 12 décembre 2026, dans le jeu |
+| R2 | `ville-interface-boussole-gemini.jpg` | la plaque de la boussole | 4:1 | 72 × 20 | reçue le 12 décembre 2026, dans le jeu |
+| R3 | `ville-interface-fleches-gemini.jpg` | les six boutons, au repos et enfoncés | 3:2 | 12 de 24 × 24 | reçue le 12 décembre 2026, dans le jeu |
+| R4 | `ville-interface-cases-gemini.jpg` | la case d'inventaire, la case « en main », la jauge de vie | 2:1 | 24 × 24, 72 × 12 | reçue le 12 décembre 2026, dans le jeu |
 
 Tout faire dans la même conversation, dans l'ordre. R1 sert de modèle : le joindre à R2, R3 et R4 avec la consigne « reprendre exactement le bois, l'or et la glace de l'image jointe ». Joindre aussi la capture d'Ishar à R1 seulement, avec la consigne « reprendre seulement la sensation de cette interface (cadre sculpté, boutons taillés), pas ses motifs ni ses couleurs ».
 
@@ -1333,15 +1333,21 @@ Une planche de quatre éléments, sur une rangée, bien séparés, vus de face, 
 4. la même jauge, vide : le verre sombre (#3a1424), sans lumière.
 Tout autour et entre les éléments : un aplat magenta pur #ff00ff, uni, sans ombre portée, sans damier. »
 
-### Pour la conversion
+### Ce qui a été reçu, et la conversion
 
-À faire dans la session qui posera ces images (pas encore de code pour elles) :
+Les quatre images sont venues au premier essai (Nano Banana 3), belles, dans les couleurs demandées. Deux écarts :
 
-- les convertir avec la palette de la marche (`--palette assets/marche/marche.palette.json`), magenta coupé ;
-- R1 : `--entiere 1`, puis relever les ouvertures et vérifier qu'elles tombent sur les rectangles de `interface.ts` ; sinon, déplacer les rectangles plutôt que tordre l'image, et garder les zones touchées au doigt d'au moins 24 × 24 ;
-- R3 et R4 : découper case par case dans un fichier de couches, comme les icônes (`assets/ville/couches.json`) ;
-- les couleurs de l'interface (`TEINTES_INTERFACE`, `src/ville/rendu.ts`) restent pour le texte du journal et les lettres de la boussole ;
-- compter les couleurs par ligne : le cadre ne doit pas pousser une ligne de la vue au-delà de 256.
+- **Le cadre R1 ne tombe pas sur l'écran du jeu.** Ramené à 320 × 256, sa vue fait 180 × 132 (le jeu : 224 × 152), son bloc des flèches 53 × 53 (le jeu : 72 × 48), ses cases 17 × 17 (le jeu : 24 × 24). Ses ornements prennent trop de place : les poser tels quels ferait perdre un cinquième de la vue. Choix de Mathieu : la vue est gardée, le cadre est recomposé.
+- **La plaque de la boussole R2** fait 72 × 14 à la taille du jeu : ses cartouches sont trop bas pour une lettre.
+
+`npm run interface` (`scripts/interface-ville.ts`) recompose donc l'écran, sur les rectangles de `src/ville/interface.ts` :
+
+- de R1 : le bois (une poutre lisse, répétée), la moulure dorée de la vue avec sa neige, celle des cases et du journal, le houx en bas à droite. Chaque moulure est prise en deux moitiés, depuis ses deux bouts, qui se rejoignent au milieu. La frise du haut et les rinceaux des côtés n'ont pas de place : il n'y a que 8 pixels autour de la vue ;
+- de R2 : la rose de givre (20 × 20) et les deux cartouches, raccourcis ;
+- de R3 : les douze boutons, en 24 × 24, tels quels ;
+- de R4 : le creux des cases, le cadre au houx de l'objet en main, la jauge vide (dans le cadre) et pleine (à part).
+
+Le cadre est avivé à moitié (`eclat` 0,5) : à plein, le bois tire sur l'orange et prend le pas sur la vue. Les boutons et la jauge sont avivés à plein. Tout est dans la palette de la marche. Voir [ville.md](ville.md), « L'habillage ».
 
 ## Avant de m'envoyer les images
 

@@ -1,0 +1,183 @@
+// L'habillage de l'écran de la ville : le cadre de bois doré, la boussole, les flèches de glace, les cases, la jauge de vie.
+// Quatre images de Gemini (docs/prompts-gemini.md, partie R), dont le cadre ne tombe pas sur l'écran du jeu :
+// ce script le recompose, morceau par morceau, sur les rectangles de src/ville/interface.ts.
+//
+// Usage : node --no-warnings scripts/interface-ville.ts   (ou : npm run interface)
+// Il écrit, avec la palette de la marche :
+//   assets/ville/interface-cadre.png            l'écran entier, 320 × 256 : tout ce qui ne bouge pas ;
+//   assets/ville/interface-fleche-<action>.png  les six boutons au repos, et « -enfoncee » : tenus ;
+//   assets/ville/interface-vie.png              la jauge pleine (le jeu n'en montre que la part qui reste).
+// Syntaxe TypeScript effaçable uniquement : Node exécute ce fichier.
+
+import { readFileSync, writeFileSync } from 'node:fs';
+import { PNG } from 'pngjs';
+import { CASES, CARTOUCHES, EN_MAIN, FLECHES, JOURNAL, ROSE, VIE, VUE } from '../src/ville/interface.ts';
+import { depuisHex, estMagenta, lireImage, plusProche, raviverPixels, reduire } from './outils-images.mjs';
+
+const W = 320;
+const H = 256;
+const palette: number[][] = (JSON.parse(readFileSync('assets/marche/marche.palette.json', 'utf8')) as { palette: string[] }).palette.map(depuisHex);
+
+/** Une image en cours : trois nombres par pixel, NaN pour le vide. */
+interface Image {
+  l: number;
+  h: number;
+  px: Float64Array;
+}
+interface Source {
+  width: number;
+  height: number;
+  data: Uint8Array;
+}
+
+const lire = (nom: string): Source => lireImage(`assets/sources/ville-interface-${nom}-gemini.jpg`);
+const vide = (l: number, h: number): Image => ({ l, h, px: new Float64Array(l * h * 3).fill(NaN) });
+
+/** Une partie de la source [x, y, largeur, hauteur], réduite à l × h ; le magenta devient du vide. */
+function prendre(source: Source, zone: readonly number[], l: number, h: number): Image {
+  const [x0, y0, w, hh] = zone.map(Math.round);
+  return { l, h, px: reduire({ ...source, x0, y0, w, h: hh }, l, h, estMagenta) };
+}
+
+/** Pose une partie de `image` (sx, sy, l, h) en (x, y) ; le vide ne recouvre rien. */
+function poser(vers: Image, image: Image, x: number, y: number, sx = 0, sy = 0, l = image.l - sx, h = image.h - sy): void {
+  for (let j = 0; j < h; j++) {
+    for (let i = 0; i < l; i++) {
+      const dx = x + i;
+      const dy = y + j;
+      if (dx < 0 || dy < 0 || dx >= vers.l || dy >= vers.h) continue;
+      const s = ((sy + j) * image.l + sx + i) * 3;
+      if (Number.isNaN(image.px[s])) continue;
+      const d = (dy * vers.l + dx) * 3;
+      vers.px[d] = image.px[s];
+      vers.px[d + 1] = image.px[s + 1];
+      vers.px[d + 2] = image.px[s + 2];
+    }
+  }
+}
+
+/** Remplit un rectangle d'une teinte. */
+function remplir(vers: Image, x: number, y: number, l: number, h: number, hex: string): void {
+  const c = depuisHex(hex);
+  for (let j = y; j < y + h; j++) for (let i = x; i < x + l; i++) vers.px.set(c, (j * vers.l + i) * 3);
+}
+
+/** Écrit l'image dans la palette de la marche, avivée comme les autres images du jeu ; le vide reste transparent. */
+function ecrire(image: Image, nom: string, eclat = 1): void {
+  const px = raviverPixels(Float64Array.from(image.px), eclat);
+  const png = new PNG({ width: image.l, height: image.h });
+  for (let i = 0; i < image.l * image.h; i++) {
+    if (Number.isNaN(px[i * 3])) continue;
+    const c = palette[plusProche(palette, px[i * 3], px[i * 3 + 1], px[i * 3 + 2])];
+    png.data.set([c[0], c[1], c[2], 255], i * 4);
+  }
+  writeFileSync(`assets/ville/${nom}.png`, PNG.sync.write(png));
+  console.log(`assets/ville/${nom}.png : ${image.l} × ${image.h}`);
+}
+
+// ---------- Le cadre (R1), ramené à 320 × 256 : on y prend le bois, les moulures, la neige, le houx ----------
+
+const R1 = lire('cadre');
+const natif = prendre(R1, [0, 0, R1.width, R1.height], W, H);
+/** Les ouvertures de R1, à la taille du jeu (relevées sur l'image : le magenta). */
+const VUE_DE_R1 = { x: 32, y: 32, largeur: 180, hauteur: 132 };
+const JOURNAL_DE_R1 = { x: 13, y: 216, largeur: 294, hauteur: 28 };
+
+const cadre = vide(W, H);
+
+// Le bois : la poutre lisse entre la vue et la colonne de R1, répétée sur tout l'écran.
+const BOIS = { x: 220, y: 40, largeur: 6, hauteur: 84 };
+for (let y = 0; y < H; y += BOIS.hauteur) for (let x = 0; x < W; x += BOIS.largeur) poser(cadre, natif, x, y, BOIS.x, BOIS.y, BOIS.largeur, BOIS.hauteur);
+
+/**
+ * La moulure de R1 autour d'une de ses ouvertures, reposée autour d'un rectangle plus grand du jeu :
+ * chaque bord est pris en deux moitiés, depuis ses deux bouts, qui se rejoignent au milieu (la moulure y est unie).
+ * `marge` : l'épaisseur prise autour de l'ouverture.
+ */
+function moulure(de: { x: number; y: number; largeur: number; hauteur: number }, autour: { x: number; y: number; largeur: number; hauteur: number }, marge: number, bords = 'hbgd'): void {
+  const L = autour.largeur + 2 * marge;
+  const Ht = autour.hauteur + 2 * marge;
+  const x0 = autour.x - marge;
+  const y0 = autour.y - marge;
+  const sx0 = de.x - marge;
+  const sy0 = de.y - marge;
+  const sx1 = de.x + de.largeur + marge;
+  const sy1 = de.y + de.hauteur + marge;
+  const gauche = Math.ceil(L / 2);
+  const haut = Math.ceil(Ht / 2);
+  if (bords.includes('g')) {
+    poser(cadre, natif, x0, y0, sx0, sy0, marge, haut);
+    poser(cadre, natif, x0, y0 + haut, sx0, sy1 - (Ht - haut), marge, Ht - haut);
+  }
+  if (bords.includes('d')) {
+    poser(cadre, natif, x0 + L - marge, y0, sx1 - marge, sy0, marge, haut);
+    poser(cadre, natif, x0 + L - marge, y0 + haut, sx1 - marge, sy1 - (Ht - haut), marge, Ht - haut);
+  }
+  if (bords.includes('h')) {
+    poser(cadre, natif, x0, y0, sx0, sy0, gauche, marge);
+    poser(cadre, natif, x0 + gauche, y0, sx1 - (L - gauche), sy0, L - gauche, marge);
+  }
+  if (bords.includes('b')) {
+    poser(cadre, natif, x0, y0 + Ht - marge, sx0, sy1 - marge, gauche, marge);
+    poser(cadre, natif, x0 + gauche, y0 + Ht - marge, sx1 - (L - gauche), sy1 - marge, L - gauche, marge);
+  }
+}
+
+// La vue : sa moulure dorée, la neige sur le rebord du haut. L'intérieur est repeint par le jeu.
+moulure(VUE_DE_R1, VUE, 8);
+remplir(cadre, VUE.x, VUE.y, VUE.largeur, VUE.hauteur, '#0c0818');
+
+// Le houx du bas de R1, à droite des cases.
+poser(cadre, natif, 232, 166, 224, 176, 88, 28);
+
+// Le journal : un panneau de nuit, sa moulure en haut et en bas.
+remplir(cadre, 0, JOURNAL.y, W, JOURNAL.hauteur, '#221a3c');
+moulure(JOURNAL_DE_R1, { x: 5, y: JOURNAL.y, largeur: W - 10, hauteur: JOURNAL.hauteur }, 5, 'hb');
+
+// ---------- Les cases et la jauge (R4) ----------
+
+const R4 = lire('cases');
+/** Dans R4 : le creux d'une case fait 342 pixels ; le jeu le montre en 24. */
+const ECHELLE_DES_CASES = 24 / 342;
+// Les huit cases : le creux de R4, dans la moulure dorée d'une case de R1 (le grand cadre de R4 est trop large pour huit).
+const CASE_DE_R1 = { x: 26, y: 182, largeur: 17, hauteur: 17 };
+const creux = prendre(R4, [152, 478, 342, 342], 24, 24);
+for (const r of CASES) {
+  moulure(CASE_DE_R1, r, 2);
+  poser(cadre, creux, r.x, r.y);
+}
+
+// L'objet en main : le grand cadre sculpté, sa couronne de houx.
+const ornee = [680, 320, 572, 612];
+const enMain = prendre(R4, ornee, Math.round(ornee[2] * ECHELLE_DES_CASES), Math.round(ornee[3] * ECHELLE_DES_CASES));
+poser(cadre, enMain, EN_MAIN.x - Math.round((796 - ornee[0]) * ECHELLE_DES_CASES), EN_MAIN.y - Math.round((478 - ornee[1]) * ECHELLE_DES_CASES));
+
+// La vie : la jauge vide dans le cadre, la pleine à part.
+poser(cadre, prendre(R4, [1956, 552, 592, 172], VIE.largeur, VIE.hauteur), VIE.x, VIE.y);
+ecrire(prendre(R4, [1312, 552, 592, 172], VIE.largeur, VIE.hauteur), 'interface-vie');
+
+// ---------- La boussole (R2) : la rose de givre entre deux cartouches raccourcis ----------
+
+const R2 = lire('boussole');
+const rose = [1084, 118, 410, 410];
+poser(cadre, prendre(R2, rose, ROSE.largeur, ROSE.hauteur), ROSE.x, ROSE.y);
+/** Un cartouche de R2 (sa nuit et ses deux filets dorés), réduit en hauteur ; ses deux bouts gardés, son milieu raccourci. */
+const cartouche = [322, 206, 792, 248];
+for (const c of CARTOUCHES) {
+  const entier = prendre(R2, cartouche, Math.round((cartouche[2] * c.hauteur) / cartouche[3]), c.hauteur);
+  const moitie = Math.ceil(c.largeur / 2);
+  poser(cadre, entier, c.x, c.y, 0, 0, moitie, c.hauteur);
+  poser(cadre, entier, c.x + moitie, c.y, entier.l - (c.largeur - moitie), 0, c.largeur - moitie, c.hauteur);
+}
+
+// ---------- Les six flèches (R3) : au repos, enfoncées ----------
+
+const R3 = lire('fleches');
+const COLONNES = [40, 448, 852, 1268, 1672, 2080];
+FLECHES.forEach((f, i) => {
+  ecrire(prendre(R3, [COLONNES[i], 372, 376, 376], f.rect.largeur, f.rect.hauteur), `interface-fleche-${f.action}`);
+  ecrire(prendre(R3, [COLONNES[i], 914, 376, 376], f.rect.largeur, f.rect.hauteur), `interface-fleche-${f.action}-enfoncee`);
+});
+
+// Le cadre est avivé à moitié : à plein, le bois tire sur l'orange et prend le pas sur la vue.
+ecrire(cadre, 'interface-cadre', 0.5);

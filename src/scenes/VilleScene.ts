@@ -15,9 +15,9 @@ import { avancer } from '../ville/deplacement';
 import { reprendre } from '../ville/combat';
 import { type EtatDeLaVille, etatDeDepart } from '../ville/etat';
 import { Facades, IMAGES_DE_LA_MARCHE, IMAGES_DE_LA_VILLE, type NomDImage } from '../ville/facades';
-import { actionDuToucher } from '../ville/interface';
+import { FLECHES, actionDuToucher } from '../ville/interface';
 import { OBJETS, type ObjetDeLaVille, imageDeLIcone } from '../ville/objets';
-import { RenduDeLaVille } from '../ville/rendu';
+import { RenduDeLaVille, habillageDe } from '../ville/rendu';
 import { ouvrirLeBancDuRelief } from './bancDuRelief';
 import { RenduDuDialogue } from '../ville/renduDuDialogue';
 import { RenduDeLaPiece } from '../ville/renduDeLaPiece';
@@ -133,7 +133,9 @@ export class VilleScene extends Phaser.Scene {
     // Les poses du corbeau, du chien et de la boule de neige (celles qui manquent sont dessinées par code).
     const lutins: Partial<Record<Pose, ImageIndexee>> = {};
     for (const pose of POSES) lutins[pose] = lire(`ville-${pose}`);
-    this.rendu = new RenduDeLaVille(new Facades(images, palette.palette, reliefs), palette.palette, { icones, enPied, lutins });
+    // L'habillage de l'écran : le cadre de bois, les flèches de glace, la jauge (sans lui, l'écran est dessiné par code).
+    const habillage = habillageDe((nom) => lire(`ville-${nom}`));
+    this.rendu = new RenduDeLaVille(new Facades(images, palette.palette, reliefs), palette.palette, { icones, enPied, lutins, habillage });
     this.renduDuDialogue = new RenduDuDialogue(grosPlans, palette.palette, yeuxFermes);
     // Le banc du relief, seulement avec l'adresse « ?banc » : des interrupteurs par-dessus la ville (src/scenes/bancDuRelief.ts).
     if (new URLSearchParams(window.location.search).has('banc')) {
@@ -234,6 +236,19 @@ export class VilleScene extends Phaser.Scene {
     else audio.vent(forceDuVent((this.etat.pas + this.horloge.fraction) * PAS), volume);
   }
 
+  /** Les pas pendant lesquels un bouton reste enfoncé après un appui bref : le temps de le voir. */
+  private flecheBreve = 0;
+
+  /** Dit à l'image quelle flèche le joueur tient : son bouton s'enfonce et s'éclaire. Rien d'autre n'en dépend. */
+  private montrerLaFlecheTenue(parties: readonly Action[]): void {
+    const tenue = FLECHES.find((f) => this.memoire.tenues.has(f.action))?.action ?? null;
+    const partie = parties.find((a) => FLECHES.some((f) => f.action === a)) ?? null;
+    if (partie) this.flecheBreve = 8;
+    else if (this.flecheBreve > 0) this.flecheBreve--;
+    if (tenue ?? partie) this.rendu.flecheTenue = tenue ?? partie;
+    else if (this.flecheBreve === 0) this.rendu.flecheTenue = null;
+  }
+
   private pas(): void {
     if (this.etat.mode === 'defaite') {
       this.defaite();
@@ -245,6 +260,7 @@ export class VilleScene extends Phaser.Scene {
       return;
     }
     const actions = lireLesActions(this.memoire, this.touches, pollPads(), this.toucher());
+    this.montrerLaFlecheTenue(actions);
     const evenements = avancer(this.etat, actions[0] ?? null);
     for (const ev of evenements) {
       if (ev === 'pas-dans-la-neige') audio.pasDansLaNeige();
