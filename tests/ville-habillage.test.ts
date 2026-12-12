@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { COULEURS_MAX, H, W } from '../src/config';
 import { type ImageIndexee, indexer } from '../src/gfx/cycle';
 import { DIRECTIONS } from '../src/ville/carte';
+import { ECLAIR } from '../src/ville/combat';
 import { type EtatDeLaVille, VIE_MAX, etatDeDepart } from '../src/ville/etat';
 import { Facades, IMAGES_DE_LA_MARCHE, IMAGES_DE_LA_VILLE, type NomDImage } from '../src/ville/facades';
 import { CARTOUCHES, CASES, EN_MAIN, FLECHES, JOURNAL, type Rect, ROSE, TUBE, VIE, VUE } from '../src/ville/interface';
@@ -61,8 +62,12 @@ describe('l’habillage de l’écran de la ville', () => {
 
   it('sans une de ses images, l’écran reste dessiné par code', () => {
     expect(habillageDe((nom) => (nom === 'interface-vie' ? undefined : lire(`../assets/ville/${nom}.png`)))).toBeNull();
+    // Une flèche qui n'a pas sa taille : pas d'habillage non plus.
+    expect(habillageDe((nom) => lire(`../assets/ville/${nom === 'interface-fleche-avancer' ? 'interface-vie' : nom}.png`))).toBeNull();
     const etat = etatDeDepart();
-    expect(image(etat, sansHabillage)).not.toEqual(image(etat));
+    const parCode = new RenduDeLaVille(new Facades(images, palette), palette, { habillage: null }, { lumiere: false });
+    expect(image(etat, parCode)).toEqual(image(etat, sansHabillage));
+    expect(image(etat, parCode)).not.toEqual(image(etat));
   });
 
   it('range tout dans l’écran, sans que rien se chevauche', () => {
@@ -90,14 +95,20 @@ describe('l’habillage de l’écran de la ville', () => {
   });
 
   it(
-    'garde 256 couleurs au plus par ligne, dans les quatre directions, la vie pleine ou entamée',
+    'garde 256 couleurs au plus par ligne : dans les quatre directions, la vie pleine ou entamée, chaque flèche tenue, sous l’éclair d’un coup',
     () => {
       let pire = 0;
-      for (const direction of DIRECTIONS) {
-        for (const vie of [VIE_MAX, 5]) {
-          const sortie = image({ ...etatDeDepart(), direction, vie });
-          pire = Math.max(pire, maxCouleursParLigne(sortie, W, H));
+      try {
+        for (const direction of DIRECTIONS) {
+          for (const vie of [VIE_MAX, 5]) {
+            for (const tenue of [null, ...FLECHES.map((f) => f.action)]) {
+              rendu.flecheTenue = tenue;
+              pire = Math.max(pire, maxCouleursParLigne(image({ ...etatDeDepart(), direction, vie, eclair: tenue ? ECLAIR : 0 }), W, H));
+            }
+          }
         }
+      } finally {
+        rendu.flecheTenue = null;
       }
       expect(pire).toBeLessThanOrEqual(COULEURS_MAX);
     },
@@ -107,27 +118,31 @@ describe('l’habillage de l’écran de la ville', () => {
   it('enfonce le bouton de la flèche tenue, et lui seul', () => {
     const etat = etatDeDepart();
     const repos = image(etat);
-    for (const f of FLECHES) {
-      rendu.flecheTenue = f.action;
-      const e = ecart(repos, image(etat), f.rect);
-      expect(e.dedans).toBeGreaterThan(20);
-      expect(e.dehors).toBe(0);
+    try {
+      for (const f of FLECHES) {
+        rendu.flecheTenue = f.action;
+        const e = ecart(repos, image(etat), f.rect);
+        expect(e.dedans).toBeGreaterThan(20);
+        expect(e.dehors).toBe(0);
+      }
+    } finally {
+      rendu.flecheTenue = null;
     }
-    rendu.flecheTenue = null;
     expect(image(etat)).toEqual(repos);
   });
 
-  it('vide la jauge de droite à gauche, sans sortir de son tube', () => {
+  it('vide la jauge de droite à gauche, sans sortir de son rectangle : rien ne change à gauche de ce qui reste', () => {
     const pleine = image(etatDeDepart());
     let avant = 0;
     for (let vie = VIE_MAX - 1; vie >= 0; vie--) {
       const e = ecart(pleine, image({ ...etatDeDepart(), vie }), TUBE);
       expect(e.dedans).toBeGreaterThan(avant);
       avant = e.dedans;
+      // Tout ce qui change est dans la jauge, à droite de la lumière qui reste (le tube, et son bout droit).
+      const reste = Math.round((TUBE.largeur * vie) / VIE_MAX);
+      const eteint = { x: TUBE.x + reste, y: VIE.y, largeur: VIE.x + VIE.largeur - TUBE.x - reste, hauteur: VIE.hauteur };
+      expect(ecart(pleine, image({ ...etatDeDepart(), vie }), vie === 0 ? VIE : eteint).dehors).toBe(0);
     }
-    // Le tube vide tout entier : la jauge éteinte du cadre. Hors du tube, le bord droit de la jauge peut changer d'un rien.
-    const vide = ecart(pleine, image({ ...etatDeDepart(), vie: 0 }), VIE);
-    expect(vide.dehors).toBe(0);
   });
 
   it('écrit la direction du regard sur la rose, et ses voisines dans les cartouches', () => {

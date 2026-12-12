@@ -7,7 +7,7 @@ import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
 import { type ImageIndexee, indexer } from '../gfx/cycle';
 import { type CarteDeRelief, carteDeRelief } from '../gfx/lumiere';
-import { type Action, lireLesActions, memoireNeuve } from '../input/actions';
+import { ACTIONS, type Action, lireLesActions, memoireNeuve } from '../input/actions';
 import { pollPads, rumble } from '../input/gamepad';
 import { DISPOSITIONS } from '../input/manetteAEcran';
 import { montrerLaManetteAEcran } from '../input/manetteAEcranPage';
@@ -170,6 +170,8 @@ export class VilleScene extends Phaser.Scene {
     const reprise = () => {
       this.touches.clear();
       this.memoire = memoireNeuve();
+      this.flecheBreve = 0;
+      this.rendu.flecheTenue = null;
       this.horloge = new PasFixe(PAS);
       if (this.etat.mode === 'defaite') reprendre(this.etat);
       this.guruLance = false;
@@ -241,8 +243,10 @@ export class VilleScene extends Phaser.Scene {
 
   /** Dit à l'image quelle flèche le joueur tient : son bouton s'enfonce et s'éclaire. Rien d'autre n'en dépend. */
   private montrerLaFlecheTenue(parties: readonly Action[]): void {
-    const tenue = FLECHES.find((f) => this.memoire.tenues.has(f.action))?.action ?? null;
-    const partie = parties.find((a) => FLECHES.some((f) => f.action === a)) ?? null;
+    // Dans l'ordre des actions, celui de la logique : avec deux flèches tenues, le bouton montré est celui qui joue.
+    const estFleche = (a: Action) => FLECHES.some((f) => f.action === a);
+    const tenue = ACTIONS.find((a) => estFleche(a) && this.memoire.tenues.has(a)) ?? null;
+    const partie = parties.find(estFleche) ?? null;
     if (partie) this.flecheBreve = 8;
     else if (this.flecheBreve > 0) this.flecheBreve--;
     if (tenue ?? partie) this.rendu.flecheTenue = tenue ?? partie;

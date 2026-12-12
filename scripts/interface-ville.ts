@@ -30,7 +30,18 @@ interface Source {
   data: Uint8Array;
 }
 
-const lire = (nom: string): Source => lireImage(`assets/sources/ville-interface-${nom}-gemini.jpg`);
+/** Les tailles des quatre images reçues : toutes les zones de ce script sont relevées sur elles, en pixels. */
+const TAILLES: Readonly<Record<string, readonly [number, number]>> = { cadre: [2272, 1817], boussole: [2576, 644], fleches: [2496, 1664], cases: [2576, 1288] };
+function lire(nom: string): Source {
+  const chemin = `assets/sources/ville-interface-${nom}-gemini.jpg`;
+  const image: Source = lireImage(chemin);
+  const [l, h] = TAILLES[nom];
+  if (image.width !== l || image.height !== h) {
+    console.error(`${chemin} fait ${image.width} × ${image.height}, pas ${l} × ${h} : une image refaite demande de relever ses zones dans ce script.`);
+    process.exit(1);
+  }
+  return image;
+}
 const vide = (l: number, h: number): Image => ({ l, h, px: new Float64Array(l * h * 3).fill(NaN) });
 
 /** Une partie de la source [x, y, largeur, hauteur], réduite à l × h ; le magenta devient du vide. */

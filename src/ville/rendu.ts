@@ -149,16 +149,17 @@ export interface Habillage {
 /** Les noms des images de l'habillage, dans assets/ville/. */
 export const IMAGES_DE_L_HABILLAGE: readonly string[] = ['interface-cadre', 'interface-vie', ...FLECHES.flatMap((f) => [`interface-fleche-${f.action}`, `interface-fleche-${f.action}-enfoncee`])];
 
-/** Range les images lues en habillage ; null s'il en manque une (l'écran est alors dessiné par code). */
+/** Range les images lues en habillage ; null s'il en manque une ou si l'une n'a pas sa taille (l'écran est alors dessiné par code). */
 export function habillageDe(lire: (nom: string) => ImageIndexee | undefined): Habillage | null {
   const cadre = lire('interface-cadre');
   const vie = lire('interface-vie');
-  if (!cadre || !vie || cadre.largeur !== W || cadre.hauteur !== H) return null;
+  const aLaTaille = (i: ImageIndexee | undefined, r: { largeur: number; hauteur: number }): i is ImageIndexee => !!i && i.largeur === r.largeur && i.hauteur === r.hauteur;
+  if (!aLaTaille(cadre, { largeur: W, hauteur: H }) || !aLaTaille(vie, VIE)) return null;
   const fleches: Record<string, { repos: ImageIndexee; enfoncee: ImageIndexee }> = {};
   for (const f of FLECHES) {
     const repos = lire(`interface-fleche-${f.action}`);
     const enfoncee = lire(`interface-fleche-${f.action}-enfoncee`);
-    if (!repos || !enfoncee) return null;
+    if (!aLaTaille(repos, f.rect) || !aLaTaille(enfoncee, f.rect)) return null;
     fleches[f.action] = { repos, enfoncee };
   }
   return { cadre, vie, fleches };
