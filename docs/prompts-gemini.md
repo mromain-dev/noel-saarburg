@@ -9,6 +9,7 @@ Chaque prompt se copie tel quel : le bloc de style est déjà dedans.
 - Choisir le **format** indiqué dans les réglages de Gemini si c'est possible. Sinon, il est déjà écrit dans le prompt.
 - Enregistrer chaque image sous le **nom de fichier** indiqué, dans `assets/sources/`. Ne jamais la retoucher : la conversion s'occupe des pixels et des couleurs.
 - Si une image rate, la redemander avec le même prompt plutôt que de la corriger à la main.
+- **Écrire les couleurs en codes (#c05416)** dans le prompt, prises dans la palette de l'écran. Nano Banana 3, le modèle d'images de Gemini, les respecte (constaté par Mathieu le 12 décembre 2026) : l'image arrive presque dans la palette, la conversion la change moins.
 
 ## Ce qui ne passe pas par Gemini
 
@@ -1266,7 +1267,7 @@ Le sujet change pour coller à la ville : le bronze devient du **bois sculpté d
 
 Ce que l'enfant reçoit ici : l'écran est un cadre de bois chaud autour de la nuit froide, comme une fenêtre d'où l'on regarde dehors bien à l'abri. Rien de menaçant : pas de crâne, pas de griffe, pas de pointe. Du houx, des étoiles, des branches de sapin.
 
-**Les couleurs.** Celles de la palette de la marche (`assets/marche/marche.palette.json`), que la ville partage. Les écrire dans le prompt aide Gemini ; la conversion ramène de toute façon chaque pixel à la palette.
+**Les couleurs.** Celles de la palette de la marche (`assets/marche/marche.palette.json`), que la ville partage. Écrites en codes dans le prompt, Nano Banana 3 les respecte ; la conversion ramène de toute façon chaque pixel à la palette.
 
 - le bois, du plus sombre au plus clair : `#3f1000`, `#7d2300`, `#934000`, `#c05416`, `#e39b27` ;
 - l'or des arêtes et des reflets : `#ffbe11`, `#ffcc44` ;
