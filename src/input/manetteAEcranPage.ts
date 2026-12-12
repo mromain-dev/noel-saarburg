@@ -38,7 +38,11 @@ const MOT_ALLUME: readonly [number, number, number] = [0xff, 0xe6, 0xa0];
 
 // ——— Les images de la manette (assets/manette/, faites par `npm run manette`) ———
 
-const URLS_DES_IMAGES = import.meta.glob<string>('../../assets/manette/*.png', { eager: true, import: 'default' });
+/**
+ * Les images, écrites dans le code du jeu (des adresses « data: ») : aucune ne se charge à part, même sur un réseau lent.
+ * Sans cela, la croix (un peu plus de 4 Ko) se chargeait seule, et la manette attendait qu'elle arrive.
+ */
+const URLS_DES_IMAGES = import.meta.glob<string>('../../assets/manette/*.png', { eager: true, import: 'default', query: '?inline' });
 
 interface Pixels {
   l: number;
