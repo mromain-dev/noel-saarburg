@@ -85,6 +85,15 @@ describe('la place des commandes', () => {
           expect(seCroisent(r, jeu), ici).toBe(false);
           for (const autre of toutes.slice(i + 1)) expect(seCroisent(r, autre), ici).toBe(false);
         }
+        // La zone du pouce : autour de la croix, hors de l'image et des boutons, dans la fenêtre.
+        const z = p.zoneCroix;
+        const ici = `${nom}, ${epreuve}, zone de la croix`;
+        expect(z.x <= p.croix.x && z.y <= p.croix.y + 0.01 && z.x + z.l >= p.croix.x + p.croix.l - 0.01 && z.y + z.h >= p.croix.y + p.croix.h - 0.01, ici).toBe(true);
+        expect(z.x >= 0 && z.y >= 0 && z.x + z.l <= vw + 0.01 && z.y + z.h <= vh + 0.01, ici).toBe(true);
+        expect(seCroisent(z, jeu), ici).toBe(false);
+        for (const b of p.boutons) expect(seCroisent(z, b), ici).toBe(false);
+        // La croix, au moins aussi agrandie que les boutons.
+        expect(p.echelleCroix, ici).toBeGreaterThanOrEqual(p.echelle);
         // Assez gros pour un pouce : la croix fait 70 pixels CSS au moins, un bouton 36.
         expect(Math.min(p.croix.l, p.croix.h) >= 45 && p.croix.l >= 70, `${nom}, ${epreuve}`).toBe(true);
         expect(24 * p.echelle, `${nom}, ${epreuve}`).toBeGreaterThanOrEqual(36);

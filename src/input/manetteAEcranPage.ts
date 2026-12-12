@@ -114,6 +114,8 @@ let alaSouris = false;
 /** Ce qui est montré en ce moment. */
 let montree = false;
 let commandes: Commande[] = [];
+/** Où le pouce prend la croix : une zone sans dessin, plus large qu'elle. */
+let zoneCroix: HTMLDivElement | null = null;
 let dessinee: Disposition | null = null;
 /** Où est le pouce sur la croix (−1 à 1), pour le dessin. */
 const pouce = { x: 0, y: 0, pose: false };
@@ -159,6 +161,13 @@ function placer(_place: PlaceDeLaManette | null): void {
     s.height = `${p.h}px`;
   };
   poser(commandes[0], places.croix);
+  if (zoneCroix) {
+    const z = zoneCroix.style;
+    z.left = `${places.zoneCroix.x}px`;
+    z.top = `${places.zoneCroix.y}px`;
+    z.width = `${places.zoneCroix.l}px`;
+    z.height = `${places.zoneCroix.h}px`;
+  }
   places.boutons.forEach((p, i) => poser(commandes[i + 1], p));
 }
 
@@ -333,6 +342,15 @@ function construire(d: Disposition): void {
   // La croix : un seul pouce, suivi même s'il glisse hors d'elle.
   const t = tailleDeLaCroix(d.croix);
   const croix = toile(t.l, t.h);
+  // Le pouce se prend dans une zone plus large que la croix ; la croix, elle, ne fait que se dessiner.
+  croix.style.pointerEvents = 'none';
+  const zone = document.createElement('div');
+  zone.style.position = 'absolute';
+  zone.style.pointerEvents = 'auto';
+  zone.style.touchAction = 'none';
+  zone.style.setProperty('-webkit-touch-callout', 'none');
+  zone.style.setProperty('user-select', 'none');
+  zoneCroix = zone;
   let doigt: number | null = null;
   const lire = (e: PointerEvent) => {
     const r = croix.getBoundingClientRect();
@@ -350,17 +368,17 @@ function construire(d: Disposition): void {
     poserLeStick(d.croix, null);
     dessinerLaCroix(croix, d.croix);
   };
-  croix.addEventListener('pointerdown', (e) => {
+  zone.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     doigt = e.pointerId;
-    croix.setPointerCapture?.(e.pointerId);
+    zone.setPointerCapture?.(e.pointerId);
     lire(e);
     vibrer();
   });
-  croix.addEventListener('pointermove', (e) => {
+  zone.addEventListener('pointermove', (e) => {
     if (e.pointerId === doigt) lire(e);
   });
-  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) croix.addEventListener(ev, lever);
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) zone.addEventListener(ev, lever);
   const laCroix = { toile: croix, dessiner: () => dessinerLaCroix(croix, d.croix) };
   commandes.push(laCroix);
 
@@ -385,6 +403,7 @@ function construire(d: Disposition): void {
     for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) c.addEventListener(ev, lacher);
     commandes.push({ toile: c, dessiner });
   });
+  calque.appendChild(zone);
   for (const c of commandes) {
     calque.appendChild(c.toile);
     c.dessiner();

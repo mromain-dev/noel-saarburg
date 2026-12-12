@@ -76,6 +76,8 @@ export const TEINTES_DES_BOUTONS = ['rubis', 'saphir', 'sapin', 'givre'] as cons
 
 /** L'agrandissement des commandes, en pixels CSS par pixel du dessin : jamais énorme. */
 const ECHELLE_MAX = 3;
+/** La croix, plus grande que les boutons : le pouce la cherche sans regarder (demandé par Mathieu, 12 décembre 2026). */
+const ECHELLE_MAX_CROIX = 4.5;
 /** Le bord laissé autour des commandes, et entre elles, en pixels CSS. */
 const MARGE = 8;
 
@@ -89,7 +91,11 @@ export interface Rect {
 export interface Places {
   /** Pixels CSS par pixel du dessin. */
   echelle: number;
+  /** Celui de la croix, plus grand. */
+  echelleCroix: number;
   croix: Rect;
+  /** Où le pouce prend la croix : plus large qu'elle, pour un pouce qui tombe à côté. */
+  zoneCroix: Rect;
   /** Dans l'ordre de la disposition. */
   boutons: Rect[];
 }
@@ -120,16 +126,20 @@ export function placerLesCommandes(vw: number, vh: number, dpr: number, jeu: Rec
     let s = Math.min((bande - 2 * MARGE) / Math.max(c.l, BOUTON.l), (vh - 2 * MARGE - (n - 1) * MARGE) / (n * BOUTON.h), (vh - 2 * MARGE) / c.h);
     s = surDesPixelsEntiers(Math.min(s, ECHELLE_MAX), dpr);
     if (s < 1) return null;
-    const cl = c.l * s;
-    const ch = c.h * s;
+    const sc = Math.max(s, surDesPixelsEntiers(Math.min(ECHELLE_MAX_CROIX, (bande - 2 * MARGE) / c.l, (vh - 2 * MARGE) / c.h), dpr));
+    const cl = c.l * sc;
+    const ch = c.h * sc;
     const bl = BOUTON.l * s;
     const bh = BOUTON.h * s;
     const croix = { x: (gauche - cl) / 2, y: borne(vh * 0.62 - ch / 2, MARGE, vh - MARGE - ch), l: cl, h: ch };
+    // Toute la bande de gauche, à hauteur de la croix et un peu au-delà.
+    const zy = Math.max(0, croix.y - ch * 0.35);
+    const zoneCroix = { x: 0, y: zy, l: gauche, h: Math.min(vh, croix.y + ch * 1.35) - zy };
     const total = n * bh + (n - 1) * MARGE;
     const haut = borne(vh * 0.62 - total / 2, MARGE, vh - MARGE - total);
     const bx = jeu.x + jeu.l + (droite - bl) / 2;
     const boutons = d.boutons.map((_, i) => ({ x: bx, y: haut + total - bh - i * (bh + MARGE), l: bl, h: bh }));
-    return { echelle: s, croix, boutons };
+    return { echelle: s, echelleCroix: sc, croix, zoneCroix, boutons };
   }
 
   if (dessous >= 60) {
@@ -143,12 +153,17 @@ export function placerLesCommandes(vw: number, vh: number, dpr: number, jeu: Rec
     );
     s = surDesPixelsEntiers(Math.min(s, ECHELLE_MAX), dpr);
     if (s < 1) return null;
-    const cl = c.l * s;
-    const ch = c.h * s;
     const bl = BOUTON.l * s;
     const bh = BOUTON.h * s;
+    // La croix prend ce que les boutons laissent en largeur.
+    const reste = vw - (colonnes + 4) * MARGE - colonnes * bl - (colonnes === 2 && n > 2 ? (bl + MARGE) / 2 : 0);
+    const sc = Math.max(s, surDesPixelsEntiers(Math.min(ECHELLE_MAX_CROIX, (dessous - 2 * MARGE) / c.h, reste / c.l), dpr));
+    const cl = c.l * sc;
+    const ch = c.h * sc;
     const milieu = jeu.y + jeu.h + dessous / 2;
     const croix = { x: MARGE * 2, y: milieu - ch / 2, l: cl, h: ch };
+    // Toute la bande du bas, de gauche jusqu'au milieu de ce qui reste entre la croix et les boutons.
+    const zy = jeu.y + jeu.h;
     const total = rangees * bh + (rangees - 1) * MARGE;
     const bas = milieu + total / 2;
     // Rangée par rangée, de bas en haut et de droite à gauche ; la rangée du haut, décalée d'une demi-colonne, en quinconce.
@@ -158,7 +173,9 @@ export function placerLesCommandes(vw: number, vh: number, dpr: number, jeu: Rec
       const decale = rangee % 2 === 1 && colonnes === 2 ? (bl + MARGE) / 2 : 0;
       return { x: vw - MARGE * 2 - bl - col * (bl + MARGE) - decale, y: bas - bh - rangee * (bh + MARGE), l: bl, h: bh };
     });
-    return { echelle: s, croix, boutons };
+    const bord = Math.min(...boutons.map((b) => b.x));
+    const zoneCroix = { x: 0, y: zy, l: (croix.x + cl + bord) / 2, h: vh - zy };
+    return { echelle: s, echelleCroix: sc, croix, zoneCroix, boutons };
   }
   return null;
 }
