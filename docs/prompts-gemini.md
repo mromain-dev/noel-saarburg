@@ -1391,7 +1391,7 @@ Tout se dessine en lumière neutre : la nuit, l'aube et les lueurs sont faites p
 | Ordre | Fichier | Sujet | Disposition | Format | Image à joindre | Taille dans le jeu | État |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | T1 | `plaine-dinosaure-gemini.jpg` | le dinosaure : la marche, le bâillement, assis, couché | 3 rangées de 3 | 4:3 | `hub-jouets-canva.png` | 96 × 72 | reçue le 13 décembre 2026, au premier essai, par Antigravity ; convertie (`npm run couches -- assets/plaine/couches.json`) ; à juger par Mathieu |
-| T2 | `vol-navette-gemini.jpg` | la navette de côté : quatre poses, puis le looping | 3 rangées de 4 | 16:9 | `hub-jouets-canva.png` | 48 × 24 | à demander |
+| T2 | `vol-navette-gemini.jpg` | la navette de côté : quatre poses, puis le looping | 3 rangées de 4 | 16:9 | `hub-jouets-canva.png` | 48 × 24 | reçue le 13 décembre 2026, en deux essais, par Antigravity : le looping et le vol viennent du second, la panne du premier (`-essai1`) ; convertie (`npm run couches -- assets/evasion/couches.json`) ; à juger par Mathieu |
 | T3 | `etangs-enfant-gemini.jpg` | l'enfant en patins, vu de dessus | 4, 4, 4, puis 1 | carré | `garcon-v2-gemini.jpg` | 12 × 16 | à demander |
 
 ### T1. Le dinosaure

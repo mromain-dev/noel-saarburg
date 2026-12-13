@@ -1,0 +1,22 @@
+{
+  "reprendre": "assets/marche/marche.palette.json",
+  "tailles": "assets/evasion/tailles.json",
+  "planches": [
+    {
+      "source": "assets/sources/vol-navette-gemini.jpg",
+      "rangees": [
+        { "noms": ["navette-droite", "navette-monte", "navette-descend", null], "hauteur": 34 },
+        { "noms": ["navette-looping-1", "navette-looping-2", "navette-looping-3", "navette-looping-4"], "hauteur": 47 },
+        { "noms": ["navette-looping-5", "navette-looping-6", "navette-looping-7", "navette-looping-8"], "hauteur": 46 }
+      ]
+    },
+    {
+      "source": "assets/sources/vol-navette-gemini-essai1.jpg",
+      "rangees": [
+        { "noms": [null, null, null, "navette-panne"], "hauteur": 30 },
+        { "noms": [null, null, null, null] },
+        { "noms": [null, null, null, null] }
+      ]
+    }
+  ]
+}
