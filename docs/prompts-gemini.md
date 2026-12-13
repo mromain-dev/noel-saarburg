@@ -1378,6 +1378,40 @@ Le premier S1 avait un bouton ambre qui se perdait sur le bois, et des dômes en
 
 ![La manette à l'écran, la ville tenue couchée](manette-ville.png)
 
+## T. Les trois héros des épreuves (13 décembre 2026)
+
+Les trois premières images de l'ordre de [PLAN_NOEL.md](../PLAN_NOEL.md), partie 8 : ce qu'on voit le plus longtemps. Les lettres R et S du plan étaient déjà prises (l'interface, la manette) : la plaine, le vol et les étangs mettront leurs autres images en U, V et W.
+
+Ces trois planches se lisent comme celles de la route (`scripts/planches.mjs`) : **le nombre de rangées et d'images par rangée compte**. Coller dans chaque prompt le bloc de style, les règles des planches (partie P) et le fond magenta (partie N).
+
+Bloc de style : « Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Lumière claire et neutre, de face. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. »
+
+Tout se dessine en lumière neutre : la nuit, l'aube et les lueurs sont faites par le jeu.
+
+| Ordre | Fichier | Sujet | Disposition | Format | Image à joindre | Taille dans le jeu | État |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| T1 | `plaine-dinosaure-gemini.jpg` | le dinosaure : la marche, le bâillement, assis, couché | 3 rangées de 3 | 4:3 | `hub-jouets-canva.png` | 96 × 72 | à demander |
+| T2 | `vol-navette-gemini.jpg` | la navette de côté : quatre poses, puis le looping | 3 rangées de 4 | 16:9 | `hub-jouets-canva.png` | 48 × 24 | à demander |
+| T3 | `etangs-enfant-gemini.jpg` | l'enfant en patins, vu de dessus | 4, 4, 4, puis 1 | carré | `garcon-v2-gemini.jpg` | 12 × 16 | à demander |
+
+### T1. Le dinosaure
+
+« Une planche de neuf images du même dinosaure, celui de l'image jointe (le deuxième jouet), devenu un animal immense et doux. Vu exactement de profil, tourné vers la droite. Un grand dinosaure vert (#237b14, ombres #005125, lumières #52aa68) au long cou et à la longue queue, sur quatre pattes épaisses, la peau lisse, un œil rond et calme, l'air très gentil, un peu de neige blanche (#eeeeff) sur le dos. Il porte sur le dos une capsule de métal argenté, tenue par des sangles ; au-dessus, une bulle de verre ronde, peinte d'un seul bleu clair uni #38a9fe, vide. Trois rangées de trois images. Rangée 1 et rangée 2 : les six poses d'une marche lente et lourde, dans l'ordre, les pattes qui avancent tour à tour, le cou qui se balance un peu ; la capsule ne bouge presque pas. Rangée 3 : 1. il bâille, debout, la gueule grande ouverte vers le haut, les yeux fermés ; 2. assis sur son arrière-train, le cou droit ; 3. couché sur le ventre, le cou posé au sol, les yeux fermés. Même taille dans les neuf images, la capsule toujours pareille. Format paysage 4:3. »
+
+À vérifier : neuf images, trois par rangée ; toutes tournées vers la droite ; la bulle d'un seul bleu (le jeu la teinte, du bleu au rouge, et y pose l'enfant endormi) ; rien qui fasse peur, ni dents ni griffes en avant. Dans le jeu, il fait 96 × 72 : les formes doivent rester simples.
+
+### T2. La navette
+
+« Une planche de douze images de la même navette spatiale, celle de l'image jointe (le troisième jouet), vue exactement de côté, le nez vers la droite. Une navette blanche (#eeeeff, ombres #8894bc) aux ailes en delta, le nez gris, une verrière sombre (#1e2238), des canons orange vif (#e0762a) sur le dessus, une tuyère à l'arrière, sans flamme. Trois rangées de quatre images. Rangée 1 : 1. en vol droit, bien à plat ; 2. le nez levé de trente degrés, elle monte ; 3. le nez baissé de trente degrés, elle descend ; 4. penchée sur le côté, une aile vers nous, comme en panne. Rangées 2 et 3 : les huit poses d'un looping, dans l'ordre, la navette qui tourne d'un huitième de tour à chaque image (nez vers la droite, vers le haut à droite, vers le haut, vers le haut à gauche et sur le dos, vers la gauche sur le dos, vers le bas à gauche, vers le bas, vers le bas à droite). Même taille dans les douze images. Format paysage 16:9. »
+
+À vérifier : douze images, quatre par rangée ; aucune flamme ni traînée (le jeu les fait) ; aucune lettre sur la coque. Dans le jeu, elle fait 48 × 24.
+
+### T3. L'enfant en patins
+
+« Une planche de treize images du même petit garçon de sept ans, celui de l'image jointe : cheveux châtain clair, raides, les mêmes vêtements d'hiver, une écharpe, des moufles, des patins à glace. Vu de haut, un peu penché, comme dans un jeu d'aventure vu de dessus. Un tout petit personnage simple : une grosse tête, un corps court, des couleurs franches, lisible en très petit. Il patine, joyeux, les bras un peu écartés. Quatre rangées. Rangée 1, quatre images : il glisse vers nous ; vers nous à droite ; vers la droite ; vers le fond à droite. Rangée 2, quatre images : vers le fond, de dos ; vers le fond à gauche ; vers la gauche ; vers nous à gauche. Rangée 3, quatre images : une pirouette en quatre poses, les bras levés, l'écharpe qui vole, de face, de profil, de dos, de l'autre profil. Rangée 4, une seule image : assis dans un tas de neige, les jambes en l'air, hilare, de la neige qui vole autour. Même taille partout. Format carré 1:1. »
+
+À vérifier : treize images, rangées de 4, 4, 4 et 1 ; les cheveux châtain clair, jamais bruns ; il rit, il ne tombe pas mal. Dans le jeu, il fait 12 × 16 : si les détails se perdent, redemander « plus simple, moins de détails ».
+
 ## Avant de m'envoyer les images
 
 Pour chaque image, vérifier :

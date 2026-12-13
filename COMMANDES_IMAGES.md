@@ -1,0 +1,34 @@
+# Commandes d'images
+
+La boîte aux lettres entre Claude et l'agent qui génère les images (Antigravity, avec Gemini).
+Claude écrit les commandes ici. L'agent les fait, dépose les images, coche. Mathieu juge à l'œil.
+
+## Pour l'agent qui génère
+
+1. Prendre la première commande « à faire » du tableau. Une commande à la fois.
+2. Lire son prompt dans [docs/prompts-gemini.md](docs/prompts-gemini.md), à la partie indiquée. Le copier **en entier** : le bloc de style, les règles des planches (partie P) et le fond magenta (partie N) quand la partie le demande.
+3. Joindre l'image modèle nommée (elle est dans `assets/sources/`). Une photo de Mathieu qui n'est pas dans le dépôt : la lui demander.
+4. Vérifier l'image reçue, avec la liste « À vérifier » du prompt et la partie « Avant de m'envoyer les images ». Si elle rate, la redemander avec le même prompt. Trois essais au plus, puis noter ce qui ne va pas dans la colonne État.
+5. Ranger l'image dans `assets/sources/`, sous le nom exact du tableau. **Ne jamais la retoucher**, ne pas la convertir, ne toucher à aucun autre fichier. Un essai raté qu'on garde prend le suffixe `-essai1`.
+6. Mettre l'état à « reçue, à juger » avec la date. Un commit par image, en français (« Le dinosaure de la plaine, reçu de Gemini »), puis pousser.
+
+Ce que l'agent ne fait pas : la conversion (`npm run images`, `npm run couches`), le code, le choix final. Claude convertit, Mathieu choisit.
+
+Les règles de [CLAUDE.md](CLAUDE.md) valent ici. Deux comptent plus que tout : aucune marque, aucun personnage d'un jeu ou d'un jouet existant ; rien qui fasse peur à un enfant.
+
+## Les commandes
+
+Dans l'ordre de [PLAN_NOEL.md](PLAN_NOEL.md), partie 8.
+
+| N° | Fichier (dans `assets/sources/`) | Prompt | Image à joindre | État |
+| --- | --- | --- | --- | --- |
+| 1 | `plaine-dinosaure-gemini.jpg` | partie T, T1 | `hub-jouets-canva.png` | à faire |
+| 2 | `vol-navette-gemini.jpg` | partie T, T2 | `hub-jouets-canva.png` | à faire |
+| 3 | `etangs-enfant-gemini.jpg` | partie T, T3 | `garcon-v2-gemini.jpg` | à faire |
+| 4 | `hub-balancoire-gemini.jpg` | partie M, M5 | aucune | à faire |
+| 5 | `hub-traces-gemini.jpg` | partie M, M6 | `hub-jouets-canva.png` | à faire |
+| 6 | `hub-poste-gemini.jpg` | partie M, M7 | aucune (la photo du poste, si Mathieu la donne) | à faire |
+
+## À venir
+
+Leurs prompts ne sont pas encore écrits (sessions B3, C2 et D3 du plan) : les décors de la plaine, ceux du vol, les cinq étangs, les ombres, les jouets volants, la fin.
