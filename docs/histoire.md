@@ -5,14 +5,14 @@ Dictée par Mathieu le 28 novembre 2026, complétée le même soir (la lettre). 
 ## En bref
 
 Peter, un adulte, trouve une bouteille qui flotte dans la Sarre. Dedans, une lettre : l'appel au secours d'un enfant, daté du 25 décembre 1986.
-Des méchants l'ont enlevé et l'ont enfermé dans une grande maison, devant la cascade. Peter part retrouver cet enfant. Il voyage à travers les époques et les mondes : les mondes des jeux vidéo de l'enfance (voir [conception.md](conception.md)).
+Des ombres méchantes l'ont enlevé et l'ont enfermé dans une grande maison. Il ne sait plus où il est : de sa fenêtre, il voit une cascade (changé par Mathieu le 13 décembre 2026). Peter part retrouver cet enfant. Il voyage à travers les époques et les mondes : les mondes des jeux vidéo de l'enfance (voir [conception.md](conception.md)).
 
 ## Les personnages
 
 - **Peter** : le héros, un adulte. C'est le porteur de sapin de l'intro. Cheveux très bruns, raides.
 - **L'enfant** : le garçon à la fenêtre de l'intro, le souvenir qui regarde Peter passer. On ne saura jamais son nom. Cheveux châtain clair, raides ; yeux marron.
 - **Le grand-père** : l'enfant vivait avec lui, dans un beau chalet au milieu des sapins, dans la montagne.
-- **Les méchants** : ils sont arrivés un soir au chalet, ont enlevé l'enfant et l'ont enfermé dans une grande maison.
+- **Les ombres** : elles sont venues un soir au chalet, ont emmené l'enfant très loin et l'ont enfermé dans une grande maison. Ce sont celles qu'on retrouve dans les épreuves : les silhouettes à chapeau et les corbeaux de la plaine.
 
 Peter, c'est Pierre en anglais. Le lien est là ; le jeu ne le dit jamais.
 
@@ -59,7 +59,7 @@ Proposées par Claude le 28 novembre 2026. Elles attendent l'avis de Mathieu.
 
 Elles attendent une réponse de Mathieu. Une session qui en obtient une la reporte plus haut, puis la retire de la liste.
 
-- **Les méchants.** Qui sont-ils ? Pourquoi ont-ils enlevé l'enfant ?
+- **Les ombres.** Qui sont-elles ? Pourquoi ont-elles enlevé l'enfant ?
 - **Le grand-père.** Le retrouve-t-on ? Où est son chalet (les Vosges, près de Lure) ?
 - **Le sapin.** Pour qui Peter porte-t-il un sapin, lui qui est en voyage ?
 - **Le voyage.** Décidé le 2 décembre 2026 : le chat en peluche mène à la chambre. Décidé le 6 décembre 2026 : de là, le poste mène à la route, et la route aux épreuves ([progression.md](progression.md)). Reste à trancher : la cloche de la fonderie (voir « Décors réels » dans [conception.md](conception.md)) sonne-t-elle à chaque passage, comme le propose [hub.md](hub.md) ?

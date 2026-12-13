@@ -162,7 +162,7 @@ export const DIALOGUES: Readonly<Record<Habitant, Dialogue>> = {
         ],
       },
       lettre: {
-        replique: 'Le 25 décembre 1986... Cet hiver-là, j’ai vu des hommes porter un enfant dans la grande maison. Je n’ai rien dit.',
+        replique: 'Le 25 décembre 1986... Cet hiver-là, j’ai vu des ombres porter un enfant dans la grande maison. Je n’ai rien dit.',
         reponses: [
           { texte: 'Il faut entrer.', vers: 'cle', effets: [{ type: 'donner', objet: 'cle' }, { type: 'drapeau', nom: DRAPEAUX.cleDonnee }] },
           { texte: 'Pourquoi rien dit ?', vers: 'peur' },

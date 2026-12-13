@@ -8,7 +8,7 @@ import { type Point, type Trait, ellipse } from '../vectoriel/moteur';
 
 export const DATE_DE_LA_LETTRE = 'Jeudi 25 décembre 1986';
 
-export type NomDeDessin = 'chalet' | 'mechants' | 'bouteille' | 'maison';
+export type NomDeDessin = 'chalet' | 'ombres' | 'bouteille' | 'fenetre';
 
 export interface Paragraphe {
   texte: string;
@@ -20,11 +20,11 @@ export interface Paragraphe {
 
 export const PARAGRAPHES: readonly Paragraphe[] = [
   { texte: 'À qui trouvera cette bouteille,', arret: true },
-  { texte: "Au secours ! Des méchants m'ont enlevé." },
+  { texte: "Au secours ! Des ombres méchantes m'ont enlevé." },
   { texte: "Avant, j'habitais avec mon grand-père dans un beau chalet, au milieu des sapins, dans la montagne.", dessin: 'chalet', arret: true },
-  { texte: "Un soir, les méchants sont arrivés. Ils m'ont enfermé dans une grande maison.", dessin: 'mechants', arret: true },
-  { texte: "J'ai trouvé de quoi écrire et une bouteille. Je vais la jeter dans la rivière, devant la cascade.", dessin: 'bouteille', arret: true },
-  { texte: 'Je suis dans la grande maison, devant la cascade.', dessin: 'maison', arret: true },
+  { texte: "Un soir, les ombres sont venues. Elles m'ont emmené très loin, dans une grande maison.", dessin: 'ombres', arret: true },
+  { texte: "J'ai trouvé de quoi écrire et une bouteille. Je vais la jeter dans la rivière, sous ma fenêtre.", dessin: 'bouteille', arret: true },
+  { texte: 'Je ne sais plus où je suis. Par ma fenêtre, je vois une cascade.', dessin: 'fenetre', arret: true },
   { texte: "Venez me chercher, s'il vous plaît !" },
 ];
 
@@ -109,7 +109,6 @@ const BLEU = '#3a6fd0';
 const BLEU_CLAIR = '#7fb2ea';
 const BLEU_NUIT = '#2b3a8a';
 const CHEVEUX_ENFANT = '#b0803e';
-const ROSE = '#e07a86';
 
 /** Un trait de crayon, épais de deux pixels. */
 const trait = (couleur: string, ...points: Point[]): Trait => ({ couleur, points, epaisseur: 2 });
@@ -151,6 +150,13 @@ export function gribouiller(couleur: string, points: readonly Point[], pas = 2):
 /** Une forme coloriée : son contour, puis son gribouillis. */
 const colorie = (couleur: string, points: Point[], remplissage = couleur, pas = 2): Trait[] => [contour(couleur, points), gribouiller(remplissage, points, pas)];
 
+/** Une forme coloriée en appuyant fort, d'un crayon épais : pleine, sans le blanc du papier entre les traits (les ombres, la nuit). */
+const plein = (couleur: string, points: Point[]): Trait[] => {
+  // Le va-et-vient du gribouillis, mis à plat : chaque passage reste sur sa ligne de pixels, sans en sauter une moitié.
+  const g = gribouiller(couleur, points, 1);
+  return [contour(couleur, points), { ...g, epaisseur: 2, points: g.points.map((p, i): Point => (i % 2 ? [p[0], g.points[i - 1][1]] : p)) }];
+};
+
 /** Un sapin d'enfant : deux étages en triangle, coloriés, et un petit tronc. */
 function sapinDEnfant(cx: number, bas: number, h: number): Trait[] {
   const l = h * 0.42;
@@ -172,14 +178,44 @@ function bonhomme(couleur: string, cx: number, pieds: number, taille: number, br
   ];
 }
 
-/** Un méchant : un bonhomme noir, son chapeau, ses sourcils froncés. */
-function mechant(cx: number, pieds: number, taille: number, bras: [Point, Point]): Trait[] {
-  const tete = pieds - taille;
+/**
+ * Une ombre, comme celles de la plaine (src/plaine/dessins.ts), au crayon : le chapeau à large bord, la tête,
+ * deux yeux pâles, le manteau long qui s'évase, les jambes. `h` : sa taille ; `epaule` : sa largeur (4 le marcheur, 9 le grand) ;
+ * `pas` : l'écart des jambes ; `main` : le bout d'un bras tendu, s'il tient quelque chose.
+ */
+function ombre(cx: number, pieds: number, h: number, epaule: number, pas: number, main?: Point): Trait[] {
+  const s = h / 40;
+  const y = (v: number) => pieds - h + v * s;
+  const e = epaule * s;
+  const bas = y(33);
+  const traits: Trait[] = [
+    ...plein(NOIR, [[cx - 4 * s, y(6)], [cx - 4 * s, y(0)], [cx + 4 * s, y(0)], [cx + 4 * s, y(6)]]),
+    trait(NOIR, [cx - 7 * s, y(6.5)], [cx + 7 * s, y(6.5)]),
+    ...plein(NOIR, [[cx - 3 * s, y(7)], [cx + 3 * s, y(7)], [cx + 3 * s, y(12)], [cx - 3 * s, y(12)]]),
+    ...plein(NOIR, [[cx - e, y(12)], [cx + e, y(12)], [cx + e + 2.5 * s, bas], [cx - e - 2.5 * s, bas]]),
+    trait(NOIR, [cx - 2 * s, bas], [cx - 2 * s - pas * 2 * s, pieds]),
+    trait(NOIR, [cx + 2 * s, bas], [cx + 2 * s + pas * 2 * s, pieds]),
+    // Les yeux pâles regardent à gauche, comme dans la plaine.
+    fin(BLEU_CLAIR, [cx - 2 * s, y(9)], [cx - 2 * s + 1, y(9)]),
+    fin(BLEU_CLAIR, [cx + 0.5 * s, y(9)], [cx + 0.5 * s + 1, y(9)]),
+  ];
+  if (main) traits.push(trait(NOIR, [cx + (main[0] < cx ? -e : e), y(15)], main));
+  return traits;
+}
+
+/** Un corbeau de la plaine, une ombre lui aussi : le corps, la tête, le bec à gauche, l'œil pâle, son petit chapeau, les ailes levées. */
+function corbeauDEnfant(cx: number, cy: number, k: number, ailes: 1 | -1): Trait[] {
   return [
-    ...bonhomme(NOIR, cx, pieds, taille, bras),
-    ...colorie(NOIR, [[cx - 6, tete + 1], [cx + 6, tete + 1], [cx + 6, tete - 1], [cx + 4, tete - 1], [cx + 4, tete - 6], [cx - 4, tete - 6], [cx - 4, tete - 1], [cx - 6, tete - 1]]),
-    fin(ROUGE, [cx - 3, tete + 4], [cx - 1, tete + 5]),
-    fin(ROUGE, [cx + 3, tete + 4], [cx + 1, tete + 5]),
+    ...plein(NOIR, ellipse(cx, cy, 6 * k, 3 * k, 10)),
+    ...plein(NOIR, ellipse(cx - 7 * k, cy - 1 * k, 3 * k, 2.5 * k, 8)),
+    trait(NOIR, [cx - 9.5 * k, cy - 1 * k], [cx - 12.5 * k, cy]),
+    trait(NOIR, [cx + 5 * k, cy], [cx + 10 * k, cy + 2 * k]),
+    // L'aile, grande, levée ou baissée.
+    ...plein(NOIR, [[cx - 4 * k, cy], [cx + 3 * k, cy - ailes * 10 * k], [cx + 5 * k, cy]]),
+    // Le petit chapeau, posé au-dessus de la tête : le bord, puis la calotte.
+    trait(NOIR, [cx - 10.5 * k, cy - 4.5 * k], [cx - 3.5 * k, cy - 4.5 * k]),
+    ...plein(NOIR, [[cx - 8.5 * k, cy - 5 * k], [cx - 8.5 * k, cy - 8.5 * k], [cx - 5.5 * k, cy - 8.5 * k], [cx - 5.5 * k, cy - 5 * k]]),
+    fin(BLEU_CLAIR, [cx - 8 * k, cy - 1.5 * k], [cx - 8 * k + 1, cy - 1.5 * k]),
   ];
 }
 
@@ -205,24 +241,20 @@ export const DESSINS: Record<NomDeDessin, Trait[]> = {
     trait(CHEVEUX_ENFANT, [146, 38], [149, 36], [152, 38]),
     ...colorie(JAUNE, ellipse(162, 8, 5, 5, 10)),
   ],
-  // La voiture noire aux phares allumés, trois méchants avec leurs chapeaux, l'enfant qui pleure ; la lune, puis la nuit.
-  mechants: [
-    ...colorie(NOIR, [[4, 50], [4, 38], [14, 30], [40, 30], [50, 38], [60, 38], [60, 50]], '#4a4a52'),
-    ...colorie(BLEU_CLAIR, [[17, 32], [27, 32], [27, 37], [13, 37]]),
-    ...colorie(NOIR, ellipse(16, 51, 4, 4, 8)),
-    ...colorie(NOIR, ellipse(48, 51, 4, 4, 8)),
-    trait(JAUNE, [61, 41], [76, 37]),
-    trait(JAUNE, [61, 44], [77, 44]),
-    trait(JAUNE, [61, 47], [76, 51]),
-    ...mechant(92, 54, 30, [[84, 46], [100, 41]]),
-    ...mechant(140, 54, 30, [[132, 41], [148, 46]]),
-    ...mechant(164, 54, 26, [[158, 44], [170, 46]]),
-    ...bonhomme(ROUGE, 116, 54, 17, [[110, 37], [122, 37]]),
-    trait(CHEVEUX_ENFANT, [113, 38], [116, 36], [119, 38]),
-    fin(BLEU, [114, 43], [114, 46]),
-    fin(BLEU, [118, 43], [118, 46]),
-    ...colorie(JAUNE, ellipse(150, 8, 6, 6, 10)),
+  // La nuit, la grande lune ; le grand, derrière ; deux ombres à chapeau emmènent l'enfant qui pleure, par la main ; deux corbeaux volent.
+  ombres: [
     ...Array.from({ length: 20 }, (_, i) => fin(BLEU_NUIT, [i * 9 - 4, 0], [i * 9 + 4, 12])),
+    ...colorie(JAUNE, ellipse(150, 16, 10, 10, 14)),
+    ...ombre(24, 54, 52, 9, 0.5),
+    ...ombre(66, 54, 36, 4, 1, [80, 40]),
+    ...ombre(112, 54, 36, 4, -0.6, [97, 40]),
+    ...bonhomme(ROUGE, 89, 54, 17, [[80, 40], [97, 40]]),
+    trait(CHEVEUX_ENFANT, [86, 38], [89, 36], [92, 38]),
+    fin(BLEU, [87, 43], [87, 46]),
+    fin(BLEU, [91, 43], [91, 46]),
+    ...corbeauDEnfant(94, 17, 1.2, 1),
+    ...corbeauDEnfant(140, 34, 1.1, -1),
+    trait(BLEU_CLAIR, [0, 55], [40, 54], [80, 55], [120, 54], [170, 55]),
   ],
   // La bouteille jetée dans la rivière, devant la cascade, avec la lettre roulée dedans.
   bouteille: [
@@ -237,21 +269,23 @@ export const DESSINS: Record<NomDeDessin, Trait[]> = {
     trait(GRIS, [121, 29], [126, 29]),
     trait(GRIS, [121, 29], [122, 24]),
   ],
-  // La grande maison, ses fenêtres, celle de l'enfant avec des barreaux, et la cascade qui tombe devant.
-  maison: [
-    ...colorie(GRIS, [[40, 54], [40, 15], [120, 15], [120, 54]], GRIS_CLAIR, 3),
-    ...colorie(NOIR, [[34, 16], [80, 0], [126, 16]], '#4a4a52'),
-    ...[48, 88, 104].flatMap((x) => [22, 36].map((y) => contour(NOIR, [[x, y], [x + 9, y], [x + 9, y + 8], [x, y + 8]]))),
-    contour(NOIR, [[68, 36], [77, 36], [77, 44], [68, 44]]),
-    ...colorie(JAUNE, [[68, 22], [77, 22], [77, 30], [68, 30]]),
-    fin(CHEVEUX_ENFANT, [70, 24], [72.5, 23], [75, 24]),
-    fin(ROSE, ...ellipse(72.5, 26.5, 1.6, 1.6, 6), [74.1, 26.5]),
-    fin(NOIR, [70, 22], [70, 30]),
-    fin(NOIR, [72.5, 22], [72.5, 30]),
-    fin(NOIR, [75, 22], [75, 30]),
-    ...[0, 5, 10, 15].map((dx) => trait(BLEU, [80 + dx, 30], [78 + dx, 37], [81 + dx, 45], [78 + dx, 54])),
-    trait(BLEU_CLAIR, [72, 54], [76, 50], [80, 54], [84, 50], [88, 54], [92, 50], [96, 54], [100, 50], [104, 54]),
-    ...colorie(JAUNE, [[146, 12], [149, 19], [156, 19], [150, 23], [153, 30], [146, 26], [139, 30], [142, 23], [136, 19], [143, 19]]),
+  // L'enfant ne sait plus où il est : il dessine ce qu'il voit, la fenêtre à barreaux, la nuit, la cascade qui tombe,
+  // la lune ; à côté, lui-même, un grand point d'interrogation, et sa bougie qui éclaire.
+  fenetre: [
+    ...plein(BLEU_NUIT, [[58, 4], [118, 4], [118, 48], [58, 48]]),
+    ...colorie(JAUNE, ellipse(106, 13, 5, 5, 10)),
+    ...[70, 77, 84, 91].map((x) => trait(BLEU_CLAIR, [x + 2, 4], [x, 14], [x + 3, 26], [x, 37], [x + 2, 48])),
+    contour(BRUN, [[56, 2], [120, 2], [120, 50], [56, 50]]),
+    ...[68, 80, 92, 104].map((x) => trait(NOIR, [x, 3], [x, 49])),
+    ...colorie(BRUN, [[52, 50], [124, 50], [124, 54], [52, 54]]),
+    ...bonhomme(ROUGE, 30, 54, 20, [[22, 46], [38, 40]]),
+    trait(CHEVEUX_ENFANT, [27, 36], [30, 34], [33, 36]),
+    trait(ROUGE, [10, 12], [12, 7], [17, 6], [20, 10], [16, 15], [15, 20]),
+    ...colorie(ROUGE, ellipse(15, 25, 1.5, 1.5, 6)),
+    ...colorie(GRIS_CLAIR, [[148, 38], [154, 38], [154, 54], [148, 54]]),
+    trait(NOIR, [151, 38], [151, 35]),
+    ...colorie(JAUNE, [[151, 26], [154, 32], [151, 35], [148, 32]]),
+    ...[[-1, 0], [1, 0], [-0.7, -0.7], [0.7, -0.7], [0, -1]].map(([dx, dy]) => fin(JAUNE, [151 + dx * 7, 30 + dy * 7], [151 + dx * 10, 30 + dy * 10])),
   ],
 };
 
