@@ -3,9 +3,21 @@ import { H, W } from '../src/config';
 import { generateur } from '../src/core/hasard';
 import { DOUBLE_TOUCHE, lireLaGlisse, memoireDeGlisse } from '../src/etangs/commandes';
 import { CURSEURS } from '../src/etangs/banc';
-import { type EtatDesEtangs, avancer, etatDeDepart, formeDuPetitEtang, vitesse } from '../src/etangs/etat';
+import {
+  DUREE_DE_LA_VUE,
+  ETANGS,
+  ETOILES,
+  type EtatDesEtangs,
+  REGLES,
+  avancer,
+  etatDeDepart,
+  etoileAidee,
+  etoilesQuiRestent,
+  formeDuPetitEtang,
+  vitesse,
+} from '../src/etangs/etat';
 import { type CommandeDeGlisse, GLISSE, IMMOBILE, type ReglagesDeLaGlisse, profondeur, reglagesDuJeu } from '../src/etangs/glisse';
-import { RenduDesEtangs } from '../src/etangs/rendu';
+import { RenduDesEtangs, placeEnHaut } from '../src/etangs/rendu';
 import type { PadState } from '../src/input/gamepad';
 import { maxCouleursParLigne } from './couleurs';
 
@@ -325,5 +337,236 @@ describe('les étangs : l’image d’essai', () => {
     const neuf = new Uint32Array(W * H);
     new RenduDesEtangs(e).dessiner(neuf);
     expect(neuf).toEqual(mots);
+  });
+});
+
+/**
+ * Le pilote de test : il vise l'étoile la plus proche, à une vitesse qui baisse en approchant,
+ * et pousse pour corriger son élan. Rien d'autre : pas de pirouette, pas de ruse.
+ */
+function piloter(e: EtatDesEtangs, c: CommandeDeGlisse): CommandeDeGlisse {
+  c.x = 0;
+  c.y = 0;
+  c.pirouette = false;
+  let pres = Infinity;
+  let choix = -1;
+  for (let i = 0; i < ETOILES; i++) {
+    if (e.etoiles.etang[i] !== e.rang || e.etoiles.priseAu[i] >= 0) continue;
+    const d = Math.hypot(e.etoiles.x[i] - e.enfant.x, e.etoiles.y[i] - e.enfant.y);
+    if (d < pres) {
+      pres = d;
+      choix = i;
+    }
+  }
+  if (choix < 0) return c;
+  const voulue = Math.min(90, pres * 1.5);
+  const dx = ((e.etoiles.x[choix] - e.enfant.x) / pres) * voulue - e.enfant.vx;
+  const dy = ((e.etoiles.y[choix] - e.enfant.y) / pres) * voulue - e.enfant.vy;
+  const l = Math.hypot(dx, dy) || 1;
+  c.x = dx / l;
+  c.y = dy / l;
+  return c;
+}
+
+/** Joue avec le pilote jusqu'au mode voulu. Rend le nombre de pas. */
+function jouerJusqua(e: EtatDesEtangs, mode: EtatDesEtangs['mode'], limite = 20000): number {
+  const c = pousse(0, 0);
+  let pas = 0;
+  while (e.mode !== mode && pas < limite) {
+    avancer(e, piloter(e, c));
+    pas++;
+  }
+  return pas;
+}
+
+describe('les étangs : les étoiles', () => {
+  it('viennent de la graine : même graine, mêmes étoiles ; autre graine, autres étoiles', () => {
+    const a = etatDeDepart(1986);
+    const b = etatDeDepart(1986);
+    const autre = etatDeDepart(42);
+    expect(a.etoiles.x).toEqual(b.etoiles.x);
+    expect(a.etoiles.y).toEqual(b.etoiles.y);
+    expect(a.etoiles.x).not.toEqual(autre.etoiles.x);
+  });
+
+  it('sont toutes sur la glace, loin de la congère, loin les unes des autres, pour bien des graines', () => {
+    expect(ETOILES).toBe(ETANGS.reduce((n, p) => n + p.etoiles, 0));
+    for (let graine = 1; graine <= 60; graine++) {
+      const e = etatDeDepart(graine);
+      for (let i = 0; i < ETOILES; i++) {
+        const g = e.etangs[e.etoiles.etang[i]];
+        expect(profondeur(g.forme, e.etoiles.x[i], e.etoiles.y[i])).toBeGreaterThan(GLISSE.neige + REGLES.rayon);
+        expect(e.etoiles.priseAu[i]).toBe(-1);
+        // Pas sous les patins de l'enfant à son arrivée.
+        expect(Math.hypot(e.etoiles.x[i] - g.departX, e.etoiles.y[i] - g.departY)).toBeGreaterThan(REGLES.rayon * 2);
+        for (let j = 0; j < i; j++)
+          if (e.etoiles.etang[j] === e.etoiles.etang[i])
+            expect(Math.hypot(e.etoiles.x[i] - e.etoiles.x[j], e.etoiles.y[i] - e.etoiles.y[j])).toBeGreaterThan(REGLES.rayon * 2);
+      }
+    }
+  });
+
+  it('on en ramasse une en glissant dessus ; elle prend sa place en haut', () => {
+    const e = etatDeDepart();
+    e.enfant.x = e.etoiles.x[0] - 30;
+    e.enfant.y = e.etoiles.y[0];
+    e.enfant.vx = 60;
+    e.enfant.vy = 0;
+    let tinte = 0;
+    for (let i = 0; i < 60; i++) if (avancer(e, IMMOBILE).includes('etoile')) tinte++;
+    expect(tinte).toBe(1);
+    expect(e.prises).toBe(1);
+    expect(e.etoiles.priseAu[0]).toBeGreaterThanOrEqual(0);
+    expect(e.etoiles.place[0]).toBe(0);
+    expect(etoilesQuiRestent(e)).toBe(ETANGS[0].etoiles - 1);
+    // Les places en haut tiennent toutes dans l'écran, au-dessus de la glace.
+    for (let k = 0; k < ETOILES; k++) {
+      const la = placeEnHaut(k);
+      expect(la.x).toBeGreaterThan(8);
+      expect(la.x).toBeLessThan(W - 8);
+      for (const g of e.etangs) expect(profondeur(g.forme, la.x, la.y)).toBeLessThan(-8);
+    }
+  });
+
+  it('si on traîne, une étoile qui reste brille plus fort ; rien d’autre ne change', () => {
+    const e = etatDeDepart();
+    for (let i = 0; i < REGLES.aide - 1; i++) avancer(e, IMMOBILE);
+    expect(etoileAidee(e)).toBe(-1);
+    avancer(e, IMMOBILE);
+    const aidee = etoileAidee(e);
+    expect(aidee).toBeGreaterThanOrEqual(0);
+    expect(e.etoiles.priseAu[aidee]).toBe(-1);
+    expect(e.mode).toBe('glisse');
+  });
+
+  it('sans rien faire, rien n’arrive : on ne perd pas, le temps ne presse pas', () => {
+    const e = etatDeDepart();
+    for (let i = 0; i < 50 * 60 * 5; i++) avancer(e, IMMOBILE);
+    expect(e.mode).toBe('glisse');
+    expect(e.rang).toBe(0);
+    expect(e.prises).toBe(0);
+  });
+});
+
+describe('les étangs : la suite et la fin', () => {
+  it('la dernière étoile d’un étang mène à l’étang suivant ; les traits du premier sont gardés', () => {
+    const e = etatDeDepart();
+    const c = pousse(0, 0);
+    let arrive = false;
+    for (let i = 0; i < 6000 && !arrive; i++) arrive = avancer(e, piloter(e, c)).includes('etang');
+    expect(arrive).toBe(true);
+    expect(e.rang).toBe(1);
+    expect(e.forme).toBe(e.etangs[1].forme);
+    expect(e.traits).toBe(e.etangs[1].traits);
+    expect(e.toutRelire).toBe(true);
+    expect(e.etangs[0].traits.some((t) => t > 0)).toBe(true);
+    expect(e.etangs[1].traits.some((t) => t > 0)).toBe(false);
+    // L'enfant arrive sur la glace, avec un peu d'élan.
+    expect(profondeur(e.forme, e.enfant.x, e.enfant.y)).toBeGreaterThan(GLISSE.neige);
+    expect(vitesse(e)).toBeGreaterThan(0);
+  });
+
+  it('un pilote simple ramasse toutes les étoiles, voit la vue d’ensemble, et l’épreuve finit', () => {
+    for (const graine of [1986, 1, 7, 42, 2026]) {
+      const e = etatDeDepart(graine);
+      const jusquALaVue = jouerJusqua(e, 'vue');
+      expect(e.mode).toBe('vue');
+      expect(e.prises).toBe(ETOILES);
+      // Moins de trois minutes de glisse pour le pilote.
+      expect(jusquALaVue).toBeLessThan(50 * 180);
+      // L'enfant s'est arrêté ; le trajet est gardé, chaque étoile sait d'où elle remontera.
+      expect(vitesse(e)).toBe(0);
+      expect(e.trajet.n).toBeGreaterThan(100);
+      for (let i = 0; i < ETOILES; i++) expect(e.etoiles.auPoint[i]).toBeGreaterThanOrEqual(0);
+      const x = e.enfant.x;
+      // La vue d'ensemble dure son temps, quoi qu'on pousse, puis c'est fini, une seule fois.
+      let fins = 0;
+      for (let i = 0; i < DUREE_DE_LA_VUE + 100; i++) if (avancer(e, pousse(1, 0, true)).includes('fini')) fins++;
+      expect(fins).toBe(1);
+      expect(e.mode).toBe('fini');
+      expect(e.enfant.x).toBe(x);
+    }
+  });
+
+  it('la même graine et le même pilote donnent la même partie', () => {
+    const a = etatDeDepart(3);
+    const b = etatDeDepart(3);
+    expect(jouerJusqua(a, 'fini')).toBe(jouerJusqua(b, 'fini'));
+    expect(a.trajet.n).toBe(b.trajet.n);
+    expect(a.etoiles.priseAu).toEqual(b.etoiles.priseAu);
+    expect(a.etangs[2].traits).toEqual(b.etangs[2].traits);
+  });
+});
+
+describe('les étangs : l’image des étoiles et de la vue d’ensemble', () => {
+  /** Le pixel art sans les effets : on compte les couleurs par ligne sur l'image elle-même, lueurs comprises, par prudence. */
+  const couleurs = (mots: Uint32Array) => maxCouleursParLigne(new Uint8Array(mots.buffer), W, H);
+
+  it('les étoiles se voient sur la glace, puis en haut une fois ramassées', () => {
+    const e = etatDeDepart();
+    for (let i = 0; i < REGLES.fondu + 2; i++) avancer(e, IMMOBILE);
+    const rendu = new RenduDesEtangs(e);
+    const mots = new Uint32Array(W * H);
+    rendu.dessiner(mots);
+    expect(couleurs(mots)).toBeLessThanOrEqual(256);
+    const blanc = mots[Math.round(e.etoiles.y[0]) * W + Math.round(e.etoiles.x[0])];
+    expect(blanc & 0xffffff).toBe(0xffffff);
+    const la = placeEnHaut(0);
+    expect(mots[la.y * W + la.x] & 0xffffff).not.toBe(0xffffff);
+    // Ramassée : elle n'est plus sur la glace, elle est en haut.
+    e.enfant.x = e.etoiles.x[0];
+    e.enfant.y = e.etoiles.y[0] + 20;
+    e.enfant.vx = 0;
+    e.enfant.vy = -40;
+    for (let i = 0; i < REGLES.montee + 40; i++) avancer(e, IMMOBILE);
+    expect(e.prises).toBe(1);
+    rendu.dessiner(mots);
+    expect(mots[la.y * W + la.x] & 0xffffff).toBe(0xffffff);
+    expect(couleurs(mots)).toBeLessThanOrEqual(256);
+  });
+
+  it('un nouvel étang se peint ; le noir le referme et le rouvre', () => {
+    const e = etatDeDepart();
+    const rendu = new RenduDesEtangs(e);
+    const mots = new Uint32Array(W * H);
+    const c = pousse(0, 0);
+    while (e.rang === 0) avancer(e, piloter(e, c));
+    rendu.dessiner(mots);
+    // Au pas de l'arrivée, tout est noir.
+    expect(mots.every((m) => m === 0xff000000)).toBe(true);
+    for (let i = 0; i < REGLES.fondu; i++) avancer(e, IMMOBILE);
+    rendu.dessiner(mots);
+    expect(couleurs(mots)).toBeLessThanOrEqual(256);
+    // Un rendu neuf sur le même état donne la même image.
+    const neuf = new Uint32Array(W * H);
+    new RenduDesEtangs(e).dessiner(neuf);
+    expect(neuf).toEqual(mots);
+  });
+
+  it('la vue d’ensemble montre le dessin des patins, qui se trace, et les étoiles au ciel', () => {
+    const e = etatDeDepart();
+    jouerJusqua(e, 'vue');
+    const rendu = new RenduDesEtangs(e);
+    const mots = new Uint32Array(W * H);
+    for (let i = 0; i < REGLES.vueOuverture; i++) avancer(e, IMMOBILE);
+    rendu.dessiner(mots);
+    const avant = mots.slice();
+    for (let i = 0; i < REGLES.vueTrace + REGLES.vueMontee + 10; i++) {
+      avancer(e, IMMOBILE);
+      if (i % 7 === 0) rendu.dessiner(mots);
+    }
+    rendu.dessiner(mots);
+    expect(couleurs(mots)).toBeLessThanOrEqual(256);
+    let change = 0;
+    for (let i = 0; i < mots.length; i++) if (mots[i] !== avant[i]) change++;
+    expect(change).toBeGreaterThan(300);
+    // Tracée image par image ou d'un coup, c'est la même vue.
+    const neuf = new Uint32Array(W * H);
+    new RenduDesEtangs(e).dessiner(neuf);
+    expect(neuf).toEqual(mots);
+    // À la fin, le noir.
+    while (e.mode !== 'fini') avancer(e, IMMOBILE);
+    rendu.dessiner(mots);
+    expect(mots.every((m) => m === 0xff000000)).toBe(true);
   });
 });

@@ -7,11 +7,13 @@ import { type EtatDesEtangs, GRAINE_DES_ETANGS, avancer, etatDeDepart, vitesse }
 import { type CommandeDeGlisse, reglagesDuJeu } from '../etangs/glisse';
 import { RenduDesEtangs } from '../etangs/rendu';
 import { pollPads, rumble } from '../input/gamepad';
+import { halteFinie } from './fil';
 import { DISPOSITIONS } from '../input/manetteAEcran';
 import { montrerLaManetteAEcran } from '../input/manetteAEcranPage';
 
 /**
- * Les étangs gelés (docs/etangs.md), étape 1 : l'écran d'essai de la glisse, sur un étang nu, dessiné par code.
+ * Les étangs gelés (docs/etangs.md), dessinés par code : trois étangs à la suite, des étoiles tombées sur la glace,
+ * puis la vue d'ensemble, le dessin que les patins ont tracé. Après elle, le fil reprend la main (`halteFinie`).
  * On y joue l'enfant. On ne peut pas perdre. La sensation se règle à la main : « ?banc#etangs » ouvre le banc.
  * Toute la logique et toute l'image viennent de src/etangs/ (testé) ; cet écran lit les commandes et avance par pas fixes.
  * On y entre par l'adresse terminée par « #etangs » ; « ?graine=42 » donne un autre étang. Échap ramène à l'écran titre.
@@ -32,6 +34,8 @@ export class EtangsScene extends Phaser.Scene {
   tempsDeLImage = 0;
   /** Le plus long, depuis le début. */
   tempsLePlusLong = 0;
+  /** La halte est rendue au fil : une seule fois. */
+  private finie = false;
 
   constructor() {
     super('etangs');
@@ -46,6 +50,7 @@ export class EtangsScene extends Phaser.Scene {
     this.horloge = new PasFixe(PAS);
     this.memoire = memoireDeGlisse();
     this.touches.clear();
+    this.finie = false;
     this.etat = etatDeDepart(graine, reglages);
 
     const canvas = document.createElement('canvas');
@@ -94,8 +99,8 @@ export class EtangsScene extends Phaser.Scene {
 
   /** L'enfant revient au départ ; les traits restent sur la glace. */
   private recommencer(): void {
-    const depart = etatDeDepart(this.etat.graine, this.etat.reglages);
-    Object.assign(this.etat.enfant, depart.enfant);
+    const g = this.etat.etangs[this.etat.rang];
+    Object.assign(this.etat.enfant, { x: g.departX, y: g.departY, vx: 0, vy: 0, cap: -Math.PI / 2, pirouette: 0, dansLaNeige: false, penche: 0 });
   }
 
   /** Les doigts posés (ou la souris enfoncée), en pixels du jeu. Le tableau est gardé d'un pas à l'autre. */
@@ -116,6 +121,12 @@ export class EtangsScene extends Phaser.Scene {
       // La congère : un petit « pouf » doux dans la manette, jamais un choc.
       if (ev === 'pouf') rumble(0.05, 0.25, 120);
       else if (ev === 'pirouette') rumble(0, 0.15, 80);
+      else if (ev === 'etoile') rumble(0, 0.2, 60);
+    }
+    // La vue d'ensemble est passée : la halte est finie, le passage mène à la suite.
+    if (this.etat.mode === 'fini' && !this.finie) {
+      this.finie = true;
+      halteFinie(this, 'etangs');
     }
   }
 
