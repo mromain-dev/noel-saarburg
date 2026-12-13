@@ -3,7 +3,7 @@ import { audio } from '../audio/audio';
 import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
-import { type EtatDuGuru, avancerLeGuru, continuer, etatDuGuru, fini } from '../guru/guru';
+import { type EtatDuGuru, type FondDuGuru, avancerLeGuru, continuer, etatDuGuru, fini } from '../guru/guru';
 import { RenduDuGuru } from '../guru/rendu';
 import { FONDUS, MORCEAU_DU_GURU } from '../guru/sons';
 import { pollPads } from '../input/gamepad';
@@ -18,6 +18,10 @@ export interface DonneesDuGuru {
   suite?: string;
   /** Ce qui est arrivé, une ligne sous l'autre (par défaut, celui de la ville : src/guru/guru.ts, `RECIT`). */
   recit?: readonly string[];
+  /** Le haut des lettres du récit, quand une image de fond demande de le placer ailleurs. */
+  hautDuRecit?: number;
+  /** Le nom d'une image chargée, `W` de large, à montrer sous le cadre à la place de la nuit (la plaine : l'enfant réveillé). */
+  fond?: string;
 }
 
 /**
@@ -50,7 +54,8 @@ export class GuruScene extends Phaser.Scene {
 
   create(): void {
     this.horloge = new PasFixe(PAS);
-    this.etat = etatDuGuru(this.donnees.defaites ?? 1, undefined, this.donnees.recit);
+    this.etat = etatDuGuru(this.donnees.defaites ?? 1, undefined, this.donnees.recit, this.donnees.hautDuRecit);
+    this.rendu.fond = this.lireLeFond(this.donnees.fond);
     this.sonParti = false;
     this.appui = false;
     // Un bouton encore enfoncé en arrivant ne compte pas : il faut le relâcher.
@@ -79,6 +84,19 @@ export class GuruScene extends Phaser.Scene {
 
     this.lancerLeSon();
     this.dessiner();
+  }
+
+  /** Les pixels de l'image de fond ; rien si elle manque ou n'a pas la largeur de l'écran. */
+  private lireLeFond(cle: string | undefined): FondDuGuru | null {
+    if (!cle || !this.textures.exists(cle)) return null;
+    const source = this.textures.get(cle).getSourceImage() as HTMLImageElement;
+    if (source.width !== W) return null;
+    const tampon = document.createElement('canvas');
+    tampon.width = source.width;
+    tampon.height = source.height;
+    const ctx = tampon.getContext('2d', { willReadFrequently: true })!;
+    ctx.drawImage(source, 0, 0);
+    return { pixels: ctx.getImageData(0, 0, source.width, source.height).data, hauteur: source.height };
   }
 
   /** La musique au piano. Sans effet tant que le son est bloqué. */

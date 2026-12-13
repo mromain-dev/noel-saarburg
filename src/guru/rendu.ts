@@ -5,6 +5,8 @@ import {
   CADRE,
   ETOILES_FILANTES,
   type EtatDuGuru,
+  type FondDuGuru,
+  HAUT_DU_FOND,
   HAUT_DU_CIEL,
   cadreAllume,
   eclatDEtoile,
@@ -18,6 +20,7 @@ import {
  * la nuit (un dégradé copper, noir en haut comme l'écran planté, bleu nuit en bas), les étoiles qui scintillent,
  * l'étoile filante ; le cadre noir et son trait rouge qui clignote ; le message en rouge, le récit en pâle ; la neige posée ;
  * les flocons.
+ * Avec une image de fond (`fond`), elle remplace la nuit, les étoiles et l'étoile filante : le reste ne change pas.
  * Quand on repart, tout s'éteint par paliers.
  */
 
@@ -37,6 +40,8 @@ const TRAINE = ['#ffffff', '#fff6cc', '#ffe9a0', '#cce4ff', '#99bbee', '#7799dd'
 
 export class RenduDuGuru {
   private readonly etoiles = etoilesDuCiel();
+  /** L'image derrière le récit, à la place de la nuit ; `null` : la nuit et ses étoiles. */
+  fond: FondDuGuru | null = null;
 
   dessiner(etat: EtatDuGuru, sortie: Uint8ClampedArray | Uint8Array): void {
     const t = etat.pas / 50;
@@ -49,17 +54,24 @@ export class RenduDuGuru {
       sortie[o + 3] = 255;
     };
 
-    // 1. La nuit.
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) poser(x, y, CIEL[y]);
+    // 1. La nuit, ou l'image de fond sous le cadre (noir au-dessus, comme l'écran planté).
+    const fond = this.fond;
+    if (fond) {
+      const lignes = Math.min(fond.hauteur, H - HAUT_DU_FOND);
+      sortie.fill(0, 0, HAUT_DU_FOND * W * 4);
+      sortie.set(fond.pixels.subarray(0, lignes * W * 4), HAUT_DU_FOND * W * 4);
+      sortie.fill(0, (HAUT_DU_FOND + lignes) * W * 4);
+      for (let i = 3; i < W * H * 4; i += 4) sortie[i] = 255;
+    } else for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) poser(x, y, CIEL[y]);
 
     // 2. Les étoiles fixes, qui scintillent.
-    for (const e of this.etoiles) {
+    for (const e of fond ? [] : this.etoiles) {
       const eclat = eclatDEtoile(e, t);
       poser(e.x, e.y, ETOILES[Math.min(ETOILES.length - 1, Math.floor(eclat * ETOILES.length))]);
     }
 
     // 3. L'étoile filante : une tête de trois pixels, une traîne qui s'amincit et pâlit.
-    const filante = etoileFilante(t);
+    const filante = fond ? null : etoileFilante(t);
     if (filante) {
       const { u, etoile } = filante;
       const longueur = Math.hypot(etoile.x1 - etoile.x0, etoile.y1 - etoile.y0);

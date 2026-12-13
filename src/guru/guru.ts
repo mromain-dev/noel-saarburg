@@ -64,9 +64,22 @@ export function pixelsDuMessage(defaites: number): { x: number; y: number }[] {
 }
 
 /** Les pixels des lettres du récit, sous le cadre : une ligne sous l'autre. */
-export function pixelsDuRecit(lignes: readonly string[] = [RECIT.texte]): { x: number; y: number }[] {
-  return lignes.flatMap((texte, n) => pixelsDuTexte(texte, RECIT.haut + n * RECIT.entre));
+export function pixelsDuRecit(lignes: readonly string[] = [RECIT.texte], haut: number = RECIT.haut): { x: number; y: number }[] {
+  return lignes.flatMap((texte, n) => pixelsDuTexte(texte, haut + n * RECIT.entre));
 }
+
+/**
+ * Une image derrière le récit, à la place de la nuit et de ses étoiles : chaque niveau peut montrer la sienne (la plaine : l'enfant
+ * réveillé dans son lit). Elle se pose sous le cadre, sur toute la largeur ; ce qui dépasse en bas est coupé.
+ */
+export interface FondDuGuru {
+  /** Les pixels de l'image, quatre octets par pixel, `W` de large. */
+  pixels: Uint8ClampedArray | Uint8Array;
+  hauteur: number;
+}
+
+/** Le haut d'une image de fond : juste sous le cadre. */
+export const HAUT_DU_FOND = CADRE.y + CADRE.hauteur;
 
 /** Une étoile fixe du ciel : sa place, son éclat (0 à 1) et son scintillement. */
 export interface Etoile {
@@ -151,10 +164,10 @@ export interface EtatDuGuru {
 /** Le nombre de flocons. */
 export const FLOCONS = 260;
 
-export function etatDuGuru(defaites = 1, graine = 1986, recit: readonly string[] = [RECIT.texte]): EtatDuGuru {
+export function etatDuGuru(defaites = 1, graine = 1986, recit: readonly string[] = [RECIT.texte], hautDuRecit: number = RECIT.haut): EtatDuGuru {
   const lettres = new Uint8Array(W * H);
   for (const { x, y } of pixelsDuMessage(defaites)) lettres[y * W + x] = 1;
-  for (const { x, y } of pixelsDuRecit(recit)) lettres[y * W + x] = 2;
+  for (const { x, y } of pixelsDuRecit(recit, hautDuRecit)) lettres[y * W + x] = 2;
   // La neige tient sur les lettres, et au pied de l'écran.
   const obstacle = (x: number, y: number) => y >= H || lettres[y * W + x] > 0;
   return { pas: 0, defaites, lettres, neige: new NeigeQuiTient(W, H, obstacle, FLOCONS, graine), sortie: -1 };

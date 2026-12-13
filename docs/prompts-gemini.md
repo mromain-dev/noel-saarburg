@@ -1573,13 +1573,13 @@ Fait le 13 décembre 2026 : `npm run couches -- assets/plaine/couches.json`, sur
 
 ## V. La défaite de la plaine : l'enfant réveillé (13 décembre 2026)
 
-Demandée par Mathieu. L'image de fond de l'écran de défaite de la plaine ([plaine.md](plaine.md), [defaite.md](defaite.md)), derrière la ligne « OH NON, L'ENFANT EST RÉVEILLÉ. » L'enfant n'a pas peur : il est réveillé, c'est tout, et son chat veille sur lui. Rien d'effrayant dans l'image.
+Demandée par Mathieu. L'image de fond de l'écran de défaite de la plaine ([plaine.md](plaine.md), [defaite.md](defaite.md)), derrière les lignes « OH NON, L'ENFANT EST RÉVEILLÉ. » et « AIDE-LE À SE RENDORMIR. » L'enfant n'a pas peur : il est réveillé, c'est tout, et son chat veille sur lui. Rien d'effrayant dans l'image.
 
 | Fichier | Sujet | Format | Image à joindre | Taille dans le jeu | État |
 | --- | --- | --- | --- | --- | --- |
-| `plaine-reveil-gemini.jpg` | l'enfant assis dans son lit, la pleine lune, le chat en peluche | 4:3 | `chat-peluche.jpg` | 320 × 256 | à faire |
+| `plaine-reveil-gemini.jpg` | l'enfant assis dans son lit, la pleine lune, le chat en peluche | 4:3 | `chat-peluche.jpg` | 320 × 240, les 206 lignes du haut à l'écran | reçue le 13 décembre 2026, faite avec Gemini par Mathieu ; convertie ; dans le jeu |
 
-Le haut de l'image reste vide : le cadre rouge et la ligne de texte s'y posent. La neige et les étoiles sont faites par le jeu.
+Le haut de l'image reste vide : la ligne de texte s'y pose, sous le cadre rouge. La neige et les étoiles sont faites par le jeu.
 
 Prompt :
 
@@ -1593,7 +1593,7 @@ Au milieu de l'image, à gauche, une grande pleine lune ronde, blanc pervenche (
 
 Le tiers haut de l'image : seulement le mur de la chambre dans l'ombre, bleu nuit très sombre (#04051a, #0a0d2c), uni et vide. Tout le reste est en bleus de nuit (#04051a, #0a0d2c, #121844, #2233aa). Ambiance douce et rassurante, aucune ombre inquiétante, aucun monstre, aucun autre personnage. Format paysage 4:3. »
 
-La conversion, quand l'image sera reçue : `npm run images -- assets/sources/plaine-reveil-gemini.jpg assets/plaine/reveil`.
+La conversion : `npm run images -- assets/sources/plaine-reveil-gemini.jpg assets/plaine/reveil --hauteur 240` (en 4:3, sans rien couper sur les côtés). Le jeu la pose sous le cadre rouge : le pied du lit sort de l'écran.
 
 ## Avant de m'envoyer les images
 

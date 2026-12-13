@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import { COULEURS_MAX, H, W } from '../src/config';
 import { packSong, readMod, writeMod } from '../src/audio/mod/format';
@@ -12,6 +13,7 @@ import {
   ETOILES_FILANTES,
   GARDE,
   HAUT_DU_CIEL,
+  HAUT_DU_FOND,
   avancerLeGuru,
   cadreAllume,
   continuer,
@@ -27,6 +29,7 @@ import {
   RECIT,
 } from '../src/guru/guru';
 import { ROUGE, RenduDuGuru } from '../src/guru/rendu';
+import { IMAGE_DE_LA_DEFAITE, RECIT_DE_LA_DEFAITE } from '../src/plaine/textes';
 import { MORCEAU_DU_GURU } from '../src/guru/sons';
 import { CODE_DU_JEU, GRAINE_DU_JEU, recitDeLaDefaite } from '../src/route/code';
 import { DUREE, LIGNES_PAR_MESURE, MESURES, TEMPO, meditation } from '../src/music/meditation';
@@ -149,6 +152,35 @@ describe('la neige et la nuit derrière le message', () => {
 });
 
 describe('l’image de l’écran', () => {
+  it('montre l’image de la plaine sous le cadre, la ligne par-dessus, sans étoiles, et garde ses couleurs par ligne', () => {
+    const png = PNG.sync.read(readFileSync('assets/plaine/reveil.png'));
+    expect(png.width).toBe(W);
+    const rendu = new RenduDuGuru();
+    rendu.fond = { pixels: png.data, hauteur: png.height };
+    const etat = etatDuGuru(1, 1986, RECIT_DE_LA_DEFAITE, IMAGE_DE_LA_DEFAITE.hautDuRecit);
+    const image = new Uint8ClampedArray(W * H * 4);
+    const pixel = (x: number, y: number) => [...image.slice((y * W + x) * 4, (y * W + x) * 4 + 3)];
+    // La ligne tient entre le cadre et la tête de l'enfant, neige comprise.
+    for (const { y } of pixelsDuRecit(RECIT_DE_LA_DEFAITE, IMAGE_DE_LA_DEFAITE.hautDuRecit)) {
+      expect(y - TAS_MAX).toBeGreaterThanOrEqual(HAUT_DU_CIEL);
+      expect(y).toBeLessThan(110);
+    }
+    for (const pas of [0, 50 * 10]) {
+      avancerDe(etat, pas - etat.pas);
+      rendu.dessiner(etat, image);
+      for (let i = 3; i < image.length; i += 4) expect(image[i]).toBe(255);
+      expect(maxCouleursParLigne(image, W, H)).toBeLessThanOrEqual(COULEURS_MAX);
+      const p = pixelsDuMessage(1)[0];
+      expect(pixel(p.x, p.y)).toEqual([...ROUGE]);
+    }
+    // Sans neige ni lettres, un pixel de l'écran est celui de l'image, décalé sous le cadre.
+    const nu = etatDuGuru(1, 1986, [], 0);
+    nu.neige.flocons.length = 0;
+    rendu.dessiner(nu, image);
+    const o = (100 * W + 160) * 4;
+    expect(pixel(160, HAUT_DU_FOND + 100)).toEqual([...png.data.slice(o, o + 3)]);
+  });
+
   it(
     'remplit l’écran, garde ses couleurs par ligne, montre le cadre rouge ou noir, le message, la neige et l’étoile filante',
     () => {

@@ -29,7 +29,7 @@ import {
 } from '../plaine/images';
 import { avancer, reprendre } from '../plaine/plaine';
 import { CENTRE, RenduDeLaPlaine } from '../plaine/rendu';
-import { RECIT_DE_LA_DEFAITE } from '../plaine/textes';
+import { IMAGE_DE_LA_DEFAITE, RECIT_DE_LA_DEFAITE } from '../plaine/textes';
 import palette from '../../assets/marche/marche.palette.json';
 import { halteFinie } from './fil';
 import type { DonneesDuGuru } from './GuruScene';
@@ -233,7 +233,7 @@ export class PlaineScene extends Phaser.Scene {
   private defaite(): void {
     if (this.guruLance) return;
     this.guruLance = true;
-    const donnees: DonneesDuGuru = { defaites: this.etat.defaites, reprendre: 'plaine', recit: RECIT_DE_LA_DEFAITE };
+    const donnees: DonneesDuGuru = { defaites: this.etat.defaites, reprendre: 'plaine', recit: RECIT_DE_LA_DEFAITE, fond: IMAGE_DE_LA_DEFAITE.cle, hautDuRecit: IMAGE_DE_LA_DEFAITE.hautDuRecit };
     this.scene.launch('guru', donnees);
     this.scene.pause();
   }
