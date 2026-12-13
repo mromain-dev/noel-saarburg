@@ -205,7 +205,7 @@ La mesure (navigateur sans fenêtre, version compilée, 10 décembre) : **0,4 à
 **Pour Mathieu** :
 
 - Essayer `#plaine` au clavier, à la manette et au doigt, et dire si marcher à côté du dinosaure et lancer sont agréables. Les réglages qui comptent le plus : la vitesse de Peter, la portée de la boule, le temps avant qu'une ombre touche.
-- Valider la ligne de l'écran de défaite : « IL S'EST RÉVEILLÉ. IL SE RENDORT. » (au lieu de « TU AS PERDU CONNAISSANCE DANS LA NEIGE. »).
+- La ligne de l'écran de défaite, choisie par Mathieu le 13 décembre 2026 : « OH NON, L'ENFANT EST RÉVEILLÉ. » Une image viendra derrière : l'enfant assis dans son lit, la pleine lune, le chat en peluche qui veille ([prompts-gemini.md](prompts-gemini.md), partie V). À brancher quand l'image sera reçue.
 
 **La maquette de l'ambiance** (13 décembre 2026, voir « L'ambiance ») : le décor dessiné par code a changé. Le ciel tire vers le mauve à l'horizon. Trois bandes de nuages dérivent (`nuages`, `dessins.ts`). La lune est grande, elle monte en sortant, avec un halo. Le sol est fait de six lanières d'herbe (`LANIERES`, `sol`) : chacune défile d'un bloc, à une vitesse en seizièmes ; on marche sur la troisième, à la vitesse 1. Quatre puits à lanterne bordent le chemin (`PUITS`, `rendu.ts`) ; leur lueur baisse à l'aube. Le premier plan a plus d'herbes.
 

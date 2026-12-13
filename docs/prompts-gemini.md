@@ -1571,6 +1571,30 @@ Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien net
 
 Fait le 13 décembre 2026 : `npm run couches -- assets/plaine/couches.json`, sur une palette propre à la plaine (`assets/plaine/plaine.palette.json`, 200 couleurs : celle de la marche manquait de verts). Les bandes se découpent par leur `zone` dans la planche ; Peter aussi, pose par pose, car un trait de sol relie les trois images de chaque rangée. Ce qui suit était le plan : Chaque lanière d'herbe remplace sa toile dans `sol()` (`src/plaine/dessins.ts`) : même hauteur, même frange qui dépasse (`LANIERES`, `brins`). Le jeu teinte chaque image pour la nuit et pour l'aube (`teinter`, `src/plaine/images.ts`), comme le dinosaure. La lueur des lanternes et le halo de la lune restent faits par le code.
 
+## V. La défaite de la plaine : l'enfant réveillé (13 décembre 2026)
+
+Demandée par Mathieu. L'image de fond de l'écran de défaite de la plaine ([plaine.md](plaine.md), [defaite.md](defaite.md)), derrière la ligne « OH NON, L'ENFANT EST RÉVEILLÉ. » L'enfant n'a pas peur : il est réveillé, c'est tout, et son chat veille sur lui. Rien d'effrayant dans l'image.
+
+| Fichier | Sujet | Format | Image à joindre | Taille dans le jeu | État |
+| --- | --- | --- | --- | --- | --- |
+| `plaine-reveil-gemini.jpg` | l'enfant assis dans son lit, la pleine lune, le chat en peluche | 4:3 | `chat-peluche.jpg` | 320 × 256 | à faire |
+
+Le haut de l'image reste vide : le cadre rouge et la ligne de texte s'y posent. La neige et les étoiles sont faites par le jeu.
+
+Prompt :
+
+« Pixel art 16 bits, comme un jeu d'aventure Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Aucun texte, aucune lettre, aucun logo, aucune signature, aucun cadre.
+
+Une chambre d'enfant, la nuit, en hiver, très calme. Dans la moitié basse de l'image, un lit d'enfant en bois, vu de côté, avec un gros édredon. Un petit garçon est assis dans son lit, réveillé, vu de dos, de trois quarts : on ne voit pas son visage. C'est une silhouette sombre (#0a0d2c), les cheveux un peu en bataille, avec un fin liseré de lumière de lune (#9aa6d6) sur les cheveux et les épaules. Il regarde la lune, tranquille. Il n'a pas peur.
+
+À droite de l'enfant, tout contre lui sur l'édredon, le chat en peluche de la photo jointe : gris anthracite, le plastron et le museau gris clair, la queue dressée. Il est assis, tourné vers l'enfant, et veille sur lui. Ses grands yeux jaunes (#ffcc33) sont les points les plus chauds de l'image.
+
+Au milieu de l'image, à gauche, une grande pleine lune ronde, blanc pervenche (#eeeeff, #bbccff), dans une fenêtre sans barreaux aux carreaux un peu givrés. Sa lumière bleue tombe sur le lit et dessine le carré de la fenêtre sur l'édredon. Sur une table de chevet, tout à droite, une petite veilleuse à la lueur orange (#ff9922), douce.
+
+Le tiers haut de l'image : seulement le mur de la chambre dans l'ombre, bleu nuit très sombre (#04051a, #0a0d2c), uni et vide. Tout le reste est en bleus de nuit (#04051a, #0a0d2c, #121844, #2233aa). Ambiance douce et rassurante, aucune ombre inquiétante, aucun monstre, aucun autre personnage. Format paysage 4:3. »
+
+La conversion, quand l'image sera reçue : `npm run images -- assets/sources/plaine-reveil-gemini.jpg assets/plaine/reveil`.
+
 ## Avant de m'envoyer les images
 
 Pour chaque image, vérifier :
