@@ -168,15 +168,28 @@ export const FAMILLES = {
     nuit: ['#0c1c2e', '#183448', '#6676ac', '#1a1420', '#4a3028', '#2a1a18', '#a8b4e4', '#ffc860'],
     aube: ['#1e2a40', '#2e4a50', '#f0c0c8', '#2a1a20', '#8a5038', '#4a2a22', '#ffe0d8', '#ffd890'],
   },
-  /** Le sol où l'on marche : 1 à 5 la neige, de la plus claire à la plus bleue ; 6 l'ombre au sol ; 7 les cailloux. */
+  /** Les nuages, en trois bandes : 1 le dessous, 2 le corps, 3 le dessus sous la lune. */
+  nuages: { nuit: ['#10143e', '#222a66', '#5562a6'], aube: ['#7a4a86', '#d27a96', '#ffd2a4'] },
+  /**
+   * Le sol où l'on marche, de l'herbe en lanières et des plaques de neige : 1 à 5 la neige, de la plus claire à la plus bleue ;
+   * 6 l'ombre au sol ; 7 les cailloux ; 8 à 11 l'herbe, de la plus sombre à la plus claire ; 12 le brin sous la lune ; 13 le givre.
+   */
   sol: {
-    nuit: ['#c8d2f2', '#a8b4e4', '#8a98d2', '#6c7cbc', '#5262a4', '#34407c', '#262a48'],
-    aube: ['#fff0f0', '#f4d0d8', '#dcb0c8', '#b890b8', '#9474a4', '#6a4a7c', '#3a2a3a'],
+    nuit: ['#c8d2f2', '#a8b4e4', '#8a98d2', '#6c7cbc', '#5262a4', '#0a2030', '#262a48', '#0e2c3c', '#14484a', '#1c6652', '#2a8660', '#58b482', '#c0dcec'],
+    aube: ['#fff0f0', '#f4d0d8', '#dcb0c8', '#b890b8', '#9474a4', '#3a3a34', '#3a2a3a', '#3c4a36', '#4e7038', '#6c9a3e', '#96be4c', '#d4e272', '#fff2dc'],
   },
   /** Le premier plan : 1 la tige sombre, 2 la tige, 3 le givre, 4 le piquet, 5 le piquet sombre, 6 la neige du piquet, 7 la congère dans l'ombre, 8 la congère. */
   avant: {
-    nuit: ['#080a1a', '#1c2240', '#a0aee0', '#3a2c2a', '#1e1618', '#c0ccf0', '#3a4682', '#5a68a8'],
-    aube: ['#1e1224', '#4a2e40', '#ffd8d0', '#6a4030', '#3a2220', '#fff0ea', '#8a6090', '#b884a8'],
+    nuit: ['#04121a', '#0e3436', '#a0aee0', '#3a2c2a', '#1e1618', '#c0ccf0', '#3a4682', '#5a68a8'],
+    aube: ['#1c2a1e', '#48602e', '#ffd8d0', '#6a4030', '#3a2220', '#fff0ea', '#8a6090', '#b884a8'],
+  },
+  /**
+   * Le puits : 1 la pierre sombre, 2 la pierre, 3 la pierre sous la lune, 4 le bois sombre, 5 le bois, 6 la neige, 7 son ombre,
+   * 8 le verre de la lanterne, 9 sa flamme (toujours chauds), 10 la corde.
+   */
+  puits: {
+    nuit: ['#141830', '#3a4270', '#6a76a8', '#2a1a18', '#5a3a28', '#dce4fc', '#8e9cd4', '#ffb040', '#fff0b0', '#8a7a60'],
+    aube: ['#3a2434', '#8a6478', '#d8a8a8', '#4a2a22', '#9a5a38', '#fff4f4', '#d0a8c0', '#ffc060', '#fff4c8', '#b89a70'],
   },
   /**
    * Le dinosaure de la chambre, vert, au long cou, et sa capsule d'argent : 1 le contour, 2 le vert sombre, 3 le vert,
@@ -404,35 +417,188 @@ export function ruines(): Toile {
 export const SOL = { haut: LIGNES.horizon, l: 512 } as const;
 
 /**
- * Le sol où l'on marche, en perspective : chaque ligne défile un peu plus vite que celle du dessus.
- * La neige, de bosse en creux, quelques cailloux et des touffes sombres.
+ * Le sol est fait de lanières d'herbe, comme sur l'Amiga : chacune défile d'un bloc, à sa vitesse, plus vite vers le bas.
+ * `haut` : sa première ligne à l'écran ; `brins` : de combien ses brins dépassent sur la lanière du dessus ;
+ * `fond` : sa teinte d'herbe. On marche sur la troisième, à la vitesse 1.
+ * Les vitesses sont des seizièmes : le calcul en entiers tombe juste.
  */
-export function sol(): Toile {
+export const LANIERES = [
+  { haut: 190, vitesse: 0.6875, brins: 2, fond: 8 },
+  { haut: 194, vitesse: 0.8125, brins: 2, fond: 9 },
+  { haut: 199, vitesse: 1, brins: 3, fond: 9 },
+  { haut: 213, vitesse: 1.1875, brins: 5, fond: 10 },
+  { haut: 225, vitesse: 1.375, brins: 7, fond: 10 },
+  { haut: 239, vitesse: 1.5, brins: 9, fond: 11 },
+] as const;
+
+/**
+ * Le sol où l'on marche : six lanières d'herbe, du lointain jusqu'à nous. Sur chacune, des brins qui dépassent en haut,
+ * le givre au bout, et des plaques de neige posées dans l'herbe (c'est là que Peter prend ses boules).
+ */
+export function sol(): Bande[] {
   const l = SOL.l;
-  const t = toile(l, 256 - SOL.haut);
-  const h = hasardFixe(11);
-  for (let y = 0; y < t.h; y++)
-    for (let u = 0; u < l; u++) {
-      const prof = y / t.h;
-      // De la neige vue de loin, bleutée, à la neige toute proche, claire ; des congères qui ondulent.
-      const bosse = 0.5 + 0.5 * Math.sin((TOUR * 3 * u) / l + y * 0.18) * Math.sin((TOUR * 5 * u) / l + 1.3);
-      const v = 0.62 - prof * 0.42 - bosse * 0.22 + (y < 2 ? -0.3 : 0);
-      const n = Math.max(0, Math.min(0.999, v)) * 5;
-      const i = Math.floor(n);
-      t.px[y * l + u] = 1 + Math.min(4, n - i > bayer(u, y) ? i + 1 : i);
+  return LANIERES.map((n, rang) => {
+    const bas = rang + 1 < LANIERES.length ? LANIERES[rang + 1].haut : 256;
+    const hh = bas - n.haut;
+    const t = toile(l, n.brins + hh);
+    const h = hasardFixe(31 + rang);
+    const clair = Math.min(11, n.fond + 1);
+    const sombre = Math.max(8, n.fond - 1);
+    // L'herbe : plus sombre en bas (les brins de la lanière suivante lui font de l'ombre), des brins plus clairs çà et là.
+    for (let y = 0; y < hh; y++)
+      for (let u = 0; u < l; u++) {
+        const q = y / hh;
+        let k: number = n.fond;
+        if (q > 0.6 && bayer(u, y) < (q - 0.6) * 2) k = sombre;
+        else if (q < 0.3 && bayer(u, y) < 0.3 - q) k = clair;
+        t.px[(n.brins + y) * l + u] = k;
+      }
+    for (let i = 0; i < l * hh * 0.07; i++) {
+      const u = Math.floor(h() * l);
+      const y = Math.floor(h() * hh);
+      const long = 1 + Math.floor(h() * Math.min(3, 1 + rang));
+      for (let j = 0; j < long; j++) if (y - j >= 0) t.px[(n.brins + y - j) * l + u] = clair;
     }
-  // Des cailloux et des touffes, un peu partout.
-  for (let n = 0; n < 60; n++) {
-    const u = Math.floor(h() * l);
-    const y = 4 + Math.floor(h() * (t.h - 6));
-    const taille = 1 + Math.floor((y / t.h) * 3);
-    for (let i = 0; i < taille; i++) poser(t, u + i, y, 7);
-    if (taille > 1) poser(t, u + 1, y - 1, 7);
+    // Les plaques de neige, aplaties par la distance : claires dessus, bleues dessous, le bord qui s'effrange.
+    const grandeur = 0.55 + rang * 0.3;
+    const neige = rang < 2 ? [3, 4, 5] : rang < 4 ? [1, 2, 4] : [1, 2, 3];
+    let x = h() * 40;
+    while (x < l - 10) {
+      const rx = (10 + h() * 26) * grandeur * (rang === 2 ? 1.3 : 1);
+      const ry = Math.max(1.2, hh * (0.2 + h() * 0.22));
+      const cy = n.brins + ry + 1 + h() * Math.max(0, hh - 2 * ry - 2);
+      ellipse(t, x + rx, cy, rx, ry, (u, v, px, py) => {
+        const d = u * u + v * v;
+        if (d > 0.7 && bayer(px, py) < (d - 0.7) * 3) return 0;
+        if (v < -0.25) return neige[0];
+        return v > 0.45 && bayer(px, py) < 0.6 ? neige[2] : neige[1];
+      });
+      x += rx * 2 + (16 + h() * 60) * grandeur;
+    }
+    // Les brins du haut, qui dépassent sur la lanière du dessus : par touffes, le bout sous la lune, parfois givré.
+    for (let u = 0; u < l; u++) {
+      const touffe = 0.5 + 0.3 * Math.sin((TOUR * 9 * u) / l + rang) + 0.2 * Math.sin((TOUR * 23 * u) / l + rang * 2.1);
+      const long = Math.round(n.brins * Math.max(0, Math.min(1, touffe * 0.6 + h() * 0.6)));
+      for (let j = 0; j < long; j++) t.px[(n.brins - 1 - j) * l + u] = j === long - 1 ? (h() < 0.22 ? 13 : 12) : clair;
+    }
+    // Quelques brins percent la neige, et de rares cailloux.
+    for (let i = 0; i < l * 0.12; i++) {
+      const u = Math.floor(h() * l);
+      const y = n.brins + 1 + Math.floor(h() * (hh - 1));
+      if (t.px[y * l + u] <= 5) {
+        t.px[y * l + u] = clair;
+        if (rang > 2) t.px[(y - 1) * l + u] = 12;
+      }
+    }
+    for (let i = 0; i < 5 + rang; i++) {
+      const u = Math.floor(h() * (l - 3));
+      const y = n.brins + 1 + Math.floor(h() * (hh - 1));
+      for (let j = 0; j <= Math.min(2, rang >> 1); j++) t.px[y * l + u + j] = 7;
+    }
+    return { toile: t, haut: n.haut - n.brins, parallaxe: n.vitesse };
+  });
+}
+
+// ---------- Le ciel : les nuages ----------
+
+/** Une bande de nuages : elle défile avec la caméra (très peu) et dérive toute seule, de `derive` 256es de pixel par pas. */
+export interface Nuages extends Bande {
+  derive: number;
+}
+
+/**
+ * Les nuages, en trois bandes, comme sur l'Amiga : les plus hauts sont gros et filent vite, les plus bas sont minces et lents.
+ * Le dessous est plat, le dessus bosselé, éclairé par la lune.
+ */
+export function nuages(): Nuages[] {
+  const plans = [
+    { haut: 0, h: 34, l: 640, rx: 30, ry: 22, trou: 110, parallaxe: 0.05, derive: 40, graine: 21 },
+    { haut: 32, h: 20, l: 512, rx: 20, ry: 12, trou: 80, parallaxe: 0.035, derive: 24, graine: 22 },
+    { haut: 51, h: 11, l: 448, rx: 13, ry: 6, trou: 56, parallaxe: 0.02, derive: 12, graine: 23 },
+  ];
+  return plans.map((p) => {
+    const t = toile(p.l, p.h);
+    const h = hasardFixe(p.graine);
+    const base = p.h - 3;
+    const sommet = new Float32Array(p.l);
+    let x = h() * p.trou;
+    while (x < p.l - p.rx * 3) {
+      // Un nuage : des bosses côte à côte, les plus hautes au milieu.
+      const bosses = 3 + Math.floor(h() * 4);
+      for (let b = 0; b < bosses; b++) {
+        const milieu = 1 - Math.abs((b + 0.5) / bosses - 0.5) * 1.3;
+        const rx = p.rx * (0.5 + h() * 0.4);
+        const ry = Math.min(base, p.ry * milieu * (0.6 + h() * 0.4));
+        const cx = x + b * p.rx * 0.62 + h() * 4;
+        for (let dx = -Math.ceil(rx); dx <= rx; dx++) {
+          const u = (((Math.round(cx) + dx) % p.l) + p.l) % p.l;
+          const s = ry * Math.sqrt(Math.max(0, 1 - (dx * dx) / (rx * rx)));
+          if (s > sommet[u]) sommet[u] = s;
+        }
+      }
+      x += bosses * p.rx * 0.62 + p.rx + p.trou * (0.3 + h());
+    }
+    for (let u = 0; u < p.l; u++) {
+      const s = sommet[u];
+      if (s < 0.8) continue;
+      for (let y = Math.round(base - s); y <= base; y++) {
+        const duHaut = y - (base - s);
+        const duBas = base - y;
+        const k = duHaut < 1 + bayer(u, y) * (p.ry * 0.22) ? 3 : duBas < s * 0.3 + bayer(u, y) * 2 ? 1 : 2;
+        if (y >= 0) t.px[y * p.l + u] = k;
+      }
+      // Le ventre du nuage : une ligne de plus, là où il est épais.
+      if (s > 3) t.px[(base + 1) * p.l + u] = 1;
+      if (s > p.ry * 0.6 && bayer(u, 0) < 0.5) t.px[(base + 2) * p.l + u] = 1;
+    }
+    return { toile: t, haut: p.haut, parallaxe: p.parallaxe, derive: p.derive };
+  });
+}
+
+// ---------- Le puits ----------
+
+/** La toile du puits : ses pieds sur la dernière ligne, son milieu à `x` ; sa lanterne à (`lx`, `ly`). */
+export const PUITS_TOILE = { l: 34, h: 38, x: 17, lx: 17, ly: 18 } as const;
+
+/** Un puits de pierre sous son petit toit enneigé. Une lanterne allumée pend à la place du seau : on le voit de loin. */
+export function puits(): Toile {
+  const t = toile(PUITS_TOILE.l, PUITS_TOILE.h);
+  // Le toit : deux pans de bois, la neige épaisse dessus.
+  for (let y = 1; y <= 9; y++) {
+    const d = 1 + (y - 1) * 1.75;
+    for (let x = Math.floor(17 - d); x <= Math.ceil(16 + d); x++) poser(t, x, y, y >= 8 ? 4 : x > 20 && bayer(x, y) < 0.45 ? 7 : 6);
   }
+  poser(t, 16, 0, 6);
+  poser(t, 17, 0, 6);
+  // Les deux montants, la traverse, la corde.
+  for (const mx of [8, 24]) {
+    rectangle(t, mx, 10, 2, 14, 5);
+    rectangle(t, mx + 1, 10, 1, 14, 4);
+  }
+  rectangle(t, 8, 11, 18, 1, 4);
+  rectangle(t, 17, 12, 1, 3, 10);
+  // La lanterne : son chapeau, son verre, sa flamme.
+  rectangle(t, 15, 15, 5, 1, 4);
+  rectangle(t, 15, 16, 5, 5, 8);
+  rectangle(t, 16, 17, 3, 3, 9);
+  rectangle(t, 15, 21, 5, 1, 4);
+  // La margelle ronde : des rangs de pierres, le côté gauche sous la lune.
+  for (let y = 24; y < 38; y++)
+    for (let x = 5; x <= 28; x++) {
+      const rang = (y - 24) >> 2;
+      const joint = (y - 24) % 4 === 3 || (x + rang * 3) % 6 === 0;
+      poser(t, x, y, joint ? 1 : x < 10 ? 3 : x > 24 ? 1 : 2);
+    }
+  // Le bord de la margelle et sa neige.
+  rectangle(t, 4, 23, 26, 2, 3);
+  rectangle(t, 5, 22, 24, 1, 6);
+  for (let x = 4; x < 30; x++) if (bayer(x, 23) < 0.6) poser(t, x, 23, x > 20 ? 7 : 6);
+  // La neige au pied.
+  for (let x = 2; x < 32; x++) if (x < 6 || x > 27 || bayer(x, 37) < 0.5) poser(t, x, 37, 6);
   return t;
 }
 
-/** Le premier plan : des herbes gelées, des piquets coiffés de neige, une congère. Il passe devant tout. */
+/** Le premier plan : de hautes herbes gelées, des piquets coiffés de neige, une congère. Il passe devant tout. */
 export function premierPlan(): Bande {
   const l = 1024;
   const haut = 164;
@@ -460,9 +626,9 @@ export function premierPlan(): Bande {
     poser(t, px + 3, sommet - 3, 6);
   }
   // Les herbes gelées, en touffes.
-  for (let n = 0; n < 70; n++) {
+  for (let n = 0; n < 120; n++) {
     const cx = Math.floor(h() * l);
-    const tiges = 3 + Math.floor(h() * 6);
+    const tiges = 3 + Math.floor(h() * 8);
     for (let s = 0; s < tiges; s++) {
       const bx = cx + Math.floor((h() - 0.5) * 10);
       const hauteur = 8 + Math.floor(h() * 26);

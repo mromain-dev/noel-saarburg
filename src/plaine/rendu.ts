@@ -22,6 +22,9 @@ import palette from '../../assets/marche/marche.palette.json';
 import {
   type Bande,
   DINO_TOILE,
+  LANIERES,
+  type Nuages,
+  PUITS_TOILE,
   FAMILLES,
   LIGNES,
   PARALLAXE,
@@ -31,7 +34,6 @@ import {
   type PosesDePeter,
   type PosesDuDino,
   RAYON_DE_LA_BULLE,
-  SOL,
   Teintes,
   type Toile,
   bonhomme,
@@ -44,10 +46,12 @@ import {
   hauteurDesCollines,
   montagnes,
   mot,
+  nuages,
   posesDesOmbres,
   posesDePeter,
   posesDuDino,
   premierPlan,
+  puits,
   ruines,
   sapinsLointains,
   sol,
@@ -64,11 +68,11 @@ export const TRANSITION = 400;
 
 /** Chaque ciel : ses trois teintes (le haut, le milieu, l'horizon), l'heure (0 : la nuit, 1 : l'aube), les étoiles et la lune. */
 export const CIELS: Readonly<Record<Ciel, { haut: string; milieu: string; bas: string; jour: number; etoiles: number; lune: number }>> = {
-  'nuit-bleu-roi': { haut: '#080a34', milieu: '#16206a', bas: '#34449c', jour: 0, etoiles: 0.6, lune: 0 },
-  nuit: { haut: '#04061c', milieu: '#0e164a', bas: '#232e68', jour: 0, etoiles: 1, lune: 0 },
-  lune: { haut: '#060a28', milieu: '#14205a', bas: '#2e3c7c', jour: 0.08, etoiles: 0.9, lune: 1 },
-  'nuit-claire': { haut: '#0a1240', milieu: '#1c3076', bas: '#46609e', jour: 0.15, etoiles: 0.8, lune: 1 },
-  'nuit-pale': { haut: '#0c1440', milieu: '#283c80', bas: '#6a7ab0', jour: 0.3, etoiles: 0.5, lune: 0.8 },
+  'nuit-bleu-roi': { haut: '#080a34', milieu: '#1c1c6a', bas: '#6a4a9c', jour: 0, etoiles: 0.6, lune: 0 },
+  nuit: { haut: '#04061c', milieu: '#14144c', bas: '#4a3272', jour: 0, etoiles: 1, lune: 0 },
+  lune: { haut: '#060a28', milieu: '#1a1e5c', bas: '#5a4084', jour: 0.08, etoiles: 0.9, lune: 1 },
+  'nuit-claire': { haut: '#0a1240', milieu: '#242e78', bas: '#7a5c9e', jour: 0.15, etoiles: 0.8, lune: 1 },
+  'nuit-pale': { haut: '#0c1440', milieu: '#303a82', bas: '#a070a8', jour: 0.3, etoiles: 0.5, lune: 0.8 },
   'violet-rose': { haut: '#1a1448', milieu: '#5a3c88', bas: '#d07a9a', jour: 0.65, etoiles: 0.2, lune: 0.4 },
   'rose-orange': { haut: '#3a4a98', milieu: '#d88aa0', bas: '#ffc078', jour: 1, etoiles: 0, lune: 0 },
 };
@@ -96,10 +100,28 @@ export const LOINTAIN = {
   chalet: Math.round(CENTRE + 40 + (xDuDinoAuDebut(rangDe('aube')) + DEROULE_DE_L_AUBE.baille * DINO.vitesse) * PARALLAXE.sapins),
 } as const;
 
-/** La perspective du sol : la vitesse de chaque ligne, 1 sous les pieds du dinosaure, plus vite vers le bas. */
+/** La vitesse du sol à la ligne `y` : celle de sa lanière d'herbe. 1 sous les pieds du dinosaure, plus vite vers le bas. */
 export function parallaxeDuSol(y: number): number {
-  return 1 + (y - LIGNES.dino) * 0.012;
+  for (let i = LANIERES.length - 1; i > 0; i--) if (y >= LANIERES[i].haut) return LANIERES[i].vitesse;
+  return LANIERES[0].vitesse;
 }
+
+/**
+ * Les puits au bord du chemin, là où l'on marche (en pixels du monde) : un peu après le départ, un par moment calme,
+ * et le dernier près du chalet, à gauche du dinosaure couché.
+ */
+export const PUITS: readonly number[] = [
+  330,
+  Math.round(xDuDinoAuDebut(rangDe('calme-1')) + 230),
+  Math.round(xDuDinoAuDebut(rangDe('calme-2')) + 250),
+  Math.round(xDuDinoAuDebut(rangDe('aube')) + DEROULE_DE_L_AUBE.baille * DINO.vitesse - 104),
+];
+
+/** Les pieds des puits : un peu derrière le dinosaure. */
+const PIED_DES_PUITS = 202;
+
+/** La lune : un grand disque, son milieu à l'écran quand elle est levée. */
+const LUNE = { cote: 41, x: 236, y: 40, halo: 46 } as const;
 
 /**
  * Une bande du décor qui se répète, posée à sa vitesse. `decalage` : la caméra (la place du dinosaure) fois la vitesse du plan,
@@ -133,21 +155,9 @@ export function decalage(c: number, vitesse: number): number {
   return Math.floor((c * vitesse) / 256);
 }
 
-/** Le sol en perspective : chaque ligne défile à sa vitesse (parallaxeDuSol). `c` : la caméra fine (cameraFine). */
-export function poserLeSol(pixels: Uint32Array, t: Toile, c: number, teintes: Int32Array): void {
-  const l = t.l;
-  for (let y = 0; y < t.h; y++) {
-    const yy = SOL.haut + y;
-    // parallaxeDuSol(yy), écrit ici même : la fonction rendrait un nombre à virgule.
-    const o = Math.floor((c * (1 + (yy - LIGNES.dino) * 0.012)) / 256);
-    const ligne = y * l;
-    const base = yy * W;
-    let u = ((o % l) + l) % l;
-    for (let x = 0; x < W; x++) {
-      pixels[base + x] = teintes[t.px[ligne + u]];
-      if (++u === l) u = 0;
-    }
-  }
+/** Le sol : ses lanières d'herbe, du lointain jusqu'à nous, chacune à sa vitesse. `c` : la caméra fine (cameraFine). */
+export function poserLeSol(pixels: Uint32Array, lanieres: readonly Bande[], c: number, teintes: Int32Array): void {
+  for (let i = 0; i < lanieres.length; i++) poserUneBande(pixels, lanieres[i], decalage(c, lanieres[i].parallaxe), teintes);
 }
 
 /** Les teintes qui ne changent pas avec l'heure : l'enfant dans la bulle, la neige qui vole. */
@@ -164,8 +174,11 @@ const FIXES = {
   verre: mot('#0e1638'),
   reflet: mot('#eeeeff'),
   flocon: mot('#eeeeff'),
-  lune: mot('#eeeeff'),
-  luneOmbre: mot('#b8c2e4'),
+  lune: mot('#f2f0e4'),
+  luneOmbre: mot('#c4c6dc'),
+  luneBord: mot('#dcdcea'),
+  halo: mot('#a8b4ff'),
+  lanterne: mot('#ffb040'),
   etoile: mot('#ffffff'),
 };
 
@@ -211,7 +224,9 @@ export class RenduDeLaPlaine {
   private readonly collines: Bande = collines();
   private readonly sapins: Bande = sapinsLointains();
   private readonly avant: Bande = premierPlan();
-  private readonly sol: Toile = sol();
+  private readonly sol: Bande[] = sol();
+  private readonly nuages: Nuages[] = nuages();
+  private readonly puits: Toile = puits();
   private readonly ruines: Toile = ruines();
   private readonly foret: Toile = foret();
   private readonly chalet: Toile = chalet();
@@ -227,6 +242,8 @@ export class RenduDeLaPlaine {
     collines: new Teintes(FAMILLES.collines),
     sapins: new Teintes(FAMILLES.sapins),
     sol: new Teintes(FAMILLES.sol),
+    nuages: new Teintes(FAMILLES.nuages),
+    puits: new Teintes(FAMILLES.puits),
     avant: new Teintes(FAMILLES.avant),
     dino: new Teintes(FAMILLES.dino),
     peter: new Teintes(FAMILLES.peter),
@@ -239,8 +256,8 @@ export class RenduDeLaPlaine {
   private readonly lignesDuCiel = new Int32Array(H);
   /** Les étoiles : leur place, leur éclat, leur scintillement. */
   private readonly etoiles: { x: Int16Array; y: Int16Array; eclat: Float32Array; phase: Float32Array };
-  /** La lune : un disque de 17 × 17 (1 : clair, 2 : les mers). */
-  private readonly lune = new Uint8Array(17 * 17);
+  /** La lune : un grand disque (1 : clair, 2 : les mers, 3 : le bord, plus doux). */
+  private readonly lune = new Uint8Array(LUNE.cote * LUNE.cote);
 
   /** Le pied des ruines, posées sur les collines. */
   private readonly piedDesRuines = Math.round(hauteurDesCollines(LOINTAIN.ruines + 48)) + 8;
@@ -279,13 +296,24 @@ export class RenduDeLaPlaine {
       this.etoiles.eclat[i] = 0.35 + t() * 0.65;
       this.etoiles.phase[i] = t() * Math.PI * 2;
     }
-    for (let y = 0; y < 17; y++)
-      for (let x = 0; x < 17; x++) {
-        const dx = x - 8;
-        const dy = y - 8;
-        if (dx * dx + dy * dy > 66) continue;
-        const mer = (dx + 3) * (dx + 3) + (dy + 1) * (dy + 1) < 7 || (dx - 2) * (dx - 2) + (dy - 3) * (dy - 3) < 5;
-        this.lune[y * 17 + x] = mer ? 2 : 1;
+    const r = (LUNE.cote - 1) / 2;
+    const mers = [
+      [-7, -5, 6],
+      [4, -8, 4],
+      [6, 3, 7],
+      [-4, 8, 4],
+      [-10, 4, 3],
+      [0, 0, 2],
+    ] as const;
+    for (let y = 0; y < LUNE.cote; y++)
+      for (let x = 0; x < LUNE.cote; x++) {
+        const dx = x - r;
+        const dy = y - r;
+        const d = dx * dx + dy * dy;
+        if (d > r * r + 6) continue;
+        let k = d > (r - 2) * (r - 2) && (x + y) % 2 === 0 ? 3 : 1;
+        for (const [mx, my, mr] of mers) if ((dx - mx) * (dx - mx) + (dy - my) * (dy - my) < mr * mr + ((x ^ y) & 1)) k = 2;
+        this.lune[y * LUNE.cote + x] = k;
       }
   }
 
@@ -318,6 +346,12 @@ export class RenduDeLaPlaine {
       Math.round((ca.etoiles + (cm.etoiles - ca.etoiles) * q) * DOSE),
       Math.round((ca.lune + (cm.lune - ca.lune) * q) * DOSE),
     );
+    // Les nuages, du plus bas au plus haut : ils suivent à peine la caméra, et dérivent tout seuls.
+    const tn = this.teintes.nuages.teinter(heure);
+    for (let i = this.nuages.length - 1; i >= 0; i--) {
+      const n = this.nuages[i];
+      poserUneBande(pixels, n, decalage(c, n.parallaxe) + ((e.pas * n.derive) >> 8), tn);
+    }
     poserUneBande(pixels, this.montagnes, decalage(c, PARALLAXE.montagnes), this.teintes.montagnes.teinter(heure));
     const tc = this.teintes.collines.teinter(heure);
     const oc = decalage(c, PARALLAXE.collines);
@@ -330,6 +364,19 @@ export class RenduDeLaPlaine {
     this.poser(pixels, this.chalet, ts, LOINTAIN.chalet - os, LIGNES.sapins + 2 - this.chalet.h, false);
     const tsol = this.teintes.sol.teinter(heure);
     poserLeSol(pixels, this.sol, c, tsol);
+
+    // Les puits au bord du chemin, et la lueur de leur lanterne, qui baisse quand le jour vient.
+    const tp = this.teintes.puits.teinter(heure);
+    const force = 400 - ((heure * 290) >> 10) + Math.round(24 * Math.sin(e.pas * 0.13));
+    for (let i = 0; i < PUITS.length; i++) {
+      const px = Math.round(PUITS[i] - camera) + CENTRE - PUITS_TOILE.x;
+      if (px > W + 30 || px < -PUITS_TOILE.l - 30) continue;
+      const py = PIED_DES_PUITS - PUITS_TOILE.h + 1;
+      this.poser(pixels, this.puits, tp, px, py, false);
+      this.lueur(pixels, px + PUITS_TOILE.lx, py + PUITS_TOILE.ly, 26, FIXES.lanterne, force);
+      // La flamme reste claire au milieu de sa lueur.
+      for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) this.point(pixels, px + PUITS_TOILE.lx + x, py + PUITS_TOILE.ly + y, tp[9]);
+    }
 
     // Les ombres au sol, sous ce qui marche.
     const ombreAuSol = tsol[6];
@@ -396,16 +443,39 @@ export class RenduDeLaPlaine {
       }
     }
     if (lune > 10) {
-      const lx = 250;
-      const ly = 30;
-      for (let y = 0; y < 17; y++)
-        for (let x = 0; x < 17; x++) {
-          const k = this.lune[y * 17 + x];
+      // Elle monte en sortant, son halo autour d'elle.
+      const r = (LUNE.cote - 1) >> 1;
+      const ly = LUNE.y + (((DOSE - lune) * 26) >> 10);
+      this.lueur(pixels, LUNE.x, ly, LUNE.halo, FIXES.halo, (lune * 5) >> 4);
+      for (let y = 0; y < LUNE.cote; y++)
+        for (let x = 0; x < LUNE.cote; x++) {
+          const k = this.lune[y * LUNE.cote + x];
           if (k === 0) continue;
-          const yy = ly + y;
-          pixels[yy * W + lx + x] = entreDose(lignes[yy], k === 1 ? FIXES.lune : FIXES.luneOmbre, lune);
+          const yy = ly - r + y;
+          pixels[yy * W + LUNE.x - r + x] = entreDose(lignes[yy], k === 1 ? FIXES.lune : k === 2 ? FIXES.luneOmbre : FIXES.luneBord, lune);
         }
     }
+  }
+
+  /** Une lueur ronde, forte au milieu, qui s'éteint au bord. `force` : de 0 à DOSE. Tout en entiers. */
+  private lueur(pixels: Uint32Array, cx: number, cy: number, rayon: number, couleur: number, force: number): void {
+    const r2 = rayon * rayon;
+    for (let y = -rayon; y <= rayon; y++) {
+      const yy = cy + y;
+      if (yy < 0 || yy >= H) continue;
+      for (let x = -rayon; x <= rayon; x++) {
+        const xx = cx + x;
+        const d2 = x * x + y * y;
+        if (xx < 0 || xx >= W || d2 >= r2) continue;
+        const a = (((r2 - d2) << 10) / r2) | 0;
+        const i = yy * W + xx;
+        pixels[i] = entreDose(pixels[i], couleur, (((a * a) >> 10) * force) >> 10);
+      }
+    }
+  }
+
+  private point(pixels: Uint32Array, x: number, y: number, c: number): void {
+    if (x >= 0 && x < W && y >= 0 && y < H) pixels[y * W + x] = c;
   }
 
   /** Une ombre ronde sur la neige. */

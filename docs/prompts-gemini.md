@@ -1431,6 +1431,77 @@ Tout se dessine en lumière neutre : la nuit, l'aube et les lueurs sont faites p
 
 À vérifier : treize images, rangées de 4, 4, 4 et 1 ; les cheveux châtain clair, jamais bruns ; il rit, il ne tombe pas mal. Dans le jeu, il fait 12 × 16 : si les détails se perdent, redemander « plus simple, moins de détails ».
 
+## U. Les décors de la plaine (13 décembre 2026)
+
+L'ambiance voulue par Mathieu : celle de Shadow of the Beast (les fonds, les puits, l'herbe), en plus doux. Un monde étrange, mais qui réconforte ([plaine.md](plaine.md), « L'ambiance »). **Ne jamais nommer le jeu d'origine dans un prompt, ni joindre une de ses images** : on décrit les sensations.
+
+Quatre planches, à faire par Antigravity. Coller dans chaque prompt le bloc de style de la partie T. Tout se dessine en lumière neutre : la nuit, l'aube, la lune et les lueurs sont faites par le jeu. Le ciel reste magenta : le jeu peint le sien.
+
+| Ordre | Fichier | Sujet | Disposition | Format | Image à joindre | Taille dans le jeu | État |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| U1 | `plaine-herbe-gemini.jpg` | les six lanières d'herbe | 6 bandes l'une sous l'autre | 16:9 | aucune | 512 de large ; 6, 7, 17, 17, 21 et 26 de haut | à demander |
+| U2 | `plaine-objets-gemini.jpg` | le puits, le grand arbre, les herbes hautes, les piquets | 1 rangée de 4 | 16:9 | `plaine-dinosaure-gemini.jpg` (pour le style) | puits 34 × 38 ; arbre 90 × 120 ; herbes 60 × 40 ; piquets 80 × 60 | à demander |
+| U3 | `plaine-lointains-gemini.jpg` | les montagnes, les collines, les sapins | 3 panoramas l'un sous l'autre | 16:9 | `plaine-dinosaure-gemini.jpg` (pour le style) | 640 × 92, 768 × 58, 896 × 58 | à demander |
+| U4 | `plaine-nuages-gemini.jpg` | les trois bandes de nuages | 3 bandes l'une sous l'autre | 16:9 | aucune | 640 × 34, 512 × 20, 448 × 11 | à demander |
+
+L'ordre compte : l'herbe et le puits font l'ambiance, on les voit pendant cinq minutes.
+
+### U1. Les lanières d'herbe
+
+```text
+Six longues bandes d'herbe d'hiver, vues de côté, posées l'une sous l'autre, séparées par de larges bandes de magenta. Chaque bande va d'un bord à l'autre de l'image ; son bord gauche et son bord droit se raccordent, pour qu'elle se répète sans couture. C'est le sol d'une grande prairie étrange et douce : une herbe épaisse, d'un vert vif et profond (#1c6652, ombres #0e2c3c, lumières #58b482), verte en plein hiver. Le haut de chaque bande est une frange de brins d'herbe qui se découpent sur le magenta, le bout de quelques brins blanc de givre (#eeeeff). Dans l'herbe, des plaques de neige blanche (#eeeeff, ombres bleues #8a98d2), basses et allongées.
+De haut en bas, les bandes vont du lointain vers nous : 1. très mince, sombre, des brins minuscules ; 2. mince ; 3. plus haute, avec de grandes plaques de neige ; 4. des brins plus grands ; 5. des touffes bien dessinées ; 6. la plus haute, la plus claire, de grands brins au premier plan. Aucune fleur, aucun animal, aucun objet. Une prairie accueillante, où l'on aimerait se coucher.
+
+[bloc de style] Le fond et les bandes entre les lanières : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 16:9.
+```
+
+À vérifier : six bandes ; chacune se raccorde à gauche et à droite ; la frange du haut est nette sur le magenta ; l'herbe est verte, pas grise ; la neige ne couvre pas plus du tiers.
+
+### U2. Les objets : le puits, l'arbre, les herbes, les piquets
+
+```text
+Une planche de quatre images sur fond magenta, en une seule rangée, bien séparées. Même style pixel art que l'image jointe. Lumière neutre, de face.
+1. Un vieux puits de village, vu de face : une margelle ronde en pierres grises (#3a4270, lumières #6a76a8), deux montants de bois, un petit toit à deux pans couvert d'une neige épaisse (#eeeeff). À la place du seau, une lanterne allumée pend à la corde, d'un jaune doré chaud (#ffb040, flamme #fff0b0). Un puits rassurant, comme un abri : quelqu'un y a laissé une lumière. Un peu de neige au pied.
+2. Un très grand et vieil arbre sans feuilles, large, au tronc épais et tordu, aux branches rondes et protectrices, de la neige sur chaque branche. Une petite lanterne dorée allumée pend à la branche la plus basse. Un arbre étrange mais amical, sans visage.
+3. Une grosse touffe de hautes herbes d'hiver, vert sombre (#0e3436), les épis blancs de givre, vue de très près.
+4. Trois piquets de bois d'une vieille clôture, de travers, reliés par un fil qui pend, chacun coiffé de neige.
+Rien qui fasse peur : aucun os, aucun crâne, aucun œil, aucun trou noir.
+
+[bloc de style] Fond : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 16:9.
+```
+
+À vérifier : quatre images en une rangée ; la lanterne du puits bien visible, dorée ; le puits tient en très petit (34 × 38 dans le jeu) : des formes simples ; l'arbre n'a ni visage ni griffes.
+
+### U3. Les lointains
+
+```text
+Même style pixel art que l'image jointe. Trois très larges panoramas d'hiver, vus de loin, de face, posés l'un sous l'autre, séparés par de larges bandes de magenta. Chacun va d'un bord à l'autre de l'image ; son bas est une ligne droite continue ; le bord gauche et le bord droit de chacun se raccordent, pour qu'il se répète sans couture. Un monde de rêve, étrange et paisible.
+1. En haut : une chaîne de montagnes aux formes rondes et douces, comme de très grands animaux endormis sous la neige, bleu violet (#2e3a78, ombres #1a2050), la neige sur les sommets (#7a8ac4). Aucun pic aigu.
+2. Au milieu : des collines basses et rondes, couvertes de neige, bleu mauve (#46569a, ombres #1e2858). Çà et là, une très grande pierre dressée, arrondie, coiffée de neige.
+3. En bas : des sapins épars, par petits groupes de deux à quatre, vert sombre (#183448), de la neige sur les branches (#eeeeff), avec de grands vides entre les groupes.
+Aucune maison, aucun personnage, aucun animal.
+
+[bloc de style] Le ciel de chaque panorama et les bandes entre eux : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 16:9.
+```
+
+À vérifier : trois panoramas qui se raccordent ; le magenta uni jusqu'au bord des sommets ; les montagnes rondes, pas menaçantes. Les ruines du château, la forêt et le chalet restent des images à part (à demander avec les ombres et Peter, dans une autre planche).
+
+### U4. Les nuages
+
+```text
+Trois longues bandes de nuages de nuit, vues de face, posées l'une sous l'autre, séparées par de larges bandes de magenta. Chaque bande va d'un bord à l'autre de l'image ; son bord gauche et son bord droit se raccordent, pour qu'elle se répète sans couture. Des nuages de dessin animé : le dessous bien plat, le dessus rond et bosselé, avec des trous de ciel magenta entre eux. Trois teintes seulement : le dessous bleu nuit (#10143e), le corps bleu violet (#222a66), le dessus éclairé par la lune (#5562a6).
+1. En haut : de gros nuages épais. 2. Au milieu : des nuages moyens, plus plats. 3. En bas : de longs nuages très minces, comme des traits.
+Des nuages calmes, sans orage, sans éclair.
+
+[bloc de style] Le fond, les trous entre les nuages et les bandes entre les rangées : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 16:9.
+```
+
+À vérifier : trois bandes ; trois teintes, pas de dégradé doux ; les trous entre les nuages sont bien magenta.
+
+### La conversion
+
+Pour la session qui intégrera ces images : `npm run couches -- assets/plaine/couches.json --seulement …`, sur la palette de la marche. Chaque lanière d'herbe remplace sa toile dans `sol()` (`src/plaine/dessins.ts`) : même hauteur, même frange qui dépasse (`LANIERES`, `brins`). Le jeu teinte chaque image pour la nuit et pour l'aube (`teinter`, `src/plaine/images.ts`), comme le dinosaure. La lueur des lanternes et le halo de la lune restent faits par le code.
+
 ## Avant de m'envoyer les images
 
 Pour chaque image, vérifier :

@@ -12,6 +12,31 @@ Au bout, le jour se lève sur un chalet au milieu des sapins.
 
 Durée : quatre à cinq minutes. Jeu évoqué : Shadow of the Beast (la beauté, la parallaxe, les coups au bon moment ; pas sa difficulté).
 
+## L'ambiance (Mathieu, 13 décembre 2026)
+
+La plaine évoque Shadow of the Beast : ses fonds, ses puits, son herbe. Un monde étrange. Mais, à la différence de son modèle, **un monde qui réconforte**.
+
+Ce qu'on reprend, en sensations (aucune image du jeu d'origine, voir « Droits » dans [CLAUDE.md](../CLAUDE.md)) :
+
+- **Le ciel en bandes** : un dégradé copper, du bleu nuit en haut au mauve chaud à l'horizon. Trois bandes de nuages qui dérivent seules, les hautes grosses et rapides, les basses minces et lentes.
+- **Une très grande lune**, avec son halo. Elle sort au premier calme.
+- **L'herbe en lanières** : six lanières, chacune défile d'un bloc à sa vitesse. Des brins dépassent en haut de chacune.
+- **Des puits** au bord du chemin.
+- **Beaucoup de plans** qui glissent les uns sur les autres : onze avec les nuages et les lanières.
+
+Ce qui change, pour consoler :
+
+| Chez le modèle | Ici |
+| --- | --- |
+| Le puits mène sous terre, vers le danger. | Le puits porte une lanterne allumée. On le voit de loin : quelqu'un a pensé à nous. |
+| L'herbe d'un monde hostile. | Une herbe douce, verte en plein hiver, du givre au bout des brins, des plaques de neige. |
+| Des couleurs froides ou violentes. | Un horizon toujours un peu chaud. Chaque lumière du décor est dorée. |
+| On est seul. | On marche à côté d'un grand jouet doux. |
+
+L'étrange vient des tailles et des saisons : une lune trop grande, de l'herbe verte sous la neige, un jouet immense. Rien ne fait peur dans le décor : pas d'os, pas d'yeux, pas de trous noirs.
+
+**Les images viendront d'Antigravity** (Mathieu, 13 décembre) : les prompts sont dans [prompts-gemini.md](prompts-gemini.md), partie U. Le décor dessiné par code sert de maquette, pour juger l'ambiance et régler les plans avant de recevoir les images.
+
 ## Le passage
 
 La ligne de la voix, avant la disquette 5 : « J'ai sommeil. Tu restes là, dis ? »
@@ -57,7 +82,7 @@ Le point de passage : le début de chaque veille. Après la défaite, on y repre
 
 - 320 × 256. La plaine occupe tout l'écran ; pas de bande de texte.
 - En haut à gauche : les boules de neige, en icônes (celle de la ville). Rien d'autre. Le sommeil se lit sur la bulle.
-- Six plans de parallaxe, du fond vers l'avant : le ciel copper et ses étoiles, les montagnes, les collines et leurs ruines, les sapins lointains, le sol où l'on marche, un premier plan de herbes gelées et de piquets qui passe devant tout.
+- Les plans de parallaxe, du fond vers l'avant : le ciel copper, ses étoiles et sa grande lune, trois bandes de nuages, les montagnes, les collines et leurs ruines, les sapins lointains, le sol où l'on marche (six lanières d'herbe et ses puits), un premier plan de hautes herbes gelées et de piquets qui passe devant tout.
 - Le dinosaure fait environ 96 × 72 pixels ; Peter, 24 × 40 ; une ombre, 20 × 40.
 - La neige tombe sur trois plans (`src/gfx/neige.ts`), puis cesse.
 - La lumière : la lanterne de Peter éclaire autour de lui ; la bulle luit. Les ombres n'ont pas de relief : des silhouettes plates, deux yeux pâles.
@@ -95,7 +120,7 @@ Palette : celle de la marche, pour reprendre Peter (`assets/bouteille/peter.json
 
 | Image | Taille à l'écran |
 | --- | --- |
-| Les cinq plans du décor, en bandes qui se répètent (fond magenta) | 640 × 64 à 640 × 120 chacun |
+| Les décors, en quatre planches (partie U de [prompts-gemini.md](prompts-gemini.md)) : les nuages, les lointains, les lanières d'herbe, les objets (puits, grand arbre, herbes hautes, piquets) | voir la partie U |
 | Planche du dinosaure : la marche en six poses, le bâillement, assis, couché | 96 × 72 |
 
 Le dinosaure est en images depuis le 13 décembre 2026 (`assets/plaine/`, `src/plaine/images.ts`) : le jeu le teinte pour la nuit et pour l'aube, retrouve la bulle dans l'image et la repeint à la couleur du sommeil. La planche n'a ni le lever ni la bouche à demi ouverte : il se lève en passant par couché, assis, debout. `?dessins#plaine` montre l'ancien dinosaure, dessiné par code, pour comparer.
@@ -123,6 +148,8 @@ Une par session. À chaque étape : les trois vérifications, puis une capture (
 
 ## Questions pour Mathieu
 
+- **L'herbe et la neige** (13 décembre) : la maquette montre une herbe verte avec des plaques de neige. Plus de neige, ou plus d'herbe ?
+- **Les puits** : quatre sur le chemin, le dernier près du chalet. Assez, ou trop ?
 - **Le chalet au bout** : c'est celui de la lettre et de l'épreuve du chalet. D'accord pour le revoir ici ?
 - **Les ruines** au loin : celles du château de Saarburg ([conception.md](conception.md)) ?
 
@@ -179,5 +206,7 @@ La mesure (navigateur sans fenêtre, version compilée, 10 décembre) : **0,4 à
 
 - Essayer `#plaine` au clavier, à la manette et au doigt, et dire si marcher à côté du dinosaure et lancer sont agréables. Les réglages qui comptent le plus : la vitesse de Peter, la portée de la boule, le temps avant qu'une ombre touche.
 - Valider la ligne de l'écran de défaite : « IL S'EST RÉVEILLÉ. IL SE RENDORT. » (au lieu de « TU AS PERDU CONNAISSANCE DANS LA NEIGE. »).
+
+**La maquette de l'ambiance** (13 décembre 2026, voir « L'ambiance ») : le décor dessiné par code a changé. Le ciel tire vers le mauve à l'horizon. Trois bandes de nuages dérivent (`nuages`, `dessins.ts`). La lune est grande, elle monte en sortant, avec un halo. Le sol est fait de six lanières d'herbe (`LANIERES`, `sol`) : chacune défile d'un bloc, à une vitesse en seizièmes ; on marche sur la troisième, à la vitesse 1. Quatre puits à lanterne bordent le chemin (`PUITS`, `rendu.ts`) ; leur lueur baisse à l'aube. Le premier plan a plus d'herbes.
 
 Prochaine étape : **B3**, le ciel, la lumière, la neige, et les prompts des images.
