@@ -22,6 +22,8 @@ export interface DonneesDuGuru {
   hautDuRecit?: number;
   /** Le nom d'une image chargée, `W` de large, à montrer sous le cadre à la place de la nuit (la plaine : l'enfant réveillé). */
   fond?: string;
+  /** Ce qui fait vivre cette image : reçoit ses pixels et sa hauteur, rend la fonction appelée à chaque image (`FondDuGuru.vivre`). */
+  vie?: (pixels: Uint8ClampedArray, hauteur: number) => FondDuGuru['vivre'];
 }
 
 /**
@@ -96,7 +98,8 @@ export class GuruScene extends Phaser.Scene {
     tampon.height = source.height;
     const ctx = tampon.getContext('2d', { willReadFrequently: true })!;
     ctx.drawImage(source, 0, 0);
-    return { pixels: ctx.getImageData(0, 0, source.width, source.height).data, hauteur: source.height };
+    const pixels = ctx.getImageData(0, 0, source.width, source.height).data;
+    return { pixels, hauteur: source.height, vivre: this.donnees.vie?.(pixels, source.height) };
   }
 
   /** La musique au piano. Sans effet tant que le son est bloqué. */

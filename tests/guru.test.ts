@@ -29,6 +29,7 @@ import {
   RECIT,
 } from '../src/guru/guru';
 import { ROUGE, RenduDuGuru } from '../src/guru/rendu';
+import { REVEIL, lumieresDuReveil, souffles, vieDuReveil, yeuxFermes } from '../src/plaine/reveil';
 import { IMAGE_DE_LA_DEFAITE, RECIT_DE_LA_DEFAITE } from '../src/plaine/textes';
 import { MORCEAU_DU_GURU } from '../src/guru/sons';
 import { CODE_DU_JEU, GRAINE_DU_JEU, recitDeLaDefaite } from '../src/route/code';
@@ -179,6 +180,44 @@ describe('l’image de l’écran', () => {
     rendu.dessiner(nu, image);
     const o = (100 * W + 160) * 4;
     expect(pixel(160, HAUT_DU_FOND + 100)).toEqual([...png.data.slice(o, o + 3)]);
+  });
+
+  it('fait vivre l’image de la plaine : la lune et la veilleuse respirent, le chat cligne des yeux, toujours pareil au même pas', () => {
+    const png = PNG.sync.read(readFileSync('assets/plaine/reveil.png'));
+    const lumieres = lumieresDuReveil(png.data, png.height);
+    const en = (x: number, y: number) => y * W + x;
+    // La veilleuse éclaire autour d'elle, pas la fenêtre ; la lune éclaire la fenêtre, pas la veilleuse.
+    expect(lumieres.lampe[en(REVEIL.lampe.x, REVEIL.lampe.y)]).toBeGreaterThan(0.5);
+    expect(lumieres.lampe[en(28, 41)]).toBe(0);
+    expect(lumieres.lune[en(28, 41)]).toBeGreaterThan(0.5);
+    expect(lumieres.lune[en(REVEIL.lampe.x, REVEIL.lampe.y)]).toBe(0);
+    // Les souffles restent doux ; les yeux se ferment un instant dans chaque tranche, et sont ouverts le plus souvent.
+    let fermes = 0;
+    for (let pas = 0; pas < 50 * 60; pas++) {
+      const s = souffles(pas);
+      expect(Math.abs(s.lune)).toBeLessThanOrEqual(0.25);
+      expect(Math.abs(s.lampe)).toBeLessThanOrEqual(0.2);
+      if (yeuxFermes(pas) >= 1) fermes++;
+    }
+    expect(fermes).toBeGreaterThan(14);
+    expect(fermes).toBeLessThan(50 * 60 * 0.15);
+    // L'image bouge d'un pas à l'autre, et se retrouve pareille au même pas.
+    const vivre = vieDuReveil(png.data, png.height);
+    const image = (pas: number) => {
+      const sortie = new Uint8ClampedArray(W * H * 4);
+      sortie.set(png.data.subarray(0, (H - HAUT_DU_FOND) * W * 4), HAUT_DU_FOND * W * 4);
+      vivre(pas, sortie, HAUT_DU_FOND, H - HAUT_DU_FOND);
+      return sortie;
+    };
+    expect(image(120)).toEqual(image(120));
+    expect(image(120)).not.toEqual(image(300));
+    // Un œil fermé : plus de jaune sous la pupille.
+    let pas = 0;
+    while (yeuxFermes(pas) < 1) pas++;
+    const oeil = REVEIL.yeux.places[0];
+    const o = ((HAUT_DU_FOND + oeil.y + 3) * W + oeil.x + 1) * 4;
+    const ferme = image(pas);
+    expect(ferme[o] - ferme[o + 2]).toBeLessThan(40);
   });
 
   it(

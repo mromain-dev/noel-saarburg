@@ -62,6 +62,7 @@ export class RenduDuGuru {
       sortie.set(fond.pixels.subarray(0, lignes * W * 4), HAUT_DU_FOND * W * 4);
       sortie.fill(0, (HAUT_DU_FOND + lignes) * W * 4);
       for (let i = 3; i < W * H * 4; i += 4) sortie[i] = 255;
+      fond.vivre?.(etat.pas, sortie, HAUT_DU_FOND, lignes);
     } else for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) poser(x, y, CIEL[y]);
 
     // 2. Les étoiles fixes, qui scintillent.

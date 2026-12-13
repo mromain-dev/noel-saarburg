@@ -1593,6 +1593,23 @@ Au milieu de l'image, à gauche, une grande pleine lune ronde, blanc pervenche (
 
 Le tiers haut de l'image : seulement le mur de la chambre dans l'ombre, bleu nuit très sombre (#04051a, #0a0d2c), uni et vide. Tout le reste est en bleus de nuit (#04051a, #0a0d2c, #121844, #2233aa). Ambiance douce et rassurante, aucune ombre inquiétante, aucun monstre, aucun autre personnage. Format paysage 4:3. »
 
+### V2 et V3. Le chat tourne la tête, sa queue bouge
+
+Demandées par Mathieu le 13 décembre 2026. La lune, la veilleuse et le clignement des yeux sont faits par le code (`src/plaine/reveil.ts`). La tête et la queue sont des poses : deux images de plus, la même scène où seul le chat change. Le jeu n'en découpe que la tête et la queue, et les pose sur la première image.
+
+| Ordre | Fichier | Sujet | Format | Image à joindre | État |
+| --- | --- | --- | --- | --- | --- |
+| V2 | `plaine-reveil-chat-2-gemini.jpg` | la tête à mi-chemin, la queue penchée à gauche | 4:3 | `plaine-reveil-gemini.jpg` | à faire |
+| V3 | `plaine-reveil-chat-3-gemini.jpg` | la tête tournée vers l'enfant, les yeux mi-clos, la queue recourbée à droite | 4:3 | `plaine-reveil-gemini.jpg` | à faire |
+
+Les faire dans la même conversation, V2 puis V3, l'image choisie jointe à chaque fois.
+
+V2 : « Refais exactement l'image jointe, pixel pour pixel : même cadrage, même chambre, même lit, même enfant, même fenêtre, même lampe, mêmes couleurs, même pixel art. Rien ne bouge, rien ne change de place ni de taille. Une seule chose change : le chat en peluche. Son corps et ses pattes restent exactement au même endroit. Il a commencé à tourner la tête vers l'enfant : sa tête est tournée d'un quart vers la gauche de l'image et un peu levée, on voit encore ses deux yeux jaunes, grands ouverts. Sa queue, toujours dressée au même endroit, penche maintenant un peu vers la gauche, le bout au-dessus de son dos. Aucun texte, aucune signature. Format paysage 4:3. »
+
+V3 : « Refais exactement l'image jointe, pixel pour pixel : même cadrage, même chambre, même lit, même enfant, même fenêtre, même lampe, mêmes couleurs, même pixel art. Rien ne bouge, rien ne change de place ni de taille. Une seule chose change : le chat en peluche. Son corps et ses pattes restent exactement au même endroit. Il a tourné la tête vers l'enfant : on voit sa tête de trois quarts, tournée vers la gauche de l'image et levée vers le visage de l'enfant. Il le regarde avec tendresse : les yeux jaunes mi-clos, doux, comme un chat qui a confiance. Sa queue, toujours dressée au même endroit, a le bout recourbé vers la droite, en crochet. Aucun texte, aucune signature. Format paysage 4:3. »
+
+Vérifier avant d'envoyer : la tête et le corps du chat ont la même taille et la même place que sur la première image. Sinon, redemander avec le même prompt.
+
 La conversion : `npm run images -- assets/sources/plaine-reveil-gemini.jpg assets/plaine/reveil --hauteur 240` (en 4:3, sans rien couper sur les côtés). Le jeu la pose sous le cadre rouge : le pied du lit sort de l'écran.
 
 ## Avant de m'envoyer les images

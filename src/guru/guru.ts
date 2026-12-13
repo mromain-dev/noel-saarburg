@@ -76,6 +76,11 @@ export interface FondDuGuru {
   /** Les pixels de l'image, quatre octets par pixel, `W` de large. */
   pixels: Uint8ClampedArray | Uint8Array;
   hauteur: number;
+  /**
+   * Ce qui bouge dans l'image (une lueur, des yeux qui clignent) : appelée à chaque image, une fois l'image posée dans `sortie`,
+   * sa première ligne à la ligne `haut` de l'écran, `lignes` lignes visibles. Des effets calculés : sans limite de couleurs.
+   */
+  vivre?: (pas: number, sortie: Uint8ClampedArray | Uint8Array, haut: number, lignes: number) => void;
 }
 
 /** Le haut d'une image de fond : juste sous le cadre. */
