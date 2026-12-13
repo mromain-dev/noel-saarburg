@@ -1452,48 +1452,48 @@ L'ordre compte : l'herbe et le puits font l'ambiance, on les voit pendant cinq m
 
 ```text
 Six longues bandes d'herbe d'hiver, vues de côté, posées l'une sous l'autre, séparées par de larges bandes de magenta. Chaque bande va d'un bord à l'autre de l'image ; son bord gauche et son bord droit se raccordent, pour qu'elle se répète sans couture. C'est le sol d'une grande prairie étrange et douce : une herbe épaisse, d'un vert vif et profond (#1c6652, ombres #0e2c3c, lumières #58b482), verte en plein hiver. Le haut de chaque bande est une frange de brins d'herbe qui se découpent sur le magenta, le bout de quelques brins blanc de givre (#eeeeff). Dans l'herbe, des plaques de neige blanche (#eeeeff, ombres bleues #8a98d2), basses et allongées.
-De haut en bas, les bandes vont du lointain vers nous : 1. très mince, sombre, des brins minuscules ; 2. mince ; 3. plus haute, avec de grandes plaques de neige ; 4. des brins plus grands ; 5. des touffes bien dessinées ; 6. la plus haute, la plus claire, de grands brins au premier plan. Aucune fleur, aucun animal, aucun objet. Une prairie accueillante, où l'on aimerait se coucher.
+De haut en bas, les bandes vont du lointain vers nous : 1. très mince, sombre, des brins minuscules ; 2. mince ; 3. plus haute, avec de grandes plaques de neige ; 4. des brins plus grands ; 5. des touffes bien dessinées ; 6. la plus haute, la plus claire, de grands brins au premier plan. L'étrange : les plaques de neige sont rondes et gonflées comme des oreillers, et quelques brins, de loin en loin, portent à leur pointe une minuscule lueur dorée (#ffc860), un seul pixel, comme une luciole d'hiver. Aucune fleur, aucun animal, aucun objet. Une prairie de rêve, accueillante, où l'on aimerait se coucher.
 
 Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Lumière claire et neutre, de face. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Le fond et les bandes entre les lanières : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 16:9.
 ```
 
-À vérifier : six bandes ; chacune se raccorde à gauche et à droite ; la frange du haut est nette sur le magenta ; l'herbe est verte, pas grise ; la neige ne couvre pas plus du tiers.
+À vérifier : six bandes ; chacune se raccorde à gauche et à droite ; la frange du haut est nette sur le magenta ; l'herbe est verte, pas grise ; la neige ne couvre pas plus du tiers ; les lueurs dorées sont rares (cinq ou six par bande).
 
 ### U2. Les objets : le puits, l'arbre, les herbes, les piquets
 
 ```text
 Une planche de quatre images sur fond magenta, en une seule rangée, bien séparées. Même style pixel art que l'image jointe. Lumière neutre, de face.
 1. Un vieux puits de village, vu de face : une margelle ronde en pierres grises (#3a4270, lumières #6a76a8), deux montants de bois, un petit toit à deux pans couvert d'une neige épaisse (#eeeeff). À la place du seau, une lanterne allumée pend à la corde, d'un jaune doré chaud (#ffb040, flamme #fff0b0). Un puits rassurant, comme un abri : quelqu'un y a laissé une lumière. Un peu de neige au pied.
-2. Un très grand et vieil arbre sans feuilles, large, au tronc épais et tordu, aux branches rondes et protectrices, de la neige sur chaque branche. Une petite lanterne dorée allumée pend à la branche la plus basse. Un arbre étrange mais amical, sans visage.
+2. Un très grand et vieil arbre sans feuilles, large, au tronc épais et tordu, aux branches rondes et protectrices, de la neige sur chaque branche. Une petite lanterne dorée allumée pend à la branche la plus basse. Une balançoire de bois pend à une grosse branche, au bout de deux cordes, immobile, de la neige sur le siège. L'étrange : malgré l'hiver, l'arbre porte quelques fruits ronds et dorés qui luisent doucement (#ffc860). Un arbre amical, sans visage.
 3. Une grosse touffe de hautes herbes d'hiver, vert sombre (#0e3436), les épis blancs de givre, vue de très près.
-4. Trois piquets de bois d'une vieille clôture, de travers, reliés par un fil qui pend, chacun coiffé de neige.
+4. Trois piquets d'une vieille clôture, de travers, reliés par un fil qui pend. L'étrange : ce sont de très grands crayons de couleur plantés dans le sol, la mine vers le haut (un rouge, un jaune, un bleu, aux couleurs un peu passées), chacun coiffé d'un petit tas de neige.
 Rien qui fasse peur : aucun os, aucun crâne, aucun œil, aucun trou noir.
 
 Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Lumière claire et neutre, de face. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Fond : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 16:9.
 ```
 
-À vérifier : quatre images en une rangée ; la lanterne du puits bien visible, dorée ; le puits tient en très petit (34 × 38 dans le jeu) : des formes simples ; l'arbre n'a ni visage ni griffes.
+À vérifier : quatre images en une rangée ; la lanterne du puits bien visible, dorée ; le puits tient en très petit (34 × 38 dans le jeu) : des formes simples ; l'arbre n'a ni visage ni griffes, sa balançoire se voit ; les piquets sont bien des crayons.
 
 ### U3. Les lointains
 
 ```text
 Même style pixel art que l'image jointe. Trois très larges panoramas d'hiver, vus de loin, de face, posés l'un sous l'autre, séparés par de larges bandes de magenta. Chacun va d'un bord à l'autre de l'image ; son bas est une ligne droite continue ; le bord gauche et le bord droit de chacun se raccordent, pour qu'il se répète sans couture. Un monde de rêve, étrange et paisible.
 1. En haut : une chaîne de montagnes aux formes rondes et douces, comme de très grands animaux endormis sous la neige, bleu violet (#2e3a78, ombres #1a2050), la neige sur les sommets (#7a8ac4). Aucun pic aigu.
-2. Au milieu : des collines basses et rondes, couvertes de neige, bleu mauve (#46569a, ombres #1e2858). Çà et là, une très grande pierre dressée, arrondie, coiffée de neige.
+2. Au milieu : des collines basses et rondes, couvertes de neige, bleu mauve (#46569a, ombres #1e2858). Çà et là, une très grande pierre dressée, arrondie, coiffée de neige. L'étrange : sur une colline, une immense toupie de bois peinte de bandes de couleurs passées, penchée, à demi enfouie dans la neige ; plus loin, trois grands dominos de bois debout, comme des menhirs.
 3. En bas : des sapins épars, par petits groupes de deux à quatre, vert sombre (#183448), de la neige sur les branches (#eeeeff), avec de grands vides entre les groupes.
 Aucune maison, aucun personnage, aucun animal.
 
 Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Lumière claire et neutre, de face. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Le ciel de chaque panorama et les bandes entre eux : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 16:9.
 ```
 
-À vérifier : trois panoramas qui se raccordent ; le magenta uni jusqu'au bord des sommets ; les montagnes rondes, pas menaçantes. Les ruines du château, la forêt et le chalet sont en U5.
+À vérifier : trois panoramas qui se raccordent ; le magenta uni jusqu'au bord des sommets ; les montagnes rondes, pas menaçantes ; la toupie et les dominos se voient, une seule fois chacun. Les ruines du château, la forêt et le chalet sont en U5.
 
 ### U4. Les nuages
 
 ```text
 Trois longues bandes de nuages de nuit, vues de face, posées l'une sous l'autre, séparées par de larges bandes de magenta. Chaque bande va d'un bord à l'autre de l'image ; son bord gauche et son bord droit se raccordent, pour qu'elle se répète sans couture. Des nuages de dessin animé : le dessous bien plat, le dessus rond et bosselé, avec des trous de ciel magenta entre eux. Trois teintes seulement : le dessous bleu nuit (#10143e), le corps bleu violet (#222a66), le dessus éclairé par la lune (#5562a6).
 1. En haut : de gros nuages épais. 2. Au milieu : des nuages moyens, plus plats. 3. En bas : de longs nuages très minces, comme des traits.
-Des nuages calmes, sans orage, sans éclair.
+L'étrange : deux ou trois gros nuages ont, sans insister, la forme d'un animal endormi (une baleine, un ours couché, un chat en boule), sans yeux ni bouche. Des nuages calmes, sans orage, sans éclair.
 
 Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Lumière claire et neutre, de face. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Le fond, les trous entre les nuages et les bandes entre les rangées : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 16:9.
 ```
