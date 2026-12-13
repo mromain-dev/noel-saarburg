@@ -12,6 +12,12 @@ Le design de chaque niveau ne change pas : il est dans son document ([docs/progr
 - **Rien ne peut casser le jeu.** Le fil saute une halte qui n'a pas d'écran. Une épreuve pas finie le 20 décembre est retirée du fil : le jeu reste entier.
 - **Il faut environ vingt-six sessions** en quinze jours. Elles avancent sur cinq pistes en même temps.
 
+## La maquette complète (13 décembre 2026)
+
+Demandée par Mathieu, sur une branche d'essai : **le jeu se joue d'un bout à l'autre**, tout dessiné par code là où les images manquent.
+La ville, la chambre, la route étape par étape, les étangs après l'étape 3, la plaine après l'étape 4, le vol après l'étape 5, puis « À suivre ». Le jeu fini, CONTINUER mène à la chambre au matin, où chaque jouet rouvre sa halte.
+Ce qui manque encore à la maquette : la fin (partie 3), les musiques et les sons des épreuves, la voix qui change sur la route, les images.
+
 ## 1. Le jeu de Noël
 
 | Rang | Halte | Disquette | Pour Noël | Document |
@@ -103,9 +109,9 @@ Cinq pistes avancent en même temps, chacune dans ses dossiers ([PLAN_FIL.md](PL
 | Session | Piste | Ce qu'elle fait | Dépend de | Visée | État |
 | --- | --- | --- | --- | --- | --- |
 | A1 | Le fil | Lot 1 : le passage, la disquette, `fil.ts`, CONTINUER | | 11 déc. | **faite** (10 déc.) |
-| A2 | Le fil | Lot 2 : la route étape par étape, la voix | A1 | 12 déc. | à faire |
-| A3 | Le fil | Chambre, étapes 1 et 2 | | 13 déc. | à faire |
-| A4 | Le fil | Chambre, étape 5 : arriver, partir, le regard | A1, A3 | 15 déc. | à faire |
+| A2 | Le fil | Lot 2 : la route étape par étape, la voix | A1 | 12 déc. | **en partie** (13 déc.) : la route s'arrête à chaque étape ; la voix qui change reste à faire |
+| A3 | Le fil | Chambre, étapes 1 et 2 | | 13 déc. | **faite** (13 déc., en maquette) |
+| A4 | Le fil | Chambre, étape 5 : arriver, partir, le regard | A1, A3 | 15 déc. | **faite** (13 déc., en maquette) |
 | A5 | Le fil | Chambre, étapes 3 et 4 : les images, la fenêtre | A3 | 17 déc. | à faire |
 | A6 | Le fil | Chambre, étape 6 simplifiée : la voix du poste | A4 | 18 déc. | à faire |
 | A7 | Le fil | La fin (`FinScene`) | A5 ; le texte de Mathieu | 21 déc. | à faire |
@@ -114,12 +120,12 @@ Cinq pistes avancent en même temps, chacune dans ses dossiers ([PLAN_FIL.md](PL
 | B3 | La plaine | Étape 3 : le ciel, la lumière, la neige ; écrire ses prompts d'images | B2 | 15 déc. | à faire |
 | B4 | La plaine | Étapes 4 et 6 : les images, la fin | B3 ; les images | 18 déc. | à faire |
 | C1 | Le vol | Étape 1 : la logique | | 11 déc. | faite |
-| C2 | Le vol | Étape 2 : l'écran dessiné par code, `#evasion` ; écrire ses prompts | C1 | 13 déc. | à faire |
+| C2 | Le vol | Étape 2 : l'écran dessiné par code, `#evasion` ; écrire ses prompts | C1 | 13 déc. | **faite** (13 déc.), sauf les prompts |
 | C3 | Le vol | Étape 3 : le ciel, l'aube, la neige | C2 | 15 déc. | à faire |
 | C4 | Le vol | Étapes 4 et 5 : les images, le looping, la fin | C3 ; les images | 18 déc. | à faire |
 | D1 | Les étangs | Étape 1 : la glisse, et un écran d'essai à régler avec Mathieu | | 12 déc. | **faite** (10 déc.) |
-| D2 | Les étangs | Étape 2 : les étangs, les étoiles, la glace mince | D1 | 14 déc. | à faire |
-| D3 | Les étangs | Étape 3 : l'écran complet, les traits, la vue d'ensemble ; écrire ses prompts | D2 | 16 déc. | à faire |
+| D2 | Les étangs | Étape 2 : les étangs, les étoiles, la glace mince | D1 | 14 déc. | **version courte** (13 déc.) : trois étangs, treize étoiles ; sans chenaux ni glace mince |
+| D3 | Les étangs | Étape 3 : l'écran complet, les traits, la vue d'ensemble ; écrire ses prompts | D2 | 16 déc. | **version courte** (13 déc.) : la vue d'ensemble ; sans les prompts |
 | D4 | Les étangs | Étapes 4 à 6 : la lumière, les images, la fin | D3 ; les images | 19 déc. | à faire |
 | E1 | La musique | Le vol : la grande musique | | 15 déc. | à faire |
 | E2 | La musique | La plaine | | 16 déc. | à faire |

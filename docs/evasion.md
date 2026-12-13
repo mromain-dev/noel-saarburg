@@ -165,4 +165,17 @@ Les tests (`tests/evasion-vol.test.ts`) : un pilote de test qui esquive et tire 
 
 **La mesure** : un pas prend environ 0,2 µs sur PC et ne jette presque rien (moins d'un octet par pas, seulement quand un ennemi entre). Deux pièges évités, à retenir pour la suite : une petite fonction qui rend un nombre à virgule (`borne`) et un `? :` qui mêle un entier et un nombre à virgule font jeter de la mémoire à chaque appel. Dans le code d'un pas, on écrit `Math.max(a, Math.min(b, v))`.
 
-À faire ensuite : l'étape 2, l'écran dessiné par code (session C2).
+**Le vol, étape 2 : faite** (session C2, 13 décembre 2026). L'écran dessiné par code, jouable du début à la fin. L'adresse : `#evasion` ou `#vol` (Échap ramène à l'écran titre ; `?graine=42` donne un autre vol ; `?temps=sarre`, `sapins` ou `ciel` commence plus loin).
+
+- `dessins.ts` : les plans du décor en bandes (les collines et les ruines, la ville, les toits proches, la rivière, la forêt, les grands sapins, les nuages), chacun avec ses teintes de nuit et d'aube ; ce qui vole, en images écrites en lettres (la navette et ses deux silhouettes, l'hélice à ressort, le ballon à pointes, les pièces, le corbeau, le manteau vide, les trois chapeaux) ; la grande maison coupée comme une maison de poupée, le pont, le sapin suspendu, la bouteille.
+- `rendu.ts` : l'image. Le ciel copper suit le chemin fait, de la nuit au rose puis au bleu clair. D'un temps à l'autre, un plan s'enfonce et le suivant monte : la navette prend de la hauteur, jusqu'au-dessus des nuages, où le soleil sort. Les ailes s'effacent dans le ciel. Les deux dernières secondes partent dans la lumière.
+- `commandes.ts` : le clavier par place de touche, la manette, le doigt sur l'image. La manette à l'écran : une croix à huit directions et un bouton (`DISPOSITIONS.evasion`).
+- `textes.ts` : la ligne de la défaite, à valider : « LA NAVETTE S'EST POSÉE. ELLE REPART. »
+- `src/scenes/EvasionScene.ts` : l'écran. La défaite passe par « Guru Meditation », puis le temps en cours reprend. La fin appelle `halteFinie(this, 'evasion')`, une fois.
+- `tests/evasion-rendu.test.ts` : 256 couleurs par ligne dans chaque temps, l'heure qui ne recule pas, les commandes, et un joueur simple (il tient le tir, monte et descend) qui arrive au matin.
+
+Le vol dure 230 secondes sans défaite (30, 80, 80, 40). Une image se calcule en 0,3 à 0,6 ms sur PC.
+
+Ce qui reste faible : les sons sont d'emprunt (pas de bruit de tir, pas de moteur, pas de musique) ; les ombres sont petites ; l'écran de défaite dit encore « ERREUR DE PETER » alors que l'enfant pilote ; les prompts des images ne sont pas écrits.
+
+À faire ensuite : l'étape 3 (session C3).

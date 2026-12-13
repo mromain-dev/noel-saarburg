@@ -1,0 +1,171 @@
+import * as Phaser from 'phaser';
+import { audio } from '../audio/audio';
+import { H, PAS, W } from '../config';
+import { PasFixe } from '../core/pasFixe';
+import { type DoigtDuVol, commandesVides, lireLesCommandes } from '../evasion/vol/commandes';
+import { type EtatDuVol, volNeuf } from '../evasion/vol/etat';
+import { RenduDuVol } from '../evasion/vol/rendu';
+import { RECIT_DE_LA_DEFAITE } from '../evasion/vol/textes';
+import { LES_TEMPS, type Temps } from '../evasion/vol/vagues';
+import { avancer, reprendre } from '../evasion/vol/vol';
+import { pollPads, rumble } from '../input/gamepad';
+import { DISPOSITIONS } from '../input/manetteAEcran';
+import { montrerLaManetteAEcran } from '../input/manetteAEcranPage';
+import { halteFinie } from './fil';
+import type { DonneesDuGuru } from './GuruScene';
+
+/**
+ * L'évasion (docs/evasion.md), le vol, étape 2 : l'écran dessiné par code. L'enfant pilote la navette de la chambre :
+ * elle sort par la fenêtre, passe la ville, la rivière, la forêt, et monte au-dessus des nuages jusqu'au matin.
+ * Toute la logique et toute l'image viennent de src/evasion/vol/ (testé) ; cet écran lit les commandes et avance par pas fixes.
+ * On y entre par l'adresse terminée par « #evasion » (ou « #vol ») ; « ?graine=42 » donne un autre vol,
+ * « ?temps=sapins » commence plus loin. Échap ramène à l'écran titre.
+ * La défaite : l'écran « Guru Meditation » passe devant, puis le temps en cours reprend. La fin : le fil mène à la suite.
+ */
+export class EvasionScene extends Phaser.Scene {
+  private horloge = new PasFixe(PAS);
+  etat!: EtatDuVol;
+  private rendu!: RenduDuVol;
+  private readonly commandes = commandesVides();
+  private readonly touches = new Set<string>();
+  private readonly doigt: DoigtDuVol = { x: 0, y: 0 };
+  private surcouche!: Phaser.Textures.CanvasTexture;
+  private ctx!: CanvasRenderingContext2D;
+  private pixels!: ImageData;
+  private mots!: Uint32Array;
+  /** L'écran « Guru Meditation » est devant : le vol ne le relance pas. */
+  private guruLance = false;
+  private finie = false;
+  /** Le temps moyen de calcul d'une image, en millisecondes, et le plus long depuis le début. */
+  tempsDeLImage = 0;
+  tempsLePlusLong = 0;
+
+  constructor() {
+    super('evasion');
+  }
+
+  create(): void {
+    // Au doigt, sans clavier ni manette : la croix et le bouton dans les bandes noires. Le doigt sur l'image guide aussi la navette.
+    montrerLaManetteAEcran(this, DISPOSITIONS.evasion);
+    const params = new URLSearchParams(window.location.search);
+    const graine = Number(params.get('graine')) || 1;
+    const voulu = params.get('temps') as Temps | null;
+    this.horloge = new PasFixe(PAS);
+    this.touches.clear();
+    this.guruLance = false;
+    this.finie = false;
+    this.tempsDeLImage = 0;
+    this.tempsLePlusLong = 0;
+    this.etat = volNeuf(graine, voulu && LES_TEMPS.includes(voulu) ? voulu : 'sortie');
+
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    this.ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    this.pixels = this.ctx.createImageData(W, H);
+    this.mots = new Uint32Array(this.pixels.data.buffer);
+    if (this.textures.exists('evasion')) this.textures.remove('evasion');
+    this.surcouche = this.textures.addCanvas('evasion', canvas)!;
+    this.add.image(0, 0, 'evasion').setOrigin(0);
+    this.rendu = new RenduDuVol(this.etat);
+
+    // Le clavier se lit par place de touche (AZERTY et QWERTY jouent pareil).
+    const bas = (e: KeyboardEvent) => {
+      if (e.code === 'Escape') {
+        this.scene.start('menu');
+        return;
+      }
+      this.touches.add(e.code);
+      if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+    };
+    const haut = (e: KeyboardEvent) => this.touches.delete(e.code);
+    const perdu = () => this.touches.clear();
+    window.addEventListener('keydown', bas);
+    window.addEventListener('keyup', haut);
+    window.addEventListener('blur', perdu);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      window.removeEventListener('keydown', bas);
+      window.removeEventListener('keyup', haut);
+      window.removeEventListener('blur', perdu);
+    });
+    // Après l'écran « Guru Meditation » : on reprend au début du temps en cours, trois ailes.
+    const reprise = () => {
+      this.touches.clear();
+      this.horloge = new PasFixe(PAS);
+      if (this.etat.mode === 'defaite') reprendre(this.etat);
+      this.guruLance = false;
+    };
+    this.events.on(Phaser.Scenes.Events.RESUME, reprise);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.RESUME, reprise));
+    this.dessiner();
+  }
+
+  /** Le doigt posé sur l'image (ou la souris enfoncée), en pixels du jeu ; null s'il n'y en a pas. Le même objet sert à chaque pas. */
+  private doigtPose(): DoigtDuVol | null {
+    const pointeurs = this.input.manager.pointers;
+    for (let i = 0; i < pointeurs.length; i++) {
+      const p = pointeurs[i];
+      if (!p?.isDown) continue;
+      this.doigt.x = p.x;
+      this.doigt.y = p.y;
+      return this.doigt;
+    }
+    return null;
+  }
+
+  update(_time: number, delta: number): void {
+    if (!this.guruLance) this.horloge.avancer(delta / 1000, () => this.pas());
+    this.dessiner();
+  }
+
+  private pas(): void {
+    const e = this.etat;
+    if (e.mode === 'defaite') {
+      this.defaite();
+      return;
+    }
+    if (e.mode === 'fini') {
+      if (!this.finie) {
+        this.finie = true;
+        halteFinie(this, 'evasion');
+      }
+      return;
+    }
+    avancer(e, lireLesCommandes(this.touches, pollPads(), this.doigtPose(), this.commandes));
+    // Les sons, en attendant ceux du vol (étape 5) : rien pour le tir, qui part six fois par seconde.
+    for (let i = 0; i < e.nbEvenements; i++) {
+      const ev = e.evenements[i];
+      if (ev === 'barreaux') audio.barriere(0.6);
+      else if (ev === 'touche') audio.tic(0.08);
+      // Les pièces de jouet qui tombent : un tintement.
+      else if (ev === 'pieces') audio.cloche(1568, 0.05);
+      // Le chapeau saute : une note de verre, plus grave.
+      else if (ev === 'chapeau') audio.cloche(784, 0.1);
+      else if (ev === 'choc') {
+        audio.choc(0.2);
+        rumble(0.3, 0.2, 180);
+      } else if (ev === 'looping') audio.cloche(1175, 0.06);
+      // La navette se pose : un glas doux en ré, comme dans la ville.
+      else if (ev === 'defaite') audio.cloche(73.4, 0.4);
+    }
+  }
+
+  /** La défaite : l'écran « Guru Meditation » passe devant, le vol attend derrière, en pause. Une seule fois par défaite. */
+  private defaite(): void {
+    if (this.guruLance) return;
+    this.guruLance = true;
+    const donnees: DonneesDuGuru = { defaites: this.etat.reprises + 1, reprendre: 'evasion', recit: RECIT_DE_LA_DEFAITE };
+    this.scene.launch('guru', donnees);
+    this.scene.pause();
+  }
+
+  private dessiner(): void {
+    const t0 = performance.now();
+    this.rendu.dessiner(this.mots, this.horloge.fraction);
+    const t = performance.now() - t0;
+    this.tempsDeLImage = this.tempsDeLImage * 0.95 + t * 0.05;
+    if (t > this.tempsLePlusLong && this.etat.pas > 10) this.tempsLePlusLong = t;
+    this.ctx.putImageData(this.pixels, 0, 0);
+    this.surcouche.refresh();
+  }
+}

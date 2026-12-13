@@ -36,9 +36,11 @@ const etat = (e: Partial<EtatDuMenu> = {}): EtatDuMenu => ({
 
 describe('l’ordre des écrans', () => {
   it('commence au studio, sauf si l’adresse nomme un écran', () => {
-    expect(ECRANS).toEqual(['titre', 'marche', 'montee', 'ouverture', 'menu', 'bouteille', 'ville', 'route', 'etangs', 'plaine', 'guru', 'passage', 'chambre']);
+    expect(ECRANS).toEqual(['titre', 'marche', 'montee', 'ouverture', 'menu', 'bouteille', 'ville', 'route', 'etangs', 'plaine', 'evasion', 'guru', 'passage', 'chambre']);
     expect(premierEcran('#etangs')).toBe('etangs');
     expect(premierEcran('#plaine')).toBe('plaine');
+    expect(premierEcran('#evasion')).toBe('evasion');
+    expect(premierEcran('#vol')).toBe('evasion');
     expect(premierEcran('')).toBe('titre');
     expect(premierEcran('#studio')).toBe('titre');
     expect(premierEcran('#titre')).toBe('menu');

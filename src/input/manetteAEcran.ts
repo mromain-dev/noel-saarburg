@@ -57,6 +57,7 @@ export const DISPOSITIONS = {
       { touche: 'down', texte: 'RAMASSER' },
     ],
   },
+  evasion: { croix: 'huit', boutons: [{ touche: 'south', texte: 'TIRER' }] },
 } as const satisfies Record<string, Disposition>;
 
 // ——— La taille des commandes, en pixels du dessin (agrandis ensuite, nets) ———
