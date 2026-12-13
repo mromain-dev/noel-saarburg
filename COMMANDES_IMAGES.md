@@ -29,7 +29,13 @@ Dans l'ordre de [PLAN_NOEL.md](PLAN_NOEL.md), partie 8.
 | 5 | `hub-traces-gemini.jpg` | partie M, M6 | `hub-jouets-canva.png` | reçue, à juger (13 décembre 2026) |
 | 6 | `hub-poste-gemini.jpg` | partie M, M7 | la photo du poste, donnée à la main par Mathieu (jamais dans le dépôt : elle porte une marque) | à faire |
 | 7 | `hub-poste-chambre-gemini.jpg` | partie M, M8 | la même photo, et `hub-poste-gemini.jpg` | à faire, après la 6 |
+| 8 | `plaine-herbe-gemini.jpg` | partie U, U1 | aucune | à faire |
+| 9 | `plaine-objets-gemini.jpg` | partie U, U2 | `plaine-dinosaure-gemini.jpg` | à faire |
+| 10 | `plaine-lointains-gemini.jpg` | partie U, U3 | `plaine-dinosaure-gemini.jpg` | à faire |
+| 11 | `plaine-nuages-gemini.jpg` | partie U, U4 | aucune | à faire |
+
+Les commandes 8 à 11 n'attendent pas les 6 et 7 (qui demandent une photo de Mathieu) : elles peuvent se faire tout de suite. Leurs prompts sont complets, à copier tels quels. Pour la plaine, relire d'abord « L'ambiance » dans [docs/plaine.md](docs/plaine.md) : un monde étrange, mais qui réconforte. Une image qui fait peur est ratée, même belle.
 
 ## À venir
 
-Leurs prompts ne sont pas encore écrits (sessions B3, C2 et D3 du plan) : les décors de la plaine, ceux du vol, les cinq étangs, les ombres, les jouets volants, la fin.
+Leurs prompts ne sont pas encore écrits (sessions B3, C2 et D3 du plan) : les ruines, la forêt, le chalet et Peter de la plaine, les décors du vol, les cinq étangs, les ombres, les jouets volants, la fin.

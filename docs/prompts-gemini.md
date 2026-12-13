@@ -1435,7 +1435,7 @@ Tout se dessine en lumière neutre : la nuit, l'aube et les lueurs sont faites p
 
 L'ambiance voulue par Mathieu : celle de Shadow of the Beast (les fonds, les puits, l'herbe), en plus doux. Un monde étrange, mais qui réconforte ([plaine.md](plaine.md), « L'ambiance »). **Ne jamais nommer le jeu d'origine dans un prompt, ni joindre une de ses images** : on décrit les sensations.
 
-Quatre planches, à faire par Antigravity. Coller dans chaque prompt le bloc de style de la partie T. Tout se dessine en lumière neutre : la nuit, l'aube, la lune et les lueurs sont faites par le jeu. Le ciel reste magenta : le jeu peint le sien.
+Quatre planches, à faire par Antigravity ([COMMANDES_IMAGES.md](../COMMANDES_IMAGES.md), commandes 8 à 11). Chaque prompt est complet : le copier en entier, sans rien y ajouter. Tout se dessine en lumière neutre : la nuit, l'aube, la lune et les lueurs sont faites par le jeu. Le ciel reste magenta : le jeu peint le sien.
 
 | Ordre | Fichier | Sujet | Disposition | Format | Image à joindre | Taille dans le jeu | État |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1452,7 +1452,7 @@ L'ordre compte : l'herbe et le puits font l'ambiance, on les voit pendant cinq m
 Six longues bandes d'herbe d'hiver, vues de côté, posées l'une sous l'autre, séparées par de larges bandes de magenta. Chaque bande va d'un bord à l'autre de l'image ; son bord gauche et son bord droit se raccordent, pour qu'elle se répète sans couture. C'est le sol d'une grande prairie étrange et douce : une herbe épaisse, d'un vert vif et profond (#1c6652, ombres #0e2c3c, lumières #58b482), verte en plein hiver. Le haut de chaque bande est une frange de brins d'herbe qui se découpent sur le magenta, le bout de quelques brins blanc de givre (#eeeeff). Dans l'herbe, des plaques de neige blanche (#eeeeff, ombres bleues #8a98d2), basses et allongées.
 De haut en bas, les bandes vont du lointain vers nous : 1. très mince, sombre, des brins minuscules ; 2. mince ; 3. plus haute, avec de grandes plaques de neige ; 4. des brins plus grands ; 5. des touffes bien dessinées ; 6. la plus haute, la plus claire, de grands brins au premier plan. Aucune fleur, aucun animal, aucun objet. Une prairie accueillante, où l'on aimerait se coucher.
 
-[bloc de style] Le fond et les bandes entre les lanières : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 16:9.
+Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Lumière claire et neutre, de face. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Le fond et les bandes entre les lanières : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 16:9.
 ```
 
 À vérifier : six bandes ; chacune se raccorde à gauche et à droite ; la frange du haut est nette sur le magenta ; l'herbe est verte, pas grise ; la neige ne couvre pas plus du tiers.
@@ -1467,7 +1467,7 @@ Une planche de quatre images sur fond magenta, en une seule rangée, bien sépar
 4. Trois piquets de bois d'une vieille clôture, de travers, reliés par un fil qui pend, chacun coiffé de neige.
 Rien qui fasse peur : aucun os, aucun crâne, aucun œil, aucun trou noir.
 
-[bloc de style] Fond : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 16:9.
+Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Lumière claire et neutre, de face. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Fond : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 16:9.
 ```
 
 À vérifier : quatre images en une rangée ; la lanterne du puits bien visible, dorée ; le puits tient en très petit (34 × 38 dans le jeu) : des formes simples ; l'arbre n'a ni visage ni griffes.
@@ -1481,7 +1481,7 @@ Même style pixel art que l'image jointe. Trois très larges panoramas d'hiver, 
 3. En bas : des sapins épars, par petits groupes de deux à quatre, vert sombre (#183448), de la neige sur les branches (#eeeeff), avec de grands vides entre les groupes.
 Aucune maison, aucun personnage, aucun animal.
 
-[bloc de style] Le ciel de chaque panorama et les bandes entre eux : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 16:9.
+Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Lumière claire et neutre, de face. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Le ciel de chaque panorama et les bandes entre eux : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 16:9.
 ```
 
 À vérifier : trois panoramas qui se raccordent ; le magenta uni jusqu'au bord des sommets ; les montagnes rondes, pas menaçantes. Les ruines du château, la forêt et le chalet restent des images à part (à demander avec les ombres et Peter, dans une autre planche).
@@ -1493,7 +1493,7 @@ Trois longues bandes de nuages de nuit, vues de face, posées l'une sous l'autre
 1. En haut : de gros nuages épais. 2. Au milieu : des nuages moyens, plus plats. 3. En bas : de longs nuages très minces, comme des traits.
 Des nuages calmes, sans orage, sans éclair.
 
-[bloc de style] Le fond, les trous entre les nuages et les bandes entre les rangées : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 16:9.
+Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Lumière claire et neutre, de face. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Le fond, les trous entre les nuages et les bandes entre les rangées : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 16:9.
 ```
 
 À vérifier : trois bandes ; trois teintes, pas de dégradé doux ; les trous entre les nuages sont bien magenta.
