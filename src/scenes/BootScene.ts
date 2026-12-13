@@ -10,6 +10,7 @@ import nebuleuse from '../../assets/titre/nebuleuse.png';
 import riviere from '../../assets/bouteille/riviere.png';
 import { STUDIO, premierEcran } from '../core/depart';
 import { registerPixelFont } from '../gfx/font';
+import { defaiteDeLaPlaine } from './defaiteDeLaPlaine';
 import { NOMS_D_IMAGES } from '../marche/rue';
 import { NOMS_DE_PETER, NOMS_DES_OBJETS } from '../bouteille/images';
 
@@ -63,6 +64,8 @@ export class BootScene extends Phaser.Scene {
     // D'ordinaire, on commence au studio ; une adresse terminée par « #titre » ouvre directement cet écran.
     // Le premier niveau s'ouvre par « #ville », ou par « ?ville » (en attendant qu'il suive la lettre, étape 6).
     const premier = new URLSearchParams(window.location.search).has('ville') ? 'ville' : premierEcran(window.location.hash);
-    this.scene.start(premier, premier === 'titre' ? STUDIO : undefined);
+    // « ?plaine#guru » : l'écran de défaite de la plaine, seul.
+    const defaite = premier === 'guru' && new URLSearchParams(window.location.search).has('plaine') ? defaiteDeLaPlaine() : undefined;
+    this.scene.start(premier, premier === 'titre' ? STUDIO : defaite);
   }
 }

@@ -22,8 +22,11 @@ export interface DonneesDuGuru {
   hautDuRecit?: number;
   /** Le nom d'une image chargée, `W` de large, à montrer sous le cadre à la place de la nuit (la plaine : l'enfant réveillé). */
   fond?: string;
-  /** Ce qui fait vivre cette image : reçoit ses pixels et sa hauteur, rend la fonction appelée à chaque image (`FondDuGuru.vivre`). */
-  vie?: (pixels: Uint8ClampedArray, hauteur: number) => FondDuGuru['vivre'];
+  /**
+   * Ce qui fait vivre cette image : reçoit ses pixels, sa hauteur, et de quoi lire d'autres images chargées (des poses) ;
+   * rend la fonction appelée à chaque image (`FondDuGuru.vivre`).
+   */
+  vie?: (pixels: Uint8ClampedArray, hauteur: number, lire: (cle: string) => Uint8ClampedArray | null) => FondDuGuru['vivre'];
 }
 
 /**
@@ -90,16 +93,23 @@ export class GuruScene extends Phaser.Scene {
 
   /** Les pixels de l'image de fond ; rien si elle manque ou n'a pas la largeur de l'écran. */
   private lireLeFond(cle: string | undefined): FondDuGuru | null {
-    if (!cle || !this.textures.exists(cle)) return null;
-    const source = this.textures.get(cle).getSourceImage() as HTMLImageElement;
-    if (source.width !== W) return null;
-    const tampon = document.createElement('canvas');
-    tampon.width = source.width;
-    tampon.height = source.height;
-    const ctx = tampon.getContext('2d', { willReadFrequently: true })!;
-    ctx.drawImage(source, 0, 0);
-    const pixels = ctx.getImageData(0, 0, source.width, source.height).data;
-    return { pixels, hauteur: source.height, vivre: this.donnees.vie?.(pixels, source.height) };
+    const hauteurs = new Map<string, number>();
+    const lire = (nom: string): Uint8ClampedArray | null => {
+      if (!this.textures.exists(nom)) return null;
+      const source = this.textures.get(nom).getSourceImage() as HTMLImageElement;
+      if (source.width !== W) return null;
+      const tampon = document.createElement('canvas');
+      tampon.width = source.width;
+      tampon.height = source.height;
+      const ctx = tampon.getContext('2d', { willReadFrequently: true })!;
+      ctx.drawImage(source, 0, 0);
+      hauteurs.set(nom, source.height);
+      return ctx.getImageData(0, 0, source.width, source.height).data;
+    };
+    const pixels = cle ? lire(cle) : null;
+    if (!cle || !pixels) return null;
+    const hauteur = hauteurs.get(cle)!;
+    return { pixels, hauteur, vivre: this.donnees.vie?.(pixels, hauteur, lire) };
   }
 
   /** La musique au piano. Sans effet tant que le son est bloqué. */

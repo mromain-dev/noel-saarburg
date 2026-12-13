@@ -9,4 +9,4 @@ export const RECIT_DE_LA_DEFAITE: readonly string[] = ["OH NON, L'ENFANT EST RÉ
  * L'image derrière la ligne (assets/plaine/reveil.png) : l'enfant assis dans son lit, la pleine lune, le chat en peluche qui veille.
  * Les deux lignes se posent sur le mur, entre le cadre et la tête de l'enfant.
  */
-export const IMAGE_DE_LA_DEFAITE = { cle: 'plaine-reveil', hautDuRecit: 70 } as const;
+export const IMAGE_DE_LA_DEFAITE = { cle: 'plaine-reveil', poses: ['plaine-reveil-chat-2', 'plaine-reveil-chat-3'], hautDuRecit: 70 } as const;

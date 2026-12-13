@@ -15,7 +15,7 @@ Une première version, dessinée dans la ville (noir, cadre rouge, reprise seule
 
   Le numéro de l'erreur est la date de la lettre de l'enfant. Le second nombre compte les défaites, en hexadécimal, comme l'adresse d'une tâche : `00000001`, puis `00000002`… Rien ne l'explique.
 - **Au milieu de la nuit**, en pâle, ce qui est arrivé : « TU AS PERDU CONNAISSANCE DANS LA NEIGE. » Chaque niveau peut dire le sien, sur plusieurs lignes : sur la route, « TU AS PERDU LA TRACE DANS LA NEIGE. », et le code de la course dessous (`recit` dans les données de `GuruScene`).
-- **Une image à la place de la nuit**, si le niveau en donne une (`fond`, avec `hautDuRecit` pour placer la ligne) : elle se pose sous le cadre, sans étoiles ni étoile filante. La plaine montre l'enfant réveillé, assis dans son lit, la pleine lune à la fenêtre, le chat en peluche qui veille, sous « OH NON, L'ENFANT EST RÉVEILLÉ. » et « AIDE-LE À SE RENDORMIR. » Une image peut vivre (`vivre`) : dans celle-là, la lune et la veilleuse respirent, le chat cligne des yeux (`src/plaine/reveil.ts`).
+- **Une image à la place de la nuit**, si le niveau en donne une (`fond`, avec `hautDuRecit` pour placer la ligne) : elle se pose sous le cadre, sans étoiles ni étoile filante. La plaine montre l'enfant réveillé, assis dans son lit, la pleine lune à la fenêtre, le chat en peluche qui veille, sous « OH NON, L'ENFANT EST RÉVEILLÉ. » et « AIDE-LE À SE RENDORMIR. » Une image peut vivre (`vivre`) : dans celle-là, la lune et la veilleuse respirent, le chat cligne des yeux, tourne la tête vers l'enfant et remue la queue (`src/plaine/reveil.ts`).
 - **La neige** tombe devant tout. Elle tient sur le dessus des lettres, celles du message et celles du récit (jusqu'à trois pixels de haut), puis au pied de l'écran. Le message blanchit en une dizaine de secondes. C'est la neige du logo du studio (`NeigeQuiTient`, `src/titre/neige.ts`).
 - **Derrière, la nuit** : noire sous le cadre, comme l'écran planté, puis bleu nuit vers le bas (dégradé copper). Soixante-dix étoiles scintillent.
 - **Une étoile filante** traverse le ciel, de droite à gauche, en descendant, sous le cadre : la première 2,5 s après l'arrivée, puis une toutes les 6 à 10 s. Sa traîne reprend celle de l'intro (blanc, or pâle, bleu, violet). Dans l'intro, l'étoile filante est le vœu de l'enfant.
@@ -42,7 +42,7 @@ Pourquoi pas les pianos des disquettes ST (`Steinway`, `AcoPiano`…) : ils dure
 ## Dans le jeu
 
 - **Depuis la ville** : quand la vie tombe à zéro, la partie passe en mode `defaite` et compte la défaite (`recevoir`, `src/ville/combat.ts`). `VilleScene` se met en pause et lance l'écran par-dessus ; pendant ce temps, la ville ne bouge plus. Quand on repart, la ville reprend : Peter se retrouve sur la place, en (8, 4), face au sud, vie pleine, inventaire gardé ; le chien se rendort, les corbeaux restants regagnent leur perchoir (`reprendre`, même fichier). Le journal dit : « Tu reprends tes esprits sur la place. »
-- **Par l'adresse** : `#guru` (ou `#defaite`) ouvre l'écran seul ; on repart vers l'écran titre.
+- **Par l'adresse** : `#guru` (ou `#defaite`) ouvre l'écran seul ; on repart vers l'écran titre. `?plaine#guru` ouvre celui de la plaine.
 - L'écran pourra servir à tous les mondes : il prend le nombre de défaites, et l'écran à reprendre ou celui qui suit (`DonneesDuGuru`, `src/scenes/GuruScene.ts`).
 
 ## Où sont les choses

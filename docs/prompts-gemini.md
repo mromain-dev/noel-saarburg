@@ -1599,8 +1599,8 @@ Demandées par Mathieu le 13 décembre 2026. La lune, la veilleuse et le clignem
 
 | Ordre | Fichier | Sujet | Format | Image à joindre | État |
 | --- | --- | --- | --- | --- | --- |
-| V2 | `plaine-reveil-chat-2-gemini.jpg` | la tête à mi-chemin, la queue penchée à gauche | 4:3 | `plaine-reveil-gemini.jpg` | à faire |
-| V3 | `plaine-reveil-chat-3-gemini.jpg` | la tête tournée vers l'enfant, les yeux mi-clos, la queue recourbée à droite | 4:3 | `plaine-reveil-gemini.jpg` | à faire |
+| V2 | `plaine-reveil-chat-2-gemini.jpg` | la tête à mi-chemin, la queue penchée à gauche | 4:3 | `plaine-reveil-gemini.jpg` | reçue le 13 décembre 2026, faite avec Gemini par Mathieu ; convertie ; dans le jeu |
+| V3 | `plaine-reveil-chat-3-gemini.jpg` | la tête tournée vers l'enfant, les yeux mi-clos, la queue recourbée à droite | 4:3 | `plaine-reveil-gemini.jpg` | reçue le 13 décembre 2026, faite avec Gemini par Mathieu ; convertie ; dans le jeu |
 
 Les faire dans la même conversation, V2 puis V3, l'image choisie jointe à chaque fois.
 
@@ -1609,6 +1609,8 @@ V2 : « Refais exactement l'image jointe, pixel pour pixel : même cadrage, mêm
 V3 : « Refais exactement l'image jointe, pixel pour pixel : même cadrage, même chambre, même lit, même enfant, même fenêtre, même lampe, mêmes couleurs, même pixel art. Rien ne bouge, rien ne change de place ni de taille. Une seule chose change : le chat en peluche. Son corps et ses pattes restent exactement au même endroit. Il a tourné la tête vers l'enfant : on voit sa tête de trois quarts, tournée vers la gauche de l'image et levée vers le visage de l'enfant. Il le regarde avec tendresse : les yeux jaunes mi-clos, doux, comme un chat qui a confiance. Sa queue, toujours dressée au même endroit, a le bout recourbé vers la droite, en crochet. Aucun texte, aucune signature. Format paysage 4:3. »
 
 Vérifier avant d'envoyer : la tête et le corps du chat ont la même taille et la même place que sur la première image. Sinon, redemander avec le même prompt.
+
+La conversion des deux poses, sur la palette de la première image : `npm run images -- assets/sources/plaine-reveil-chat-2-gemini.jpg assets/plaine/reveil-chat-2 --hauteur 240 --palette assets/plaine/reveil.palette.json` (de même pour la 3 ; le fichier de palette écrit à côté se retire). Le jeu y prend deux morceaux : la tête et le corps, la queue (`REVEIL.chat`, `src/plaine/reveil.ts`).
 
 La conversion : `npm run images -- assets/sources/plaine-reveil-gemini.jpg assets/plaine/reveil --hauteur 240` (en 4:3, sans rien couper sur les côtés). Le jeu la pose sous le cadre rouge : le pied du lit sort de l'écran.
 
