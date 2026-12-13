@@ -27,7 +27,8 @@ Dans l'ordre de [PLAN_NOEL.md](PLAN_NOEL.md), partie 8.
 | 3 | `etangs-enfant-gemini.jpg` | partie T, T3 | `garcon-v2-gemini.jpg` | reçue, à juger (13 décembre 2026) |
 | 4 | `hub-balancoire-gemini.jpg` | partie M, M5 | aucune | reçue, à juger (13 décembre 2026) |
 | 5 | `hub-traces-gemini.jpg` | partie M, M6 | `hub-jouets-canva.png` | reçue, à juger (13 décembre 2026) |
-| 6 | `hub-poste-gemini.jpg` | partie M, M7 | aucune (la photo du poste, si Mathieu la donne) | à faire |
+| 6 | `hub-poste-gemini.jpg` | partie M, M7 | la photo du poste, donnée à la main par Mathieu (jamais dans le dépôt : elle porte une marque) | à faire |
+| 7 | `hub-poste-chambre-gemini.jpg` | partie M, M8 | la même photo, et `hub-poste-gemini.jpg` | à faire, après la 6 |
 
 ## À venir
 

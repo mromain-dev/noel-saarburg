@@ -330,6 +330,7 @@ Le poste, la navette et le dinosaure sont de vrais jouets, de vraies marques. On
 - Aucun nom de marque dans le jeu, ni sur les images, ni dans les textes. Aucun logo, aucune lettre, aucun drapeau.
 - Les images sont redessinées, pas décalquées : une navette blanche aux canons orange, un dinosaure vert qui porte une capsule, un poste blanc et bleu.
 - Ils se reconnaissent à l'œil, comme le chat. C'est assez pour deux frères.
+- Le poste suit la photo du vrai jouet depuis le 13 décembre 2026 (Mathieu) : debout, le cadran en haut, la grille en bas. La photo sert de modèle à Gemini et ne va pas dans le dépôt. Le gros plan (M7) d'abord, puis le poste de la chambre et sa trace (M8), qui remplacent ceux de la première planche.
 
 ## Questions pour Mathieu
 

@@ -502,7 +502,8 @@ Pour la chambre d'où partent les niveaux ([hub.md](hub.md), [PLAN_HUB.md](../PL
 | `hub-chat-gemini.jpg`, `hub-chat-yeux-fermes-gemini.jpg` | le chat, tout neuf, yeux ouverts puis fermés | carré | à faire, avec Gemini et `chat-peluche.jpg` |
 | `hub-balancoire-gemini.jpg` | les deux sièges de la balançoire, trois poses | 2:1 | à faire (étape 4) |
 | `hub-traces-gemini.jpg` | le micro décroché, le dinosaure couché | 2:1 | à faire (étape 5) |
-| `hub-poste-gemini.jpg` | le poste en gros plan | 2:1 | à faire (étape 6) |
+| `hub-poste-gemini.jpg` | le poste en gros plan, d'après la photo | 2:1 | à faire (étape 6) |
+| `hub-poste-chambre-gemini.jpg` | le poste de la chambre, d'après la photo : micro accroché, micro décroché | 2:1 | à faire, après le gros plan (M8) |
 
 Bloc de style : « Pixel art 16 bits, comme un jeu d'aventure Amiga 1200 de 1993, façon Monkey Island 2 et Day of the Tentacle. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Aucun texte, aucune lettre, aucun logo, aucune marque, aucune signature. »
 
@@ -550,7 +551,21 @@ Reçue le 13 décembre 2026, par Antigravity ; convertie (`npm run couches -- as
 
 ### M7. Le poste en gros plan
 
-« En gros plan, de face, un petit poste de radio pour enfant des années 80, en plastique blanc un peu jauni, posé sur un coffre de bois : une poignée en haut, une façade bleue, un cadran sombre à traits blancs avec une aiguille rouge, deux curseurs orange, une grande grille de haut-parleur à lames bleues. À droite, son micro bleu, tenu près de nous, relié par un fil noir en spirale. Derrière, flou de couleurs seulement par tramage : le bas d'une fenêtre, la nuit bleue, une guirlande de Noël. Lumière dorée d'une lampe. Format paysage 2:1. » Le cadran et l'aiguille seront animés par le jeu : ils doivent être nets et bien de face.
+Depuis le 13 décembre 2026 (Mathieu), le poste suit la photo du vrai jouet : debout, le cadran en haut, la grille en bas. La photo se joint à la main : elle n'est pas dans le dépôt, qui est public, et elle porte une marque. Le poste couché des planches M3 et M6 est refait d'après elle (M8).
+
+Avant le prompt, cette phrase : « L'image jointe sert de modèle pour la forme et les couleurs seulement. Ne recopie aucun logo, aucun nom, aucune lettre : la façade est nue. »
+
+« En gros plan, de face, un petit poste de radio pour enfant des années 80, celui de la photo jointe : debout, plus haut que large, en plastique blanc crème un peu jauni, aux coins ronds ; la poignée fait partie de la coque, une ouverture allongée tout en haut ; sous la poignée, deux curseurs orange côte à côte, puis un petit cadran sombre, large et bas, à traits blancs ; en dessous, sur les deux tiers de la façade, une grande grille de haut-parleur bleue, carrée aux coins ronds, à lames horizontales ; un gros bouton rond sur le flanc droit. Il est posé sur un coffre de bois, un peu à gauche du milieu de l'image. Le cadran a une aiguille rouge. À droite, son micro bleu à tête noire, décroché, tenu près de nous, relié au poste par un fil noir en spirale. Derrière, flou de couleurs seulement par tramage : le bas d'une fenêtre, la nuit bleue, une guirlande de Noël. Lumière dorée d'une lampe. Format paysage 2:1. » Le cadran et l'aiguille seront animés par le jeu : ils doivent être nets et bien de face.
+
+À vérifier : le poste est debout, plus haut que large ; le cadran est en haut, la grille en bas ; aucune lettre, aucun logo, nulle part ; le cadran est net et de face.
+
+### M8. Le poste de la chambre, d'après la photo
+
+Il remplace le poste couché de M3 et sa trace de M6. À joindre : la photo du poste (à la main) et `hub-poste-gemini.jpg` (M7), pour que les deux postes soient le même. La même phrase qu'en M7 avant le prompt.
+
+« Une planche de deux images du même jouet, côte à côte, bien séparées, à la même échelle, vu de trois quarts : un petit poste de radio pour enfant des années 80, celui de la photo jointe : debout, plus haut que large, en plastique blanc crème un peu jauni, aux coins ronds ; la poignée fait partie de la coque, une ouverture allongée tout en haut ; sous la poignée, deux curseurs orange côte à côte, puis un petit cadran sombre, large et bas, à traits blancs ; en dessous, sur les deux tiers de la façade, une grande grille de haut-parleur bleue, carrée aux coins ronds, à lames horizontales ; un gros bouton rond sur le flanc droit. 1. Le micro bleu à tête noire est accroché sur le flanc droit du poste, son fil noir en spirale bien serré. 2. Le même poste, le micro décroché : il est posé à plat, loin devant le poste, à gauche, et le fil noir, détendu, presque droit, traverse l'image du poste au micro. » Fond magenta (partie N), format 2:1.
+
+À vérifier : deux images ; le même poste dans les deux, et le même que M7 ; sur la seconde, le micro est loin du poste et le fil est tendu, pour que la différence se voie à 26 pixels de large ; aucune lettre, aucun logo.
 
 ## N. La route, niveau 2 (2 décembre 2026)
 
