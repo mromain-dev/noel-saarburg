@@ -2,8 +2,10 @@ import { W } from '../config';
 import { bruit, hachage } from '../gfx/effets';
 
 /**
- * L'image de la défaite de la plaine, qui vit (assets/plaine/reveil.png) : la lune et la veilleuse respirent, le chat cligne des yeux.
- * Des effets calculés (docs/effets.md) : la lumière n'a pas de limite de couleurs, le dessin dessous garde les siennes.
+ * L'image de la défaite de la plaine, qui vit (assets/plaine/reveil.png) : la lune et la veilleuse respirent, le chat cligne des yeux,
+ * tourne la tête vers l'enfant, remue la queue.
+ * La lumière et le clignement sont des effets calculés (docs/effets.md) : sans limite de couleurs, le dessin dessous garde les siennes.
+ * La tête et la queue sont des poses, prises dans deux autres images de la même scène (reveil-chat-2.png, reveil-chat-3.png).
  * Tout se lit dans le numéro du pas : la même image au même pas, sans hasard caché.
  */
 export const REVEIL = {
@@ -15,7 +17,40 @@ export const REVEIL = {
   yeux: { places: [{ x: 197, y: 139 }, { x: 208, y: 139 }], largeur: 5, hauteur: 5, poil: { x: 203, y: 133 } },
   /** Les clignements, en pas : un par tranche, court ou lent (le clignement lent d'un chat confiant). */
   clin: { tranche: 210, court: 8, lent: 34, partDesLents: 0.3 },
+  /** Le chat : les deux morceaux de l'image qui changent de pose, chacun de son côté. */
+  chat: { tete: { x: 186, y: 118, largeur: 39, hauteur: 54 }, queue: { x: 225, y: 118, largeur: 20, hauteur: 54 } },
+  /** La tête, en pas : de face, puis elle se tourne (`passage` pas à mi-chemin), regarde l'enfant jusqu'à `retour`, revient. */
+  regard: { cycle: 800, depart: 200, passage: 12, retour: 560 },
+  /** La queue, en pas : droite, penchée à gauche, droite, le bout en crochet, droite. Un autre cycle que la tête : rien ne tombe ensemble. */
+  queue: { cycle: 310, gauche: [120, 150], crochet: [175, 215] },
 } as const;
+
+/** La pose de la tête au pas donné : 0 de face, 1 à mi-chemin, 2 tournée vers l'enfant. */
+export function poseDeLaTete(pas: number): 0 | 1 | 2 {
+  const { cycle, depart, passage, retour } = REVEIL.regard;
+  const p = pas % cycle;
+  if (p < depart || p >= retour + passage) return 0;
+  return p < depart + passage || p >= retour ? 1 : 2;
+}
+
+/** La pose de la queue au pas donné : 0 droite, 1 penchée à gauche, 2 le bout en crochet. */
+export function poseDeLaQueue(pas: number): 0 | 1 | 2 {
+  const { cycle, gauche, crochet } = REVEIL.queue;
+  const p = pas % cycle;
+  return p >= gauche[0] && p < gauche[1] ? 1 : p >= crochet[0] && p < crochet[1] ? 2 : 0;
+}
+
+type Pixels = Uint8ClampedArray | Uint8Array;
+
+/** Recopie un morceau d'une pose dans l'écran. */
+function poserLeMorceau(pose: Pixels, m: { x: number; y: number; largeur: number; hauteur: number }, sortie: Pixels, haut: number, lignes: number): void {
+  for (let dy = 0; dy < m.hauteur; dy++) {
+    const y = m.y + dy;
+    if (y >= lignes) return;
+    const de = (y * W + m.x) * 4;
+    sortie.set(pose.subarray(de, de + m.largeur * 4), ((haut + y) * W + m.x) * 4);
+  }
+}
 
 /** Ce que la lune et la veilleuse éclairent, pixel par pixel (de 0 à 1) : calculé une fois. */
 export interface LumieresDuReveil {
@@ -70,16 +105,24 @@ export function yeuxFermes(pas: number): number {
 
 /**
  * Fait vivre l'image déjà posée dans `sortie`, sa première ligne à la ligne `haut` de l'écran : `lignes` lignes en sont visibles.
+ * `poses` : les deux autres images de la scène (la tête à mi-chemin, puis tournée) ; sans elles, le chat reste de face.
  * Rend la fonction à appeler à chaque image ; elle ne crée rien.
  */
-export function vieDuReveil(pixels: Uint8ClampedArray | Uint8Array, hauteur: number) {
+export function vieDuReveil(pixels: Pixels, hauteur: number, poses: readonly (Pixels | null | undefined)[] = []) {
   const { lune, lampe } = lumieresDuReveil(pixels, hauteur);
   const { places, largeur, hauteur: hautDeLOeil, poil } = REVEIL.yeux;
   const p = (poil.y * W + poil.x) * 4;
   const teinteDuPoil = [pixels[p], pixels[p + 1], pixels[p + 2]];
   return (pas: number, sortie: Uint8ClampedArray | Uint8Array, haut: number, lignes: number): void => {
-    // 1. Les yeux : la paupière descend ; fermés, il reste un trait sombre.
-    const ferme = yeuxFermes(pas);
+    // 0. Les poses du chat : la tête et la queue, chacune à son rythme.
+    const tete = poseDeLaTete(pas);
+    const queue = poseDeLaQueue(pas);
+    const poseDeTete = tete > 0 ? poses[tete - 1] : null;
+    const poseDeQueue = queue > 0 ? poses[queue - 1] : null;
+    if (poseDeTete) poserLeMorceau(poseDeTete, REVEIL.chat.tete, sortie, haut, lignes);
+    if (poseDeQueue) poserLeMorceau(poseDeQueue, REVEIL.chat.queue, sortie, haut, lignes);
+    // 1. Les yeux, quand il est de face : la paupière descend ; fermés, il reste un trait sombre.
+    const ferme = poseDeTete ? 0 : yeuxFermes(pas);
     if (ferme > 0) {
       const couvert = Math.round(ferme * hautDeLOeil);
       for (const place of places) {

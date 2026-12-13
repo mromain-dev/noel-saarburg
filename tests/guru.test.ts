@@ -29,7 +29,7 @@ import {
   RECIT,
 } from '../src/guru/guru';
 import { ROUGE, RenduDuGuru } from '../src/guru/rendu';
-import { REVEIL, lumieresDuReveil, souffles, vieDuReveil, yeuxFermes } from '../src/plaine/reveil';
+import { REVEIL, lumieresDuReveil, poseDeLaQueue, poseDeLaTete, souffles, vieDuReveil, yeuxFermes } from '../src/plaine/reveil';
 import { IMAGE_DE_LA_DEFAITE, RECIT_DE_LA_DEFAITE } from '../src/plaine/textes';
 import { MORCEAU_DU_GURU } from '../src/guru/sons';
 import { CODE_DU_JEU, GRAINE_DU_JEU, recitDeLaDefaite } from '../src/route/code';
@@ -202,7 +202,9 @@ describe('l’image de l’écran', () => {
     expect(fermes).toBeGreaterThan(14);
     expect(fermes).toBeLessThan(50 * 60 * 0.15);
     // L'image bouge d'un pas à l'autre, et se retrouve pareille au même pas.
-    const vivre = vieDuReveil(png.data, png.height);
+    const poses = [2, 3].map((n) => PNG.sync.read(readFileSync(`assets/plaine/reveil-chat-${n}.png`)));
+    for (const pose of poses) expect([pose.width, pose.height]).toEqual([png.width, png.height]);
+    const vivre = vieDuReveil(png.data, png.height, poses.map((p) => p.data));
     const image = (pas: number) => {
       const sortie = new Uint8ClampedArray(W * H * 4);
       sortie.set(png.data.subarray(0, (H - HAUT_DU_FOND) * W * 4), HAUT_DU_FOND * W * 4);
@@ -211,9 +213,23 @@ describe('l’image de l’écran', () => {
     };
     expect(image(120)).toEqual(image(120));
     expect(image(120)).not.toEqual(image(300));
-    // Un œil fermé : plus de jaune sous la pupille.
+    // Le chat est d'abord de face, se tourne vers l'enfant en passant par mi-chemin, puis revient ; sa queue passe par ses trois poses.
+    const tetes = Array.from({ length: REVEIL.regard.cycle }, (_, pas) => poseDeLaTete(pas));
+    expect(tetes[0]).toBe(0);
+    expect(tetes.filter((t, i) => t !== tetes[i - 1]).join('')).toBe('01210');
+    expect(new Set(Array.from({ length: REVEIL.queue.cycle }, (_, pas) => poseDeLaQueue(pas))).size).toBe(3);
+    // Tourné vers l'enfant, sa tête est celle de la troisième image ; le reste de l'image ne change pas de dessin.
+    const tourne = REVEIL.regard.depart + REVEIL.regard.passage + 1;
+    const sansLumiere = vieDuReveil(new Uint8ClampedArray(png.data.length), png.height, poses.map((p) => p.data));
+    const noir = new Uint8ClampedArray(W * H * 4);
+    sansLumiere(tourne, noir, 0, png.height);
+    const { tete } = REVEIL.chat;
+    const milieu = ((tete.y + 20) * W + tete.x + 20) * 4;
+    expect([...noir.slice(milieu, milieu + 3)]).toEqual([...poses[1].data.slice(milieu, milieu + 3)]);
+    expect([...noir.slice(0, 3)]).toEqual([0, 0, 0]);
+    // Un œil fermé, de face : plus de jaune sous la pupille.
     let pas = 0;
-    while (yeuxFermes(pas) < 1) pas++;
+    while (yeuxFermes(pas) < 1 || poseDeLaTete(pas) !== 0) pas++;
     const oeil = REVEIL.yeux.places[0];
     const o = ((HAUT_DU_FOND + oeil.y + 3) * W + oeil.x + 1) * 4;
     const ferme = image(pas);
