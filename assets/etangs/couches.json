@@ -1,0 +1,15 @@
+{
+  "reprendre": "assets/marche/marche.palette.json",
+  "tailles": "assets/etangs/tailles.json",
+  "planches": [
+    {
+      "source": "assets/sources/etangs-enfant-gemini.jpg",
+      "rangees": [
+        { "noms": ["enfant-s", "enfant-se", "enfant-e", "enfant-ne"], "hauteur": 16 },
+        { "noms": ["enfant-n", "enfant-no", "enfant-o", "enfant-so"], "hauteur": 16 },
+        { "noms": ["enfant-pirouette-1", "enfant-pirouette-2", "enfant-pirouette-3", "enfant-pirouette-4"], "hauteur": 16 },
+        { "noms": ["enfant-pouf"], "hauteur": 18 }
+      ]
+    }
+  ]
+}
