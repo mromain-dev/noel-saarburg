@@ -33,9 +33,11 @@ Dans l'ordre de [PLAN_NOEL.md](PLAN_NOEL.md), partie 8.
 | 9 | `plaine-objets-gemini.jpg` | partie U, U2 | `plaine-dinosaure-gemini.jpg` | à faire |
 | 10 | `plaine-lointains-gemini.jpg` | partie U, U3 | `plaine-dinosaure-gemini.jpg` | à faire |
 | 11 | `plaine-nuages-gemini.jpg` | partie U, U4 | aucune | à faire |
+| 12 | `plaine-lieux-gemini.jpg` | partie U, U5 | `marche-chateau-gemini.jpg` | à faire |
+| 13 | `plaine-peter-gemini.jpg` | partie U, U6 | `porteur-canva.png` | à faire |
 
-Les commandes 8 à 11 n'attendent pas les 6 et 7 (qui demandent une photo de Mathieu) : elles peuvent se faire tout de suite. Leurs prompts sont complets, à copier tels quels. Pour la plaine, relire d'abord « L'ambiance » dans [docs/plaine.md](docs/plaine.md) : un monde étrange, mais qui réconforte. Une image qui fait peur est ratée, même belle.
+Les commandes 8 à 13 n'attendent pas les 6 et 7 (qui demandent une photo de Mathieu) : elles peuvent se faire tout de suite. Leurs prompts sont complets, à copier tels quels. Pour la plaine, relire d'abord « L'ambiance » dans [docs/plaine.md](docs/plaine.md) : un monde étrange, mais qui réconforte. **La peur, non ; l'étrangeté, oui.** Une image qui fait peur est ratée, même belle. Une image trop sage, sans rien d'étrange, est ratée aussi.
 
 ## À venir
 
-Leurs prompts ne sont pas encore écrits (sessions B3, C2 et D3 du plan) : les ruines, la forêt, le chalet et Peter de la plaine, les décors du vol, les cinq étangs, les ombres, les jouets volants, la fin.
+Leurs prompts ne sont pas encore écrits (sessions B3, C2 et D3 du plan) : les décors du vol, les cinq étangs, les ombres, les jouets volants, la fin.

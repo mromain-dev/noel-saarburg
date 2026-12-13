@@ -33,7 +33,7 @@ Ce qui change, pour consoler :
 | Des couleurs froides ou violentes. | Un horizon toujours un peu chaud. Chaque lumière du décor est dorée. |
 | On est seul. | On marche à côté d'un grand jouet doux. |
 
-L'étrange vient des tailles et des saisons : une lune trop grande, de l'herbe verte sous la neige, un jouet immense. Rien ne fait peur dans le décor : pas d'os, pas d'yeux, pas de trous noirs.
+**La peur, non ; l'étrangeté, oui** (Mathieu, 13 décembre 2026). L'étrange est voulu, il ne faut pas l'adoucir : c'est le rêve d'un enfant. Il vient des tailles, des saisons et des jouets : une lune trop grande, de l'herbe verte sous la neige, un jouet immense, des montagnes comme des bêtes endormies, des ruines où se mêlent de grands cubes de bois, des sapins rangés comme dans une boîte, une étoile à leur pointe. Mais rien ne fait peur dans le décor : pas d'os, pas d'yeux, pas de trous noirs.
 
 **Les images viendront d'Antigravity** (Mathieu, 13 décembre) : les prompts sont dans [prompts-gemini.md](prompts-gemini.md), partie U. Le décor dessiné par code sert de maquette, pour juger l'ambiance et régler les plans avant de recevoir les images.
 
@@ -120,7 +120,7 @@ Palette : celle de la marche, pour reprendre Peter (`assets/bouteille/peter.json
 
 | Image | Taille à l'écran |
 | --- | --- |
-| Les décors, en quatre planches (partie U de [prompts-gemini.md](prompts-gemini.md)) : les nuages, les lointains, les lanières d'herbe, les objets (puits, grand arbre, herbes hautes, piquets) | voir la partie U |
+| Les décors et Peter, en six planches (partie U de [prompts-gemini.md](prompts-gemini.md)) : les lanières d'herbe, les objets (puits, grand arbre, herbes hautes, piquets), les lointains, les nuages, les lieux (ruines, forêt, chalet), Peter à la lanterne | voir la partie U |
 | Planche du dinosaure : la marche en six poses, le bâillement, assis, couché | 96 × 72 |
 
 Le dinosaure est en images depuis le 13 décembre 2026 (`assets/plaine/`, `src/plaine/images.ts`) : le jeu le teinte pour la nuit et pour l'aube, retrouve la bulle dans l'image et la repeint à la couleur du sommeil. La planche n'a ni le lever ni la bouche à demi ouverte : il se lève en passant par couché, assis, debout. `?dessins#plaine` montre l'ancien dinosaure, dessiné par code, pour comparer.
