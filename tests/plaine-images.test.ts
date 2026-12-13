@@ -79,12 +79,13 @@ describe('le décor et Peter de la plaine en images', () => {
 
   const ombres = () => ombresEnImages(Object.fromEntries(NOMS_DES_OMBRES.map((n) => [n, lire(`ombre-${n}`)])));
 
-  it('les ombres gardent trois teintes : le corps, le bord, deux yeux pâles', () => {
+  it('les ombres ont leur corps, leur liseré clair, leurs plis, deux yeux pâles', () => {
     const o = ombres()!;
     for (const t of [...o.marcheur, ...o.grand, ...o.corbeau.vol, o.corbeau.pique, o.corbeau.rase]) {
       const vus = new Set(t.px);
       expect(vus.has(1)).toBe(true);
-      expect(Math.max(...vus)).toBeLessThanOrEqual(3);
+      expect(vus.has(2)).toBe(true);
+      expect(Math.max(...vus)).toBeLessThanOrEqual(4);
     }
     // Les yeux se voient sur le marcheur et sur le grand.
     expect(o.marcheur[0].px.includes(3)).toBe(true);

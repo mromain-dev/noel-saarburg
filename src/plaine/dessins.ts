@@ -207,8 +207,8 @@ export const FAMILLES = {
     nuit: ['#1a1018', '#d8a888', '#b0303a', '#2a6038', '#1a4028', '#e8b448', '#26346a', '#3a2418', '#ffd27a', '#3a3a4e', '#7a3428', '#e4e8fc', '#e4e8fc'],
     aube: ['#2a1418', '#ffd0b0', '#e85a4a', '#4a8a40', '#2e5a2a', '#f5c451', '#4a4a7a', '#4a2c20', '#ffe0a0', '#5a4a52', '#9a4a32', '#fff4f0', '#fff4f0'],
   },
-  /** Les ombres : 1 le corps, 2 le bord, 3 les yeux pâles. Des silhouettes plates, sans relief. */
-  ombres: { nuit: ['#100e26', '#262448', '#d8e0ff'], aube: ['#3a2440', '#5a3a5c', '#fff0d8'] },
+  /** Les ombres : 1 le corps, 2 le bord, un liseré de lune pour les détacher de la nuit, 3 les yeux pâles, 4 les plis (ombres en images). Des silhouettes plates, sans relief. */
+  ombres: { nuit: ['#100e26', '#a2aef2', '#d8e0ff', '#262448'], aube: ['#3a2440', '#e6b0c0', '#fff0d8', '#5a3a5c'] },
   /** Le bonhomme de neige : 1 la neige, 2 son ombre, 3 le charbon, 4 la carotte, 5 l'écharpe, 6 le chapeau. */
   bonhomme: { nuit: ['#dce4fc', '#8e9cd4', '#141420', '#e0762a', '#c83a3a', '#202030'], aube: ['#fff4f4', '#d0a8c0', '#201418', '#ff8a3a', '#e85a4a', '#2a1a24'] },
 } as const satisfies Record<string, Famille>;

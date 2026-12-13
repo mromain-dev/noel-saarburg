@@ -368,7 +368,7 @@ export const NOMS_DES_OMBRES = [
 export type NomDOmbre = (typeof NOMS_DES_OMBRES)[number];
 
 /**
- * Une ombre en trois teintes, comme celles dessinées par code (1 le corps, 2 le bord, 3 les yeux pâles) :
+ * Une ombre en trois teintes, comme celles dessinées par code (1 le corps, 2 le bord, 3 les yeux pâles), et 4 les plis du manteau et le chapeau, à peine visibles :
  * le jeu la peint aux teintes des ombres, la retourne, et la défait en neige.
  */
 export function ombreEnTeintes(img: ImageEnCouleurs): Toile {
@@ -377,9 +377,19 @@ export function ombreEnTeintes(img: ImageEnCouleurs): Toile {
     const c = img.px[i];
     if (c >>> 24 < 128) continue;
     const clarte = (c & 255) + ((c >>> 8) & 255) + ((c >>> 16) & 255);
-    px[i] = clarte > 380 ? 3 : clarte < 95 ? 1 : 2;
+    px[i] = clarte > 380 ? 3 : clarte < 95 ? 1 : 4;
   }
-  return { l: img.l, h: img.h, px };
+  // Le bord : tout pixel du corps qui touche le vide. C'est lui qui détache l'ombre de la nuit.
+  const { l, h } = img;
+  const bord = new Uint8Array(px.length);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < l; x++) {
+      const i = y * l + x;
+      if (px[i] !== 1 && px[i] !== 4) continue;
+      if (x === 0 || x === l - 1 || y === 0 || y === h - 1 || px[i - 1] === 0 || px[i + 1] === 0 || px[i - l] === 0 || px[i + l] === 0) bord[i] = 1;
+    }
+  for (let i = 0; i < px.length; i++) if (bord[i]) px[i] = 2;
+  return { l, h, px };
 }
 
 /** Les ombres, à partir de leurs douze images (tournées vers la gauche). Rend `null` s'il en manque une. */
