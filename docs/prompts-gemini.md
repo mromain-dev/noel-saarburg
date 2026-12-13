@@ -1435,7 +1435,7 @@ Tout se dessine en lumière neutre : la nuit, l'aube et les lueurs sont faites p
 
 L'ambiance voulue par Mathieu : celle de Shadow of the Beast (les fonds, les puits, l'herbe), en plus doux. Un monde étrange, mais qui réconforte ([plaine.md](plaine.md), « L'ambiance »). **Ne jamais nommer le jeu d'origine dans un prompt, ni joindre une de ses images** : on décrit les sensations.
 
-Quatre planches, à faire par Antigravity ([COMMANDES_IMAGES.md](../COMMANDES_IMAGES.md), commandes 8 à 11). Chaque prompt est complet : le copier en entier, sans rien y ajouter. Tout se dessine en lumière neutre : la nuit, l'aube, la lune et les lueurs sont faites par le jeu. Le ciel reste magenta : le jeu peint le sien.
+Six planches, à faire par Antigravity ([COMMANDES_IMAGES.md](../COMMANDES_IMAGES.md), commandes 8 à 13). **La peur, non ; l'étrangeté, oui** (Mathieu, 13 décembre) : une image trop sage est aussi ratée qu'une image qui fait peur. Chaque prompt est complet : le copier en entier, sans rien y ajouter. Tout se dessine en lumière neutre : la nuit, l'aube, la lune et les lueurs sont faites par le jeu. Le ciel reste magenta : le jeu peint le sien.
 
 | Ordre | Fichier | Sujet | Disposition | Format | Image à joindre | Taille dans le jeu | État |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1443,6 +1443,8 @@ Quatre planches, à faire par Antigravity ([COMMANDES_IMAGES.md](../COMMANDES_IM
 | U2 | `plaine-objets-gemini.jpg` | le puits, le grand arbre, les herbes hautes, les piquets | 1 rangée de 4 | 16:9 | `plaine-dinosaure-gemini.jpg` (pour le style) | puits 34 × 38 ; arbre 90 × 120 ; herbes 60 × 40 ; piquets 80 × 60 | à demander |
 | U3 | `plaine-lointains-gemini.jpg` | les montagnes, les collines, les sapins | 3 panoramas l'un sous l'autre | 16:9 | `plaine-dinosaure-gemini.jpg` (pour le style) | 640 × 92, 768 × 58, 896 × 58 | à demander |
 | U4 | `plaine-nuages-gemini.jpg` | les trois bandes de nuages | 3 bandes l'une sous l'autre | 16:9 | aucune | 640 × 34, 512 × 20, 448 × 11 | à demander |
+| U5 | `plaine-lieux-gemini.jpg` | les ruines, la forêt, le chalet | 3 images l'une sous l'autre | carré | `marche-chateau-gemini.jpg` (pour le château) | ruines 96 × 52 ; forêt 560 × 68 ; chalet 72 × 54 | à demander |
+| U6 | `plaine-peter-gemini.jpg` | Peter à la lanterne : debout, la marche, baissé, le lancer | 3 rangées de 3 | 4:3 | `porteur-canva.png` | 24 × 40 | à demander |
 
 L'ordre compte : l'herbe et le puits font l'ambiance, on les voit pendant cinq minutes.
 
@@ -1484,7 +1486,7 @@ Aucune maison, aucun personnage, aucun animal.
 Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Lumière claire et neutre, de face. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Le ciel de chaque panorama et les bandes entre eux : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 16:9.
 ```
 
-À vérifier : trois panoramas qui se raccordent ; le magenta uni jusqu'au bord des sommets ; les montagnes rondes, pas menaçantes. Les ruines du château, la forêt et le chalet restent des images à part (à demander avec les ombres et Peter, dans une autre planche).
+À vérifier : trois panoramas qui se raccordent ; le magenta uni jusqu'au bord des sommets ; les montagnes rondes, pas menaçantes. Les ruines du château, la forêt et le chalet sont en U5.
 
 ### U4. Les nuages
 
@@ -1497,6 +1499,38 @@ Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien net
 ```
 
 À vérifier : trois bandes ; trois teintes, pas de dégradé doux ; les trous entre les nuages sont bien magenta.
+
+### U5. Les lieux : les ruines, la forêt, le chalet
+
+Les trois choses qu'on voit venir au loin, une par moment calme, puis à l'aube. Joindre `marche-chateau-gemini.jpg`.
+
+```text
+Trois images sur fond magenta, posées l'une sous l'autre, bien séparées par de larges bandes de magenta. Vues de loin, de face, le bas de chacune sur une ligne droite. Un monde de rêve d'enfant : étrange, jamais effrayant.
+1. En haut : les ruines enneigées d'un vieux château, celui de l'image jointe : une tour ronde rompue, des pans de mur, des fenêtres en arc. L'étrange : une arche tient debout toute seule, un escalier de pierre monte et s'arrête dans le vide, et quelques pierres du mur sont de très grands cubes de bois d'un jeu de construction, aux couleurs passées (rouge, jaune, bleu). De la neige (#eeeeff) sur chaque rebord. Pierre gris mauve (#3c4270, ombres #262a4a).
+2. Au milieu : une très longue forêt de sapins serrés, d'un bord à l'autre de l'image, plus haute au milieu, plus basse et plus claire aux deux bouts. Vert sombre (#183448), de la neige sur les branches. L'étrange : les sapins sont très hauts et très droits, tous bien rangés comme dans une boîte de jouets, et quelques-uns portent une petite étoile dorée (#ffc860) à leur pointe.
+3. En bas : un beau chalet de montagne en rondins (#4a3028), vu de face, tout seul. Un grand toit à deux pans sous une neige très épaisse et ronde, comme un édredon. Une cheminée, une porte, deux fenêtres à croisillons peintes d'un seul jaune doré uni (#ffc860). Une maison où l'on est attendu.
+Aucun personnage, aucun animal. Rien qui fasse peur : aucun os, aucun crâne, aucun œil, aucun visage.
+
+Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Lumière claire et neutre, de face. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Fond et bandes entre les images : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format carré 1:1.
+```
+
+À vérifier : trois images ; le château se reconnaît (c'est celui de la marche) ; les cubes de bois se voient sans crier ; les fenêtres du chalet d'un seul jaune (le jeu les allume) ; aucune fumée (le jeu la fera). Dans le jeu, les ruines font 96 × 52 et le chalet 72 × 54 : des formes simples.
+
+### U6. Peter à la lanterne
+
+Joindre `porteur-canva.png`.
+
+```text
+Une planche de neuf images du même personnage, celui de l'image jointe : même homme, mêmes habits, mêmes couleurs, même style. Un homme adulte, mince, cheveux très bruns et raides sous un bonnet de laine bordeaux, écharpe vert sapin, long manteau d'hiver bleu nuit, pantalon gris foncé, bottes brunes, gants bruns. Il n'a pas de sapin. Vu exactement de profil, tourné vers la droite. Dans la main de derrière, il tient une petite lanterne de fer au verre peint d'un seul jaune doré uni (#ffb040) ; elle pend au bout de son bras, à hauteur de genou. Trois rangées de trois images, bien séparées, les pieds sur la même ligne dans chaque rangée.
+Rangée 1 : 1. debout, immobile, la tête un peu levée, il veille ; 2. et 3. les deux premières poses d'une marche tranquille.
+Rangée 2 : 1. et 2. les deux poses suivantes de la marche (quatre poses en tout, qui s'enchaînent en boucle) ; 3. accroupi, un genou plié, la main de devant dans la neige : il ramasse de la neige, la lanterne posée près de lui.
+Rangée 3, il lance une boule de neige de la main de devant : 1. le bras armé en arrière, une boule blanche (#eeeeff) dans la main ; 2. le bras en haut, au moment de lâcher ; 3. le bras tendu vers l'avant, la main vide.
+Même taille dans les neuf images. Un geste doux : il lance comme on joue, pas comme on se bat.
+
+Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Lumière claire et neutre, de face. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Fond : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format paysage 4:3.
+```
+
+À vérifier : neuf images, trois par rangée ; toutes tournées vers la droite ; le manteau bleu nuit et le bonnet bordeaux, comme sur le porteur ; la lanterne dans chaque image, son verre d'un seul jaune (le jeu fait la lueur) ; aucun sapin. Dans le jeu, il fait 24 × 40 : s'il se lit mal, redemander « plus simple, moins de détails ».
 
 ### La conversion
 
