@@ -97,6 +97,8 @@ Palette : celle de la marche, pour reprendre Peter (`assets/bouteille/peter.json
 | --- | --- |
 | Les cinq plans du décor, en bandes qui se répètent (fond magenta) | 640 × 64 à 640 × 120 chacun |
 | Planche du dinosaure : la marche en six poses, le bâillement, assis, couché | 96 × 72 |
+
+Le dinosaure est en images depuis le 13 décembre 2026 (`assets/plaine/`, `src/plaine/images.ts`) : le jeu le teinte pour la nuit et pour l'aube, retrouve la bulle dans l'image et la repeint à la couleur du sommeil. La planche n'a ni le lever ni la bouche à demi ouverte : il se lève en passant par couché, assis, debout. `?dessins#plaine` montre l'ancien dinosaure, dessiné par code, pour comparer.
 | Planche de Peter : la marche (elle existe), le lancer en trois poses, se baisser | 24 × 40 |
 | Planche des ombres : le marcheur (quatre poses), le corbeau (vol, piqué), le grand (quatre poses) | 20 × 40, 24 × 16, 40 × 56 |
 | Le chalet au milieu des sapins, à l'aube | 160 × 96 |

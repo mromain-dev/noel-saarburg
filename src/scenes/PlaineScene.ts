@@ -8,6 +8,7 @@ import { DISPOSITIONS } from '../input/manetteAEcran';
 import { montrerLaManetteAEcran } from '../input/manetteAEcranPage';
 import { type DoigtDeLaPlaine, commandesVides, lireLesCommandes, memoireDesCommandes } from '../plaine/commandes';
 import { type EtatDeLaPlaine, etatDeDepart } from '../plaine/etat';
+import { type ImageEnCouleurs, NOMS_DU_DINO, type NomDuDino, type PosesEnImages, posesEnImages } from '../plaine/images';
 import { avancer, reprendre } from '../plaine/plaine';
 import { CENTRE, RenduDeLaPlaine } from '../plaine/rendu';
 import { RECIT_DE_LA_DEFAITE } from '../plaine/textes';
@@ -69,7 +70,8 @@ export class PlaineScene extends Phaser.Scene {
     if (this.textures.exists('plaine')) this.textures.remove('plaine');
     this.surcouche = this.textures.addCanvas('plaine', canvas)!;
     this.add.image(0, 0, 'plaine').setOrigin(0);
-    this.rendu = new RenduDeLaPlaine(this.etat, this.iconeDeLaBoule());
+    // « ?dessins » garde le dinosaure dessiné par code, pour comparer.
+    this.rendu = new RenduDeLaPlaine(this.etat, this.iconeDeLaBoule(), params.has('dessins') ? null : this.dinoEnImages());
 
     // Le clavier se lit par place de touche (AZERTY et QWERTY jouent pareil).
     const bas = (e: KeyboardEvent) => {
@@ -115,6 +117,24 @@ export class PlaineScene extends Phaser.Scene {
     tctx.drawImage(source, 0, 0);
     const p = tctx.getImageData(0, 0, source.width, source.height);
     return indexer(p.data, p.width, p.height, palette.palette, false);
+  }
+
+  /** Les neuf poses du dinosaure, si elles sont chargées (sinon le rendu le dessine). */
+  private dinoEnImages(): PosesEnImages | null {
+    const images: Partial<Record<NomDuDino, ImageEnCouleurs>> = {};
+    for (const nom of NOMS_DU_DINO) {
+      const cle = `plaine-dinosaure-${nom}`;
+      if (!this.textures.exists(cle)) return null;
+      const source = this.textures.get(cle).getSourceImage() as HTMLImageElement;
+      const tampon = document.createElement('canvas');
+      tampon.width = source.width;
+      tampon.height = source.height;
+      const tctx = tampon.getContext('2d', { willReadFrequently: true })!;
+      tctx.drawImage(source, 0, 0);
+      const p = tctx.getImageData(0, 0, source.width, source.height);
+      images[nom] = { l: p.width, h: p.height, px: new Uint32Array(p.data.buffer) };
+    }
+    return posesEnImages(images);
   }
 
   /** Les doigts posés (ou la souris enfoncée), en pixels du jeu. Les tableaux sont gardés d'un pas à l'autre. */

@@ -13,6 +13,7 @@
  * Une image ne crée aucun objet : pas de petits gels.
  */
 
+import { BULLE, type PoseEnImage, type PosesEnImages, teinter } from './images';
 import { H, W } from '../config';
 import { melange, pasDuHasard } from '../core/hasard';
 import { type ImageIndexee, TRANSPARENT } from '../gfx/cycle';
@@ -251,6 +252,8 @@ export class RenduDeLaPlaine {
   constructor(
     private readonly etat: EtatDeLaPlaine,
     icone?: ImageIndexee,
+    /** Le dinosaure en images (src/plaine/images.ts) ; sans elles, il est dessiné par code. */
+    private readonly dinoEnImages: PosesEnImages | null = null,
   ) {
     this.icone = iconeReduite(icone ?? iconeDessinee('boule-de-neige', palette.palette));
     this.cielsFaits = {} as Record<Ciel, Int32Array>;
@@ -437,6 +440,34 @@ export class RenduDeLaPlaine {
     }
   }
 
+  /** Pose une image en couleurs, déjà teintée pour l'heure (0 : rien). */
+  private poserEnCouleurs(pixels: Uint32Array, pose: PoseEnImage, teintes: Int32Array, x0: number, y0: number): void {
+    for (let y = 0; y < pose.h; y++) {
+      const yy = y0 + y;
+      if (yy < 0 || yy >= H) continue;
+      for (let x = 0; x < pose.l; x++) {
+        const xx = x0 + x;
+        if (xx < 0 || xx >= W) continue;
+        const c = teintes[y * pose.l + x];
+        if (c !== 0) pixels[yy * W + xx] = c;
+      }
+    }
+  }
+
+  /** Repeint la bulle de l'image : son bord et son verre à la couleur du sommeil, son reflet blanc. */
+  private poserLaBulle(pixels: Uint32Array, pose: PoseEnImage, x0: number, y0: number, bord: number, dedans: number): void {
+    for (let y = 0; y < pose.h; y++) {
+      const yy = y0 + y;
+      if (yy < 0 || yy >= H) continue;
+      for (let x = 0; x < pose.l; x++) {
+        const k = pose.bulle[y * pose.l + x];
+        const xx = x0 + x;
+        if (k === BULLE.rien || xx < 0 || xx >= W) continue;
+        pixels[yy * W + xx] = k === BULLE.bord ? bord : k === BULLE.reflet ? FIXES.reflet : dedans;
+      }
+    }
+  }
+
   /**
    * Pose une toile qui se défait en neige (`seuil` de 0 à 256) : ses pixels s'en vont un à un, et des flocons tombent
    * en s'écartant. Personne n'est blessé : il ne reste que de la neige.
@@ -463,9 +494,8 @@ export class RenduDeLaPlaine {
       }
   }
 
-  private poseDuDino(): PoseDuDinoDessinee {
+  private poseDuDino<P>(p: { marche: P[]; leve: P[]; baille: P[]; assis: P; couche: P }): P {
     const d = this.etat.dino;
-    const p = this.dino;
     switch (d.pose) {
       case 'leve':
         return p.leve[Math.min(p.leve.length - 1, Math.floor(d.ecoule / 25))];
@@ -486,34 +516,46 @@ export class RenduDeLaPlaine {
 
   private dessinerLeDino(pixels: Uint32Array, heure: number): void {
     const e = this.etat;
-    const pose = this.poseDuDino();
-    const x0 = CENTRE - DINO_TOILE.x;
-    const y0 = LIGNES.dino - (DINO_TOILE.h - 1);
-    this.poser(pixels, pose.toile, this.teintes.dino.teinter(heure), x0, y0, false);
-
     // La bulle de verre et l'enfant qui dort dedans. Elle tremble quand il frémit.
     const en = e.enfant;
     const tremble = en.fremit > 0 ? ((e.pas >> 1) & 1 ? 1 : -1) : 0;
-    const cx = x0 + pose.bulleX + tremble;
-    const cy = y0 + pose.bulleY;
-    const r = RAYON_DE_LA_BULLE;
     // bleuDeLaBulle (etat.ts), écrit ici en entiers : le cran qui revient doucement, de 0 (rouge) à DOSE (bleu).
     const vers = en.sommeil < SOMMEIL.max ? Math.min(SOMMEIL.reparation, en.calme) : 0;
     const bleu = Math.max(0, Math.min(DOSE, Math.round((en.sommeil * DOSE + (vers * DOSE) / (2 * SOMMEIL.reparation)) / SOMMEIL.max)));
     const bord = entreDose(FIXES.bulleRouge, FIXES.bulleBleue, bleu);
     const dedans = entreDose(FIXES.verre, bord, 307);
-    for (let y = -r; y <= 0; y++)
-      for (let x = -r; x <= r; x++) {
-        const d = x * x + y * y;
-        if (d > r * r) continue;
-        const yy = cy + y;
-        const xx = cx + x;
-        if (yy < 0 || yy >= H || xx < 0 || xx >= W) continue;
-        let c = d > (r - 1.2) * (r - 1.2) ? bord : dedans;
-        // Le reflet, en haut à gauche.
-        if (d < (r - 2.5) * (r - 2.5) && d > (r - 4) * (r - 4) && x < -1 && y < -2 && x + y < -6) c = FIXES.reflet;
-        pixels[yy * W + xx] = c;
-      }
+    let cx: number;
+    let cy: number;
+    if (this.dinoEnImages) {
+      // L'image : la bulle au milieu de l'écran, les pieds sur la ligne du sol.
+      const pose = this.poseDuDino<PoseEnImage>(this.dinoEnImages);
+      const x0 = CENTRE - pose.bulleX;
+      const y0 = LIGNES.dino - (pose.h - 1);
+      this.poserEnCouleurs(pixels, pose, teinter(pose, heure), x0, y0);
+      this.poserLaBulle(pixels, pose, x0 + tremble, y0, bord, dedans);
+      cx = x0 + pose.bulleX + tremble;
+      cy = y0 + pose.bulleY;
+    } else {
+      const pose = this.poseDuDino<PoseDuDinoDessinee>(this.dino);
+      const x0 = CENTRE - DINO_TOILE.x;
+      const y0 = LIGNES.dino - (DINO_TOILE.h - 1);
+      this.poser(pixels, pose.toile, this.teintes.dino.teinter(heure), x0, y0, false);
+      cx = x0 + pose.bulleX + tremble;
+      cy = y0 + pose.bulleY;
+      const r = RAYON_DE_LA_BULLE;
+      for (let y = -r; y <= 0; y++)
+        for (let x = -r; x <= r; x++) {
+          const d = x * x + y * y;
+          if (d > r * r) continue;
+          const yy = cy + y;
+          const xx = cx + x;
+          if (yy < 0 || yy >= H || xx < 0 || xx >= W) continue;
+          let c = d > (r - 1.2) * (r - 1.2) ? bord : dedans;
+          // Le reflet, en haut à gauche.
+          if (d < (r - 2.5) * (r - 2.5) && d > (r - 4) * (r - 4) && x < -1 && y < -2 && x + y < -6) c = FIXES.reflet;
+          pixels[yy * W + xx] = c;
+        }
+    }
     // L'enfant : l'oreiller, la tête, la couverture qui se soulève avec son souffle. Réveillé, il s'assoit.
     const reveille = e.mode === 'reveil' || e.mode === 'defaite';
     const periode = periodeDuSouffle(en);
