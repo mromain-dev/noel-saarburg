@@ -23,7 +23,7 @@ Dans l'ordre de [PLAN_NOEL.md](PLAN_NOEL.md), partie 8.
 | N° | Fichier (dans `assets/sources/`) | Prompt | Image à joindre | État |
 | --- | --- | --- | --- | --- |
 | 1 | `plaine-dinosaure-gemini.jpg` | partie T, T1 | `hub-jouets-canva.png` | reçue, à juger (13 décembre 2026) |
-| 2 | `vol-navette-gemini.jpg` | partie T, T2 | `hub-jouets-canva.png` | à faire |
+| 2 | `vol-navette-gemini.jpg` | partie T, T2 | `hub-jouets-canva.png` | reçue, à juger (13 décembre 2026) |
 | 3 | `etangs-enfant-gemini.jpg` | partie T, T3 | `garcon-v2-gemini.jpg` | à faire |
 | 4 | `hub-balancoire-gemini.jpg` | partie M, M5 | aucune | à faire |
 | 5 | `hub-traces-gemini.jpg` | partie M, M6 | `hub-jouets-canva.png` | à faire |
