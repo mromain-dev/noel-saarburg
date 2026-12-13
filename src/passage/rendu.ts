@@ -443,12 +443,20 @@ export class RenduDuPassage {
   }
 
   /** Dessine le passage dans `rgba` (320 × 256 × 4). `invite` : la petite ligne sous le lecteur. */
-  dessiner(e: EtatDuPassage, rgba: Uint8ClampedArray | Uint8Array, invite: string): void {
+  dessiner(e: EtatDuPassage, rgba: Uint8ClampedArray | Uint8Array, invite: string, chambre?: (pas: number, rgba: Uint8ClampedArray | Uint8Array) => void): void {
     this.px = rgba;
     const t = tempsEnCours(e);
     const secondes = e.total / 50;
     // Un passage sans disquette : la nuit et la neige, puis le noir.
     const avecDisquette = e.plan.disquette !== null;
+    // Le regard sur la chambre, puis le noir qui tombe sur elle : `chambre` la dessine (src/hub/rendu.ts).
+    const regard = e.plan.temps.findIndex((temps) => temps.nom === 'regard');
+    if (chambre && !avecDisquette && regard >= 0 && e.rang >= regard) {
+      chambre(e.rang === regard ? e.pas : DUREES.regard + e.pas, rgba);
+      if (t.nom === 'noir') this.meler(-Math.min(1, e.pas / DUREES.noir));
+      if (e.fini) this.meler(-1);
+      return;
+    }
     this.leFond(secondes);
     if (!avecDisquette) {
       if (t.nom === 'cloche') this.meler(Math.max(0, 1 - e.pas / DUREES.cloche) ** 2 * 0.9);

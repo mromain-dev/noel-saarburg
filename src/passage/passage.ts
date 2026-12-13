@@ -79,7 +79,8 @@ export function planDuPassage(de: Halte, vers: Halte, { existe }: OptionsDuPassa
     const numero = disquette(epreuve, existe);
     return { de, vers, temps, disquette: numero, voix, etiquette: traitsDeLEtiquette(numero) };
   }
-  if (epreuveDe(de) && etapeDeLaRoute(vers) !== null) {
+  // Après une épreuve, vers la route ou vers la fin : le regard sur la chambre.
+  if (epreuveDe(de) && (etapeDeLaRoute(vers) !== null || vers === 'fin')) {
     const temps: Temps[] = [{ nom: 'cloche', duree: DUREES.cloche }];
     if (existe('chambre')) temps.push({ nom: 'regard', duree: DUREES.regard });
     temps.push({ nom: 'noir', duree: DUREES.noir });

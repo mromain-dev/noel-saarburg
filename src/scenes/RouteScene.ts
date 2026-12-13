@@ -18,6 +18,7 @@ import { MOTEUR, MOTEUR_SEUL, type Radio, avancerLaRadio, hauteurDuMoteur, radio
 import { partDuNoir } from '../route/poursuite';
 import { RenduDeLaRoute } from '../route/rendu';
 import type { DonneesDuGuru } from './GuruScene';
+import type { Halte } from '../jeu/progression';
 import { halteFinie } from './fil';
 import { ouvrirLeBancDeLaRoute } from './bancDeLaRoute';
 
@@ -58,17 +59,23 @@ export class RouteScene extends Phaser.Scene {
 
   /** L'étape où commencer, donnée par le fil (src/scenes/fil.ts), ou null : celle de l'adresse. */
   private etapeDuFil: number | null = null;
+  /** Le fil joue la route une étape à la fois : au bout de l'étape, il reprend la main. */
+  private uneSeule = false;
+  /** L'étape qui vient de finir (1 à 4), le temps de l'éclat blanc ; puis le fil. */
+  private etapeFinie: { numero: number; attente: number } | null = null;
 
   constructor() {
     super('route');
   }
 
   /**
-   * `etape` : l'étape où commencer (0 à 4), donnée par le fil. `uneSeule` sera lu par le lot 2 (s'arrêter au bout
-   * de l'étape) ; pour l'instant, la course va jusqu'au bout de la cinquième.
+   * `etape` : l'étape où commencer (0 à 4), donnée par le fil. `uneSeule` : s'arrêter au bout de cette étape,
+   * quand l'année recule ; sans elle, la course va jusqu'au bout de la cinquième.
    */
   init(data: { etape?: number; uneSeule?: boolean }): void {
     this.etapeDuFil = typeof data?.etape === 'number' ? data.etape : null;
+    this.uneSeule = data?.uneSeule === true;
+    this.etapeFinie = null;
   }
 
   /** Les pixels d'une image chargée (RGBA), ou rien. */
@@ -195,6 +202,17 @@ export class RouteScene extends Phaser.Scene {
       halteFinie(this, 'route-5');
       return;
     }
+    // L'étape finie, sous l'éclat blanc : le fil reprend la main (la halte « route-N »), vers l'épreuve ou l'étape suivante.
+    if (this.etapeFinie) {
+      if (--this.etapeFinie.attente <= 0) {
+        audio.arreterLeVent();
+        audio.arreterLeMoteur();
+        audio.arreterLeDerapage();
+        musique.arreter(0.5);
+        halteFinie(this, `route-${this.etapeFinie.numero}` as Halte);
+        return;
+      }
+    }
     const conduite = lireLaConduite(this.memoire, this.touches, pollPads(), this.doigts());
     this.gazAvant = conduite.gaz;
     // Un temps imposé ne change plus.
@@ -216,7 +234,11 @@ export class RouteScene extends Phaser.Scene {
       } else if (ev === 'frole') audio.choc(0.08);
       else if (ev === 'sort') rumble(0.3, 0.3, 150);
       else if (ev === 'controle') audio.cloche(523, 0.3);
-      else if (ev === 'annee') audio.cloche(392, 0.5);
+      else if (ev === 'annee') {
+        audio.cloche(392, 0.5);
+        // L'état est déjà au début de l'étape suivante : son rang, compté de zéro, est le numéro de l'étape finie.
+        if (this.uneSeule && !this.etapeFinie) this.etapeFinie = { numero: this.etat.etape, attente: 12 };
+      }
       else if (ev === 'station') {
         audio.tic(0.1);
         audio.gresillement(0.05);

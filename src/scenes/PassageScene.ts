@@ -4,7 +4,9 @@ import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
 import { padActive, padButton, pollPads, rumble } from '../input/gamepad';
+import { RenduDeLaChambre, vueDuRegard } from '../hub/rendu';
 import type { Halte } from '../jeu/progression';
+import { reprendre } from '../jeu/sauvegarde';
 import { type EtatDuPassage, avancer, etatDuPassage, inviteDuPassage, planDuPassage } from '../passage/passage';
 import { RenduDuPassage } from '../passage/rendu';
 import { existe, lancer } from './fil';
@@ -25,16 +27,18 @@ export class PassageScene extends Phaser.Scene {
   private surcouche!: Phaser.Textures.CanvasTexture;
   private ctx!: CanvasRenderingContext2D;
   private pixels!: ImageData;
+  private de: Halte = 'route-1';
   private vers: Halte = 'relais';
+  private chambre: RenduDeLaChambre | null = null;
 
   constructor() {
     super('passage');
   }
 
   init(data: { de?: Halte; vers?: Halte }): void {
-    const de = data?.de ?? 'route-1';
+    this.de = data?.de ?? 'route-1';
     this.vers = data?.vers ?? 'relais';
-    this.etat = etatDuPassage(planDuPassage(de, this.vers, { existe }));
+    this.etat = etatDuPassage(planDuPassage(this.de, this.vers, { existe }));
   }
 
   create(): void {
@@ -97,7 +101,12 @@ export class PassageScene extends Phaser.Scene {
 
   private dessiner(): void {
     const commande = this.commande === 'manette' && !padActive() ? 'clavier' : this.commande;
-    this.rendu.dessiner(this.etat, this.pixels.data, inviteDuPassage(commande, padButton('confirm')));
+    // Après une épreuve : le regard sur la chambre, où ce qui vient d'être rendu reprend ses couleurs.
+    const regard = (pas: number, rgba: Uint8ClampedArray | Uint8Array) => {
+      this.chambre ??= new RenduDeLaChambre();
+      this.chambre.dessiner(vueDuRegard(reprendre(), this.de, existe, pas), rgba);
+    };
+    this.rendu.dessiner(this.etat, this.pixels.data, inviteDuPassage(commande, padButton('confirm')), regard);
     this.ctx.putImageData(this.pixels, 0, 0);
     this.surcouche.refresh();
   }

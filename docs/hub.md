@@ -3,7 +3,7 @@
 Le lieu d'où partent les niveaux. Demandé par Mathieu le 2 décembre 2026, avec six photos pour le contexte.
 Ce document est le **design**. Le plan de programmation, étape par étape : [PLAN_HUB.md](../PLAN_HUB.md). Les niveaux et leur type de jeu : [mondes.md](mondes.md).
 
-Rien n'est encore programmé : l'écran actuel reste « À suivre » (`src/scenes/HubScene.ts`).
+**Programmé le 13 décembre 2026, en maquette** (`src/hub/`, `src/scenes/ChambreScene.ts`, adresse terminée par `#chambre`) : la chambre dessinée par code, grise à l'arrivée, neuf choses à toucher, le poste qui fait partir, le chat qui ramène à l'écran titre, le regard de trois secondes après chaque épreuve, la fenêtre à son heure, les jouets ouverts une fois le jeu fini. Voir « Ce que fait la maquette », à la fin. L'écran « À suivre » (`src/scenes/HubScene.ts`) reste celui de la fin.
 
 **Pour Noël** ([PLAN_NOEL.md](../PLAN_NOEL.md)) : une chambre à huit choses, sans la boule à neige ni le micro, et un poste à trois répliques. Le juke-box et les jouets ouverts viennent après.
 
@@ -347,6 +347,18 @@ Une réponse se reporte plus haut, puis se retire de la liste.
 - **Les couleurs qui reviennent** : la liste est à changer à ta guise. Une couleur de ton souvenir (une couette, un tapis) passe avant mes idées. Proposé : le lit du chat (à droite) revient au chalet ; l'autre lit, en dernier, au parc. Cela touche la question des deux lits.
 - **Voit-on Peter ?** Proposé : non, comme dans la ville.
 
+## Ce que fait la maquette (13 décembre 2026)
+
+Pour essayer : `?test&halte=chambre#chambre` (l'arrivée), `halte=route-4` (après les étangs), `halte=fin` (le jeu fini). La halte de l'adresse devient la partie gardée.
+
+- **Neuf choses**, touches 1 à 9 : le lit de gauche, la toupie, le dinosaure, le poste, la fenêtre, la navette, le lit de droite, le chat, l'armoire.
+- **Le poste**, sans gros plan : un premier appui, la voix écrit une ligne dans le journal (hachée avant la fin de l'étape 1, nette ensuite) ; un second, « Tu tournes le bouton », l'éclat blanc, la cloche, et la halte en cours. Devant une épreuve, sa disquette d'abord.
+- **CONTINUER**, à l'écran titre, mène à la chambre dès que la ville est finie.
+- **Le regard** : après chaque épreuve, la cloche, la chambre trois secondes, et ce qui a été rendu depuis le regard d'avant reprend ses couleurs en fondu (`retoursDuRegard`). Après la dernière épreuve aussi, avant la fin.
+- **Les traces** : la toupie a un reflet qui tourne, le dinosaure est couché, la navette est sur le rebord, les lampes brûlent, la guirlande clignote.
+- **Le jeu fini** : la chambre au matin, tout en couleur. La toupie, le dinosaure, la navette et le chat mènent à leur halte ; le poste, à la route entière. Une halte rejouée ramène à la chambre.
+- **Une étrangeté, proposée** : tant que les lampes sont éteintes, quelques flocons tombent dans la chambre, très lentement, et fondent avant le parquet. La plaine faite, les lampes s'allument et il ne neige plus dedans. À juger à l'œil.
+
 ## À faire
 
-Tout : voir [PLAN_HUB.md](../PLAN_HUB.md).
+Voir [PLAN_HUB.md](../PLAN_HUB.md). Il reste : les images (l'ébauche de Canva, la carte des choses relevée dessus), le gros plan du poste et ses trois répliques, la musique (`music/la-chambre.mod`), les bruits (le vent étouffé, la balançoire), le retour d'une couleur comparé en brouillons, la manette à l'écran pour le doigt (on touche les choses, comme dans la pièce de la ville). Les lignes de la voix dans le poste sont provisoires : à écrire par Mathieu.
