@@ -9,6 +9,7 @@ import { pollPads } from '../input/gamepad';
 import { FIL, type Halte, halteEnCours, sauter } from '../jeu/progression';
 import { garder, reprendre } from '../jeu/sauvegarde';
 import { existe, partirDeLaChambre } from './fil';
+import { imagesDeLaChambre } from './imagesDeLaChambre';
 
 /** Le clavier, par place de touche : les flèches (ou Q et D, A et E) choisissent, Espace et Entrée touchent. */
 const TOUCHES: Readonly<Record<string, ActionDeLaChambre>> = {
@@ -25,11 +26,11 @@ const TOUCHES: Readonly<Record<string, ActionDeLaChambre>> = {
 };
 
 /**
- * La chambre d'enfant (docs/hub.md), d'où partent les niveaux : une vue fixe, neuf choses à toucher, dessinée par code.
+ * La chambre d'enfant (docs/hub.md), d'où partent les niveaux : une vue fixe, neuf choses à toucher, en images (assets/hub/).
  * Toute la logique et toute l'image viennent de src/hub/ (testé). Pendant le jeu, le poste fait partir ; le chat ramène
  * à l'écran titre. Le jeu fini, chaque jouet mène à sa halte.
  * On y entre par le fil, ou par l'adresse terminée par « #chambre » ; « ?halte=route-3#chambre » l'ouvre comme si l'on
- * en était à cette halte (« halte=fin » : le jeu fini). Échap ramène à l'écran titre.
+ * en était à cette halte (« halte=fin » : le jeu fini) ; « ?dessins » la montre dessinée par code, sans ses images. Échap ramène à l'écran titre.
  */
 export class ChambreScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
@@ -69,7 +70,7 @@ export class ChambreScene extends Phaser.Scene {
     if (this.textures.exists('chambre')) this.textures.remove('chambre');
     this.surcouche = this.textures.addCanvas('chambre', canvas)!;
     this.add.image(0, 0, 'chambre').setOrigin(0);
-    this.rendu = new RenduDeLaChambre();
+    this.rendu = new RenduDeLaChambre(imagesDeLaChambre(this));
 
     this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => {
       if (ev.code === 'Escape') {
@@ -80,7 +81,7 @@ export class ChambreScene extends Phaser.Scene {
       if (action) this.attente.push(action);
     });
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      const chose = choseEn(Math.floor(p.x), Math.floor(p.y));
+      const chose = choseEn(Math.floor(p.x), Math.floor(p.y), this.rendu.plan(this.etat.progression).rects);
       if (chose) this.attente.push({ toucher: chose });
     });
     this.dessiner();

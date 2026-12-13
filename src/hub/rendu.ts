@@ -7,8 +7,9 @@ import { bayer } from '../gfx/palette';
 import { glyphPixels } from '../gfx/glyphs';
 import { type Halte, type Progression, estFaite, heure, jeuFini } from '../jeu/progression';
 import { ELEMENTS, type Element, enCouleur, numeroDe, retoursDuRegard } from './couleurs';
-import { BALANCOIRE, CHAT, GUIRLANDE, HAUTEUR, HEURES, LAMPES, LARGEUR, POSTE, type Rgb, TEINTES_DE_LA_GUIRLANDE, TOUPIE, type Toile, VITRES, chambre, hasard, hex } from './dessins';
-import { CHOSES, DUREES_DE_LA_CHAMBRE, type EtatDeLaChambre, RECTS } from './etat';
+import { HAUTEUR, HEURES, LARGEUR, type Plan, type Rgb, TEINTES_DE_LA_GUIRLANDE, type Toile, type Traces, hasard, hex, planParCode } from './dessins';
+import { CHOSES, DUREES_DE_LA_CHAMBRE, type EtatDeLaChambre } from './etat';
+import { type ImagesDeLaChambre, planEnImages } from './images';
 
 const W = 320;
 const H = 256;
@@ -24,7 +25,7 @@ export interface VueDeLaChambre {
   /** Ces choses sont en train de reprendre leurs couleurs : `part` va de 0 (grises) à 1 (en couleur). */
   retours?: { elements: readonly Element[]; part: number };
   /** L'éclat blanc autour d'un point : au-delà du rayon (`dehors`) ou en deçà, tout est blanc. */
-  eclat?: { x: number; y: number; rayon: number; dehors: boolean };
+  eclat?: { depuis: 'fenetre' | 'poste' | 'toupie' | 'dinosaure' | 'navette' | 'chat'; rayon: number; dehors: boolean };
   /** Le noir qui tombe, de 0 à 1. */
   noir?: number;
 }
@@ -42,20 +43,29 @@ function lettre(ch: string): readonly (readonly [number, number])[] {
 }
 
 export class RenduDeLaChambre {
-  private toile: Toile | null = null;
+  private leplan: Plan | null = null;
   private cle = '';
   /** Le décor en gris, un peu bleu, comme une photo de nuit : 32 clartés. */
   private readonly gris = new Uint8Array(LARGEUR * HAUTEUR * 3);
   private readonly poids = new Float32Array(ELEMENTS.length);
   private px: Uint8ClampedArray | Uint8Array = new Uint8Array(0);
 
+  /** `images` : les images de la chambre (assets/hub/), si elles sont là ; sans elles, la chambre est dessinée par code. */
+  constructor(private readonly images: ImagesDeLaChambre | null = null) {}
+
+  /** Le plan montré : ses rectangles servent aussi au toucher. */
+  plan(p: Progression): Plan {
+    return this.decor(p);
+  }
+
   /** Le décor de cette heure et de ces traces, refait seulement s'il change. */
-  private decor(p: Progression): Toile {
+  private decor(p: Progression): Plan {
     const h = heure(p);
-    const traces = { dinosaureCouche: estFaite(p, 'plaine'), navetteAuRebord: estFaite(p, 'evasion') };
+    const traces: Traces = { dinosaureCouche: estFaite(p, 'plaine'), navetteAuRebord: estFaite(p, 'evasion') };
     const cle = `${h}:${traces.dinosaureCouche}:${traces.navetteAuRebord}`;
-    if (this.toile && cle === this.cle) return this.toile;
-    const t = chambre(h, traces);
+    if (this.leplan && cle === this.cle) return this.leplan;
+    const plan = this.images?.chambre ? planEnImages(this.images, h, traces) : planParCode(h, traces);
+    const t = plan.toile;
     for (let i = 0; i < LARGEUR * HAUTEUR; i++) {
       const clarte = Math.round(((0.299 * t.rgb[i * 3] + 0.587 * t.rgb[i * 3 + 1] + 0.114 * t.rgb[i * 3 + 2]) / 255) * 31) / 31;
       this.gris[i * 3] = Math.round(clarte * 226);
@@ -63,7 +73,7 @@ export class RenduDeLaChambre {
       this.gris[i * 3 + 2] = Math.round(8 + clarte * 247);
     }
     this.cle = cle;
-    return (this.toile = t);
+    return (this.leplan = plan);
   }
 
   private poser(x: number, y: number, c: Rgb, part = 1): void {
@@ -79,7 +89,7 @@ export class RenduDeLaChambre {
   private poserDehors(t: Toile, x: number, y: number, c: Rgb, part = 1): void {
     x = Math.floor(x);
     y = Math.floor(y);
-    if (x < VITRES.x || y < VITRES.y || x >= VITRES.x + VITRES.largeur || y >= VITRES.y + VITRES.hauteur) return;
+    if (x < 0 || y < 0 || x >= LARGEUR || y >= HAUTEUR) return;
     if (t.proprio[y * LARGEUR + x] !== 0) return;
     this.poser(x, y, c, part);
   }
@@ -99,7 +109,9 @@ export class RenduDeLaChambre {
   dessiner(v: VueDeLaChambre, rgba: Uint8ClampedArray | Uint8Array): void {
     this.px = rgba;
     const p = v.progression;
-    const t = this.decor(p);
+    const plan = this.decor(p);
+    const t = plan.toile;
+    const VITRES = plan.vitres;
     const h = heure(p);
     const temps = v.pas / 50;
     // Le poids de la couleur pour chaque chose : 0, grise ; 1, en couleur ; entre les deux, elle revient.
@@ -119,18 +131,22 @@ export class RenduDeLaChambre {
 
     // Dehors : la neige qui tombe, les sièges de la balançoire, parfois une étoile filante.
     const dehors = HEURES[h];
-    const { x: bx, y: by } = BALANCOIRE;
     const sombre = hex(dehors.arbre);
     // Au matin, un siège se balance plus fort que l'autre, comme si quelqu'un venait d'en descendre.
-    const elans = h === 3 ? [1.2, 4.5] : [2, 1.2];
-    [12, 24].forEach((k, n) => {
-      const d = Math.round(Math.sin(temps * (n ? 1.1 : 1.4) + n * 1.7) * elans[n]);
-      for (let j = 0; j <= 17; j++) {
-        const dx = Math.round((d * j) / 17);
-        this.poserDehors(t, bx + k + dx, by - 25 + j, sombre);
-        this.poserDehors(t, bx + k + 4 + dx, by - 25 + j, sombre);
+    plan.sieges.forEach((siege, n) => {
+      const elan = (h === 3 ? [0.08, 0.3] : [0.13, 0.08])[n % 2];
+      const angle = Math.sin(temps * siege.rythme + siege.phase) * elan;
+      const d = Math.round(Math.sin(angle) * siege.longueur);
+      const bas = Math.round(Math.cos(angle) * siege.longueur);
+      for (let j = 0; j <= bas; j++) {
+        const dx = Math.round((d * j) / Math.max(1, bas));
+        this.poserDehors(t, siege.x + dx, siege.y + j, sombre);
+        if (siege.ecart) this.poserDehors(t, siege.x + siege.ecart + dx, siege.y + j, sombre);
       }
-      for (let i = -1; i < 6; i++) for (let j = 0; j < 2; j++) this.poserDehors(t, bx + k + d + i, by - 8 + j, [42, 42, 58]);
+      for (let i = -2; i <= siege.ecart + 2; i++) {
+        this.poserDehors(t, siege.x + d + i, siege.y + bas, [42, 42, 58]);
+        this.poserDehors(t, siege.x + d + i, siege.y + bas + 1, [30, 30, 60]);
+      }
     });
     if (dehors.neige) {
       for (let k = 0; k < 54; k++) {
@@ -153,18 +169,19 @@ export class RenduDeLaChambre {
     const guirlande = poids[numeroDe('fenetre')];
     if (guirlande > 0) {
       const tourne = Math.floor(temps * 2);
-      GUIRLANDE.forEach(([gx, gy], k) => {
+      const taille = plan.tailleDesAmpoules;
+      for (const [gx, gy, k] of plan.ampoules) {
         const c = TEINTES_DE_LA_GUIRLANDE[(k + tourne) % 4];
         const fort = (k + tourne) % 2 ? 1 : 0.7;
-        for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) this.poser(gx + i, gy + j, c, guirlande * fort);
-      });
+        for (let j = 0; j < taille; j++) for (let i = 0; i < taille; i++) this.poser(gx + i, gy + j, c, guirlande * fort);
+      }
     }
 
     // Les deux lampes de chevet : un halo doré qui tremble d'un cran, une fois la plaine faite.
     const lampes = poids[numeroDe('lampes')];
     if (lampes > 0) {
       const tremble = (Math.floor(temps * 6) * 7) % 5 === 0 ? 0.9 : 1;
-      for (const [lx, ly] of LAMPES) {
+      for (const [lx, ly] of plan.lampes) {
         for (let dy = -30; dy <= 30; dy++)
           for (let dx = -34; dx <= 34; dx++) {
             const d = Math.hypot(dx, dy * 1.15) / 34;
@@ -189,35 +206,38 @@ export class RenduDeLaChambre {
     // Le poste qui appelle : son cadran s'allume, son aiguille tremble, des ondes dorées montent. C'est la seule
     // lumière de la chambre grise : elle mène au poste.
     if (!jeuFini(p)) {
-      const { x: px0, y: py0 } = POSTE;
-      for (let i = 0; i < 18; i++) for (let j = 0; j < 5; j++) this.poser(px0 + 5 + i, py0 + 14 + j, [255, 190, 90], 0.35 + 0.15 * Math.sin(temps * 9 + i));
-      const aiguille = px0 + 13 + Math.round(Math.sin(temps * 13) * 1.2 + Math.sin(temps * 3.1) * 2);
-      for (let j = 0; j < 5; j++) this.poser(aiguille, py0 + 14 + j, [255, 60, 70]);
+      const cadran = plan.cadran;
+      if (cadran) {
+        for (let i = 0; i < cadran.largeur; i++) for (let j = 0; j < cadran.hauteur; j++) this.poser(cadran.x + i, cadran.y + j, [255, 190, 90], 0.35 + 0.15 * Math.sin(temps * 9 + i));
+        const aiguille = cadran.x + Math.floor(cadran.largeur / 2) + Math.round(Math.sin(temps * 13) * 1.2 + Math.sin(temps * 3.1) * 2);
+        for (let j = 0; j < cadran.hauteur; j++) this.poser(aiguille, cadran.y + j, [255, 60, 70]);
+      }
+      const [ox0, oy0] = plan.ondes;
       for (let n = 0; n < 3; n++) {
         const rayon = ((temps * 9 + n * 9) % 27) + 4;
         const force = 1 - rayon / 31;
         for (let a = -1.25; a <= 1.25; a += 0.09) {
-          const ox = Math.round(px0 + 14 + Math.sin(a) * rayon * 1.25);
-          const oy = Math.round(py0 - 1 - Math.cos(a) * rayon * 0.75);
+          const ox = Math.round(ox0 + Math.sin(a) * rayon * 1.25);
+          const oy = Math.round(oy0 - Math.cos(a) * rayon * 0.75);
           if (bayer(ox, oy) < 0.6) this.poser(ox, oy, OR, force * 0.9);
         }
       }
     }
 
     // Le chat cligne des yeux.
-    if (v.pas % 230 < 7) for (const dx of [-8, -1]) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) this.poser(CHAT.x + dx + i, CHAT.y - 24 + j, j === 2 ? [20, 20, 28] : [74, 74, 90]);
+    if (v.pas % 230 < 7) for (const [x, y, c] of plan.paupieres) this.poser(x, y, c);
 
     // La toupie éveillée tourne encore, tout doucement : un reflet passe sur ses bandes.
     const toupie = poids[numeroDe('toupie')];
     if (toupie > 0) {
       const reflet = Math.round(Math.sin(temps * 5) * 4);
-      this.poser(TOUPIE.x + reflet, TOUPIE.y - 8, [255, 255, 255], toupie);
-      this.poser(TOUPIE.x + reflet, TOUPIE.y - 6, [255, 255, 255], toupie * 0.6);
+      this.poser(plan.toupie[0] + reflet, plan.toupie[1] - 8, [255, 255, 255], toupie);
+      this.poser(plan.toupie[0] + reflet, plan.toupie[1] - 6, [255, 255, 255], toupie * 0.6);
     }
 
     // Le curseur : quatre coins dorés qui clignotent.
     if (v.curseur !== null && Math.floor(v.pas / 16) % 2 === 0) {
-      const r = RECTS[CHOSES[v.curseur]];
+      const r = plan.rects[CHOSES[v.curseur]];
       const x1 = r.x + r.largeur - 1;
       const y1 = Math.min(HAUTEUR - 1, r.y + r.hauteur - 1);
       for (let k = 0; k < 6; k++) {
@@ -230,7 +250,10 @@ export class RenduDeLaChambre {
 
     // L'éclat blanc : la chambre sort du blanc depuis la fenêtre, ou y retourne depuis le poste. En tramage.
     if (v.eclat) {
-      const { x: ex, y: ey, rayon, dehors: auDela } = v.eclat;
+      const { rayon, dehors: auDela } = v.eclat;
+      const centre = plan.rects[v.eclat.depuis];
+      const ex = centre.x + centre.largeur / 2;
+      const ey = centre.y + centre.hauteur / 2;
       for (let y = 0; y < HAUTEUR; y++)
         for (let x = 0; x < LARGEUR; x++) {
           const d = Math.hypot(x - ex, y - ey) + (bayer(x, y) - 0.5) * 36;
@@ -272,11 +295,10 @@ export function vueDeLaChambre(e: EtatDeLaChambre): VueDeLaChambre {
   const v: VueDeLaChambre = { progression: e.progression, pas: e.pas, curseur: e.mode === 'chambre' ? e.curseur : null, journal: e.journal };
   if (e.mode === 'arrivee') {
     // De la fenêtre vers les bords.
-    v.eclat = { x: VITRES.x + VITRES.largeur / 2, y: VITRES.y + VITRES.hauteur / 2, rayon: (e.depuis / DUREES_DE_LA_CHAMBRE.arrivee) ** 1.5 * RAYON, dehors: true };
+    v.eclat = { depuis: 'fenetre', rayon: (e.depuis / DUREES_DE_LA_CHAMBRE.arrivee) ** 1.5 * RAYON, dehors: true };
   } else if ((e.mode === 'depart' || e.mode === 'parti') && e.depart) {
-    const r = RECTS[e.depart.chose];
     const part = e.mode === 'parti' ? 1 : e.depuis / DUREES_DE_LA_CHAMBRE.depart;
-    v.eclat = { x: r.x + r.largeur / 2, y: r.y + r.hauteur / 2, rayon: part ** 1.6 * (RAYON + 40), dehors: false };
+    v.eclat = { depuis: e.depart.chose as 'poste', rayon: part ** 1.6 * (RAYON + 40), dehors: false };
   } else if (e.mode === 'retour' || e.mode === 'quitte') {
     v.noir = e.mode === 'quitte' ? 1 : e.depuis / DUREES_DE_LA_CHAMBRE.retour;
   }

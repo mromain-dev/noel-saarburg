@@ -4,7 +4,7 @@
  * des choses, qui dit quoi griser tant que sa halte n'est pas faite (src/hub/couleurs.ts).
  */
 import { type Element, numeroDe } from './couleurs';
-import type { Rect } from './etat';
+import { type Chose, RECTS, type Rect } from './etat';
 
 export type Rgb = readonly [number, number, number];
 type Teinte = Rgb | ((x: number, y: number) => Rgb);
@@ -380,3 +380,73 @@ export function chambre(heure: number, traces: Traces): Toile {
   chat(im, CHAT.x, CHAT.y);
   return im;
 }
+
+/** Un siège de la balançoire : son crochet sur la poutre, la longueur de ses chaînes, leur écart, son rythme. */
+export interface Siege {
+  x: number;
+  y: number;
+  longueur: number;
+  ecart: number;
+  rythme: number;
+  phase: number;
+}
+
+/**
+ * Le plan de la chambre : son décor, et où sont les choses qui bougent ou qui se touchent. Il y en a deux façons,
+ * par code (ici) ou en images (src/hub/images.ts) : l'image de l'écran (src/hub/rendu.ts) ne lit que ce plan.
+ */
+export interface Plan {
+  toile: Toile;
+  rects: Readonly<Record<Chose, Rect>>;
+  vitres: Rect;
+  sieges: readonly Siege[];
+  /** Les ampoules de la guirlande : leur place, leur taille en pixels, leur rang dans le cycle. */
+  ampoules: readonly (readonly [number, number, number])[];
+  tailleDesAmpoules: number;
+  lampes: readonly Point[];
+  /** Le cadran du poste, s'il se voit, et d'où montent ses ondes. */
+  cadran: Rect | null;
+  ondes: Point;
+  /** Le reflet de la toupie passe ici. */
+  toupie: Point;
+  /** Les paupières du chat : les pixels à poser quand il cligne des yeux (x, y, couleur). */
+  paupieres: readonly (readonly [number, number, Rgb])[];
+}
+
+/** Le plan de la chambre dessinée par code. */
+export function planParCode(heure: number, traces: Traces): Plan {
+  const paupieres: [number, number, Rgb][] = [];
+  for (const dx of [-8, -1]) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) paupieres.push([CHAT.x + dx + i, CHAT.y - 24 + j, j === 2 ? [20, 20, 28] : [74, 74, 90]]);
+  return {
+    toile: chambre(heure, traces),
+    rects: RECTS,
+    vitres: VITRES,
+    sieges: [
+      { x: BALANCOIRE.x + 12, y: BALANCOIRE.y - 25, longueur: 17, ecart: 4, rythme: 1.4, phase: 0 },
+      { x: BALANCOIRE.x + 24, y: BALANCOIRE.y - 25, longueur: 17, ecart: 4, rythme: 1.1, phase: 1.7 },
+    ],
+    ampoules: GUIRLANDE.map(([x, y], k) => [x, y, k] as const),
+    tailleDesAmpoules: 2,
+    lampes: LAMPES,
+    cadran: { x: POSTE.x + 5, y: POSTE.y + 14, largeur: 18, hauteur: 5 },
+    ondes: [POSTE.x + 14, POSTE.y - 1],
+    toupie: [TOUPIE.x, TOUPIE.y],
+    paupieres,
+  };
+}
+
+/** Le ciel copper derrière les vitres, ses étoiles, sa lune ou son soleil : commun aux deux façons. */
+export function ciel(im: Toile, f: Rect, heure: number): void {
+  const h = HEURES[heure];
+  const teintes = h.ciel.map(hex);
+  const horizon = f.y + Math.round(f.hauteur * 0.62);
+  for (let y = f.y; y < f.y + f.hauteur; y++) {
+    const u = Math.min(1, (y - f.y) / (horizon - f.y));
+    im.rect(f.x, y, f.largeur, 1, u < 0.5 ? mel(teintes[0], teintes[1], u * 2) : mel(teintes[1], teintes[2], (u - 0.5) * 2));
+  }
+  if (heure < 2) for (let k = 0; k < 18; k++) im.poser(f.x + hasard(k) * f.largeur, f.y + hasard(k + 50) * (horizon - f.y - 14), hex('#eeeeff'), f);
+  if (h.astre === 'lune') im.ellipse(f.x + Math.round(f.largeur * 0.77), f.y + 12, 4, 4, hex('#f4f0d0'), f);
+  if (h.astre === 'soleil') im.ellipse(f.x + Math.round(f.largeur * 0.3), f.y + 16, 4, 4, hex('#ffffff'), f);
+}
+
+export { toupie as dessinerLaToupie };

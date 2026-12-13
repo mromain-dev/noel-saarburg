@@ -33,10 +33,10 @@ export const RECTS: Readonly<Record<Chose, Rect>> = {
 /** Sous le doigt, l'objet passe avant le meuble : le chat avant le lit, la navette avant le tapis. */
 const DEVANT: readonly Chose[] = ['chat', 'toupie', 'navette', 'dinosaure', 'poste', 'armoire', 'fenetre', 'litDroit', 'litGauche'];
 
-/** La chose sous un point de l'écran, ou null. */
-export function choseEn(x: number, y: number): Chose | null {
+/** La chose sous un point de l'écran, ou null. `rects` : ceux du plan montré (par code, ou en images). */
+export function choseEn(x: number, y: number, rects: Readonly<Record<Chose, Rect>> = RECTS): Chose | null {
   for (const c of DEVANT) {
-    const r = RECTS[c];
+    const r = rects[c];
     if (x >= r.x && y >= r.y && x < r.x + r.largeur && y < r.y + r.hauteur) return c;
   }
   return null;

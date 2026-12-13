@@ -10,6 +10,7 @@ import { reprendre } from '../jeu/sauvegarde';
 import { type EtatDuPassage, avancer, etatDuPassage, inviteDuPassage, planDuPassage } from '../passage/passage';
 import { RenduDuPassage } from '../passage/rendu';
 import { existe, lancer } from './fil';
+import { imagesDeLaChambre } from './imagesDeLaChambre';
 
 /**
  * Le passage d'une halte à la suivante (src/passage/, testé) : le poste, la voix, la cloche, la disquette, le noir.
@@ -103,7 +104,7 @@ export class PassageScene extends Phaser.Scene {
     const commande = this.commande === 'manette' && !padActive() ? 'clavier' : this.commande;
     // Après une épreuve : le regard sur la chambre, où ce qui vient d'être rendu reprend ses couleurs.
     const regard = (pas: number, rgba: Uint8ClampedArray | Uint8Array) => {
-      this.chambre ??= new RenduDeLaChambre();
+      this.chambre ??= new RenduDeLaChambre(imagesDeLaChambre(this));
       this.chambre.dessiner(vueDuRegard(reprendre(), this.de, existe, pas), rgba);
     };
     this.rendu.dessiner(this.etat, this.pixels.data, inviteDuPassage(commande, padButton('confirm')), regard);

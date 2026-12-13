@@ -112,7 +112,7 @@ Cinq pistes avancent en même temps, chacune dans ses dossiers ([PLAN_FIL.md](PL
 | A2 | Le fil | Lot 2 : la route étape par étape, la voix | A1 | 12 déc. | **en partie** (13 déc.) : la route s'arrête à chaque étape ; la voix qui change reste à faire |
 | A3 | Le fil | Chambre, étapes 1 et 2 | | 13 déc. | **faite** (13 déc., en maquette) |
 | A4 | Le fil | Chambre, étape 5 : arriver, partir, le regard | A1, A3 | 15 déc. | **faite** (13 déc., en maquette) |
-| A5 | Le fil | Chambre, étapes 3 et 4 : les images, la fenêtre | A3 | 17 déc. | à faire |
+| A5 | Le fil | Chambre, étapes 3 et 4 : les images, la fenêtre | A3 | 17 déc. | **en partie** (13 déc.) : les images de Canva sont dans le jeu, la fenêtre suit les quatre heures ; reste à les juger et à relever la carte des choses |
 | A6 | Le fil | Chambre, étape 6 simplifiée : la voix du poste | A4 | 18 déc. | à faire |
 | A7 | Le fil | La fin (`FinScene`) | A5 ; le texte de Mathieu | 21 déc. | à faire |
 | B1 | La plaine | Étape 1 : la logique | | 11 déc. | **faite** (10 déc.) |

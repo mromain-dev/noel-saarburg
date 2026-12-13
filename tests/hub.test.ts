@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ELEMENTS, RETOURS, enCouleur, retoursDuRegard } from '../src/hub/couleurs';
 import { chambre } from '../src/hub/dessins';
 import { type ActionDeLaChambre, CHOSES, DUREES_DE_LA_CHAMBRE, LETTRES, RECTS, TEXTES, avancer, choseEn, etatDeLaChambre } from '../src/hub/etat';
+import { readFileSync } from 'node:fs';
+import { PNG } from 'pngjs';
+import { IMAGES_DE_LA_CHAMBRE, type ImageLue, planEnImages } from '../src/hub/images';
 import { RenduDeLaChambre, vueDeLaChambre, vueDuRegard } from '../src/hub/rendu';
 import { FIL, type Halte } from '../src/jeu/progression';
 
@@ -217,5 +220,63 @@ describe('l’image de la chambre', () => {
     new RenduDeLaChambre().dessiner(vueDeLaChambre(e), une);
     new RenduDeLaChambre().dessiner(vueDeLaChambre(e), autre);
     expect(Buffer.from(une).equals(Buffer.from(autre))).toBe(true);
+  });
+});
+
+describe('la chambre en images', () => {
+  const lire = (nom: string): ImageLue => {
+    const png = PNG.sync.read(readFileSync(new URL(`../assets/hub/${nom}.png`, import.meta.url)));
+    return { largeur: png.width, hauteur: png.height, rgba: png.data };
+  };
+  const images = Object.fromEntries(IMAGES_DE_LA_CHAMBRE.map((nom) => [nom, lire(nom)]));
+
+  it('le décor fait 320 × 224 et ses vitres sont en magenta', () => {
+    expect([images.chambre.largeur, images.chambre.hauteur]).toEqual([320, 224]);
+    const plan = planEnImages(images, 0, { dinosaureCouche: false, navetteAuRebord: false });
+    expect(plan.vitres.largeur).toBeGreaterThan(60);
+    expect(plan.vitres.hauteur).toBeGreaterThan(60);
+    // Plus aucun magenta à l'écran : le parc et le ciel ont pris sa place.
+    const t = plan.toile;
+    for (let i = 0; i < t.l * t.h; i++) expect(t.rgb[i * 3] > 240 && t.rgb[i * 3 + 1] < 20 && t.rgb[i * 3 + 2] > 240).toBe(false);
+  });
+
+  it('aux quatre heures, avec ou sans traces : chaque chose se touche, les couleurs tiennent par ligne', () => {
+    for (const heure of [0, 1, 2, 3]) {
+      const plan = planEnImages(images, heure, { dinosaureCouche: heure >= 2, navetteAuRebord: heure === 3 });
+      for (const c of CHOSES) {
+        const r = plan.rects[c];
+        expect(r.largeur > 8 && r.hauteur > 8 && r.x >= 0 && r.y >= 0 && r.x + r.largeur <= 320 && r.y + r.hauteur <= 224, `${c} à l'heure ${heure}`).toBe(true);
+      }
+      let pire = 0;
+      for (let y = 0; y < plan.toile.h; y++) {
+        const vues = new Set<number>();
+        for (let x = 0; x < 320; x++) {
+          const o = (y * 320 + x) * 3;
+          vues.add((plan.toile.rgb[o] << 16) | (plan.toile.rgb[o + 1] << 8) | plan.toile.rgb[o + 2]);
+        }
+        pire = Math.max(pire, vues.size);
+      }
+      // 32 gris au plus s'ajoutent aux teintes de la ligne.
+      expect(pire + 32, `heure ${heure}`).toBeLessThanOrEqual(256);
+    }
+  });
+
+  it('le chat cligne des yeux, les sièges sont derrière les vitres, la guirlande a ses ampoules', () => {
+    const plan = planEnImages(images, 0, { dinosaureCouche: false, navetteAuRebord: false });
+    expect(plan.paupieres.length).toBeGreaterThan(2);
+    expect(plan.paupieres.length).toBeLessThan(40);
+    expect(plan.ampoules.length).toBeGreaterThan(10);
+    for (const s of plan.sieges) expect(s.x > plan.vitres.x && s.x < plan.vitres.x + plan.vitres.largeur && s.y > plan.vitres.y).toBe(true);
+  });
+
+  it('grise à l’arrivée, en couleur à la fin', () => {
+    const rendu = new RenduDeLaChambre(images);
+    const px = new Uint8ClampedArray(320 * 256 * 4);
+    rendu.dessiner(vueDeLaChambre(etatDeLaChambre(a('route-1'), NOEL)), px);
+    // La couette rouge du lit de droite.
+    const o = (150 * 320 + 270) * 4;
+    expect(Math.abs(px[o] - px[o + 1])).toBeLessThan(12);
+    rendu.dessiner(vueDeLaChambre(etatDeLaChambre(a('fin'), NOEL)), px);
+    expect(px[o] - px[o + 1]).toBeGreaterThan(40);
   });
 });
