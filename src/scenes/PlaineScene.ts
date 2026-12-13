@@ -14,12 +14,16 @@ import {
   NOMS_DE_PETER,
   NOMS_DU_DECOR,
   NOMS_DU_DINO,
+  NOMS_DES_OMBRES,
+  type NomDOmbre,
   type NomDePeter,
   type NomDuDecor,
   type NomDuDino,
   type PeterEnImages,
   type PosesEnImages,
+  bonhommeEnImages,
   decorEnImages,
+  ombresEnImages,
   peterEnImages,
   posesEnImages,
 } from '../plaine/images';
@@ -86,7 +90,7 @@ export class PlaineScene extends Phaser.Scene {
     this.add.image(0, 0, 'plaine').setOrigin(0);
     // « ?dessins » garde tout ce qui est dessiné par code (le décor, le dinosaure, Peter), pour comparer.
     const dessins = params.has('dessins');
-    this.rendu = new RenduDeLaPlaine(this.etat, this.iconeDeLaBoule(), dessins ? null : this.dinoEnImages(), dessins ? null : this.decorEnImages(), dessins ? null : this.peterEnImages());
+    this.rendu = new RenduDeLaPlaine(this.etat, this.iconeDeLaBoule(), dessins ? null : this.dinoEnImages(), dessins ? null : this.decorEnImages(), dessins ? null : this.peterEnImages(), dessins ? null : this.ombresEnImages(), dessins ? null : bonhommeEnImages(this.imageDe('bonhomme'), this.imageDe('bonhomme-tas')));
 
     // Le clavier se lit par place de touche (AZERTY et QWERTY jouent pareil).
     const bas = (e: KeyboardEvent) => {
@@ -159,6 +163,12 @@ export class PlaineScene extends Phaser.Scene {
     const images: Partial<Record<NomDuDecor, ImageEnCouleurs>> = {};
     for (const nom of NOMS_DU_DECOR) images[nom] = this.imageDe(nom);
     return decorEnImages(images);
+  }
+
+  private ombresEnImages() {
+    const images: Partial<Record<NomDOmbre, ImageEnCouleurs>> = {};
+    for (const nom of NOMS_DES_OMBRES) images[nom] = this.imageDe(`ombre-${nom}`);
+    return ombresEnImages(images);
   }
 
   private peterEnImages(): PeterEnImages | null {

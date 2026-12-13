@@ -146,5 +146,61 @@
   "peter-lance-3": [
     29,
     41
+  ],
+  "ombre-marcheur-1": [
+    26,
+    38
+  ],
+  "ombre-marcheur-2": [
+    35,
+    37
+  ],
+  "ombre-marcheur-3": [
+    32,
+    40
+  ],
+  "ombre-marcheur-4": [
+    31,
+    39
+  ],
+  "ombre-corbeau-vol-1": [
+    27,
+    19
+  ],
+  "ombre-corbeau-vol-2": [
+    26,
+    18
+  ],
+  "ombre-corbeau-pique": [
+    22,
+    18
+  ],
+  "ombre-corbeau-rase": [
+    29,
+    11
+  ],
+  "ombre-grand-1": [
+    51,
+    54
+  ],
+  "ombre-grand-2": [
+    49,
+    56
+  ],
+  "ombre-grand-3": [
+    51,
+    55
+  ],
+  "ombre-grand-4": [
+    50,
+    52
+  ],
+  "bonhomme": [
+    40,
+    40
+  ],
+  "bonhomme-tas": [
+    48,
+    19
   ]
 }

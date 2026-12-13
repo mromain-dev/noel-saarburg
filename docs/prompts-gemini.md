@@ -1445,8 +1445,8 @@ Huit planches, à faire par Antigravity ([COMMANDES_IMAGES.md](../COMMANDES_IMAG
 | U4 | `plaine-nuages-gemini.jpg` | les trois bandes de nuages | 3 bandes l'une sous l'autre | 16:9 | aucune | 640 × 34, 512 × 20, 448 × 11 | reçue le 13 décembre 2026, par Antigravity ; convertie ; dans le jeu |
 | U5 | `plaine-lieux-gemini.jpg` | les ruines, la forêt, le chalet | 3 images l'une sous l'autre | carré | `marche-chateau-gemini.jpg` (pour le château) | ruines 96 × 52 ; forêt 560 × 68 ; chalet 72 × 54 | reçue le 13 décembre 2026, par Antigravity ; convertie ; dans le jeu |
 | U6 | `plaine-peter-gemini.jpg` | Peter à la lanterne : debout, la marche, baissé, le lancer | 3 rangées de 3 | 4:3 | `porteur-canva.png` | 24 × 40 | reçue le 13 décembre 2026, par Antigravity ; convertie ; dans le jeu |
-| U7 | `plaine-ombres-gemini.jpg` | les ombres : le marcheur, le corbeau, le grand | 3 rangées de 4 | 4:3 | aucune | marcheur 20 × 40 ; corbeau 24 × 16 ; grand 40 × 56 | à demander |
-| U8 | `plaine-bonhomme-gemini.jpg` | le bonhomme de neige, et son tas | 1 rangée de 2 | 16:9 | `plaine-peter-gemini.jpg` (pour le style et la taille) | 16 × 40 ; tas 16 × 10 | à demander |
+| U7 | `plaine-ombres-gemini.jpg` | les ombres : le marcheur, le corbeau, le grand | 3 rangées de 4 | 4:3 | aucune | marcheur 20 × 40 ; corbeau 24 × 16 ; grand 40 × 56 | reçue le 13 décembre 2026, faite avec Gemini par Mathieu ; convertie ; dans le jeu |
+| U8 | `plaine-bonhomme-gemini.jpg` | le bonhomme de neige, et son tas | 1 rangée de 2 | 16:9 | `plaine-peter-gemini.jpg` (pour le style et la taille) | 16 × 40 ; tas 16 × 10 | reçue le 13 décembre 2026, faite avec Gemini par Mathieu ; convertie ; dans le jeu |
 
 L'ordre compte : l'herbe et le puits font l'ambiance, on les voit pendant cinq minutes.
 

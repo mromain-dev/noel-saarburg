@@ -220,6 +220,8 @@ La mesure (navigateur sans fenêtre, version compilée, 10 décembre) : **0,4 à
 - **Ce qui brille** (lanternes, fenêtres, étoiles, fruits) garde sa couleur la nuit. La lanterne des puits et celle de Peter font une lueur.
 - **Peter** : neuf poses, le manteau bleu nuit, la lanterne en main. Il se pose par le milieu de son corps.
 - `?dessins#plaine` montre tout ce qui est dessiné par code, pour comparer.
-- **Commandés** (parties U7 et U8) : les ombres, en théâtre d'ombres découpé dans du papier, et le bonhomme de neige. En attendant, ils sont dessinés par code.
+- **Les ombres** (U7, faites avec Gemini par Mathieu) : un théâtre d'ombres découpé dans du papier, le manteau qui s'effiloche en fumée. Le jeu les ramène à trois teintes (le corps, le bord, les yeux pâles), les retourne et les défait en neige, comme avant.
+- **Le bonhomme de neige** (U8) : sans visage, un bras en crayon jaune. Touché, il se défait en flocons et laisse son tas, le chapeau de travers.
+- Plus rien n'est dessiné par code dans la plaine, sauf le ciel, la lune, l'enfant dans la bulle et les boules.
 
 Prochaine étape : **B3**, le ciel, la lumière, la neige, et les prompts des images.

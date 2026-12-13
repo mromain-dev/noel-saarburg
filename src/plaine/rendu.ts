@@ -13,7 +13,7 @@
  * Une image ne crée aucun objet : pas de petits gels.
  */
 
-import { BULLE, type DecorEnImages, type PeterEnImages, type PoseEnImage, type PosesEnImages, teinter } from './images';
+import { BULLE, type BonhommeEnImages, type DecorEnImages, type PeterEnImages, type PoseEnImage, type PosesEnImages, teinter } from './images';
 import { H, W } from '../config';
 import { melange, pasDuHasard } from '../core/hasard';
 import { type ImageIndexee, TRANSPARENT } from '../gfx/cycle';
@@ -251,7 +251,7 @@ export class RenduDeLaPlaine {
   private readonly chalet: Toile = chalet();
   private readonly dino: PosesDuDino = posesDuDino();
   private readonly peter: PosesDePeter = posesDePeter();
-  private readonly ombres: PosesDesOmbres = posesDesOmbres();
+  private ombres: PosesDesOmbres = posesDesOmbres();
   private readonly bonhomme: Toile = bonhomme();
   private readonly tas: Toile = tasDeNeige();
   private readonly icone: Icone;
@@ -296,7 +296,11 @@ export class RenduDeLaPlaine {
     /** Le décor en images, et Peter à la lanterne ; sans eux, les dessins faits par code. */
     private readonly decor: DecorEnImages | null = null,
     private readonly peterEnImages: PeterEnImages | null = null,
+    /** Les ombres et le bonhomme de neige en images ; sans eux, les dessins faits par code. */
+    ombresEnImages: PosesDesOmbres | null = null,
+    private readonly bonhommeEnImages: BonhommeEnImages | null = null,
   ) {
+    if (ombresEnImages) this.ombres = ombresEnImages;
     if (this.decor) {
       const l = this.decor.collines.l;
       this.caleDesCollines = (((Math.round(l * 0.9) - LOINTAIN.ruines) % l) + l) % l;
@@ -461,7 +465,16 @@ export class RenduDeLaPlaine {
     const bh = e.bonhomme;
     const bx = Math.round(bh.x - camera) + CENTRE - 8;
     const by = LIGNES.ombres - 39;
-    if (bh.etat === 'debout') this.poser(pixels, this.bonhomme, tb, bx, by, false);
+    const bi = this.bonhommeEnImages;
+    if (bi) {
+      const cx = bx + 8;
+      const seuil = Math.floor((bh.ecoule * 256) / DEFAIRE);
+      if (bh.etat === 'debout') this.poserEnCouleurs(pixels, bi.debout, teinter(bi.debout, heure), cx - (bi.debout.l >> 1), LIGNES.ombres - bi.debout.h + 1, false);
+      else {
+        this.poserEnCouleurs(pixels, bi.tas, teinter(bi.tas, heure), cx - (bi.tas.l >> 1), LIGNES.ombres - bi.tas.h + 1, false);
+        if (bh.ecoule < DEFAIRE) this.poserEnNeigeEnCouleurs(pixels, bi.debout, teinter(bi.debout, heure), cx - (bi.debout.l >> 1), LIGNES.ombres - bi.debout.h + 1, seuil, 3);
+      }
+    } else if (bh.etat === 'debout') this.poser(pixels, this.bonhomme, tb, bx, by, false);
     else {
       this.poser(pixels, this.tas, tb, bx, by, false);
       if (bh.ecoule < DEFAIRE) this.poserEnNeige(pixels, this.bonhomme, tb, bx, by, false, Math.floor((bh.ecoule * 256) / DEFAIRE), 3);
@@ -634,6 +647,27 @@ export class RenduDeLaPlaine {
         pixels[yy * W + xx] = k === BULLE.bord ? bord : k === BULLE.reflet ? FIXES.reflet : dedans;
       }
     }
+  }
+
+  /** Comme poserEnNeige, pour une image en couleurs : ses pixels s'en vont un à un et tombent en flocons. */
+  private poserEnNeigeEnCouleurs(pixels: Uint32Array, im: PoseEnImage, teintes: Int32Array, x0: number, y0: number, seuil: number, graine: number): void {
+    const u = seuil / 256;
+    const chute = u * 26;
+    for (let y = 0; y < im.h; y++)
+      for (let x = 0; x < im.l; x++) {
+        let c = teintes[y * im.l + x];
+        if (c === 0) continue;
+        const n = hache(y * 977 + x * 131 + graine);
+        let xx = x0 + x;
+        let yy = y0 + y;
+        if (n < seuil) {
+          if (n % 3 !== 0) continue;
+          xx += Math.round(Math.sin(n + u * 6) * 4 * u);
+          yy += Math.round(chute * (0.4 + (n & 7) / 10));
+          c = FIXES.flocon;
+        }
+        if (xx >= 0 && xx < W && yy >= 0 && yy < H) pixels[yy * W + xx] = c;
+      }
   }
 
   /**

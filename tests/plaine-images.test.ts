@@ -62,7 +62,7 @@ import { readFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
 import { H, W } from '../src/config';
 import { etatDeDepart } from '../src/plaine/etat';
-import { NOMS_DE_PETER, NOMS_DU_DECOR, decorEnImages, imageTeintee, milieuDeLaLumiere, nuagesEnTeintes, peterEnImages } from '../src/plaine/images';
+import { NOMS_DES_OMBRES, NOMS_DE_PETER, NOMS_DU_DECOR, bonhommeEnImages, decorEnImages, ombresEnImages, imageTeintee, milieuDeLaLumiere, nuagesEnTeintes, peterEnImages } from '../src/plaine/images';
 import { RenduDeLaPlaine, TRANSITION, xDuDinoAuDebut } from '../src/plaine/rendu';
 import { MOMENTS } from '../src/plaine/veilles';
 import { LONG, maxCouleursParLigne } from './couleurs';
@@ -76,6 +76,22 @@ describe('le décor et Peter de la plaine en images', () => {
   const decor = () => decorEnImages(Object.fromEntries(NOMS_DU_DECOR.map((n) => [n, lire(n)])));
   const peter = () => peterEnImages(Object.fromEntries(NOMS_DE_PETER.map((n) => [n, lire(`peter-${n}`)])));
   const dino = () => posesEnImages(Object.fromEntries(NOMS_DU_DINO.map((n) => [n, lire(`dinosaure-${n}`)])));
+
+  const ombres = () => ombresEnImages(Object.fromEntries(NOMS_DES_OMBRES.map((n) => [n, lire(`ombre-${n}`)])));
+
+  it('les ombres gardent trois teintes : le corps, le bord, deux yeux pâles', () => {
+    const o = ombres()!;
+    for (const t of [...o.marcheur, ...o.grand, ...o.corbeau.vol, o.corbeau.pique, o.corbeau.rase]) {
+      const vus = new Set(t.px);
+      expect(vus.has(1)).toBe(true);
+      expect(Math.max(...vus)).toBeLessThanOrEqual(3);
+    }
+    // Les yeux se voient sur le marcheur et sur le grand.
+    expect(o.marcheur[0].px.includes(3)).toBe(true);
+    expect(o.grand[0].px.includes(3)).toBe(true);
+    expect(ombresEnImages({})).toBeNull();
+    expect(bonhommeEnImages(lire('bonhomme'))).toBeNull();
+  });
 
   it('toutes les images sont là ; il en manque une, et le jeu garde ses dessins', () => {
     expect(decor()).not.toBeNull();
@@ -118,6 +134,8 @@ describe('le décor et Peter de la plaine en images', () => {
       const d = decor();
       const pe = peter();
       const di = dino();
+      const om = ombres();
+      const bo = bonhommeEnImages(lire('bonhomme'), lire('bonhomme-tas'));
       for (let rang = 0; rang < MOMENTS.length; rang++) {
         for (const dans of [0, TRANSITION / 2, MOMENTS[rang].duree - 1]) {
           const e = etatDeDepart(3);
@@ -127,8 +145,13 @@ describe('le décor et Peter de la plaine en images', () => {
           e.dino.x = xDuDinoAuDebut(rang) + dans * 0.24;
           e.dino.pose = 'marche';
           e.peter.x = e.dino.x + 40;
+          e.bonhomme.x = e.dino.x + 90;
+          if (rang % 2 === 1) Object.assign(e.bonhomme, { etat: 'defait', ecoule: 10 });
+          Object.assign(e.ombres[0], { sorte: 'marcheur', etat: 'vient', x: e.dino.x + 100, z: 0, cote: 1, ecoule: 12 });
+          Object.assign(e.ombres[1], { sorte: 'grand', etat: 'defaite', x: e.dino.x - 110, z: 0, cote: -1, ecoule: 12 });
+          Object.assign(e.ombres[2], { sorte: 'corbeau', etat: 'pique', x: e.dino.x + 60, z: 80, cote: 1, ecoule: 12 });
           const mots = new Uint32Array(W * H);
-          new RenduDeLaPlaine(e, undefined, di, d, pe).dessiner(mots, 0.5);
+          new RenduDeLaPlaine(e, undefined, di, d, pe, om, bo).dessiner(mots, 0.5);
           for (let i = 0; i < W * H; i++) if (mots[i] >>> 24 !== 255) throw new Error(`pixel vide en ${i % W}, ${Math.floor(i / W)} (${MOMENTS[rang].nom})`);
           expect(maxCouleursParLigne(new Uint8Array(mots.buffer), W, H)).toBeLessThanOrEqual(256);
         }

@@ -8,7 +8,7 @@
  * - La bulle de verre est retrouvée dans l'image (la plus grande tache de bleu vif) : le jeu la repeint, du bleu au rouge
  *   selon le sommeil de l'enfant, et y pose l'enfant endormi.
  */
-import { entreDose, mot } from './dessins';
+import { type PosesDesOmbres, type Toile, entreDose, mot } from './dessins';
 
 /** Une image en couleurs : des mots de 32 bits RGBA (petit-boutiste) ; opacité à 0 : rien. */
 export interface ImageEnCouleurs {
@@ -347,4 +347,62 @@ export function peterEnImages(images: Partial<Record<NomDePeter, ImageEnCouleurs
     p[nom] = { image: imageTeintee(img, true), x: milieuDuCorps(img), lanterne: milieuDeLaLumiere(img) };
   }
   return { debout: p.debout, marche: [p['marche-1'], p['marche-2'], p['marche-3'], p['marche-4']], baisse: p.baisse, lance: [p['lance-1'], p['lance-2'], p['lance-3']] };
+}
+
+// ---------- Les ombres et le bonhomme de neige en images ----------
+
+export const NOMS_DES_OMBRES = [
+  'marcheur-1',
+  'marcheur-2',
+  'marcheur-3',
+  'marcheur-4',
+  'corbeau-vol-1',
+  'corbeau-vol-2',
+  'corbeau-pique',
+  'corbeau-rase',
+  'grand-1',
+  'grand-2',
+  'grand-3',
+  'grand-4',
+] as const;
+export type NomDOmbre = (typeof NOMS_DES_OMBRES)[number];
+
+/**
+ * Une ombre en trois teintes, comme celles dessinées par code (1 le corps, 2 le bord, 3 les yeux pâles) :
+ * le jeu la peint aux teintes des ombres, la retourne, et la défait en neige.
+ */
+export function ombreEnTeintes(img: ImageEnCouleurs): Toile {
+  const px = new Uint8Array(img.l * img.h);
+  for (let i = 0; i < px.length; i++) {
+    const c = img.px[i];
+    if (c >>> 24 < 128) continue;
+    const clarte = (c & 255) + ((c >>> 8) & 255) + ((c >>> 16) & 255);
+    px[i] = clarte > 380 ? 3 : clarte < 95 ? 1 : 2;
+  }
+  return { l: img.l, h: img.h, px };
+}
+
+/** Les ombres, à partir de leurs douze images (tournées vers la gauche). Rend `null` s'il en manque une. */
+export function ombresEnImages(images: Partial<Record<NomDOmbre, ImageEnCouleurs>>): PosesDesOmbres | null {
+  const t = {} as Record<NomDOmbre, Toile>;
+  for (const nom of NOMS_DES_OMBRES) {
+    const img = images[nom];
+    if (!img) return null;
+    t[nom] = ombreEnTeintes(img);
+  }
+  return {
+    marcheur: [t['marcheur-1'], t['marcheur-2'], t['marcheur-3'], t['marcheur-4']],
+    corbeau: { vol: [t['corbeau-vol-1'], t['corbeau-vol-2']], pique: t['corbeau-pique'], rase: t['corbeau-rase'] },
+    grand: [t['grand-1'], t['grand-2'], t['grand-3'], t['grand-4']],
+  };
+}
+
+/** Le bonhomme de neige du départ, debout, et le tas qu'il laisse. */
+export interface BonhommeEnImages {
+  debout: PoseEnImage;
+  tas: PoseEnImage;
+}
+
+export function bonhommeEnImages(debout?: ImageEnCouleurs, tas?: ImageEnCouleurs): BonhommeEnImages | null {
+  return debout && tas ? { debout: imageTeintee(debout), tas: imageTeintee(tas) } : null;
 }

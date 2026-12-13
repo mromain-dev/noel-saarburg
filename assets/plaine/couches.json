@@ -363,6 +363,174 @@
       ],
       "rogner": true,
       "echelle": 0.165
+    },
+    {
+      "nom": "ombre-marcheur-1",
+      "source": "assets/sources/plaine-ombres-gemini.jpg",
+      "zone": [
+        0,
+        70,
+        584,
+        480
+      ],
+      "rogner": true,
+      "echelle": 0.09
+    },
+    {
+      "nom": "ombre-marcheur-2",
+      "source": "assets/sources/plaine-ombres-gemini.jpg",
+      "zone": [
+        584,
+        70,
+        584,
+        480
+      ],
+      "rogner": true,
+      "echelle": 0.09
+    },
+    {
+      "nom": "ombre-marcheur-3",
+      "source": "assets/sources/plaine-ombres-gemini.jpg",
+      "zone": [
+        1168,
+        70,
+        584,
+        480
+      ],
+      "rogner": true,
+      "echelle": 0.09
+    },
+    {
+      "nom": "ombre-marcheur-4",
+      "source": "assets/sources/plaine-ombres-gemini.jpg",
+      "zone": [
+        1752,
+        70,
+        584,
+        480
+      ],
+      "rogner": true,
+      "echelle": 0.09
+    },
+    {
+      "nom": "ombre-corbeau-vol-1",
+      "source": "assets/sources/plaine-ombres-gemini.jpg",
+      "zone": [
+        0,
+        620,
+        584,
+        440
+      ],
+      "rogner": true,
+      "echelle": 0.062
+    },
+    {
+      "nom": "ombre-corbeau-vol-2",
+      "source": "assets/sources/plaine-ombres-gemini.jpg",
+      "zone": [
+        584,
+        620,
+        584,
+        440
+      ],
+      "rogner": true,
+      "echelle": 0.062
+    },
+    {
+      "nom": "ombre-corbeau-pique",
+      "source": "assets/sources/plaine-ombres-gemini.jpg",
+      "zone": [
+        1168,
+        620,
+        584,
+        440
+      ],
+      "rogner": true,
+      "echelle": 0.062
+    },
+    {
+      "nom": "ombre-corbeau-rase",
+      "source": "assets/sources/plaine-ombres-gemini.jpg",
+      "zone": [
+        1752,
+        620,
+        584,
+        440
+      ],
+      "rogner": true,
+      "echelle": 0.062
+    },
+    {
+      "nom": "ombre-grand-1",
+      "source": "assets/sources/plaine-ombres-gemini.jpg",
+      "zone": [
+        0,
+        1140,
+        584,
+        570
+      ],
+      "rogner": true,
+      "echelle": 0.107
+    },
+    {
+      "nom": "ombre-grand-2",
+      "source": "assets/sources/plaine-ombres-gemini.jpg",
+      "zone": [
+        584,
+        1140,
+        584,
+        570
+      ],
+      "rogner": true,
+      "echelle": 0.107
+    },
+    {
+      "nom": "ombre-grand-3",
+      "source": "assets/sources/plaine-ombres-gemini.jpg",
+      "zone": [
+        1168,
+        1140,
+        584,
+        570
+      ],
+      "rogner": true,
+      "echelle": 0.107
+    },
+    {
+      "nom": "ombre-grand-4",
+      "source": "assets/sources/plaine-ombres-gemini.jpg",
+      "zone": [
+        1752,
+        1140,
+        584,
+        570
+      ],
+      "rogner": true,
+      "echelle": 0.107
+    },
+    {
+      "nom": "bonhomme",
+      "source": "assets/sources/plaine-bonhomme-gemini.jpg",
+      "zone": [
+        200,
+        330,
+        1000,
+        778
+      ],
+      "rogner": true,
+      "echelle": 0.053
+    },
+    {
+      "nom": "bonhomme-tas",
+      "source": "assets/sources/plaine-bonhomme-gemini.jpg",
+      "zone": [
+        1380,
+        700,
+        960,
+        408
+      ],
+      "rogner": true,
+      "echelle": 0.053
     }
   ]
 }
