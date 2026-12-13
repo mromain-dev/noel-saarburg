@@ -19,8 +19,8 @@ export const REVEIL = {
   clin: { tranche: 210, court: 8, lent: 34, partDesLents: 0.3 },
   /** Le chat : les deux morceaux de l'image qui changent de pose, chacun de son côté. */
   chat: { tete: { x: 186, y: 118, largeur: 39, hauteur: 54 }, queue: { x: 225, y: 118, largeur: 20, hauteur: 54 } },
-  /** La tête, en pas : de face, puis elle se tourne (`passage` pas à mi-chemin), regarde l'enfant jusqu'à `retour`, revient. */
-  regard: { cycle: 800, depart: 200, passage: 12, retour: 560 },
+  /** La tête, en pas : de face deux secondes, puis elle se tourne (`passage` pas à mi-chemin), regarde l'enfant quatre secondes jusqu'à `retour`, et revient. */
+  regard: { cycle: 334, depart: 100, passage: 12, retour: 312 },
   /** La queue, en pas : droite, penchée à gauche, droite, le bout en crochet, droite. Un autre cycle que la tête : rien ne tombe ensemble. */
   queue: { cycle: 310, gauche: [120, 150], crochet: [175, 215] },
 } as const;
