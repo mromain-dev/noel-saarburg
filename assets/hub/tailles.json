@@ -10,5 +10,13 @@
   "siege-droite": [
     13,
     20
+  ],
+  "trace-poste": [
+    45,
+    43
+  ],
+  "trace-dinosaure": [
+    63,
+    35
   ]
 }

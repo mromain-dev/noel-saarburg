@@ -546,6 +546,8 @@ Reçue le 13 décembre 2026, au premier essai, par Antigravity ; convertie par v
 
 « Une planche de deux jouets des années 80, bien séparés, à la même échelle que la planche jointe : 1. le même petit poste de radio, son micro bleu décroché et posé devant lui, le fil en spirale détendu ; 2. le même dinosaure vert à la capsule argentée, couché sur le ventre, le cou posé au sol, les yeux fermés. » La planche M3 jointe. Fond magenta, format 2:1.
 
+Reçue le 13 décembre 2026, par Antigravity ; convertie (`npm run couches -- assets/hub/couches.json`) à l'échelle du dinosaure de 56 pixels de large : le poste et son micro font 45 × 43, le dinosaure couché 63 × 35. Sur la palette de la marche en attendant celle de la chambre ; à juger par Mathieu. Le fil du micro est resté en spirale, comme sur la planche M3.
+
 ### M7. Le poste en gros plan
 
 « En gros plan, de face, un petit poste de radio pour enfant des années 80, en plastique blanc un peu jauni, posé sur un coffre de bois : une poignée en haut, une façade bleue, un cadran sombre à traits blancs avec une aiguille rouge, deux curseurs orange, une grande grille de haut-parleur à lames bleues. À droite, son micro bleu, tenu près de nous, relié par un fil noir en spirale. Derrière, flou de couleurs seulement par tramage : le bas d'une fenêtre, la nuit bleue, une guirlande de Noël. Lumière dorée d'une lampe. Format paysage 2:1. » Le cadran et l'aiguille seront animés par le jeu : ils doivent être nets et bien de face.

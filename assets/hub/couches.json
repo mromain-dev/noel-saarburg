@@ -6,7 +6,27 @@
     {
       "source": "assets/sources/hub-balancoire-gemini.jpg",
       "rangees": [
-        { "noms": ["siege-repos", "siege-gauche", "siege-droite"], "hauteur": 20 }
+        {
+          "noms": [
+            "siege-repos",
+            "siege-gauche",
+            "siege-droite"
+          ],
+          "hauteur": 20
+        }
+      ]
+    },
+    {
+      "source": "assets/sources/hub-traces-gemini.jpg",
+      "vote": false,
+      "rangees": [
+        {
+          "noms": [
+            "trace-poste",
+            "trace-dinosaure"
+          ],
+          "hauteur": 43
+        }
       ]
     }
   ]
