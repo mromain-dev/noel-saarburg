@@ -16,7 +16,7 @@ D'où l'on part : la chambre ([hub.md](hub.md)). L'histoire : [histoire.md](hist
 | La route, cinq étapes | De 2026 à 1986 | Course contre la montre | Lotus Turbo Challenge 2 | **Retrouver** | Peter au volant, l'enfant à la radio | le poste | [route.md](route.md) |
 | Le relais | après 2026 | Aventure à pointer | Les Voyageurs du Temps | Répondre | Peter | le micro | [relais.md](relais.md) |
 | Le chalet | après 2016 | Gestion courte | Dune | Garder le feu | Peter | la boule à neige | [chalet.md](chalet.md) |
-| Les étangs gelés | après 2006 | Glisse et élan | Spindizzy Worlds | Jouer | l'enfant | la toupie | [etangs.md](etangs.md) |
+| Les étangs gelés | après 2006 | Glisse, élan, terrasses à explorer | Spindizzy Worlds | Jouer | l'enfant | la toupie | [etangs.md](etangs.md) |
 | La plaine | après 1996 | Marche et combat, long défilement | Shadow of the Beast | **Protéger** | Peter à pied, l'enfant sur le dinosaure | le dinosaure | [plaine.md](plaine.md) |
 | L'évasion | après 1986, à l'aube | Action à pied, puis tir en vaisseau | Turrican 2 | **Libérer** | Peter à pied, l'enfant aux commandes | la navette | [evasion.md](evasion.md) |
 | Le parc (l'épilogue) | le matin de Noël | Arène, à deux | Dynablaster | Jouer à deux | les deux | la fenêtre | [parc.md](parc.md) |

@@ -10,7 +10,45 @@ Des étangs gelés, reliés par des chenaux, au milieu des bouleaux et des sapin
 **On joue l'enfant**, pour la première fois. Il glisse sur la glace, en patins. Pas de frein : on prend de l'élan, on se laisse porter, on vire.
 Des étoiles sont tombées sur la glace. Il les ramasse. Peter est sur la rive, sa lanterne à la main : il regarde.
 
-Durée : trois à quatre minutes. Jeu évoqué : Spindizzy Worlds (l'élan, la glisse, des tableaux reliés qu'on explore ; pas ses chutes dans le vide, ni son chronomètre).
+Durée : quatre à cinq minutes. Jeu évoqué : Spindizzy Worlds. Depuis le 13 décembre 2026 (Mathieu), il doit se reconnaître dans la glisse, mais aussi **dans l'ambiance et dans les défis** : voir « Ce qui rappelle Spindizzy Worlds ». On ne reprend ni son chronomètre, ni la chute qui punit.
+
+## Ce qui rappelle Spindizzy Worlds
+
+Demandé par Mathieu le 13 décembre 2026. La glisse seule ne suffit pas. Trois choses doivent revenir : un monde, des défis, une façon d'explorer.
+On reprend des sensations et des mécaniques, jamais un nom, un tableau, une image ni une musique du jeu d'origine (voir « Droits » dans `CLAUDE.md`).
+
+### L'ambiance
+
+- **Un monde suspendu.** Les étangs sont des terrasses de glace, posées à des hauteurs différentes, comme les vrais étangs du plateau, retenus par leurs digues. Autour, pas de sol : la brume, et la nuit. La glace reflète le ciel : on glisse sur les étoiles.
+- **Un monde net, en blocs.** La glace est taillée en dalles carrées, de deux bleus, en damier. Les bords sont francs. Les talus, les digues et les rampes ont des formes simples, qui se lisent d'un coup d'œil.
+- **Calme et un peu étrange.** Personne d'autre que l'enfant sur la glace. Peter et sa lanterne sur la rive. Pas d'ennemi. Le monde attend qu'on le visite.
+- **La toupie.** Un son tenu suit la vitesse, grave à l'arrêt, aigu dans l'élan. La pirouette le fait chanter.
+- **La carte.** Une touche montre les étangs déjà vus, et les étoiles qui restent dans chacun. On y voit le monde se compléter.
+
+### Les défis
+
+Chaque défi est une pièce simple. Les étangs les combinent. Aucun ne fait perdre : rater, c'est refaire un bout de chemin.
+
+| Pièce | Ce qu'elle demande | Si on rate |
+| --- | --- | --- |
+| **La rampe** (une cascade gelée entre deux terrasses) | Assez d'élan pour monter. | On redescend en glissant, en arrière. |
+| **Le tremplin** (une bosse de neige tassée) | Arriver vite et droit, pour sauter un chenal ou une digue. | On retombe dans la congère d'en bas : « pouf ». |
+| **La langue de glace** (un passage étroit, sans congère) | Aller droit, ou lentement. | On tombe sur la terrasse d'en dessous, dans la neige. |
+| **La neige fraîche** | Elle freine. C'est le seul frein du jeu : on la cherche avant un passage fin. | |
+| **La glace noire** | Elle ne retient rien : pas de virage, il faut viser avant d'entrer. | On finit dans la congère. |
+| **La glace mince** | Elle renvoie, comme un ressort. Bien prise, elle lance vers une terrasse haute. | Elle renvoie vers la rive. |
+| **Le couloir de vent** | Il pousse dans un sens. Avec lui, on monte une rampe trop raide. Contre lui, il faut de l'élan. | Il ramène au début du couloir. |
+| **La lanterne éteinte** (sur un piquet, dans la glace) | Passer tout près : elle s'allume. Loin de là, un pont de glace se met à briller, et il porte. | |
+
+- **Tomber ne fait pas peur.** On tombe d'une terrasse sur celle d'en dessous, jamais dans le vide ni dans l'eau. La chute est courte, la neige reçoit, l'enfant rit. Une rampe ramène toujours en haut.
+- **Voir avant d'atteindre.** Dès le premier étang, on voit une étoile sur une terrasse haute, sans chemin. Le chemin se trouve plus tard, par un autre étang. C'est le plaisir du jeu d'origine : « comment va-t-on là-haut ? »
+- **Les étoiles hautes.** Quatre étoiles sur vingt et une demandent un vrai tour d'adresse (un saut long, une rampe sous le vent, une glace noire vers une langue de glace). Elles ne sont pas nécessaires pour finir : dix-sept suffisent. Le défi est là pour qui le veut.
+
+### Explorer
+
+- Les étangs ne se suivent plus en ligne. Du petit étang partent deux chenaux. On choisit. Certains chenaux sont des rampes : on ne les prend que dans un sens, ou avec de l'élan.
+- Une lanterne allumée dans un étang peut ouvrir un pont dans un autre. La carte le montre : le pont y brille.
+- L'aide ne change pas : si on traîne, une étoile brille plus fort. Si elle est derrière un pont, c'est la lanterne qui brille.
 
 ## Le passage
 
@@ -24,18 +62,20 @@ La ligne de la voix, avant la disquette 4 : « Tu sais patiner ? Moi oui. Regard
 - **Tournoyer.** Agir fait une pirouette : on garde son élan, on change de sens d'un coup. C'est la toupie.
 - **Ramasser les étoiles** : on passe dessus. Elles tintent, chacune sa note.
 
-**Cinq étangs**, un écran chacun, reliés par des chenaux. On passe de l'un à l'autre en glissant par le chenal : l'écran change d'un coup, comme d'un tableau à l'autre.
+**Cinq étangs**, un écran chacun, reliés par des chenaux et des rampes. On passe de l'un à l'autre en glissant : l'écran change d'un coup, comme d'un tableau à l'autre.
 
-| Étang | Ce qu'on y apprend | Étoiles |
-| --- | --- | --- |
-| 1. Le petit étang | Glisser, virer, s'arrêter dans la neige. | 3 |
-| 2. L'étang aux roseaux | Passer entre les touffes de roseaux. | 4 |
-| 3. Le grand étang | La vitesse : de longues courbes. Une île au milieu. | 5 |
-| 4. L'étang noir | La glace mince, plus sombre : elle craque, on rebondit vers la rive. | 4 |
-| 5. L'étang de la lune | Un rond presque parfait. Les étoiles y sont en cercle. | 5 |
+| Étang | Ce qu'on y apprend | Ses pièces | Étoiles (dont hautes) |
+| --- | --- | --- | --- |
+| 1. Le petit étang | Glisser, virer, s'arrêter dans la neige. Une étoile en haut, hors d'atteinte pour l'instant. | la neige fraîche, une rampe douce | 3 (1) |
+| 2. L'étang aux roseaux | Viser : des langues de glace entre les roseaux. | la langue de glace, la neige fraîche, une lanterne | 4 |
+| 3. Le grand étang | L'élan : deux terrasses, une île. On monte par la rampe, on saute vers l'île. | la rampe, le tremplin, le couloir de vent | 5 (1) |
+| 4. L'étang noir | Viser avant d'entrer, et se servir du rebond. | la glace noire, la glace mince, une lanterne | 4 (1) |
+| 5. L'étang de la lune | Tout ensemble, en douceur. Un rond presque parfait, les étoiles en cercle, une au centre, en haut. | le pont de glace (ouvert par les deux lanternes), le tremplin | 5 (1) |
+
+Les chemins : du petit étang, un chenal va aux roseaux, une rampe douce au grand étang. Des roseaux et du grand étang, on va à l'étang noir. L'étang de la lune est le plus haut : on y monte du grand étang (la rampe sous le vent) ou de l'étang noir (le rebond de la glace mince). Une rampe descend de chaque étang vers le petit : on revient toujours.
 
 - **La glace mince** ne casse pas : elle craque, plie, et renvoie l'enfant en arrière, en riant. Personne ne tombe à l'eau.
-- **On ne perd pas.** Pas de chronomètre, pas de vie, pas de Guru Meditation. C'est la seule épreuve sans défaite, avec le relais.
+- **On ne perd pas.** Pas de chronomètre, pas de vie, pas de Guru Meditation. C'est la seule épreuve sans défaite, avec le relais. Les défis sont là, mais rater ne coûte qu'un détour.
 - **La fin** : les vingt et une étoiles ramassées, ou dix-sept au moins et un tour par le dernier étang. Elles remontent au ciel.
 - **Si on traîne** (deux minutes sans étoile nouvelle) : une étoile qui reste se met à briller plus fort. Le jeu aide sans rien dire.
 
@@ -48,7 +88,10 @@ La ligne de la voix, avant la disquette 4 : « Tu sais patiner ? Moi oui. Regard
 
 ## L'écran
 
-- 320 × 256, vue de dessus, un peu penchée. Pas de vue en losange : la glisse se lit mieux à plat, et le code reste simple.
+- 320 × 256, vue de dessus, un peu penchée. La vue en losange avait été écartée (la glisse se lit mieux à plat, le code reste simple). Avec les terrasses, la question se repose : voir « Questions pour Mathieu ».
+- Les hauteurs doivent se lire sans effort : le flanc des terrasses est dessiné, plus sombre ; l'ombre de l'enfant reste au sol quand il saute ; une rampe est rayée dans le sens de la pente.
+- Le damier de la glace : deux bleus proches, des dalles de 16 pixels. Il donne la vitesse à l'œil, comme le sol du jeu d'origine.
+- Autour des terrasses : la brume (`src/gfx/brume.ts`) et les étoiles, pas de sol.
 - L'enfant fait 12 × 16 pixels. Son ombre est sous lui : elle dit où il est quand il tournoie.
 - En haut : les étoiles ramassées, en petites lumières. Rien d'autre.
 - La glace reflète la lune et la lanterne (`src/gfx/lumiere.ts`, les reflets). Les traits des patins sont une couche à part, gardée pour tout l'étang.
@@ -100,16 +143,22 @@ Palette commune aux cinq étangs. L'enfant garde ses couleurs de l'intro (cheveu
    - Sans commande, l'enfant garde 90 % de sa vitesse après une seconde.
    - Une congère l'arrête ; il ne sort jamais de la glace.
    - La même graine et les mêmes actions donnent le même trajet.
-2. **Les cinq étangs.** `carte.ts`, `etoiles.ts`, les chenaux, la glace mince, la fin, l'aide.
-   - Chaque étoile peut être atteinte (un joueur de test les ramasse toutes).
-   - On ne peut être bloqué nulle part.
-3. **L'écran complet, dessiné par code** : les traits des patins, Peter sur la rive, la vue d'ensemble de la fin.
+2. **Les cinq étangs et leurs pièces.** En deux temps.
+   - **2a. Les hauteurs.** `carte.ts` (une carte en texte : la matière et la hauteur de chaque case), la pente dans `glisse.ts` (la rampe, la chute courte, le tremplin), la neige fraîche, la glace noire, la glace mince, `etoiles.ts`, les chenaux.
+   - **2b. Ce qui s'ouvre.** Le couloir de vent, les lanternes et les ponts de glace, la fin, l'aide.
+   - Chaque étoile peut être atteinte (un joueur de test les ramasse toutes, les hautes aussi).
+   - Dix-sept étoiles se ramassent sans aucun saut long.
+   - On ne peut être bloqué nulle part : de toute case, un chemin ramène au petit étang.
+   - Une chute ne descend jamais de plus d'une terrasse, et finit toujours dans la neige.
+3. **L'écran complet, dessiné par code** : le damier, les terrasses et leurs flancs, la brume autour, les traits des patins, Peter sur la rive, la carte, la vue d'ensemble de la fin.
 4. **La lumière, les reflets, la brume.** Des brouillons d'abord pour la glace ([effets.md](effets.md)).
 5. **Les images.**
 6. **Le son, la musique, la fin** : `halteFinie(this, 'etangs')`.
 
 ## Questions pour Mathieu
 
+- **La vue en losange** (13 décembre) ? C'est le signe le plus fort du jeu d'origine, et elle montre bien les hauteurs. La glisse ne change pas : seule l'image tourne d'un huitième de tour. Mais les flèches poussent alors en biais, les images des étangs se demandent autrement, et il faut une session de plus. Mon avis : garder la vue de dessus penchée pour Noël, avec les flancs dessinés ; essayer le losange sur le banc si le temps reste.
+- **Les défis ci-dessus** : est-ce bien ce que tu attends ? Lesquels te rappellent le plus le jeu ?
 - **Des patins, ou des bottes** qui glissent ? Les patins font un plus beau trait.
 - **Un vrai étang** des Mille Étangs à faire reconnaître ?
 - **Le téléphone penché** : on essaie ?

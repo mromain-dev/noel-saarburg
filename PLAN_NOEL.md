@@ -81,7 +81,8 @@ Chaque document garde ses étapes. Ici : lesquelles pour Noël, et quoi couper s
 
 **Les étangs gelés (lot 7)** : les étapes 1 à 6.
 
-- À couper si besoin : le téléphone penché (déjà en bonus) ; puis la brume ; puis deux étangs (on garde le petit, le grand et celui de la lune, et treize étoiles).
+- Depuis le 13 décembre (Mathieu) : l'ambiance et les défis doivent aussi rappeler Spindizzy Worlds (terrasses, rampes, tremplins, lanternes et ponts : [docs/etangs.md](docs/etangs.md), « Ce qui rappelle Spindizzy Worlds »). L'étape 2 se fait en deux temps (2a, 2b).
+- À couper si besoin : le téléphone penché (déjà en bonus) ; puis le couloir de vent ; puis deux étangs (on garde le petit, le grand et celui de la lune, et treize étoiles). Les terrasses, la rampe, le tremplin et la brume autour ne se coupent pas : ce sont eux qui font l'ambiance.
 - À garder toujours : les traits des patins et la vue d'ensemble de la fin. C'est le sourire de l'épreuve.
 
 **La plaine (lot 4)** : les étapes 1 à 6.
@@ -118,7 +119,7 @@ Cinq pistes avancent en même temps, chacune dans ses dossiers ([PLAN_FIL.md](PL
 | C3 | Le vol | Étape 3 : le ciel, l'aube, la neige | C2 | 15 déc. | à faire |
 | C4 | Le vol | Étapes 4 et 5 : les images, le looping, la fin | C3 ; les images | 18 déc. | à faire |
 | D1 | Les étangs | Étape 1 : la glisse, et un écran d'essai à régler avec Mathieu | | 12 déc. | **faite** (10 déc.) |
-| D2 | Les étangs | Étape 2 : les étangs, les étoiles, la glace mince | D1 | 14 déc. | à faire |
+| D2 | Les étangs | Étape 2 : les étangs en terrasses, les pièces (rampe, tremplin, glaces), les étoiles (2a) ; le vent, les lanternes et les ponts (2b) | D1 | 15 déc. | à faire |
 | D3 | Les étangs | Étape 3 : l'écran complet, les traits, la vue d'ensemble ; écrire ses prompts | D2 | 16 déc. | à faire |
 | D4 | Les étangs | Étapes 4 à 6 : la lumière, les images, la fin | D3 ; les images | 19 déc. | à faire |
 | E1 | La musique | Le vol : la grande musique | | 15 déc. | à faire |
