@@ -34,5 +34,117 @@
   "dinosaure-couche": [
     92,
     46
+  ],
+  "herbe-1": [
+    277,
+    7
+  ],
+  "herbe-2": [
+    302,
+    9
+  ],
+  "herbe-3": [
+    375,
+    17
+  ],
+  "herbe-4": [
+    311,
+    19
+  ],
+  "herbe-5": [
+    264,
+    24
+  ],
+  "herbe-6": [
+    258,
+    28
+  ],
+  "montagnes": [
+    903,
+    92
+  ],
+  "collines": [
+    565,
+    66
+  ],
+  "sapins": [
+    610,
+    44
+  ],
+  "nuages-1": [
+    303,
+    48
+  ],
+  "nuages-2": [
+    248,
+    22
+  ],
+  "nuages-3": [
+    196,
+    13
+  ],
+  "ruines": [
+    213,
+    62
+  ],
+  "foret": [
+    338,
+    78
+  ],
+  "chalet": [
+    133,
+    60
+  ],
+  "puits": [
+    33,
+    40
+  ],
+  "arbre": [
+    83,
+    84
+  ],
+  "herbes-hautes": [
+    63,
+    56
+  ],
+  "crayons": [
+    92,
+    64
+  ],
+  "peter-debout": [
+    11,
+    41
+  ],
+  "peter-marche-1": [
+    23,
+    41
+  ],
+  "peter-marche-2": [
+    20,
+    41
+  ],
+  "peter-marche-3": [
+    26,
+    41
+  ],
+  "peter-marche-4": [
+    22,
+    41
+  ],
+  "peter-baisse": [
+    31,
+    26
+  ],
+  "peter-lance-1": [
+    28,
+    41
+  ],
+  "peter-lance-2": [
+    26,
+    40
+  ],
+  "peter-lance-3": [
+    29,
+    41
   ]
 }

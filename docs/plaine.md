@@ -116,7 +116,7 @@ Peter lance du côté où il regarde. Au doigt, toucher le haut le tourne et lan
 
 ## Les images
 
-Palette : celle de la marche, pour reprendre Peter (`assets/bouteille/peter.json`). À commander (partie à créer dans [prompts-gemini.md](prompts-gemini.md)) :
+Palette : celle de la plaine (`assets/plaine/plaine.palette.json`), depuis le 13 décembre 2026. Commandées (partie à créer dans [prompts-gemini.md](prompts-gemini.md)) :
 
 | Image | Taille à l'écran |
 | --- | --- |
@@ -208,5 +208,18 @@ La mesure (navigateur sans fenêtre, version compilée, 10 décembre) : **0,4 à
 - Valider la ligne de l'écran de défaite : « IL S'EST RÉVEILLÉ. IL SE RENDORT. » (au lieu de « TU AS PERDU CONNAISSANCE DANS LA NEIGE. »).
 
 **La maquette de l'ambiance** (13 décembre 2026, voir « L'ambiance ») : le décor dessiné par code a changé. Le ciel tire vers le mauve à l'horizon. Trois bandes de nuages dérivent (`nuages`, `dessins.ts`). La lune est grande, elle monte en sortant, avec un halo. Le sol est fait de six lanières d'herbe (`LANIERES`, `sol`) : chacune défile d'un bloc, à une vitesse en seizièmes ; on marche sur la troisième, à la vitesse 1. Quatre puits à lanterne bordent le chemin (`PUITS`, `rendu.ts`) ; leur lueur baisse à l'aube. Le premier plan a plus d'herbes.
+
+**Le décor et Peter en images** (13 décembre 2026) : les six planches d'Antigravity sont dans le jeu (`npm run couches -- assets/plaine/couches.json`, `src/plaine/images.ts`). Mathieu a choisi l'étrange : ce sont les versions `-etrange` des objets, des lointains et des nuages.
+
+- **Une palette pour la plaine** : `assets/plaine/plaine.palette.json`, 200 couleurs, calculée sur toutes ses images (le dinosaure, Peter, le décor). Celle de la marche manquait de verts.
+- **Les plans** gardent leurs vitesses. Les montagnes, les collines (la toupie, les dominos) et les sapins sont des bandes qui se répètent. Les six lanières d'herbe se recouvrent, la frange de l'une sur le bas de l'autre (`IMAGES`, `rendu.ts`).
+- **Les nuages** sont ramenés à trois teintes d'après leur clarté : le jeu les peint aux couleurs de la nuit, puis de l'aube. On y devine une baleine, un chat, un ours.
+- **Les lieux** : les ruines (leurs cubes de bois, l'escalier dans le vide), la forêt aux étoiles, le chalet. Les collines sont calées pour qu'aucun jouet ne passe derrière les ruines.
+- **Au bord du chemin** : les quatre puits, et trois vieux arbres à balançoire et à fruits dorés (`ARBRES`).
+- **Le premier plan** : de hautes herbes givrées et la clôture de crayons de couleur.
+- **Ce qui brille** (lanternes, fenêtres, étoiles, fruits) garde sa couleur la nuit. La lanterne des puits et celle de Peter font une lueur.
+- **Peter** : neuf poses, le manteau bleu nuit, la lanterne en main. Il se pose par le milieu de son corps.
+- `?dessins#plaine` montre tout ce qui est dessiné par code, pour comparer.
+- **Reste à demander** : les ombres et le bonhomme de neige (encore dessinés par code).
 
 Prochaine étape : **B3**, le ciel, la lumière, la neige, et les prompts des images.

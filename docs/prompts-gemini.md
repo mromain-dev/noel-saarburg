@@ -1439,16 +1439,16 @@ Six planches, à faire par Antigravity ([COMMANDES_IMAGES.md](../COMMANDES_IMAGE
 
 | Ordre | Fichier | Sujet | Disposition | Format | Image à joindre | Taille dans le jeu | État |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| U1 | `plaine-herbe-gemini.jpg` | les six lanières d'herbe | 6 bandes l'une sous l'autre | 16:9 | aucune | 512 de large ; 6, 7, 17, 17, 21 et 26 de haut | à demander |
-| U2 | `plaine-objets-gemini.jpg` | le puits, le grand arbre, les herbes hautes, les piquets | 1 rangée de 4 | 16:9 | `plaine-dinosaure-gemini.jpg` (pour le style) | puits 34 × 38 ; arbre 90 × 120 ; herbes 60 × 40 ; piquets 80 × 60 | à demander |
-| U3 | `plaine-lointains-gemini.jpg` | les montagnes, les collines, les sapins | 3 panoramas l'un sous l'autre | 16:9 | `plaine-dinosaure-gemini.jpg` (pour le style) | 640 × 92, 768 × 58, 896 × 58 | à demander |
-| U4 | `plaine-nuages-gemini.jpg` | les trois bandes de nuages | 3 bandes l'une sous l'autre | 16:9 | aucune | 640 × 34, 512 × 20, 448 × 11 | à demander |
-| U5 | `plaine-lieux-gemini.jpg` | les ruines, la forêt, le chalet | 3 images l'une sous l'autre | carré | `marche-chateau-gemini.jpg` (pour le château) | ruines 96 × 52 ; forêt 560 × 68 ; chalet 72 × 54 | à demander |
-| U6 | `plaine-peter-gemini.jpg` | Peter à la lanterne : debout, la marche, baissé, le lancer | 3 rangées de 3 | 4:3 | `porteur-canva.png` | 24 × 40 | à demander |
+| U1 | `plaine-herbe-gemini.jpg` | les six lanières d'herbe | 6 bandes l'une sous l'autre | 16:9 | aucune | 512 de large ; 6, 7, 17, 17, 21 et 26 de haut | reçue le 13 décembre 2026, par Antigravity ; convertie ; dans le jeu |
+| U2 | `plaine-objets-gemini.jpg` | le puits, le grand arbre, les herbes hautes, les piquets | 1 rangée de 4 | 16:9 | `plaine-dinosaure-gemini.jpg` (pour le style) | puits 34 × 38 ; arbre 90 × 120 ; herbes 60 × 40 ; piquets 80 × 60 | reçue le 13 décembre 2026, par Antigravity ; convertie ; dans le jeu |
+| U3 | `plaine-lointains-gemini.jpg` | les montagnes, les collines, les sapins | 3 panoramas l'un sous l'autre | 16:9 | `plaine-dinosaure-gemini.jpg` (pour le style) | 640 × 92, 768 × 58, 896 × 58 | reçue le 13 décembre 2026, par Antigravity ; convertie ; dans le jeu |
+| U4 | `plaine-nuages-gemini.jpg` | les trois bandes de nuages | 3 bandes l'une sous l'autre | 16:9 | aucune | 640 × 34, 512 × 20, 448 × 11 | reçue le 13 décembre 2026, par Antigravity ; convertie ; dans le jeu |
+| U5 | `plaine-lieux-gemini.jpg` | les ruines, la forêt, le chalet | 3 images l'une sous l'autre | carré | `marche-chateau-gemini.jpg` (pour le château) | ruines 96 × 52 ; forêt 560 × 68 ; chalet 72 × 54 | reçue le 13 décembre 2026, par Antigravity ; convertie ; dans le jeu |
+| U6 | `plaine-peter-gemini.jpg` | Peter à la lanterne : debout, la marche, baissé, le lancer | 3 rangées de 3 | 4:3 | `porteur-canva.png` | 24 × 40 | reçue le 13 décembre 2026, par Antigravity ; convertie ; dans le jeu |
 
 L'ordre compte : l'herbe et le puits font l'ambiance, on les voit pendant cinq minutes.
 
-**Deux versions** : U1 à U4 ont été reçues le 13 décembre 2026 avec les premiers prompts, sages. U2, U3 et U4 ont ensuite gagné leur part d'étrange (« L'étrange : … ») et se redemandent sous un autre nom, `-etrange` (commandes 14 à 16), avec la première image jointe. Mathieu choisira à l'œil, image par image. Les lucioles de U1 seront faites par le jeu.
+**Deux versions** : U1 à U4 ont été reçues le 13 décembre 2026 avec les premiers prompts, sages. U2, U3 et U4 ont ensuite gagné leur part d'étrange (« L'étrange : … ») et se redemandent sous un autre nom, `-etrange` (commandes 14 à 16), avec la première image jointe. Mathieu a choisi l'étrange : le jeu prend les versions `-etrange`. Les lucioles de U1 seront faites par le jeu.
 
 ### U1. Les lanières d'herbe
 
@@ -1536,7 +1536,7 @@ Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien net
 
 ### La conversion
 
-Pour la session qui intégrera ces images : `npm run couches -- assets/plaine/couches.json --seulement …`, sur la palette de la marche. Chaque lanière d'herbe remplace sa toile dans `sol()` (`src/plaine/dessins.ts`) : même hauteur, même frange qui dépasse (`LANIERES`, `brins`). Le jeu teinte chaque image pour la nuit et pour l'aube (`teinter`, `src/plaine/images.ts`), comme le dinosaure. La lueur des lanternes et le halo de la lune restent faits par le code.
+Fait le 13 décembre 2026 : `npm run couches -- assets/plaine/couches.json`, sur une palette propre à la plaine (`assets/plaine/plaine.palette.json`, 200 couleurs : celle de la marche manquait de verts). Les bandes se découpent par leur `zone` dans la planche ; Peter aussi, pose par pose, car un trait de sol relie les trois images de chaque rangée. Ce qui suit était le plan : Chaque lanière d'herbe remplace sa toile dans `sol()` (`src/plaine/dessins.ts`) : même hauteur, même frange qui dépasse (`LANIERES`, `brins`). Le jeu teinte chaque image pour la nuit et pour l'aube (`teinter`, `src/plaine/images.ts`), comme le dinosaure. La lueur des lanternes et le halo de la lune restent faits par le code.
 
 ## Avant de m'envoyer les images
 

@@ -8,7 +8,21 @@ import { DISPOSITIONS } from '../input/manetteAEcran';
 import { montrerLaManetteAEcran } from '../input/manetteAEcranPage';
 import { type DoigtDeLaPlaine, commandesVides, lireLesCommandes, memoireDesCommandes } from '../plaine/commandes';
 import { type EtatDeLaPlaine, etatDeDepart } from '../plaine/etat';
-import { type ImageEnCouleurs, NOMS_DU_DINO, type NomDuDino, type PosesEnImages, posesEnImages } from '../plaine/images';
+import {
+  type DecorEnImages,
+  type ImageEnCouleurs,
+  NOMS_DE_PETER,
+  NOMS_DU_DECOR,
+  NOMS_DU_DINO,
+  type NomDePeter,
+  type NomDuDecor,
+  type NomDuDino,
+  type PeterEnImages,
+  type PosesEnImages,
+  decorEnImages,
+  peterEnImages,
+  posesEnImages,
+} from '../plaine/images';
 import { avancer, reprendre } from '../plaine/plaine';
 import { CENTRE, RenduDeLaPlaine } from '../plaine/rendu';
 import { RECIT_DE_LA_DEFAITE } from '../plaine/textes';
@@ -70,8 +84,9 @@ export class PlaineScene extends Phaser.Scene {
     if (this.textures.exists('plaine')) this.textures.remove('plaine');
     this.surcouche = this.textures.addCanvas('plaine', canvas)!;
     this.add.image(0, 0, 'plaine').setOrigin(0);
-    // « ?dessins » garde le dinosaure dessiné par code, pour comparer.
-    this.rendu = new RenduDeLaPlaine(this.etat, this.iconeDeLaBoule(), params.has('dessins') ? null : this.dinoEnImages());
+    // « ?dessins » garde tout ce qui est dessiné par code (le décor, le dinosaure, Peter), pour comparer.
+    const dessins = params.has('dessins');
+    this.rendu = new RenduDeLaPlaine(this.etat, this.iconeDeLaBoule(), dessins ? null : this.dinoEnImages(), dessins ? null : this.decorEnImages(), dessins ? null : this.peterEnImages());
 
     // Le clavier se lit par place de touche (AZERTY et QWERTY jouent pareil).
     const bas = (e: KeyboardEvent) => {
@@ -120,21 +135,36 @@ export class PlaineScene extends Phaser.Scene {
   }
 
   /** Les neuf poses du dinosaure, si elles sont chargées (sinon le rendu le dessine). */
+  /** Une image chargée de la plaine (assets/plaine/<nom>.png), en mots de couleur ; rien si elle manque. */
+  private imageDe(nom: string): ImageEnCouleurs | undefined {
+    const cle = `plaine-${nom}`;
+    if (!this.textures.exists(cle)) return undefined;
+    const source = this.textures.get(cle).getSourceImage() as HTMLImageElement;
+    const tampon = document.createElement('canvas');
+    tampon.width = source.width;
+    tampon.height = source.height;
+    const tctx = tampon.getContext('2d', { willReadFrequently: true })!;
+    tctx.drawImage(source, 0, 0);
+    const p = tctx.getImageData(0, 0, source.width, source.height);
+    return { l: p.width, h: p.height, px: new Uint32Array(p.data.buffer) };
+  }
+
   private dinoEnImages(): PosesEnImages | null {
     const images: Partial<Record<NomDuDino, ImageEnCouleurs>> = {};
-    for (const nom of NOMS_DU_DINO) {
-      const cle = `plaine-dinosaure-${nom}`;
-      if (!this.textures.exists(cle)) return null;
-      const source = this.textures.get(cle).getSourceImage() as HTMLImageElement;
-      const tampon = document.createElement('canvas');
-      tampon.width = source.width;
-      tampon.height = source.height;
-      const tctx = tampon.getContext('2d', { willReadFrequently: true })!;
-      tctx.drawImage(source, 0, 0);
-      const p = tctx.getImageData(0, 0, source.width, source.height);
-      images[nom] = { l: p.width, h: p.height, px: new Uint32Array(p.data.buffer) };
-    }
+    for (const nom of NOMS_DU_DINO) images[nom] = this.imageDe(`dinosaure-${nom}`);
     return posesEnImages(images);
+  }
+
+  private decorEnImages(): DecorEnImages | null {
+    const images: Partial<Record<NomDuDecor, ImageEnCouleurs>> = {};
+    for (const nom of NOMS_DU_DECOR) images[nom] = this.imageDe(nom);
+    return decorEnImages(images);
+  }
+
+  private peterEnImages(): PeterEnImages | null {
+    const images: Partial<Record<NomDePeter, ImageEnCouleurs>> = {};
+    for (const nom of NOMS_DE_PETER) images[nom] = this.imageDe(`peter-${nom}`);
+    return peterEnImages(images);
   }
 
   /** Les doigts posés (ou la souris enfoncée), en pixels du jeu. Les tableaux sont gardés d'un pas à l'autre. */

@@ -55,3 +55,85 @@ describe('le dinosaure de la plaine en images', () => {
     expect(posesEnImages(sansUne)).toBeNull();
   });
 });
+
+// ---------- Le décor et Peter, avec les vraies images du dépôt ----------
+
+import { readFileSync } from 'node:fs';
+import { PNG } from 'pngjs';
+import { H, W } from '../src/config';
+import { etatDeDepart } from '../src/plaine/etat';
+import { NOMS_DE_PETER, NOMS_DU_DECOR, decorEnImages, imageTeintee, milieuDeLaLumiere, nuagesEnTeintes, peterEnImages } from '../src/plaine/images';
+import { RenduDeLaPlaine, TRANSITION, xDuDinoAuDebut } from '../src/plaine/rendu';
+import { MOMENTS } from '../src/plaine/veilles';
+import { LONG, maxCouleursParLigne } from './couleurs';
+
+function lire(nom: string): ImageEnCouleurs {
+  const png = PNG.sync.read(readFileSync(`assets/plaine/${nom}.png`));
+  return { l: png.width, h: png.height, px: new Uint32Array(png.data.buffer, png.data.byteOffset, png.width * png.height).slice() };
+}
+
+describe('le décor et Peter de la plaine en images', () => {
+  const decor = () => decorEnImages(Object.fromEntries(NOMS_DU_DECOR.map((n) => [n, lire(n)])));
+  const peter = () => peterEnImages(Object.fromEntries(NOMS_DE_PETER.map((n) => [n, lire(`peter-${n}`)])));
+  const dino = () => posesEnImages(Object.fromEntries(NOMS_DU_DINO.map((n) => [n, lire(`dinosaure-${n}`)])));
+
+  it('toutes les images sont là ; il en manque une, et le jeu garde ses dessins', () => {
+    expect(decor()).not.toBeNull();
+    expect(peter()).not.toBeNull();
+    expect(decorEnImages({})).toBeNull();
+    expect(peterEnImages({})).toBeNull();
+  });
+
+  it('ce qui brille ne s’éteint pas la nuit : la lanterne du puits garde sa couleur', () => {
+    const img = lire('puits');
+    const m = milieuDeLaLumiere(img);
+    const i = m.y * img.l + m.x;
+    const p = imageTeintee(img, true);
+    expect(teinter(p, 0)[i]).toBe(teinter(p, DOSE)[i]);
+    // Sans les lumières, elle s'assombrit comme le reste.
+    const q = imageTeintee(img, false);
+    expect(teinter(q, 0)[i]).not.toBe(teinter(q, DOSE)[i]);
+  });
+
+  it('les nuages se ramènent à trois teintes, le dessous, le corps, le dessus', () => {
+    const n = nuagesEnTeintes(lire('nuages-1'));
+    const vus = new Set(n.px);
+    expect([...vus].sort()).toEqual([0, 1, 2, 3]);
+  });
+
+  it('Peter a ses neuf poses, toutes à sa taille, la lanterne en main', () => {
+    const p = peter()!;
+    for (const pose of [p.debout, ...p.marche, ...p.lance]) {
+      expect(pose.image.h).toBeGreaterThanOrEqual(38);
+      expect(pose.image.h).toBeLessThanOrEqual(42);
+      expect(pose.x).toBeGreaterThan(0);
+      expect(pose.x).toBeLessThan(pose.image.l);
+    }
+    expect(p.baisse.image.h).toBeLessThan(p.debout.image.h);
+  });
+
+  it(
+    'l’écran en images tient sous 256 couleurs par ligne, de la nuit à l’aube',
+    () => {
+      const d = decor();
+      const pe = peter();
+      const di = dino();
+      for (let rang = 0; rang < MOMENTS.length; rang++) {
+        for (const dans of [0, TRANSITION / 2, MOMENTS[rang].duree - 1]) {
+          const e = etatDeDepart(3);
+          e.moment = rang;
+          e.dansLeMoment = dans;
+          e.pas = dans;
+          e.dino.x = xDuDinoAuDebut(rang) + dans * 0.24;
+          e.dino.pose = 'marche';
+          e.peter.x = e.dino.x + 40;
+          const mots = new Uint32Array(W * H);
+          new RenduDeLaPlaine(e, undefined, di, d, pe).dessiner(mots, 0.5);
+          for (let i = 0; i < W * H; i++) if (mots[i] >>> 24 !== 255) throw new Error(`pixel vide en ${i % W}, ${Math.floor(i / W)} (${MOMENTS[rang].nom})`);
+          expect(maxCouleursParLigne(new Uint8Array(mots.buffer), W, H)).toBeLessThanOrEqual(256);
+        }
+      }
+    },
+    LONG,
+  );
+});

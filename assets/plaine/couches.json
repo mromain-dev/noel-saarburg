@@ -1,14 +1,368 @@
 {
-  "reprendre": "assets/marche/marche.palette.json",
+  "palette": "assets/plaine/plaine.palette.json",
   "tailles": "assets/plaine/tailles.json",
+  "total": 200,
+  "chaudes": 40,
+  "fixes": [
+    "#eeeeff"
+  ],
   "planches": [
     {
       "source": "assets/sources/plaine-dinosaure-gemini.jpg",
       "rangees": [
-        { "noms": ["dinosaure-marche-1", "dinosaure-marche-2", "dinosaure-marche-3"], "hauteur": 72 },
-        { "noms": ["dinosaure-marche-4", "dinosaure-marche-5", "dinosaure-marche-6"], "hauteur": 72 },
-        { "noms": ["dinosaure-baille", "dinosaure-assis", "dinosaure-couche"], "hauteurs": { "dinosaure-baille": 72, "dinosaure-assis": 72, "dinosaure-couche": 46 } }
+        {
+          "noms": [
+            "dinosaure-marche-1",
+            "dinosaure-marche-2",
+            "dinosaure-marche-3"
+          ],
+          "hauteur": 72
+        },
+        {
+          "noms": [
+            "dinosaure-marche-4",
+            "dinosaure-marche-5",
+            "dinosaure-marche-6"
+          ],
+          "hauteur": 72
+        },
+        {
+          "noms": [
+            "dinosaure-baille",
+            "dinosaure-assis",
+            "dinosaure-couche"
+          ],
+          "hauteurs": {
+            "dinosaure-baille": 72,
+            "dinosaure-assis": 72,
+            "dinosaure-couche": 46
+          }
+        }
       ]
+    }
+  ],
+  "couches": [
+    {
+      "nom": "herbe-1",
+      "source": "assets/sources/plaine-herbe-gemini.jpg",
+      "zone": [
+        0,
+        50,
+        1344,
+        34
+      ],
+      "hauteur": 7
+    },
+    {
+      "nom": "herbe-2",
+      "source": "assets/sources/plaine-herbe-gemini.jpg",
+      "zone": [
+        0,
+        128,
+        1344,
+        40
+      ],
+      "hauteur": 9
+    },
+    {
+      "nom": "herbe-3",
+      "source": "assets/sources/plaine-herbe-gemini.jpg",
+      "zone": [
+        0,
+        213,
+        1344,
+        61
+      ],
+      "hauteur": 17
+    },
+    {
+      "nom": "herbe-4",
+      "source": "assets/sources/plaine-herbe-gemini.jpg",
+      "zone": [
+        0,
+        319,
+        1344,
+        82
+      ],
+      "hauteur": 19
+    },
+    {
+      "nom": "herbe-5",
+      "source": "assets/sources/plaine-herbe-gemini.jpg",
+      "zone": [
+        0,
+        444,
+        1344,
+        122
+      ],
+      "hauteur": 24
+    },
+    {
+      "nom": "herbe-6",
+      "source": "assets/sources/plaine-herbe-gemini.jpg",
+      "zone": [
+        0,
+        610,
+        1344,
+        146
+      ],
+      "hauteur": 28
+    },
+    {
+      "nom": "montagnes",
+      "source": "assets/sources/plaine-lointains-etrange-gemini.jpg",
+      "zone": [
+        0,
+        73,
+        1344,
+        137
+      ],
+      "hauteur": 92
+    },
+    {
+      "nom": "collines",
+      "source": "assets/sources/plaine-lointains-etrange-gemini.jpg",
+      "zone": [
+        0,
+        307,
+        1344,
+        157
+      ],
+      "hauteur": 66
+    },
+    {
+      "nom": "sapins",
+      "source": "assets/sources/plaine-lointains-etrange-gemini.jpg",
+      "zone": [
+        0,
+        584,
+        1344,
+        97
+      ],
+      "hauteur": 44
+    },
+    {
+      "nom": "nuages-1",
+      "source": "assets/sources/plaine-nuages-etrange-gemini.jpg",
+      "zone": [
+        0,
+        30,
+        1024,
+        162
+      ],
+      "hauteur": 48
+    },
+    {
+      "nom": "nuages-2",
+      "source": "assets/sources/plaine-nuages-etrange-gemini.jpg",
+      "zone": [
+        0,
+        274,
+        1024,
+        91
+      ],
+      "hauteur": 22
+    },
+    {
+      "nom": "nuages-3",
+      "source": "assets/sources/plaine-nuages-etrange-gemini.jpg",
+      "zone": [
+        0,
+        461,
+        1024,
+        68
+      ],
+      "hauteur": 13
+    },
+    {
+      "nom": "ruines",
+      "source": "assets/sources/plaine-lieux-gemini.jpg",
+      "zone": [
+        100,
+        51,
+        860,
+        250
+      ],
+      "hauteur": 62
+    },
+    {
+      "nom": "foret",
+      "source": "assets/sources/plaine-lieux-gemini.jpg",
+      "zone": [
+        0,
+        419,
+        1024,
+        236
+      ],
+      "hauteur": 78
+    },
+    {
+      "nom": "chalet",
+      "source": "assets/sources/plaine-lieux-gemini.jpg",
+      "zone": [
+        240,
+        740,
+        545,
+        245
+      ],
+      "rogner": true,
+      "hauteur": 60
+    },
+    {
+      "nom": "puits",
+      "source": "assets/sources/plaine-objets-etrange-gemini.jpg",
+      "zone": [
+        30,
+        183,
+        290,
+        395
+      ],
+      "rogner": true,
+      "hauteur": 40
+    },
+    {
+      "nom": "arbre",
+      "source": "assets/sources/plaine-objets-etrange-gemini.jpg",
+      "zone": [
+        322,
+        150,
+        410,
+        430
+      ],
+      "rogner": true,
+      "hauteur": 84
+    },
+    {
+      "nom": "herbes-hautes",
+      "source": "assets/sources/plaine-objets-etrange-gemini.jpg",
+      "zone": [
+        735,
+        183,
+        268,
+        395
+      ],
+      "rogner": true,
+      "hauteur": 56
+    },
+    {
+      "nom": "crayons",
+      "source": "assets/sources/plaine-objets-etrange-gemini.jpg",
+      "zone": [
+        1025,
+        183,
+        290,
+        395
+      ],
+      "rogner": true,
+      "hauteur": 64
+    },
+    {
+      "nom": "peter-debout",
+      "source": "assets/sources/plaine-peter-gemini.jpg",
+      "zone": [
+        150,
+        27,
+        290,
+        249
+      ],
+      "rogner": true,
+      "echelle": 0.165
+    },
+    {
+      "nom": "peter-marche-1",
+      "source": "assets/sources/plaine-peter-gemini.jpg",
+      "zone": [
+        440,
+        27,
+        280,
+        249
+      ],
+      "rogner": true,
+      "echelle": 0.165
+    },
+    {
+      "nom": "peter-marche-2",
+      "source": "assets/sources/plaine-peter-gemini.jpg",
+      "zone": [
+        720,
+        27,
+        287,
+        249
+      ],
+      "rogner": true,
+      "echelle": 0.165
+    },
+    {
+      "nom": "peter-marche-3",
+      "source": "assets/sources/plaine-peter-gemini.jpg",
+      "zone": [
+        150,
+        315,
+        290,
+        249
+      ],
+      "rogner": true,
+      "echelle": 0.165
+    },
+    {
+      "nom": "peter-marche-4",
+      "source": "assets/sources/plaine-peter-gemini.jpg",
+      "zone": [
+        440,
+        315,
+        280,
+        249
+      ],
+      "rogner": true,
+      "echelle": 0.165
+    },
+    {
+      "nom": "peter-baisse",
+      "source": "assets/sources/plaine-peter-gemini.jpg",
+      "zone": [
+        720,
+        315,
+        287,
+        249
+      ],
+      "rogner": true,
+      "echelle": 0.165
+    },
+    {
+      "nom": "peter-lance-1",
+      "source": "assets/sources/plaine-peter-gemini.jpg",
+      "zone": [
+        150,
+        606,
+        290,
+        246
+      ],
+      "rogner": true,
+      "echelle": 0.165
+    },
+    {
+      "nom": "peter-lance-2",
+      "source": "assets/sources/plaine-peter-gemini.jpg",
+      "zone": [
+        440,
+        606,
+        280,
+        246
+      ],
+      "rogner": true,
+      "echelle": 0.165
+    },
+    {
+      "nom": "peter-lance-3",
+      "source": "assets/sources/plaine-peter-gemini.jpg",
+      "zone": [
+        720,
+        606,
+        287,
+        246
+      ],
+      "rogner": true,
+      "echelle": 0.165
     }
   ]
 }

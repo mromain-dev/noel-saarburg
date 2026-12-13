@@ -13,7 +13,7 @@
  * Une image ne crée aucun objet : pas de petits gels.
  */
 
-import { BULLE, type PoseEnImage, type PosesEnImages, teinter } from './images';
+import { BULLE, type DecorEnImages, type PeterEnImages, type PoseEnImage, type PosesEnImages, teinter } from './images';
 import { H, W } from '../config';
 import { melange, pasDuHasard } from '../core/hasard';
 import { type ImageIndexee, TRANSPARENT } from '../gfx/cycle';
@@ -116,6 +116,25 @@ export const PUITS: readonly number[] = [
   Math.round(xDuDinoAuDebut(rangDe('calme-2')) + 250),
   Math.round(xDuDinoAuDebut(rangDe('aube')) + DEROULE_DE_L_AUBE.baille * DINO.vitesse - 104),
 ];
+
+/** Les vieux arbres à balançoire, au bord du chemin eux aussi, entre deux puits (avec les images seulement). */
+export const ARBRES: readonly number[] = [PUITS[0] + 420, PUITS[1] + 560, PUITS[2] + 330];
+
+/**
+ * Où se posent les images du décor (docs/prompts-gemini.md, partie U).
+ * `herbe` : la première ligne de chaque lanière ; elles se recouvrent, la frange de l'une sur le bas de l'autre.
+ * `avant` : le premier plan, qui se répète tous les `l` pixels de son plan ; ses touffes et ses crayons, leurs pieds sous l'écran.
+ */
+export const IMAGES = {
+  herbe: [190, 194, 198, 209, 221, 237],
+  montagnes: LIGNES.montagnes,
+  collines: 190,
+  sapins: 196,
+  ruines: 176,
+  nuages: [-10, 34, 52],
+  lune: 68,
+  avant: { l: 1024, pied: 260, herbes: [40, 300, 560, 742, 968], crayons: [440, 880] },
+} as const;
 
 /** Les pieds des puits : un peu derrière le dinosaure. */
 const PIED_DES_PUITS = 202;
@@ -225,7 +244,7 @@ export class RenduDeLaPlaine {
   private readonly sapins: Bande = sapinsLointains();
   private readonly avant: Bande = premierPlan();
   private readonly sol: Bande[] = sol();
-  private readonly nuages: Nuages[] = nuages();
+  private nuages: Nuages[] = nuages();
   private readonly puits: Toile = puits();
   private readonly ruines: Toile = ruines();
   private readonly foret: Toile = foret();
@@ -262,6 +281,9 @@ export class RenduDeLaPlaine {
   /** Le pied des ruines, posées sur les collines. */
   private readonly piedDesRuines = Math.round(hauteurDesCollines(LOINTAIN.ruines + 48)) + 8;
 
+  /** De combien décaler les collines en images : sous les ruines, leur morceau sans jouet (à 9/10 de leur largeur). */
+  private caleDesCollines = 0;
+
   /** La caméra de la dernière image (la place du dinosaure), et son heure (0 : la nuit, 1 : l'aube). Pour les tests. */
   camera = 0;
   jour = 0;
@@ -271,7 +293,16 @@ export class RenduDeLaPlaine {
     icone?: ImageIndexee,
     /** Le dinosaure en images (src/plaine/images.ts) ; sans elles, il est dessiné par code. */
     private readonly dinoEnImages: PosesEnImages | null = null,
+    /** Le décor en images, et Peter à la lanterne ; sans eux, les dessins faits par code. */
+    private readonly decor: DecorEnImages | null = null,
+    private readonly peterEnImages: PeterEnImages | null = null,
   ) {
+    if (this.decor) {
+      const l = this.decor.collines.l;
+      this.caleDesCollines = (((Math.round(l * 0.9) - LOINTAIN.ruines) % l) + l) % l;
+    }
+    // Les nuages en images gardent la dérive et la vitesse de ceux du code.
+    if (this.decor) this.nuages = this.decor.nuages.map((toile, i) => ({ toile, haut: IMAGES.nuages[i], parallaxe: this.nuages[i].parallaxe, derive: this.nuages[i].derive }));
     this.icone = iconeReduite(icone ?? iconeDessinee('boule-de-neige', palette.palette));
     this.cielsFaits = {} as Record<Ciel, Int32Array>;
     for (const nom of Object.keys(CIELS) as Ciel[]) {
@@ -352,31 +383,62 @@ export class RenduDeLaPlaine {
       const n = this.nuages[i];
       poserUneBande(pixels, n, decalage(c, n.parallaxe) + ((e.pas * n.derive) >> 8), tn);
     }
-    poserUneBande(pixels, this.montagnes, decalage(c, PARALLAXE.montagnes), this.teintes.montagnes.teinter(heure));
-    const tc = this.teintes.collines.teinter(heure);
     const oc = decalage(c, PARALLAXE.collines);
-    poserUneBande(pixels, this.collines, oc, tc);
-    this.poser(pixels, this.ruines, tc, LOINTAIN.ruines - oc, this.piedDesRuines - this.ruines.h, false);
-    const ts = this.teintes.sapins.teinter(heure);
     const os = decalage(c, PARALLAXE.sapins);
-    poserUneBande(pixels, this.sapins, os, ts);
-    this.poser(pixels, this.foret, ts, LOINTAIN.foret - os, LIGNES.sapins - this.foret.h, false);
-    this.poser(pixels, this.chalet, ts, LOINTAIN.chalet - os, LIGNES.sapins + 2 - this.chalet.h, false);
     const tsol = this.teintes.sol.teinter(heure);
-    poserLeSol(pixels, this.sol, c, tsol);
+    const d = this.decor;
+    if (d) {
+      // Le décor en images : les mêmes plans, aux mêmes vitesses.
+      this.poserEnBande(pixels, d.montagnes, heure, IMAGES.montagnes - d.montagnes.h, decalage(c, PARALLAXE.montagnes));
+      // Les collines sont calées pour que ni la toupie ni les dominos ne passent derrière les ruines.
+      this.poserEnBande(pixels, d.collines, heure, IMAGES.collines - d.collines.h, oc + this.caleDesCollines);
+      this.poserEnCouleurs(pixels, d.ruines, teinter(d.ruines, heure), LOINTAIN.ruines - oc, IMAGES.ruines - d.ruines.h, false);
+      this.poserEnBande(pixels, d.sapins, heure, IMAGES.sapins - d.sapins.h, os);
+      this.poserEnCouleurs(pixels, d.foret, teinter(d.foret, heure), LOINTAIN.foret - os, IMAGES.sapins - d.foret.h, false);
+      this.poserEnCouleurs(pixels, d.chalet, teinter(d.chalet, heure), LOINTAIN.chalet - os, IMAGES.sapins + 2 - d.chalet.h, false);
+      // Un fond d'herbe sombre sous les lanières : entre deux franges, on ne voit jamais le vide.
+      pixels.fill(tsol[9], (LIGNES.horizon + 4) * W, H * W);
+      for (let i = 0; i < d.herbe.length; i++) this.poserEnBande(pixels, d.herbe[i], heure, IMAGES.herbe[i], decalage(c, LANIERES[i].vitesse));
+    } else {
+      poserUneBande(pixels, this.montagnes, decalage(c, PARALLAXE.montagnes), this.teintes.montagnes.teinter(heure));
+      const tc = this.teintes.collines.teinter(heure);
+      poserUneBande(pixels, this.collines, oc, tc);
+      this.poser(pixels, this.ruines, tc, LOINTAIN.ruines - oc, this.piedDesRuines - this.ruines.h, false);
+      const ts = this.teintes.sapins.teinter(heure);
+      poserUneBande(pixels, this.sapins, os, ts);
+      this.poser(pixels, this.foret, ts, LOINTAIN.foret - os, LIGNES.sapins - this.foret.h, false);
+      this.poser(pixels, this.chalet, ts, LOINTAIN.chalet - os, LIGNES.sapins + 2 - this.chalet.h, false);
+      poserLeSol(pixels, this.sol, c, tsol);
+    }
 
     // Les puits au bord du chemin, et la lueur de leur lanterne, qui baisse quand le jour vient.
     const tp = this.teintes.puits.teinter(heure);
     const force = 400 - ((heure * 290) >> 10) + Math.round(24 * Math.sin(e.pas * 0.13));
-    for (let i = 0; i < PUITS.length; i++) {
-      const px = Math.round(PUITS[i] - camera) + CENTRE - PUITS_TOILE.x;
-      if (px > W + 30 || px < -PUITS_TOILE.l - 30) continue;
-      const py = PIED_DES_PUITS - PUITS_TOILE.h + 1;
-      this.poser(pixels, this.puits, tp, px, py, false);
-      this.lueur(pixels, px + PUITS_TOILE.lx, py + PUITS_TOILE.ly, 26, FIXES.lanterne, force);
-      // La flamme reste claire au milieu de sa lueur.
-      for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) this.point(pixels, px + PUITS_TOILE.lx + x, py + PUITS_TOILE.ly + y, tp[9]);
-    }
+    if (d) {
+      // Les vieux arbres, leur balançoire et leurs fruits dorés.
+      for (let i = 0; i < ARBRES.length; i++) {
+        const ax = Math.round(ARBRES[i] - camera) + CENTRE - (d.arbre.l >> 1);
+        this.poserEnCouleurs(pixels, d.arbre, teinter(d.arbre, heure), ax, PIED_DES_PUITS - d.arbre.h + 1, false);
+      }
+      for (let i = 0; i < PUITS.length; i++) {
+        const px = Math.round(PUITS[i] - camera) + CENTRE - (d.puits.l >> 1);
+        if (px > W + 30 || px < -d.puits.l - 30) continue;
+        const py = PIED_DES_PUITS - d.puits.h + 1;
+        // La lueur d'abord, sur l'herbe ; le puits dessus, sa flamme intacte.
+        this.lueur(pixels, px + d.lanterne.x, py + d.lanterne.y, 26, FIXES.lanterne, force);
+        this.poserEnCouleurs(pixels, d.puits, teinter(d.puits, heure), px, py, false);
+        this.lueur(pixels, px + d.lanterne.x, py + d.lanterne.y, 9, FIXES.lanterne, force >> 1);
+      }
+    } else
+      for (let i = 0; i < PUITS.length; i++) {
+        const px = Math.round(PUITS[i] - camera) + CENTRE - PUITS_TOILE.x;
+        if (px > W + 30 || px < -PUITS_TOILE.l - 30) continue;
+        const py = PIED_DES_PUITS - PUITS_TOILE.h + 1;
+        this.poser(pixels, this.puits, tp, px, py, false);
+        this.lueur(pixels, px + PUITS_TOILE.lx, py + PUITS_TOILE.ly, 26, FIXES.lanterne, force);
+        // La flamme reste claire au milieu de sa lueur.
+        for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) this.point(pixels, px + PUITS_TOILE.lx + x, py + PUITS_TOILE.ly + y, tp[9]);
+      }
 
     // Les ombres au sol, sous ce qui marche.
     const ombreAuSol = tsol[6];
@@ -411,11 +473,18 @@ export class RenduDeLaPlaine {
     const to = this.teintes.ombres.teinter(heure);
     for (let i = 0; i < ombres.length; i++) this.dessinerUneOmbre(pixels, ombres[i], to);
 
-    this.dessinerPeter(pixels, xp, heure);
+    this.dessinerPeter(pixels, xp, heure, force);
     this.dessinerLesBoules(pixels, tb);
 
     // Le premier plan, devant tout.
-    poserUneBande(pixels, this.avant, decalage(c, PARALLAXE.avant), this.teintes.avant.teinter(heure));
+    if (d) {
+      const a = IMAGES.avant;
+      const oa = decalage(c, PARALLAXE.avant);
+      const th = teinter(d.herbes, heure);
+      const tcr = teinter(d.crayons, heure);
+      for (let i = 0; i < a.crayons.length; i++) this.poserAuPremierPlan(pixels, d.crayons, tcr, a.crayons[i] - oa, a.pied - d.crayons.h);
+      for (let i = 0; i < a.herbes.length; i++) this.poserAuPremierPlan(pixels, d.herbes, th, a.herbes[i] - oa, a.pied - d.herbes.h);
+    } else poserUneBande(pixels, this.avant, decalage(c, PARALLAXE.avant), this.teintes.avant.teinter(heure));
 
     // Les boules qui restent, en haut à gauche.
     const ic = this.icone;
@@ -445,7 +514,7 @@ export class RenduDeLaPlaine {
     if (lune > 10) {
       // Elle monte en sortant, son halo autour d'elle.
       const r = (LUNE.cote - 1) >> 1;
-      const ly = LUNE.y + (((DOSE - lune) * 26) >> 10);
+      const ly = (this.decor ? IMAGES.lune : LUNE.y) + (((DOSE - lune) * 26) >> 10);
       this.lueur(pixels, LUNE.x, ly, LUNE.halo, FIXES.halo, (lune * 5) >> 4);
       for (let y = 0; y < LUNE.cote; y++)
         for (let x = 0; x < LUNE.cote; x++) {
@@ -510,18 +579,47 @@ export class RenduDeLaPlaine {
     }
   }
 
-  /** Pose une image en couleurs, déjà teintée pour l'heure (0 : rien). */
-  private poserEnCouleurs(pixels: Uint32Array, pose: PoseEnImage, teintes: Int32Array, x0: number, y0: number): void {
+  /** Pose une image en couleurs, déjà teintée pour l'heure (0 : rien), retournée au besoin. */
+  private poserEnCouleurs(pixels: Uint32Array, pose: PoseEnImage, teintes: Int32Array, x0: number, y0: number, miroir: boolean): void {
+    if (x0 >= W || x0 + pose.l <= 0 || y0 >= H || y0 + pose.h <= 0) return;
     for (let y = 0; y < pose.h; y++) {
       const yy = y0 + y;
       if (yy < 0 || yy >= H) continue;
+      const ligne = y * pose.l;
       for (let x = 0; x < pose.l; x++) {
         const xx = x0 + x;
         if (xx < 0 || xx >= W) continue;
-        const c = teintes[y * pose.l + x];
+        const c = teintes[ligne + (miroir ? pose.l - 1 - x : x)];
         if (c !== 0) pixels[yy * W + xx] = c;
       }
     }
+  }
+
+  /** Une image en couleurs qui se répète d'un bord à l'autre, décalée de `o` pixels : un plan du décor. */
+  private poserEnBande(pixels: Uint32Array, pose: PoseEnImage, heure: number, haut: number, o: number): void {
+    const teintes = teinter(pose, heure);
+    const l = pose.l;
+    const depart = ((o % l) + l) % l;
+    for (let y = 0; y < pose.h; y++) {
+      const yy = haut + y;
+      if (yy < 0 || yy >= H) continue;
+      const ligne = y * l;
+      const base = yy * W;
+      let u = depart;
+      for (let x = 0; x < W; x++) {
+        const k = teintes[ligne + u];
+        if (k !== 0) pixels[base + x] = k;
+        if (++u === l) u = 0;
+      }
+    }
+  }
+
+  /** Une image du premier plan, à la place `x` de son plan, qui se répète tous les `IMAGES.avant.l` pixels. */
+  private poserAuPremierPlan(pixels: Uint32Array, pose: PoseEnImage, teintes: Int32Array, x: number, y0: number): void {
+    const l = IMAGES.avant.l;
+    const x0 = ((x % l) + l) % l;
+    this.poserEnCouleurs(pixels, pose, teintes, x0, y0, false);
+    this.poserEnCouleurs(pixels, pose, teintes, x0 - l, y0, false);
   }
 
   /** Repeint la bulle de l'image : son bord et son verre à la couleur du sommeil, son reflet blanc. */
@@ -601,7 +699,7 @@ export class RenduDeLaPlaine {
       const pose = this.poseDuDino<PoseEnImage>(this.dinoEnImages);
       const x0 = CENTRE - pose.bulleX;
       const y0 = LIGNES.dino - (pose.h - 1);
-      this.poserEnCouleurs(pixels, pose, teinter(pose, heure), x0, y0);
+      this.poserEnCouleurs(pixels, pose, teinter(pose, heure), x0, y0, false);
       this.poserLaBulle(pixels, pose, x0 + tremble, y0, bord, dedans);
       cx = x0 + pose.bulleX + tremble;
       cy = y0 + pose.bulleY;
@@ -676,8 +774,22 @@ export class RenduDeLaPlaine {
   }
 
   /** Peter, `xEcran` : le milieu de ses pieds à l'écran (un entier). */
-  private dessinerPeter(pixels: Uint32Array, xEcran: number, heure: number): void {
+  private dessinerPeter(pixels: Uint32Array, xEcran: number, heure: number, force: number): void {
     const p = this.etat.peter;
+    const img = this.peterEnImages;
+    if (img) {
+      const pose =
+        p.pose === 'marche' ? img.marche[Math.floor(p.ecoule / 8) % 4] : p.pose === 'lance' ? img.lance[Math.min(2, Math.floor(p.ecoule / 5))] : p.pose === 'baisse' ? img.baisse : img.debout;
+      const im = pose.image;
+      const miroir = p.regard === -1;
+      const x0 = xEcran - (miroir ? im.l - 1 - pose.x : pose.x);
+      const y0 = LIGNES.peter - (im.h - 1);
+      // La lueur de sa lanterne, puis lui.
+      const lx = x0 + (miroir ? im.l - 1 - pose.lanterne.x : pose.lanterne.x);
+      this.lueur(pixels, lx, y0 + pose.lanterne.y, 20, FIXES.lanterne, (force * 3) >> 2);
+      this.poserEnCouleurs(pixels, im, teinter(im, heure), x0, y0, miroir);
+      return;
+    }
     const poses = this.peter;
     let t: Toile;
     switch (p.pose) {

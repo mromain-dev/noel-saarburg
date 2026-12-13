@@ -167,3 +167,184 @@ export function posesEnImages(images: Partial<Record<NomDuDino, ImageEnCouleurs>
     couche: p.couche,
   };
 }
+
+// ---------- Le décor et Peter en images ----------
+
+/** Ce qui brille seul dans une image (une flamme, une fenêtre, une étoile, un fruit doré) : la nuit ne l'éteint pas. */
+function brille(c: number): boolean {
+  const r = c & 255;
+  const g = (c >>> 8) & 255;
+  const b = (c >>> 16) & 255;
+  return r >= 215 && g >= 150 && b <= 130;
+}
+
+/** Une image et ses deux teintes, sans bulle. `lumieres` : ce qui brille garde sa couleur, la nuit comme à l'aube. */
+export function imageTeintee(img: ImageEnCouleurs, lumieres = false): PoseEnImage {
+  const { l, h, px } = img;
+  const n = l * h;
+  const nuit = new Int32Array(n);
+  const aube = new Int32Array(n);
+  for (let i = 0; i < n; i++) {
+    if (px[i] >>> 24 < 128) continue;
+    const c = px[i] | (255 << 24);
+    if (lumieres && brille(c)) nuit[i] = aube[i] = c;
+    else {
+      nuit[i] = teinte(c, NUIT);
+      aube[i] = teinte(c, AUBE);
+    }
+  }
+  return { l, h, nuit, aube, actuelles: new Int32Array(n), heure: -1, bulle: new Uint8Array(0), bulleX: l >> 1, bulleY: h - 1 };
+}
+
+/** Le milieu de ce qui brille dans une image (la flamme d'une lanterne) ; le milieu de l'image s'il n'y a rien. */
+export function milieuDeLaLumiere(img: ImageEnCouleurs): { x: number; y: number } {
+  let sx = 0;
+  let sy = 0;
+  let n = 0;
+  for (let y = 0; y < img.h; y++)
+    for (let x = 0; x < img.l; x++) {
+      const c = img.px[y * img.l + x];
+      if (c >>> 24 >= 128 && brille(c)) {
+        sx += x;
+        sy += y;
+        n++;
+      }
+    }
+  return n === 0 ? { x: img.l >> 1, y: img.h >> 1 } : { x: Math.round(sx / n), y: Math.round(sy / n) };
+}
+
+/**
+ * Une bande de nuages en trois teintes (1 le dessous, 2 le corps, 3 le dessus), tirées de la clarté de l'image :
+ * le jeu les peint avec les teintes de nuit et d'aube des nuages, comme ceux dessinés par code.
+ */
+export function nuagesEnTeintes(img: ImageEnCouleurs): { l: number; h: number; px: Uint8Array } {
+  const n = img.l * img.h;
+  const clarte = new Uint16Array(n);
+  const compte = new Uint32Array(766);
+  let total = 0;
+  for (let i = 0; i < n; i++) {
+    const c = img.px[i];
+    if (c >>> 24 < 128) continue;
+    clarte[i] = 1 + (c & 255) + ((c >>> 8) & 255) + ((c >>> 16) & 255);
+    compte[clarte[i] - 1]++;
+    total++;
+  }
+  // Les deux seuils : le tiers le plus sombre fait le dessous, le cinquième le plus clair fait le dessus.
+  let bas = 0;
+  let haut = 0;
+  let vus = 0;
+  for (let v = 0; v < 766; v++) {
+    vus += compte[v];
+    if (bas === 0 && vus >= total * 0.34) bas = v + 1;
+    if (haut === 0 && vus >= total * 0.8) haut = v + 1;
+  }
+  const px = new Uint8Array(n);
+  for (let i = 0; i < n; i++) if (clarte[i] !== 0) px[i] = clarte[i] - 1 < bas ? 1 : clarte[i] - 1 < haut ? 2 : 3;
+  return { l: img.l, h: img.h, px };
+}
+
+export const NOMS_DU_DECOR = [
+  'herbe-1',
+  'herbe-2',
+  'herbe-3',
+  'herbe-4',
+  'herbe-5',
+  'herbe-6',
+  'montagnes',
+  'collines',
+  'sapins',
+  'nuages-1',
+  'nuages-2',
+  'nuages-3',
+  'ruines',
+  'foret',
+  'chalet',
+  'puits',
+  'arbre',
+  'herbes-hautes',
+  'crayons',
+] as const;
+export type NomDuDecor = (typeof NOMS_DU_DECOR)[number];
+
+/** Le décor en images (docs/prompts-gemini.md, partie U), prêt pour le jeu. */
+export interface DecorEnImages {
+  /** Les six lanières d'herbe, du lointain jusqu'à nous. */
+  herbe: PoseEnImage[];
+  montagnes: PoseEnImage;
+  collines: PoseEnImage;
+  sapins: PoseEnImage;
+  /** Les trois bandes de nuages, de la plus haute à la plus basse, en teintes. */
+  nuages: { l: number; h: number; px: Uint8Array }[];
+  ruines: PoseEnImage;
+  foret: PoseEnImage;
+  chalet: PoseEnImage;
+  puits: PoseEnImage;
+  /** La flamme de la lanterne du puits, dans son image. */
+  lanterne: { x: number; y: number };
+  arbre: PoseEnImage;
+  herbes: PoseEnImage;
+  crayons: PoseEnImage;
+}
+
+/** Le décor, à partir de ses images. Rend `null` s'il en manque une : l'écran garde alors les dessins faits par code. */
+export function decorEnImages(images: Partial<Record<NomDuDecor, ImageEnCouleurs>>): DecorEnImages | null {
+  for (const nom of NOMS_DU_DECOR) if (!images[nom]) return null;
+  const i = images as Record<NomDuDecor, ImageEnCouleurs>;
+  return {
+    herbe: [i['herbe-1'], i['herbe-2'], i['herbe-3'], i['herbe-4'], i['herbe-5'], i['herbe-6']].map((img) => imageTeintee(img)),
+    montagnes: imageTeintee(i.montagnes),
+    collines: imageTeintee(i.collines),
+    sapins: imageTeintee(i.sapins),
+    nuages: [i['nuages-1'], i['nuages-2'], i['nuages-3']].map(nuagesEnTeintes),
+    ruines: imageTeintee(i.ruines),
+    foret: imageTeintee(i.foret, true),
+    chalet: imageTeintee(i.chalet, true),
+    puits: imageTeintee(i.puits, true),
+    lanterne: milieuDeLaLumiere(i.puits),
+    arbre: imageTeintee(i.arbre, true),
+    herbes: imageTeintee(i['herbes-hautes']),
+    crayons: imageTeintee(i.crayons),
+  };
+}
+
+export const NOMS_DE_PETER = ['debout', 'marche-1', 'marche-2', 'marche-3', 'marche-4', 'baisse', 'lance-1', 'lance-2', 'lance-3'] as const;
+export type NomDePeter = (typeof NOMS_DE_PETER)[number];
+
+/** Une pose de Peter : son image, la colonne de son corps (elle se pose sur sa place), sa lanterne. */
+export interface PoseDePeterEnImage {
+  image: PoseEnImage;
+  x: number;
+  lanterne: { x: number; y: number };
+}
+
+export interface PeterEnImages {
+  debout: PoseDePeterEnImage;
+  marche: PoseDePeterEnImage[];
+  baisse: PoseDePeterEnImage;
+  lance: PoseDePeterEnImage[];
+}
+
+/** Le milieu du corps : la colonne moyenne des deux tiers du haut de l'image (les bras et les jambes écartés ne le décalent pas trop). */
+function milieuDuCorps(img: ImageEnCouleurs): number {
+  let sx = 0;
+  let n = 0;
+  const bas = Math.ceil(img.h * 0.66);
+  for (let y = 0; y < bas; y++)
+    for (let x = 0; x < img.l; x++)
+      if (img.px[y * img.l + x] >>> 24 >= 128) {
+        sx += x;
+        n++;
+      }
+  return n === 0 ? img.l >> 1 : Math.round(sx / n);
+}
+
+/** Peter à la lanterne, à partir de ses neuf images. Rend `null` s'il en manque une. */
+export function peterEnImages(images: Partial<Record<NomDePeter, ImageEnCouleurs>>): PeterEnImages | null {
+  const p = {} as Record<NomDePeter, PoseDePeterEnImage>;
+  for (const nom of NOMS_DE_PETER) {
+    const img = images[nom];
+    if (!img) return null;
+    p[nom] = { image: imageTeintee(img, true), x: milieuDuCorps(img), lanterne: milieuDeLaLumiere(img) };
+  }
+  return { debout: p.debout, marche: [p['marche-1'], p['marche-2'], p['marche-3'], p['marche-4']], baisse: p.baisse, lance: [p['lance-1'], p['lance-2'], p['lance-3']] };
+}

@@ -29,15 +29,15 @@ Dans l'ordre de [PLAN_NOEL.md](PLAN_NOEL.md), partie 8.
 | 5 | `hub-traces-gemini.jpg` | partie M, M6 | `hub-jouets-canva.png` | reçue, à juger (13 décembre 2026) |
 | 6 | `hub-poste-gemini.jpg` | partie M, M7 | la photo du poste, donnée à la main par Mathieu (jamais dans le dépôt : elle porte une marque) | reçue, à juger (13 décembre 2026) |
 | 7 | `hub-poste-chambre-gemini.jpg` | partie M, M8 | la même photo, et `hub-poste-gemini.jpg` | à faire, après la 6 |
-| 8 | `plaine-herbe-gemini.jpg` | partie U, U1 | aucune | reçue, à juger (13 décembre 2026) |
-| 9 | `plaine-objets-gemini.jpg` | partie U, U2 | `plaine-dinosaure-gemini.jpg` | reçue, à juger (13 décembre 2026) |
-| 10 | `plaine-lointains-gemini.jpg` | partie U, U3 | `plaine-dinosaure-gemini.jpg` | reçue, à juger (13 décembre 2026) |
-| 11 | `plaine-nuages-gemini.jpg` | partie U, U4 | aucune | reçue, à juger (13 décembre 2026) |
-| 12 | `plaine-lieux-gemini.jpg` | partie U, U5 | `marche-chateau-gemini.jpg` | reçue, à juger (13 décembre 2026) |
-| 13 | `plaine-peter-gemini.jpg` | partie U, U6 | `porteur-canva.png` | reçue, à juger (13 décembre 2026) |
-| 14 | `plaine-objets-etrange-gemini.jpg` | partie U, U2 (prompt mis à jour : la balançoire, les fruits dorés, les crayons) | `plaine-objets-gemini.jpg` | reçue, à juger (13 décembre 2026) |
-| 15 | `plaine-lointains-etrange-gemini.jpg` | partie U, U3 (prompt mis à jour : la toupie, les dominos) | `plaine-lointains-gemini.jpg` | reçue, à juger (13 décembre 2026) |
-| 16 | `plaine-nuages-etrange-gemini.jpg` | partie U, U4 (prompt mis à jour : les nuages en bêtes endormies) | `plaine-nuages-gemini.jpg` | reçue, à juger (13 décembre 2026) |
+| 8 | `plaine-herbe-gemini.jpg` | partie U, U1 | aucune | reçue (13 décembre 2026) ; dans le jeu |
+| 9 | `plaine-objets-gemini.jpg` | partie U, U2 | `plaine-dinosaure-gemini.jpg` | reçue (13 décembre 2026) ; gardée en réserve : la version étrange est dans le jeu |
+| 10 | `plaine-lointains-gemini.jpg` | partie U, U3 | `plaine-dinosaure-gemini.jpg` | reçue (13 décembre 2026) ; gardée en réserve : la version étrange est dans le jeu |
+| 11 | `plaine-nuages-gemini.jpg` | partie U, U4 | aucune | reçue (13 décembre 2026) ; gardée en réserve : la version étrange est dans le jeu |
+| 12 | `plaine-lieux-gemini.jpg` | partie U, U5 | `marche-chateau-gemini.jpg` | reçue (13 décembre 2026) ; dans le jeu |
+| 13 | `plaine-peter-gemini.jpg` | partie U, U6 | `porteur-canva.png` | reçue (13 décembre 2026) ; dans le jeu |
+| 14 | `plaine-objets-etrange-gemini.jpg` | partie U, U2 (prompt mis à jour : la balançoire, les fruits dorés, les crayons) | `plaine-objets-gemini.jpg` | reçue (13 décembre 2026) ; dans le jeu |
+| 15 | `plaine-lointains-etrange-gemini.jpg` | partie U, U3 (prompt mis à jour : la toupie, les dominos) | `plaine-lointains-gemini.jpg` | reçue (13 décembre 2026) ; dans le jeu |
+| 16 | `plaine-nuages-etrange-gemini.jpg` | partie U, U4 (prompt mis à jour : les nuages en bêtes endormies) | `plaine-nuages-gemini.jpg` | reçue (13 décembre 2026) ; dans le jeu |
 
 Les commandes 14 à 16 refont les 9 à 11 en plus étrange (Mathieu, 13 décembre : « jouons avec l'étrangeté »). Les premières images sont bonnes et restent en place : ne pas les écraser. Joindre la première image pour garder le même style, la même taille et la même disposition, et relire le prompt, qui a changé. L'herbe (8) ne se refait pas : ses lucioles seront faites par le jeu.
 
