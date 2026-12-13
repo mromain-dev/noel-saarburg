@@ -130,7 +130,10 @@ describe('la lettre', () => {
     const texte = PARAGRAPHES.map((p) => p.texte).join(' ');
     expect(texte).not.toMatch(/Pierre|Peter/i);
     expect(texte).toMatch(/grand-père/);
-    expect(texte).toMatch(/devant la cascade/);
+    expect(texte).toMatch(/ombres méchantes/);
+    // L'enfant ne sait plus où il est : il dit seulement ce qu'il voit de sa fenêtre.
+    expect(texte).toMatch(/Je ne sais plus où je suis/);
+    expect(texte).toMatch(/cascade/);
   });
 
   it('tient dans la largeur de la feuille, sur les lignes du cahier', () => {
@@ -145,7 +148,7 @@ describe('la lettre', () => {
   });
 
   it('a quatre dessins, chacun tracé pendant la lecture de son paragraphe', () => {
-    expect(MISE_EN_PAGE.dessins.map((d) => d.nom)).toEqual(['chalet', 'mechants', 'bouteille', 'maison']);
+    expect(MISE_EN_PAGE.dessins.map((d) => d.nom)).toEqual(['chalet', 'ombres', 'bouteille', 'fenetre']);
     for (const d of MISE_EN_PAGE.dessins) {
       expect(DESSINS[d.nom].length).toBeGreaterThan(5);
       const debut = DEBUTS_DES_ARRETS[d.arret];

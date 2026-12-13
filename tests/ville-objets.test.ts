@@ -308,7 +308,7 @@ describe('l’image des objets', () => {
   it('la lettre relue tient sur l’écran, avec le texte de la bouteille, et garde 256 couleurs au plus par ligne', () => {
     const lignes = lignesDeLaLettre();
     expect(lignes[0].texte).toBe('Jeudi 25 décembre 1986');
-    expect(lignes.map((l) => l.texte).join(' ')).toContain('Je suis dans la grande maison, devant la cascade.');
+    expect(lignes.map((l) => l.texte).join(' ')).toContain('Je ne sais plus où je suis.');
     for (const l of lignes) {
       expect(l.texte.length * CELL_W).toBeLessThanOrEqual(LETTRE_RELUE.largeur - 24);
       expect(l.y).toBeGreaterThanOrEqual(LETTRE_RELUE.y);

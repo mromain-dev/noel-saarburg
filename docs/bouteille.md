@@ -32,23 +32,25 @@ Bruitages, tous calculés (`src/audio/audio.ts`) : l'eau qui clapote, le plouf d
 
 Écrite en majuscules, à l'encre bleue, sur une feuille de cahier (lignes bleues, marge rouge). Les lettres sautent un peu, comme celles d'un enfant. Texte : `src/bouteille/lettre.ts`.
 
+Depuis le 13 décembre 2026 (Mathieu), ce sont des ombres méchantes qui ont enlevé l'enfant, et il ne sait plus où il est : il dit seulement ce qu'il voit de sa fenêtre, une cascade. Les ombres du dessin sont celles de la plaine ([plaine.md](plaine.md)), au crayon : coloriées en appuyant fort, pleines, sans le blanc du papier.
+
 > Jeudi 25 décembre 1986
 >
 > À qui trouvera cette bouteille,
 >
-> Au secours ! Des méchants m'ont enlevé.
+> Au secours ! Des ombres méchantes m'ont enlevé.
 >
 > Avant, j'habitais avec mon grand-père dans un beau chalet, au milieu des sapins, dans la montagne.
 > *(dessin : le chalet, les sapins, le grand-père à la barbe et à la canne, l'enfant qui lui donne la main)*
 >
-> Un soir, les méchants sont arrivés. Ils m'ont enfermé dans une grande maison.
-> *(dessin : la voiture noire aux phares allumés, trois méchants à chapeau, l'enfant qui pleure, la lune)*
+> Un soir, les ombres sont venues. Elles m'ont emmené très loin, dans une grande maison.
+> *(dessin : la nuit, la grande lune ; les ombres de la plaine, avec leur chapeau à large bord et leurs yeux pâles : un grand derrière, deux qui emmènent l'enfant en pleurs par la main ; deux corbeaux à petit chapeau)*
 >
-> J'ai trouvé de quoi écrire et une bouteille. Je vais la jeter dans la rivière, devant la cascade.
+> J'ai trouvé de quoi écrire et une bouteille. Je vais la jeter dans la rivière, sous ma fenêtre.
 > *(dessin : la cascade, la bouteille dans les vagues)*
 >
-> Je suis dans la grande maison, devant la cascade.
-> *(dessin : la grande maison, l'enfant derrière une fenêtre à barreaux, la cascade qui tombe devant)*
+> Je ne sais plus où je suis. Par ma fenêtre, je vois une cascade.
+> *(dessin : la fenêtre à barreaux, la nuit, la lune, la cascade qui tombe ; à côté, l'enfant, un grand point d'interrogation, et sa bougie)*
 >
 > Venez me chercher, s'il vous plaît !
 >
