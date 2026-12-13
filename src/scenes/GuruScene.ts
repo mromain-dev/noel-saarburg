@@ -22,6 +22,8 @@ export interface DonneesDuGuru {
   hautDuRecit?: number;
   /** Le nom d'une image chargée, `W` de large, à montrer sous le cadre à la place de la nuit (la plaine : l'enfant réveillé). */
   fond?: string;
+  /** Sans la neige qui tombe et tient sur les lettres (`false`) : la plaine, pour que son image et ses lignes se lisent. */
+  neige?: boolean;
   /**
    * Ce qui fait vivre cette image : reçoit ses pixels, sa hauteur, et de quoi lire d'autres images chargées (des poses) ;
    * rend la fonction appelée à chaque image (`FondDuGuru.vivre`).
@@ -61,6 +63,7 @@ export class GuruScene extends Phaser.Scene {
     this.horloge = new PasFixe(PAS);
     this.etat = etatDuGuru(this.donnees.defaites ?? 1, undefined, this.donnees.recit, this.donnees.hautDuRecit);
     this.rendu.fond = this.lireLeFond(this.donnees.fond);
+    this.rendu.neige = this.donnees.neige ?? true;
     this.sonParti = false;
     this.appui = false;
     // Un bouton encore enfoncé en arrivant ne compte pas : il faut le relâcher.

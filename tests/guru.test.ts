@@ -174,6 +174,16 @@ describe('l’image de l’écran', () => {
       const p = pixelsDuMessage(1)[0];
       expect(pixel(p.x, p.y)).toEqual([...ROUGE]);
     }
+    // Sans neige (la plaine l'éteint), l'image reste nette même après dix secondes : seuls le cadre, les lettres et l'image.
+    rendu.neige = false;
+    rendu.dessiner(etat, image);
+    const lettres = new Set(pixelsDuRecit(RECIT_DE_LA_DEFAITE, IMAGE_DE_LA_DEFAITE.hautDuRecit).map(({ x, y }) => y * W + x));
+    for (let y = HAUT_DU_FOND; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        if (lettres.has(y * W + x)) continue;
+        const s = ((y - HAUT_DU_FOND) * W + x) * 4;
+        expect(pixel(x, y)).toEqual([...png.data.slice(s, s + 3)]);
+      }
     // Sans neige ni lettres, un pixel de l'écran est celui de l'image, décalé sous le cadre.
     const nu = etatDuGuru(1, 1986, [], 0);
     nu.neige.flocons.length = 0;

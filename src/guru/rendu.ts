@@ -42,6 +42,8 @@ export class RenduDuGuru {
   private readonly etoiles = etoilesDuCiel();
   /** L'image derrière le récit, à la place de la nuit ; `null` : la nuit et ses étoiles. */
   fond: FondDuGuru | null = null;
+  /** La neige qui tombe et tient sur les lettres. La plaine l'éteint : sur son image, elle gênait la lecture. */
+  neige = true;
 
   dessiner(etat: EtatDuGuru, sortie: Uint8ClampedArray | Uint8Array): void {
     const t = etat.pas / 50;
@@ -111,11 +113,11 @@ export class RenduDuGuru {
     // 5. Le message, en rouge, et le récit, pâle ; puis la neige posée sur leurs lettres et au pied de l'écran.
     for (let i = 0; i < W * H; i++) {
       if (etat.lettres[i]) poser(i % W, Math.floor(i / W), etat.lettres[i] === 1 ? ROUGE : PALE);
-      else if (etat.neige.posee[i]) poser(i % W, Math.floor(i / W), NEIGE);
+      else if (this.neige && etat.neige.posee[i]) poser(i % W, Math.floor(i / W), NEIGE);
     }
 
     // 6. Les flocons qui tombent, devant tout : les proches blancs, les lointains plus pâles.
-    for (const f of etat.neige.flocons) {
+    for (const f of this.neige ? etat.neige.flocons : []) {
       const { x, y } = etat.neige.position(f);
       poser(x, y, etat.neige.proche(f) ? NEIGE : NEIGE_LOIN);
     }
