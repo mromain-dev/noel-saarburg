@@ -1,0 +1,14 @@
+{
+  "reprendre": "assets/marche/marche.palette.json",
+  "tailles": "assets/plaine/tailles.json",
+  "planches": [
+    {
+      "source": "assets/sources/plaine-dinosaure-gemini.jpg",
+      "rangees": [
+        { "noms": ["dinosaure-marche-1", "dinosaure-marche-2", "dinosaure-marche-3"], "hauteur": 72 },
+        { "noms": ["dinosaure-marche-4", "dinosaure-marche-5", "dinosaure-marche-6"], "hauteur": 72 },
+        { "noms": ["dinosaure-baille", "dinosaure-assis", "dinosaure-couche"], "hauteurs": { "dinosaure-baille": 72, "dinosaure-assis": 72, "dinosaure-couche": 46 } }
+      ]
+    }
+  ]
+}
