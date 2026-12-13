@@ -42,7 +42,7 @@ Pourquoi pas les pianos des disquettes ST (`Steinway`, `AcoPiano`…) : ils dure
 ## Dans le jeu
 
 - **Depuis la ville** : quand la vie tombe à zéro, la partie passe en mode `defaite` et compte la défaite (`recevoir`, `src/ville/combat.ts`). `VilleScene` se met en pause et lance l'écran par-dessus ; pendant ce temps, la ville ne bouge plus. Quand on repart, la ville reprend : Peter se retrouve sur la place, en (8, 4), face au sud, vie pleine, inventaire gardé ; le chien se rendort, les corbeaux restants regagnent leur perchoir (`reprendre`, même fichier). Le journal dit : « Tu reprends tes esprits sur la place. »
-- **Par l'adresse** : `#guru` (ou `#defaite`) ouvre l'écran seul ; on repart vers l'écran titre.
+- **Par l'adresse** : `#guru` (ou `#defaite`) ouvre l'écran seul ; on repart vers l'écran titre. `?plaine#guru` ouvre celui de la plaine.
 - L'écran pourra servir à tous les mondes : il prend le nombre de défaites, et l'écran à reprendre ou celui qui suit (`DonneesDuGuru`, `src/scenes/GuruScene.ts`).
 
 ## Où sont les choses
