@@ -89,6 +89,8 @@ export function faireVenir(etat: EtatDeLaPlaine, sorte: SorteDOmbre, cote: -1 | 
   o.touches = 0;
   o.depuisX = 0;
   o.depuisZ = 0;
+  o.dx = 0;
+  o.dz = 0;
   o.aTouche = false;
   return true;
 }
@@ -215,7 +217,15 @@ function avancerUneOmbre(etat: EtatDeLaPlaine, o: Ombre): boolean {
 export function avancerLesOmbres(etat: EtatDeLaPlaine): number {
   let touches = 0;
   const ombres = etat.ombres;
-  for (let i = 0; i < ombres.length; i++) if (avancerUneOmbre(etat, ombres[i])) touches++;
+  for (let i = 0; i < ombres.length; i++) {
+    const o = ombres[i];
+    const x = o.x;
+    const z = o.z;
+    if (avancerUneOmbre(etat, o)) touches++;
+    // Ce qu'elle a bougé, pour l'image entre deux pas. Une ombre qui vient d'arriver part de sa place.
+    o.dx = o.etat === 'absente' ? 0 : o.x - x;
+    o.dz = o.etat === 'absente' ? 0 : o.z - z;
+  }
   return touches;
 }
 

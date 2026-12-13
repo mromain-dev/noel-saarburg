@@ -128,6 +128,7 @@ function lancer(etat: EtatDeLaPlaine): void {
 /** Un pas de Peter, d'après les commandes. */
 function avancerPeter(etat: EtatDeLaPlaine, c: Readonly<CommandesDeLaPlaine>): void {
   const p = etat.peter;
+  const depart = p.x;
   const appui = c.lancer && !etat.lancerTenu;
   etat.lancerTenu = c.lancer;
   if (p.lancer > 0) p.lancer--;
@@ -161,6 +162,7 @@ function avancerPeter(etat: EtatDeLaPlaine, c: Readonly<CommandesDeLaPlaine>): v
   const max = etat.dino.x + PETER.ecartMax;
   if (p.x < min) p.x = min;
   else if (p.x > max) p.x = max;
+  p.dx = p.x - depart;
 }
 
 /** Un pas des boules en vol : elles touchent le bonhomme, une ombre, ou retombent dans la neige. */
@@ -245,6 +247,7 @@ export function avancer(etat: EtatDeLaPlaine, commandes: Readonly<CommandesDeLaP
   if (etat.mode === 'reveil') {
     // Une seconde : il s'assoit dans la bulle et crie. Plus rien ne vient ; les ombres finissent de se défaire.
     etat.dino.avance = 0;
+    etat.peter.dx = 0;
     avancerLesOmbres(etat);
     avancerLesBalles(etat);
     if (etat.enfant.fremit > 0) etat.enfant.fremit--;
@@ -291,6 +294,7 @@ export function reprendre(etat: EtatDeLaPlaine): Evenements {
   d.avance = 0;
   const p = etat.peter;
   p.x = d.x + PETER.departX;
+  p.dx = 0;
   p.regard = 1;
   p.pose = 'debout';
   p.ecoule = 0;

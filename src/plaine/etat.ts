@@ -109,6 +109,9 @@ export interface Ombre {
   /** Le début du piqué, par rapport au dinosaure. */
   depuisX: number;
   depuisZ: number;
+  /** De combien elle a bougé au dernier pas : l'image la place entre deux pas, sans à-coups. */
+  dx: number;
+  dz: number;
   /** Elle s'est défaite en touchant la bulle (et non sous une boule, ni dans la lumière). */
   aTouche: boolean;
 }
@@ -128,6 +131,8 @@ export type PoseDePeter = 'debout' | 'marche' | 'lance' | 'baisse';
 
 export interface Peter {
   x: number;
+  /** De combien il a bougé au dernier pas : l'image le place entre deux pas (comme le dinosaure, par `avance`). */
+  dx: number;
   /** Où il regarde : −1 à gauche, 1 à droite. Il lance de ce côté. */
   regard: -1 | 1;
   pose: PoseDePeter;
@@ -291,7 +296,7 @@ export const OMBRES_MAX = 16;
 export const BALLES_MAX = 8;
 
 export function ombreAbsente(): Ombre {
-  return { sorte: 'marcheur', etat: 'absente', x: 0, z: 0, cote: 1, ecoule: 0, touches: 0, depuisX: 0, depuisZ: 0, aTouche: false };
+  return { sorte: 'marcheur', etat: 'absente', x: 0, z: 0, cote: 1, ecoule: 0, touches: 0, depuisX: 0, depuisZ: 0, dx: 0, dz: 0, aTouche: false };
 }
 
 export function etatDeDepart(graine = 1): EtatDeLaPlaine {
@@ -303,7 +308,7 @@ export function etatDeDepart(graine = 1): EtatDeLaPlaine {
     pas: 0,
     hasard,
     graine,
-    peter: { x: PETER.departX, regard: 1, pose: 'debout', ecoule: 0, boules: PETER.boulesMax, ramasse: 0, lancer: 0 },
+    peter: { x: PETER.departX, dx: 0, regard: 1, pose: 'debout', ecoule: 0, boules: PETER.boulesMax, ramasse: 0, lancer: 0 },
     dino: { x: 0, pose: 'leve', ecoule: 0, avance: 0 },
     enfant: { sommeil: SOMMEIL.max, calme: 0, fremit: 0, souffle: 0 },
     bonhomme: { x: 110, etat: 'debout', ecoule: 0 },

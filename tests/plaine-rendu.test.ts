@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { H, W } from '../src/config';
 import { DOSE, FAMILLES, LIGNES, PARALLAXE, PETER_TOILE, Teintes, collines, montagnes, posesDePeter, premierPlan, sapinsLointains, sol } from '../src/plaine/dessins';
 import { GLISSER, ZONE_DU_LANCER, commandesVides, lireLesCommandes, memoireDesCommandes } from '../src/plaine/commandes';
-import { type EtatDeLaPlaine, SOMMEIL, etatDeDepart } from '../src/plaine/etat';
+import { type EtatDeLaPlaine, PETER, SOMMEIL, etatDeDepart } from '../src/plaine/etat';
 import { AU_REPOS, type CommandesDeLaPlaine, avancer } from '../src/plaine/plaine';
-import { CENTRE, LOINTAIN, RenduDeLaPlaine, TRANSITION, cameraFine, decalage, parallaxeDuSol, poserLeSol, poserUneBande, xDuDinoAuDebut } from '../src/plaine/rendu';
+import { CENTRE, LOINTAIN, PUITS, RenduDeLaPlaine, TRANSITION, cameraFine, decalage, parallaxeDuSol, poserLeSol, poserUneBande, xDuDinoAuDebut } from '../src/plaine/rendu';
 import { RECIT_DE_LA_DEFAITE } from '../src/plaine/textes';
 import { MOMENTS } from '../src/plaine/veilles';
 import { LONG, maxCouleursParLigne } from './couleurs';
@@ -149,6 +149,47 @@ describe('La plaine : l’écran dessiné par code', () => {
     const chalet = LOINTAIN.chalet - Math.floor(fin * PARALLAXE.sapins);
     expect(chalet).toBeGreaterThan(CENTRE);
     expect(chalet + 72).toBeLessThan(W);
+  });
+
+  it('ce qui est posé sur le sol suit l’herbe au pixel près : un puits ne glisse pas d’une image à l’autre', () => {
+    // Le premier puits vers x = 40 à l'écran, loin de Peter et du dinosaure. Entre deux caméras du même pixel entier,
+    // l'herbe où l'on marche ne bouge pas : le puits non plus, ni la lueur de sa lanterne.
+    const n = PUITS[0] + CENTRE - 40;
+    const zone = (camera: number) => {
+      const e = etatDeDepart(3);
+      e.dino.x = camera;
+      e.dino.avance = 0;
+      e.peter.x = camera + PETER.departX;
+      const rendu = new RenduDeLaPlaine(e);
+      const { mots } = image();
+      rendu.dessiner(mots);
+      const pixels: number[] = [];
+      for (let y = 199; y <= 206; y++) for (let x = 16; x < 68; x++) pixels.push(mots[y * W + x]);
+      return pixels;
+    };
+    const debut = zone(n + 0.1);
+    for (const f of [0.3, 0.5, 0.7, 0.9]) expect(zone(n + f)).toEqual(debut);
+    // Un pixel plus loin, tout a bougé : la zone n'est pas un aplat.
+    expect(zone(n + 1.1)).not.toEqual(debut);
+  });
+
+  it('les ombres, les boules et Peter se placent entre deux pas, comme le dinosaure', () => {
+    const e = etatDeDepart(3);
+    const marcheur = () => e.ombres.find((x) => x.etat === 'vient' && x.sorte === 'marcheur' && x.ecoule > 2);
+    for (let i = 0; i < 5000 && !marcheur(); i++) avancer(e, AU_REPOS);
+    const o = marcheur();
+    expect(o).toBeDefined();
+    if (!o) return;
+    // Ce qu'elle a bougé au dernier pas : le dinosaure l'emporte, et elle marche vers lui.
+    expect(o.dx).toBeCloseTo(e.dino.avance - o.cote * 0.5);
+    const x = o.x;
+    avancer(e, AU_REPOS);
+    if (o.etat === 'vient') expect(o.x - x).toBeCloseTo(o.dx);
+    // Peter, contre la limite, ne bouge qu'avec le dinosaure : l'image ne le fait plus trembler.
+    const p = e.peter;
+    p.x = e.dino.x + 140;
+    avancer(e, { ...AU_REPOS, droite: true });
+    expect(p.dx).toBeCloseTo(e.dino.avance);
   });
 
   it('le premier plan passe devant Peter', () => {

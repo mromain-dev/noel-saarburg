@@ -57,7 +57,7 @@ import {
   sol,
   tasDeNeige,
 } from './dessins';
-import { BOULE, DEFAIRE, DINO, type EtatDeLaPlaine, PETER, type Ombre, SOMMEIL, periodeDuSouffle } from './etat';
+import { BOULE, DEFAIRE, DINO, type EtatDeLaPlaine, type Ombre, SOMMEIL, periodeDuSouffle } from './etat';
 import { type Ciel, DEROULE_DE_L_AUBE, MOMENTS } from './veilles';
 
 /** Le milieu de l'écran : le dinosaure y reste. */
@@ -287,6 +287,14 @@ export class RenduDeLaPlaine {
   /** La caméra de la dernière image (la place du dinosaure), et son heure (0 : la nuit, 1 : l'aube). Pour les tests. */
   camera = 0;
   jour = 0;
+  /**
+   * La caméra en pixels entiers : le décalage de la lanière où l'on marche (vitesse 1). Tout ce qui est posé sur le sol
+   * (puits, arbres, Peter, ombres, bonhomme, boules) se place avec elle : x à l'écran = x arrondi − caméra + CENTRE.
+   * Arrondie autrement, la caméra ferait glisser ces images d'un pixel sur l'herbe, plusieurs fois par seconde.
+   */
+  private cameraPixel = 0;
+  /** La part du pas entamée, pour placer les ombres et les boules entre deux pas. */
+  private fraction = 0;
 
   constructor(
     private readonly etat: EtatDeLaPlaine,
@@ -364,6 +372,9 @@ export class RenduDeLaPlaine {
     const camera = e.dino.x + e.dino.avance * fraction;
     this.camera = camera;
     const c = cameraFine(camera);
+    const cp = decalage(c, 1);
+    this.cameraPixel = cp;
+    this.fraction = fraction;
 
     // L'heure : le ciel du moment, mêlé à celui d'avant pendant la transition.
     const m = MOMENTS[e.moment];
@@ -421,11 +432,11 @@ export class RenduDeLaPlaine {
     if (d) {
       // Les vieux arbres, leur balançoire et leurs fruits dorés.
       for (let i = 0; i < ARBRES.length; i++) {
-        const ax = Math.round(ARBRES[i] - camera) + CENTRE - (d.arbre.l >> 1);
+        const ax = ARBRES[i] - cp + CENTRE - (d.arbre.l >> 1);
         this.poserEnCouleurs(pixels, d.arbre, teinter(d.arbre, heure), ax, PIED_DES_PUITS - d.arbre.h + 1, false);
       }
       for (let i = 0; i < PUITS.length; i++) {
-        const px = Math.round(PUITS[i] - camera) + CENTRE - (d.puits.l >> 1);
+        const px = PUITS[i] - cp + CENTRE - (d.puits.l >> 1);
         if (px > W + 30 || px < -d.puits.l - 30) continue;
         const py = PIED_DES_PUITS - d.puits.h + 1;
         // La lueur d'abord, sur l'herbe ; le puits dessus, sa flamme intacte.
@@ -435,7 +446,7 @@ export class RenduDeLaPlaine {
       }
     } else
       for (let i = 0; i < PUITS.length; i++) {
-        const px = Math.round(PUITS[i] - camera) + CENTRE - PUITS_TOILE.x;
+        const px = PUITS[i] - cp + CENTRE - PUITS_TOILE.x;
         if (px > W + 30 || px < -PUITS_TOILE.l - 30) continue;
         const py = PIED_DES_PUITS - PUITS_TOILE.h + 1;
         this.poser(pixels, this.puits, tp, px, py, false);
@@ -447,15 +458,15 @@ export class RenduDeLaPlaine {
     // Les ombres au sol, sous ce qui marche.
     const ombreAuSol = tsol[6];
     this.ombreAuSol(pixels, CENTRE, LIGNES.dino, 44, 3, ombreAuSol);
-    // Peter, entre deux pas : s'il marche, un peu plus loin.
+    // Peter, entre deux pas : un peu plus loin, de ce qu'il a bougé au dernier pas (contre la limite, il ne bouge pas).
     const p = e.peter;
-    const xp = Math.round((p.pose === 'marche' ? p.x + p.regard * PETER.vitesse * fraction : p.x) - camera) + CENTRE;
+    const xp = Math.round(p.x + p.dx * fraction) - cp + CENTRE;
     this.ombreAuSol(pixels, xp, LIGNES.peter, 8, 2, ombreAuSol);
     const ombres = e.ombres;
     for (let i = 0; i < ombres.length; i++) {
       const o = ombres[i];
       if (o.etat === 'absente' || o.etat === 'defaite') continue;
-      const ox = Math.round(o.x - camera) + CENTRE;
+      const ox = Math.round(o.x + o.dx * fraction) - cp + CENTRE;
       if (o.sorte === 'corbeau') this.ombreAuSol(pixels, ox, LIGNES.ombres, 6, 1, ombreAuSol);
       else this.ombreAuSol(pixels, ox, LIGNES.ombres, o.sorte === 'grand' ? 18 : 9, 2, ombreAuSol);
     }
@@ -463,7 +474,7 @@ export class RenduDeLaPlaine {
     // Le bonhomme de neige du départ.
     const tb = this.teintes.bonhomme.teinter(heure);
     const bh = e.bonhomme;
-    const bx = Math.round(bh.x - camera) + CENTRE - 8;
+    const bx = Math.round(bh.x) - cp + CENTRE - 8;
     const by = LIGNES.ombres - 39;
     const bi = this.bonhommeEnImages;
     if (bi) {
@@ -798,9 +809,10 @@ export class RenduDeLaPlaine {
       else if (o.sorte === 'grand') t = p.grand[1];
       else t = p.corbeau.rase;
     }
-    const sx = Math.round(o.x - this.camera) + CENTRE;
+    const f = this.fraction;
+    const sx = Math.round(o.x + o.dx * f) - this.cameraPixel + CENTRE;
     const x0 = sx - (t.l >> 1);
-    const y0 = o.sorte === 'corbeau' ? LIGNES.ombres - Math.round(o.z) - (t.h >> 1) : LIGNES.ombres - t.h + 1;
+    const y0 = o.sorte === 'corbeau' ? LIGNES.ombres - Math.round(o.z + o.dz * f) - (t.h >> 1) : LIGNES.ombres - t.h + 1;
     // Elles regardent vers le dinosaure : celles de gauche sont retournées.
     const miroir = o.cote === -1;
     if (o.etat === 'defaite') this.poserEnNeige(pixels, t, teintes, x0, y0, miroir, Math.min(256, Math.floor((o.ecoule * 256) / DEFAIRE)), Math.round(o.depuisX) + 7);
@@ -846,15 +858,18 @@ export class RenduDeLaPlaine {
   }
 
   private dessinerLesBoules(pixels: Uint32Array, teintes: Int32Array): void {
-    const camera = this.camera;
+    const cp = this.cameraPixel;
+    const f = this.fraction;
     const balles = this.etat.balles;
     const blanc = teintes[1];
     const ombre = teintes[2];
     for (let i = 0; i < balles.length; i++) {
       const b = balles[i];
       if (!b.active) continue;
-      const x = Math.round(b.x - camera + CENTRE);
-      const y = LIGNES.ombres - Math.round(b.z);
+      // En vol, entre deux pas : un peu plus loin sur sa course. Son éclat, lui, reste où elle a touché.
+      const g = b.eclat > 0 ? 0 : f;
+      const x = Math.round(b.x + b.vx * g) - cp + CENTRE;
+      const y = LIGNES.ombres - Math.round(b.z + b.vz * g);
       if (b.eclat > 0) {
         // L'éclat : six grains de neige qui s'écartent.
         const r = 1 + (BOULE.eclat - b.eclat) * 0.6;
