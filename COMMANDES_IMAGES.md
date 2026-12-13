@@ -31,7 +31,7 @@ Dans l'ordre de [PLAN_NOEL.md](PLAN_NOEL.md), partie 8.
 | 7 | `hub-poste-chambre-gemini.jpg` | partie M, M8 | la même photo, et `hub-poste-gemini.jpg` | à faire, après la 6 |
 | 8 | `plaine-herbe-gemini.jpg` | partie U, U1 | aucune | reçue, à juger (13 décembre 2026) |
 | 9 | `plaine-objets-gemini.jpg` | partie U, U2 | `plaine-dinosaure-gemini.jpg` | reçue, à juger (13 décembre 2026) |
-| 10 | `plaine-lointains-gemini.jpg` | partie U, U3 | `plaine-dinosaure-gemini.jpg` | à faire |
+| 10 | `plaine-lointains-gemini.jpg` | partie U, U3 | `plaine-dinosaure-gemini.jpg` | reçue, à juger (13 décembre 2026) |
 | 11 | `plaine-nuages-gemini.jpg` | partie U, U4 | aucune | à faire |
 | 12 | `plaine-lieux-gemini.jpg` | partie U, U5 | `marche-chateau-gemini.jpg` | à faire |
 | 13 | `plaine-peter-gemini.jpg` | partie U, U6 | `porteur-canva.png` | à faire |
