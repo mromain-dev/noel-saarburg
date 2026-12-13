@@ -33,7 +33,7 @@ Dans l'ordre de [PLAN_NOEL.md](PLAN_NOEL.md), partie 8.
 | 9 | `plaine-objets-gemini.jpg` | partie U, U2 | `plaine-dinosaure-gemini.jpg` | reçue, à juger (13 décembre 2026) |
 | 10 | `plaine-lointains-gemini.jpg` | partie U, U3 | `plaine-dinosaure-gemini.jpg` | reçue, à juger (13 décembre 2026) |
 | 11 | `plaine-nuages-gemini.jpg` | partie U, U4 | aucune | reçue, à juger (13 décembre 2026) |
-| 12 | `plaine-lieux-gemini.jpg` | partie U, U5 | `marche-chateau-gemini.jpg` | à faire |
+| 12 | `plaine-lieux-gemini.jpg` | partie U, U5 | `marche-chateau-gemini.jpg` | reçue, à juger (13 décembre 2026) |
 | 13 | `plaine-peter-gemini.jpg` | partie U, U6 | `porteur-canva.png` | à faire |
 | 14 | `plaine-objets-etrange-gemini.jpg` | partie U, U2 (prompt mis à jour : la balançoire, les fruits dorés, les crayons) | `plaine-objets-gemini.jpg` | à faire |
 | 15 | `plaine-lointains-etrange-gemini.jpg` | partie U, U3 (prompt mis à jour : la toupie, les dominos) | `plaine-lointains-gemini.jpg` | à faire |
