@@ -1,0 +1,13 @@
+{
+  "vote": true,
+  "reprendre": "assets/marche/marche.palette.json",
+  "tailles": "assets/hub/tailles.json",
+  "planches": [
+    {
+      "source": "assets/sources/hub-balancoire-gemini.jpg",
+      "rangees": [
+        { "noms": ["siege-repos", "siege-gauche", "siege-droite"], "hauteur": 20 }
+      ]
+    }
+  ]
+}

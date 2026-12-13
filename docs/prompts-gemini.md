@@ -540,6 +540,8 @@ La photo `chat-peluche.jpg` jointe. Le prompt de L2, où « Il est vieux et usé
 
 « Trois images côte à côte, bien séparées, à la même échelle, du même siège de balançoire vu de face : une planche de bois sombre suspendue à deux chaînes de métal, un peu de neige dessus. 1. au repos, les chaînes droites ; 2. penché vers la gauche ; 3. penché vers la droite. » Fond magenta, format 2:1.
 
+Reçue le 13 décembre 2026, au premier essai, par Antigravity ; convertie par vote (`npm run couches -- assets/hub/couches.json`), sur la palette de la marche en attendant celle de la chambre ; à juger par Mathieu. À cette taille, les chaînes penchées se coupent : le jeu pourra les tracer par code et ne garder que la planche.
+
 ### M6. Les traces
 
 « Une planche de deux jouets des années 80, bien séparés, à la même échelle que la planche jointe : 1. le même petit poste de radio, son micro bleu décroché et posé devant lui, le fil en spirale détendu ; 2. le même dinosaure vert à la capsule argentée, couché sur le ventre, le cou posé au sol, les yeux fermés. » La planche M3 jointe. Fond magenta, format 2:1.
