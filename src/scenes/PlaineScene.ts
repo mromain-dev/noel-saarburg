@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { audio } from '../audio/audio';
+import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
 import { type ImageIndexee, indexer } from '../gfx/cycle';
@@ -27,8 +28,22 @@ import {
   peterEnImages,
   posesEnImages,
 } from '../plaine/images';
+import { DINO, PETER } from '../plaine/etat';
+import {
+  type ConsigneDeLaPlaine,
+  type EtatMusiqueDeLaPlaine,
+  CONSIGNE_ENTREE,
+  FONDUS,
+  MORCEAUX,
+  avancerLaMusique,
+  musiqueNeuve,
+  ordreA,
+  reprendreLaMusique,
+  tempsDeLOrdre,
+} from '../plaine/musique';
 import { avancer, reprendre } from '../plaine/plaine';
-import { CENTRE, RenduDeLaPlaine } from '../plaine/rendu';
+import { CENTRE, RenduDeLaPlaine, xDuDinoAuDebut } from '../plaine/rendu';
+import { AUBE, MOMENTS } from '../plaine/veilles';
 import { defaiteDeLaPlaine } from './defaiteDeLaPlaine';
 import palette from '../../assets/marche/marche.palette.json';
 import { halteFinie } from './fil';
@@ -57,6 +72,8 @@ export class PlaineScene extends Phaser.Scene {
   /** L'écran « Guru Meditation » est devant : la plaine ne le relance pas. */
   private guruLance = false;
   private finie = false;
+  private etatMusique: EtatMusiqueDeLaPlaine = musiqueNeuve();
+  private ordreDeReprise = 0;
   /** Le temps moyen de calcul d'une image, en millisecondes, et le plus long depuis le début. */
   tempsDeLImage = 0;
   tempsLePlusLong = 0;
@@ -68,6 +85,7 @@ export class PlaineScene extends Phaser.Scene {
   create(): void {
     // Au doigt, sans clavier ni manette : la croix et les boutons dans les bandes noires.
     montrerLaManetteAEcran(this, DISPOSITIONS.plaine);
+    audio.precharger();
     const params = new URLSearchParams(window.location.search);
     const graine = Number(params.get('graine')) || 1;
     this.horloge = new PasFixe(PAS);
@@ -75,9 +93,20 @@ export class PlaineScene extends Phaser.Scene {
     this.touches.clear();
     this.guruLance = false;
     this.finie = false;
+    this.etatMusique = musiqueNeuve();
+    this.ordreDeReprise = 0;
     this.tempsDeLImage = 0;
     this.tempsLePlusLong = 0;
     this.etat = etatDeDepart(graine);
+    if (params.has('aube')) {
+      this.etat.moment = AUBE - 1;
+      this.etat.dansLeMoment = MOMENTS[AUBE - 1].duree - 250;
+      this.etat.dino.pose = 'marche';
+      this.etat.dino.x = xDuDinoAuDebut(AUBE) - 250 * DINO.vitesse;
+      this.etat.peter.x = this.etat.dino.x + PETER.departX;
+      this.etat.grandVenu = true;
+      this.etat.prochaine = 9999;
+    }
 
     const canvas = document.createElement('canvas');
     canvas.width = W;
@@ -95,6 +124,7 @@ export class PlaineScene extends Phaser.Scene {
     // Le clavier se lit par place de touche (AZERTY et QWERTY jouent pareil).
     const bas = (e: KeyboardEvent) => {
       if (e.code === 'Escape') {
+        musique.arreter(0.5);
         this.scene.start('menu');
         return;
       }
@@ -118,10 +148,12 @@ export class PlaineScene extends Phaser.Scene {
       this.horloge = new PasFixe(PAS);
       if (this.etat.mode === 'defaite') reprendre(this.etat);
       this.guruLance = false;
+      this.suivreLaMusique(reprendreLaMusique(this.etatMusique));
     };
     this.events.on(Phaser.Scenes.Events.RESUME, reprise);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.RESUME, reprise));
     this.dessiner();
+    this.suivreLaMusique(CONSIGNE_ENTREE);
   }
 
   /** L'icône de la boule de neige de la ville, si elle est chargée (sinon le rendu la dessine). */
@@ -214,6 +246,7 @@ export class PlaineScene extends Phaser.Scene {
     const peterX = e.peter.x - e.dino.x + CENTRE;
     const c = lireLesCommandes(this.memoire, this.touches, pollPads(), this.doigts(), peterX, this.commandes);
     const evenements = avancer(e, c);
+    this.suivreLaMusique(avancerLaMusique(this.etatMusique, evenements));
     for (let i = 0; i < evenements.n; i++) {
       const ev = evenements.a(i);
       if (ev === 'lance') audio.lancer();
@@ -229,10 +262,36 @@ export class PlaineScene extends Phaser.Scene {
     }
   }
 
+  /** Applique une consigne musicale, ou lance le morceau en cours si l'audio vient de se débloquer. */
+  private suivreLaMusique(consigne: ConsigneDeLaPlaine): void {
+    if (consigne && 'arreter' in consigne) {
+      this.ordreDeReprise = this.ordreDeLaPlaine() ?? 0;
+      musique.arreter(consigne.arreter);
+      return;
+    }
+    if (this.etatMusique.silence) return;
+    const cible = consigne && 'jouer' in consigne ? consigne.jouer : this.etatMusique.morceau;
+    const nom = MORCEAUX[cible];
+    if (musique.courant === nom) return;
+    const fondu = consigne && 'jouer' in consigne ? consigne.fondu : FONDUS.entree;
+    const ordre = cible === 'nuit' ? this.ordreDeReprise : 0;
+    musique.enchainer(nom, fondu, ordre, tempsDeLOrdre(ordre));
+  }
+
+  private ordreDeLaPlaine(): number | null {
+    if (musique.courant === MORCEAUX.nuit) return ordreA(musique.position());
+    return null;
+  }
+
   /** La défaite : l'écran « Guru Meditation » passe devant, la plaine attend derrière, en pause. Une seule fois par défaite. */
   private defaite(): void {
     if (this.guruLance) return;
     this.guruLance = true;
+    if (!this.etatMusique.silence) {
+      this.etatMusique.silence = true;
+      this.ordreDeReprise = this.ordreDeLaPlaine() ?? 0;
+      musique.arreter(FONDUS.defaite);
+    }
     const donnees: DonneesDuGuru = { ...defaiteDeLaPlaine(this.etat.defaites), reprendre: 'plaine' };
     this.scene.launch('guru', donnees);
     this.scene.pause();

@@ -25,6 +25,27 @@ class ModProcessor extends AudioWorkletProcessor {
 registerProcessor('${PROCESSOR}', ModProcessor);`;
 }
 
+/** Un module AudioWorklet ne s'enregistre qu'une fois par contexte audio (deux platines partagent le même processeur). */
+const modulesCharges = new WeakMap<AudioContext, Promise<void>>();
+
+function chargerWorklet(ctx: AudioContext): Promise<void> {
+  const deja = modulesCharges.get(ctx);
+  if (deja) return deja;
+  const promesse = (async () => {
+    const url = URL.createObjectURL(new Blob([workletSource()], { type: 'application/javascript' }));
+    try {
+      await ctx.audioWorklet.addModule(url);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  })().catch((e) => {
+    modulesCharges.delete(ctx);
+    throw e;
+  });
+  modulesCharges.set(ctx, promesse);
+  return promesse;
+}
+
 export class ModPlayer {
   readonly output: GainNode;
   private readonly meter: AnalyserNode;
@@ -65,9 +86,7 @@ export class ModPlayer {
   private async setup(): Promise<void> {
     try {
       if (!this.ctx.audioWorklet) throw new Error('AudioWorklet indisponible');
-      const url = URL.createObjectURL(new Blob([workletSource()], { type: 'application/javascript' }));
-      await this.ctx.audioWorklet.addModule(url);
-      URL.revokeObjectURL(url);
+      await chargerWorklet(this.ctx);
       const node = new AudioWorkletNode(this.ctx, PROCESSOR, { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
       node.onprocessorerror = () => console.error('Le lecteur de musique s’est arrêté sur une erreur.');
       node.connect(this.output);

@@ -100,7 +100,7 @@ Peter lance du côté où il regarde. Au doigt, toucher le haut le tourne et lan
 
 ## Le son
 
-- **La musique** : `src/music/plaine.ts`, lente, grave, en mineur, qui s'ouvre en majeur à l'aube. Elle cite l'air de la route en berceuse.
+- **La musique** : `src/music/plaine.ts` (`music/plaine-nuit.mod` et `music/plaine-aube.mod`), lente, douce et étrange en la mineur modal à 6/8 (boîte à musique, nappes de Shadow of the Beast, flûte de Pan), qui cite l'air de la route en berceuse et s'ouvre en do majeur à l'aube. Pilotée par `src/plaine/musique.ts`, branchée dans `PlaineScene` (`?aube#plaine` place la partie cinq secondes avant l'aube).
 - **Les bruitages**, calculés : le pas du dinosaure (sourd, la manette tremble un peu), la boule lancée et l'impact (ceux de la ville), l'ombre qui se défait (un souffle), le frémissement (une note de verre), le souffle de l'enfant.
 
 ## Ce qu'on reprend
@@ -225,4 +225,14 @@ La mesure (navigateur sans fenêtre, version compilée, 10 décembre) : **0,4 à
 - **Le bonhomme de neige** (U8) : sans visage, un bras en crayon jaune. Touché, il se défait en flocons et laisse son tas, le chapeau de travers.
 - Plus rien n'est dessiné par code dans la plaine, sauf le ciel, la lune, l'enfant dans la bulle et les boules.
 
-Prochaine étape : **B3**, le ciel, la lumière, la neige, et les prompts des images.
+**Étape 5, la musique : faite** (13 décembre 2026).
+
+| Fichier | Ce qu'il fait |
+| --- | --- |
+| `src/plaine/musique.ts` | Le minutage commun (6/8, 75 BPM, motifs de 4,8 s), les fondus, la machine d'états sans allocation (`avancerLaMusique`, `reprendreLaMusique`). |
+| `src/music/plaine.ts` | Compose `music/plaine-nuit.mod` (24 motifs, 115,2 s) et `music/plaine-aube.mod` (8 motifs, 38,4 s) : boîte à musique, `chateau-7`, `basse-profonde`, `PanFlute`, `arbre-4`, cloches `ii-jeu-bis-8`, cordes majeures tirées de `ii-jeu-bis-1`, citation de `AIR_A` et `AIR_B` de la route. |
+| `tests/plaine-musique.test.ts` | Vérifie les `.mod` sur le disque, la boucle, les bandes spectrales, l'harmonie en touches blanches (y compris au fondu nuit → aube) et le suivi du déroulé du jeu. |
+
+`PlaineScene` lance `plaine-nuit.mod` à l'entrée, enchaîne `plaine-aube.mod` au lever du jour (fondu de 3,5 s), coupe en fondu au réveil (avant « Méditation ») et reprend la nuit au motif où elle s'était tue après la défaite. `?aube#plaine` place la partie cinq secondes avant l'aube pour l'écouter aussitôt.
+
+Prochaine étape : **B3** (lumière et neige) et la mise en scène de la fin (étape 6).
