@@ -1435,7 +1435,7 @@ Tout se dessine en lumière neutre : la nuit, l'aube et les lueurs sont faites p
 
 L'ambiance voulue par Mathieu : celle de Shadow of the Beast (les fonds, les puits, l'herbe), en plus doux. Un monde étrange, mais qui réconforte ([plaine.md](plaine.md), « L'ambiance »). **Ne jamais nommer le jeu d'origine dans un prompt, ni joindre une de ses images** : on décrit les sensations.
 
-Six planches, à faire par Antigravity ([COMMANDES_IMAGES.md](../COMMANDES_IMAGES.md), commandes 8 à 13). **La peur, non ; l'étrangeté, oui** (Mathieu, 13 décembre) : une image trop sage est aussi ratée qu'une image qui fait peur. Chaque prompt est complet : le copier en entier, sans rien y ajouter. Tout se dessine en lumière neutre : la nuit, l'aube, la lune et les lueurs sont faites par le jeu. Le ciel reste magenta : le jeu peint le sien.
+Huit planches, à faire par Antigravity ([COMMANDES_IMAGES.md](../COMMANDES_IMAGES.md), commandes 8 à 18). **La peur, non ; l'étrangeté, oui** (Mathieu, 13 décembre) : une image trop sage est aussi ratée qu'une image qui fait peur. Chaque prompt est complet : le copier en entier, sans rien y ajouter. Tout se dessine en lumière neutre : la nuit, l'aube, la lune et les lueurs sont faites par le jeu. Le ciel reste magenta : le jeu peint le sien.
 
 | Ordre | Fichier | Sujet | Disposition | Format | Image à joindre | Taille dans le jeu | État |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1445,6 +1445,8 @@ Six planches, à faire par Antigravity ([COMMANDES_IMAGES.md](../COMMANDES_IMAGE
 | U4 | `plaine-nuages-gemini.jpg` | les trois bandes de nuages | 3 bandes l'une sous l'autre | 16:9 | aucune | 640 × 34, 512 × 20, 448 × 11 | reçue le 13 décembre 2026, par Antigravity ; convertie ; dans le jeu |
 | U5 | `plaine-lieux-gemini.jpg` | les ruines, la forêt, le chalet | 3 images l'une sous l'autre | carré | `marche-chateau-gemini.jpg` (pour le château) | ruines 96 × 52 ; forêt 560 × 68 ; chalet 72 × 54 | reçue le 13 décembre 2026, par Antigravity ; convertie ; dans le jeu |
 | U6 | `plaine-peter-gemini.jpg` | Peter à la lanterne : debout, la marche, baissé, le lancer | 3 rangées de 3 | 4:3 | `porteur-canva.png` | 24 × 40 | reçue le 13 décembre 2026, par Antigravity ; convertie ; dans le jeu |
+| U7 | `plaine-ombres-gemini.jpg` | les ombres : le marcheur, le corbeau, le grand | 3 rangées de 4 | 4:3 | aucune | marcheur 20 × 40 ; corbeau 24 × 16 ; grand 40 × 56 | à demander |
+| U8 | `plaine-bonhomme-gemini.jpg` | le bonhomme de neige, et son tas | 1 rangée de 2 | 16:9 | `plaine-peter-gemini.jpg` (pour le style et la taille) | 16 × 40 ; tas 16 × 10 | à demander |
 
 L'ordre compte : l'herbe et le puits font l'ambiance, on les voit pendant cinq minutes.
 
@@ -1533,6 +1535,37 @@ Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien net
 ```
 
 À vérifier : neuf images, trois par rangée ; toutes tournées vers la droite ; le manteau bleu nuit et le bonnet bordeaux, comme sur le porteur ; la lanterne dans chaque image, son verre d'un seul jaune (le jeu fait la lueur) ; aucun sapin. Dans le jeu, il fait 24 × 40 : s'il se lit mal, redemander « plus simple, moins de détails ».
+
+### U7. Les ombres
+
+Les seuls adversaires de la plaine. Ce sont les ombres des méchants de la lettre : on ne voit jamais de visage. Elles doivent être étranges, pas effrayantes : des ombres de théâtre, découpées dans du papier noir. Touchées par une boule, elles se défont en neige (le jeu le fait).
+
+```text
+Une planche de douze silhouettes sur fond magenta, en trois rangées de quatre, bien séparées. Ce sont des ombres de théâtre d'ombres, comme découpées dans du papier sombre : des aplats, sans relief, sans détail à l'intérieur. Trois teintes seulement : le corps bleu nuit très sombre (#100e26), un liseré d'un pixel un peu plus clair sur le bord (#262448), et deux petits yeux ronds, pâles et doux (#d8e0ff), sans pupille. Toutes vues exactement de profil, tournées vers la gauche. Des formes rondes et molles, un peu flottantes, comme des ombres portées sur un mur.
+Rangée 1, le marcheur : la silhouette d'un homme en long manteau et en chapeau à large bord, les mains dans les poches, le bas du manteau qui s'effiloche en fumée au lieu de pieds. Quatre poses d'une marche lente, qui s'enchaînent en boucle.
+Rangée 2, le corbeau : la silhouette d'un gros oiseau rond, coiffé d'un tout petit chapeau. 1. en vol, les ailes en haut ; 2. en vol, les ailes en bas ; 3. il pique, les ailes repliées, le bec vers le bas à gauche ; 4. il plane au ras du sol, les ailes à plat.
+Rangée 3, le grand : la même silhouette que le marcheur, deux fois plus large et plus haute, les épaules très rondes, le chapeau trop petit pour lui, lourd et lent. Quatre poses d'une marche pesante, qui s'enchaînent en boucle.
+Même taille dans chaque rangée. Aucune bouche, aucune dent, aucune griffe, aucune main tendue, aucun rouge : rien de menaçant. Elles sont tristes et têtues plutôt que méchantes.
+
+Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Lumière claire et neutre, de face. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Fond : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format paysage 4:3.
+```
+
+À vérifier : douze silhouettes, quatre par rangée ; toutes tournées vers la gauche ; trois teintes, aucun détail dedans ; deux yeux pâles, jamais rouges ; le chapeau sur chacune, même sur le corbeau ; rien qui fasse peur à un enfant de sept ans. Dans le jeu, le marcheur fait 20 × 40 : la forme doit se lire d'un coup d'œil.
+
+### U8. Le bonhomme de neige
+
+Au départ, on apprend à lancer sur lui. Il ne doit pas sembler vivant : on ne lance pas une boule sur quelqu'un.
+
+```text
+Une planche de deux images sur fond magenta, en une seule rangée, bien séparées. Même style pixel art que l'image jointe, à la même échelle : le bonhomme est un peu plus petit que le personnage.
+1. Un bonhomme de neige fait par un enfant, vu de face, un peu de travers : trois boules de neige blanche (#eeeeff, ombres bleues #8e9cd4), un vieux chapeau sombre, une écharpe rouge (#c83a3a), une carotte pour le nez, trois boutons de charbon, deux branches pour les bras. Pas d'yeux ni de bouche : il n'est pas fini, l'enfant a oublié le visage. L'étrange : à la place d'une branche, un de ses bras est un grand crayon de couleur jaune.
+2. Le même bonhomme défait : un petit tas de neige rond, le chapeau posé de travers dessus, la carotte plantée dans le tas, l'écharpe qui dépasse, le crayon jaune couché à côté.
+Un jouet d'hiver, drôle et tendre.
+
+Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Lumière claire et neutre, de face. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Fond : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format paysage 16:9.
+```
+
+À vérifier : deux images ; le bonhomme sans yeux ni bouche ; le tas garde le chapeau et la carotte (on doit sourire en le voyant) ; les deux à la même échelle. Dans le jeu, le bonhomme fait 16 × 40 : des formes simples.
 
 ### La conversion
 

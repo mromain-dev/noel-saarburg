@@ -220,6 +220,6 @@ La mesure (navigateur sans fenêtre, version compilée, 10 décembre) : **0,4 à
 - **Ce qui brille** (lanternes, fenêtres, étoiles, fruits) garde sa couleur la nuit. La lanterne des puits et celle de Peter font une lueur.
 - **Peter** : neuf poses, le manteau bleu nuit, la lanterne en main. Il se pose par le milieu de son corps.
 - `?dessins#plaine` montre tout ce qui est dessiné par code, pour comparer.
-- **Reste à demander** : les ombres et le bonhomme de neige (encore dessinés par code).
+- **Commandés** (parties U7 et U8) : les ombres, en théâtre d'ombres découpé dans du papier, et le bonhomme de neige. En attendant, ils sont dessinés par code.
 
 Prochaine étape : **B3**, le ciel, la lumière, la neige, et les prompts des images.
