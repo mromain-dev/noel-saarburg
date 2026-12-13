@@ -23,7 +23,7 @@ Le design de chaque niveau ne change pas : il est dans son document ([docs/progr
 | 4 | La route, étape 2 (2016) | 1 | faite, à brancher | |
 | | *Le chalet* | | après Noël | [docs/chalet.md](docs/chalet.md) |
 | 5 | La route, étape 3 (2006) | 1 | faite, à brancher | |
-| 6 | **Les étangs gelés** | 2 | à faire | [docs/etangs.md](docs/etangs.md) |
+| 6 | **Les étangs gelés** | 3 | à faire | [docs/etangs.md](docs/etangs.md) |
 | 7 | La route, étape 4 (1996) | 1 | faite, à brancher | |
 | 8 | **La plaine** | 3 | à faire | [docs/plaine.md](docs/plaine.md) |
 | 9 | La route, étape 5 (1986) | 1 | faite, à brancher | |
@@ -119,8 +119,9 @@ Cinq pistes avancent en même temps, chacune dans ses dossiers ([PLAN_FIL.md](PL
 | C3 | Le vol | Étape 3 : le ciel, l'aube, la neige | C2 | 15 déc. | à faire |
 | C4 | Le vol | Étapes 4 et 5 : les images, le looping, la fin | C3 ; les images | 18 déc. | à faire |
 | D1 | Les étangs | Étape 1 : la glisse, et un écran d'essai à régler avec Mathieu | | 12 déc. | **faite** (10 déc.) |
-| D2 | Les étangs | Étape 2 : les étangs en terrasses, les pièces (rampe, tremplin, glaces), les étoiles (2a) ; le vent, les lanternes et les ponts (2b) | D1 | 15 déc. | à faire |
-| D3 | Les étangs | Étape 3 : l'écran complet, les traits, la vue d'ensemble ; écrire ses prompts | D2 | 16 déc. | à faire |
+| D2 | Les étangs | Étape 2a : la vue en losange, les étangs en terrasses, les pièces (rampe, tremplin, glaces), les étoiles | D1 | 15 déc. | à faire |
+| D2b | Les étangs | Étape 2b : le vent, les lanternes et les ponts, la fin, l'aide | D2 | 16 déc. | à faire |
+| D3 | Les étangs | Étape 3 : l'écran complet, les traits, la carte, la vue d'ensemble ; écrire ses prompts (des dalles, plus cinq grands décors) | D2b | 17 déc. | à faire |
 | D4 | Les étangs | Étapes 4 à 6 : la lumière, les images, la fin | D3 ; les images | 19 déc. | à faire |
 | E1 | La musique | Le vol : la grande musique | | 15 déc. | à faire |
 | E2 | La musique | La plaine | | 16 déc. | à faire |
@@ -175,7 +176,7 @@ Une image manquante ne bloque rien : chaque épreuve a ses dessins faits par cod
 3. **L'enfant en patins** (étangs) : huit directions, la pirouette.
 4. **Les décors de la plaine**, en bandes.
 5. **Les décors du vol**, en bandes.
-6. **Les cinq étangs**, vus de dessus.
+6. **Les dalles, les flancs et les rampes des étangs**, en losange (deux planches).
 7. **La chambre** : la toupie, les traces (si l'ébauche est gardée, le reste est fait).
 8. **Les ombres** de la plaine, **les jouets volants** du vol.
 9. **Les deux sur la balançoire, de dos** (la fin).

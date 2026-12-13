@@ -88,7 +88,11 @@ Les chemins : du petit étang, un chenal va aux roseaux, une rampe douce au gran
 
 ## L'écran
 
-- 320 × 256, vue de dessus, un peu penchée. La vue en losange avait été écartée (la glisse se lit mieux à plat, le code reste simple). Avec les terrasses, la question se repose : voir « Questions pour Mathieu ».
+- 320 × 256, **vue en losange** (isométrique), décidée par Mathieu le 13 décembre 2026 : « indispensable ». C'est le signe le plus fort du jeu d'origine. Elle remplace la vue de dessus de l'étape 1.
+- **La projection** : une case du monde fait 16 × 16 ; à l'écran, un losange de 32 × 16. `écran x = centre + (x − y)`, `écran y = centre + (x + y) / 2 − hauteur`. Un cran de hauteur fait 8 pixels. Un étang tient dans dix cases sur dix au plus.
+- **La glisse ne change pas** : elle se calcule dans le monde, à plat. Seule l'image tourne. Les tests de l'étape 1 restent vrais.
+- **L'ordre du dessin** : du fond vers l'avant (x + y qui grandit). Une terrasse haute cache l'enfant qui passe derrière ; sa silhouette se voit alors en bleu clair, pour ne jamais le perdre.
+- **Les traits des patins** : chaque point rayé est projeté sur l'écran, à sa hauteur. La couche reste une image de 320 × 256.
 - Les hauteurs doivent se lire sans effort : le flanc des terrasses est dessiné, plus sombre ; l'ombre de l'enfant reste au sol quand il saute ; une rampe est rayée dans le sens de la pente.
 - Le damier de la glace : deux bleus proches, des dalles de 16 pixels. Il donne la vitesse à l'œil, comme le sol du jeu d'origine.
 - Autour des terrasses : la brume (`src/gfx/brume.ts`) et les étoiles, pas de sol.
@@ -99,6 +103,8 @@ Les chemins : du petit étang, un chenal va aux roseaux, une rampe douce au gran
 - La vue d'ensemble de la fin : les cinq étangs réduits, sur un écran.
 
 ## Les commandes
+
+Avec la vue en losange, les directions sont celles **de l'écran** : la flèche du haut pousse vers le haut de l'image, donc en biais sur le damier. Le doigt pousse vers lui, comme avant. Le banc propose l'autre choix (les flèches le long des dalles), pour comparer à la main, comme le jeu d'origine laissait choisir.
 
 | | Pousser, virer | Tournoyer |
 | --- | --- | --- |
@@ -130,10 +136,13 @@ La manette et le doigt sont les meilleures façons d'y jouer. Le téléphone pen
 
 | Image | Taille à l'écran |
 | --- | --- |
-| Les cinq étangs, vus de dessus, la glace en magenta (elle est peinte par le code, avec ses reflets) | 320 × 256 chacun |
-| Planche de l'enfant en patins : huit directions, la pirouette en quatre poses, le « pouf » | 12 × 16 |
-| Peter sur la rive, la lanterne levée, vu de dessus | 16 × 24 |
-| Les roseaux, les congères, l'île | à relever |
+| Planche des dalles en losange : glace claire, glace sombre, glace noire, glace mince, neige fraîche, congère, pont de glace | 32 × 16 |
+| Planche des flancs et des rampes : le flanc d'une terrasse (glace et neige), la rampe dans les quatre sens, le tremplin | 32 × 24 |
+| Planche de l'enfant en patins : huit directions, la pirouette en quatre poses, le « pouf ». Déjà reçue le 13 décembre (T3 de [prompts-gemini.md](prompts-gemini.md)) : vue de haut et penchée, ses huit directions servent telles quelles en losange | 12 × 16 |
+| Peter sur la rive, la lanterne levée, vu en losange | 16 × 24 |
+| Les roseaux, les sapins, la lanterne sur son piquet (éteinte, allumée) | à relever |
+
+Les étangs ne sont plus cinq grandes images : ils se posent dalle par dalle, d'après la carte. Moins d'images à demander, et une carte se retouche sans refaire un décor.
 
 Palette commune aux cinq étangs. L'enfant garde ses couleurs de l'intro (cheveux châtain clair).
 
@@ -144,7 +153,7 @@ Palette commune aux cinq étangs. L'enfant garde ses couleurs de l'intro (cheveu
    - Une congère l'arrête ; il ne sort jamais de la glace.
    - La même graine et les mêmes actions donnent le même trajet.
 2. **Les cinq étangs et leurs pièces.** En deux temps.
-   - **2a. Les hauteurs.** `carte.ts` (une carte en texte : la matière et la hauteur de chaque case), la pente dans `glisse.ts` (la rampe, la chute courte, le tremplin), la neige fraîche, la glace noire, la glace mince, `etoiles.ts`, les chenaux.
+   - **2a. Le losange et les hauteurs.** `projection.ts` (du monde à l'écran, et retour pour le doigt), `rendu.ts` refait en losange, dessiné par code, `carte.ts` (une carte en texte : la matière et la hauteur de chaque case), la pente dans `glisse.ts` (la rampe, la chute courte, le tremplin), la neige fraîche, la glace noire, la glace mince, `etoiles.ts`, les chenaux.
    - **2b. Ce qui s'ouvre.** Le couloir de vent, les lanternes et les ponts de glace, la fin, l'aide.
    - Chaque étoile peut être atteinte (un joueur de test les ramasse toutes, les hautes aussi).
    - Dix-sept étoiles se ramassent sans aucun saut long.
@@ -157,8 +166,8 @@ Palette commune aux cinq étangs. L'enfant garde ses couleurs de l'intro (cheveu
 
 ## Questions pour Mathieu
 
-- **La vue en losange** (13 décembre) ? C'est le signe le plus fort du jeu d'origine, et elle montre bien les hauteurs. La glisse ne change pas : seule l'image tourne d'un huitième de tour. Mais les flèches poussent alors en biais, les images des étangs se demandent autrement, et il faut une session de plus. Mon avis : garder la vue de dessus penchée pour Noël, avec les flancs dessinés ; essayer le losange sur le banc si le temps reste.
-- **Les défis ci-dessus** : est-ce bien ce que tu attends ? Lesquels te rappellent le plus le jeu ?
+- **Les flèches** : vers le haut de l'écran, ou le long des dalles ? À essayer sur le banc, dès l'étape 2a.
+- Répondu le 13 décembre : la vue en losange est indispensable ; les défis proposés sont validés.
 - **Des patins, ou des bottes** qui glissent ? Les patins font un plus beau trait.
 - **Un vrai étang** des Mille Étangs à faire reconnaître ?
 - **Le téléphone penché** : on essaie ?
