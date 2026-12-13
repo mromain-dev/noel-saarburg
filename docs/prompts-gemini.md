@@ -1448,6 +1448,8 @@ Six planches, à faire par Antigravity ([COMMANDES_IMAGES.md](../COMMANDES_IMAGE
 
 L'ordre compte : l'herbe et le puits font l'ambiance, on les voit pendant cinq minutes.
 
+**Deux versions** : U1 à U4 ont été reçues le 13 décembre 2026 avec les premiers prompts, sages. U2, U3 et U4 ont ensuite gagné leur part d'étrange (« L'étrange : … ») et se redemandent sous un autre nom, `-etrange` (commandes 14 à 16), avec la première image jointe. Mathieu choisira à l'œil, image par image. Les lucioles de U1 seront faites par le jeu.
+
 ### U1. Les lanières d'herbe
 
 ```text

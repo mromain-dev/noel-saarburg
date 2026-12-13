@@ -35,6 +35,11 @@ Dans l'ordre de [PLAN_NOEL.md](PLAN_NOEL.md), partie 8.
 | 11 | `plaine-nuages-gemini.jpg` | partie U, U4 | aucune | reçue, à juger (13 décembre 2026) |
 | 12 | `plaine-lieux-gemini.jpg` | partie U, U5 | `marche-chateau-gemini.jpg` | à faire |
 | 13 | `plaine-peter-gemini.jpg` | partie U, U6 | `porteur-canva.png` | à faire |
+| 14 | `plaine-objets-etrange-gemini.jpg` | partie U, U2 (prompt mis à jour : la balançoire, les fruits dorés, les crayons) | `plaine-objets-gemini.jpg` | à faire |
+| 15 | `plaine-lointains-etrange-gemini.jpg` | partie U, U3 (prompt mis à jour : la toupie, les dominos) | `plaine-lointains-gemini.jpg` | à faire |
+| 16 | `plaine-nuages-etrange-gemini.jpg` | partie U, U4 (prompt mis à jour : les nuages en bêtes endormies) | `plaine-nuages-gemini.jpg` | à faire |
+
+Les commandes 14 à 16 refont les 9 à 11 en plus étrange (Mathieu, 13 décembre : « jouons avec l'étrangeté »). Les premières images sont bonnes et restent en place : ne pas les écraser. Joindre la première image pour garder le même style, la même taille et la même disposition, et relire le prompt, qui a changé. L'herbe (8) ne se refait pas : ses lucioles seront faites par le jeu.
 
 Les commandes 8 à 13 n'attendent pas les 6 et 7 (qui demandent une photo de Mathieu) : elles peuvent se faire tout de suite. Leurs prompts sont complets, à copier tels quels. Pour la plaine, relire d'abord « L'ambiance » dans [docs/plaine.md](docs/plaine.md) : un monde étrange, mais qui réconforte. **La peur, non ; l'étrangeté, oui.** Une image qui fait peur est ratée, même belle. Une image trop sage, sans rien d'étrange, est ratée aussi.
 
