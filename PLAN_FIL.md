@@ -41,7 +41,7 @@ Ce qu'il ne faut pas faire : ajouter une dépendance ; dessiner avec les objets 
 | 2 | **La route dans le fil** : s'arrêter au bout de chaque étape, la voix qui change | [PLAN_ROUTE.md](PLAN_ROUTE.md), étape 11 | 1 | à faire | oui (A2) |
 | 3 | **La chambre** | [docs/hub.md](docs/hub.md), [PLAN_HUB.md](PLAN_HUB.md) | 0 (1 pour son étape 5) | à faire | oui, simplifiée (A3 à A6) |
 | 4 | **La plaine** | [docs/plaine.md](docs/plaine.md) | 0 | en cours : étapes 1 et 2 faites (10 décembre 2026) | oui (B1 à B4) |
-| 5 | **L'évasion, le vol** | [docs/evasion.md](docs/evasion.md), partie B | 0 | à faire | oui (C1 à C4) |
+| 5 | **L'évasion, le vol** | [docs/evasion.md](docs/evasion.md), partie B | 0 | en cours : la logique et l'écran faits (C1, N3) | oui (C1 à C4) |
 | 6 | **Le relais** | [docs/relais.md](docs/relais.md) | 0 | à faire | après Noël |
 | 7 | **Les étangs gelés** | [docs/etangs.md](docs/etangs.md) | 0 | étape 1 faite (10 décembre 2026) | oui (D1 à D4) |
 | 8 | **L'évasion, à pied** | [docs/evasion.md](docs/evasion.md), partie A | 5 | à faire | après Noël |

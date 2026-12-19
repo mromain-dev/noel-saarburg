@@ -95,7 +95,7 @@ La ligne de la voix, avant la disquette 6 : « C'est toi, en bas ? Je vois tes p
 
 ## L'écran
 
-- 320 × 256. En haut à gauche : les cœurs (A) ou les ailes (B). Rien d'autre.
+- 456 × 256 (le 16/9). En haut à gauche : les cœurs (A) ou les ailes (B). Rien d'autre.
 - A : le décor en cases, deux plans (les murs du fond, les cases où l'on marche), la lumière des lampes et des tirs.
 - B : quatre plans ; le ciel copper passe de la nuit au rose, puis au bleu clair.
 
@@ -125,7 +125,7 @@ Aucun jouet ne ressemble à un jouet de marque. Aucune lettre, aucun logo.
    - Un joueur de test qui esquive et tire finit le vol ; un joueur immobile perd dans « La Sarre ».
    - Dans « Le ciel », rien ne peut toucher la navette.
    - La navette ne sort jamais de l'écran. La même graine et les mêmes actions donnent le même vol.
-2. **L'écran, dessiné par code.** `src/evasion/vol/rendu.ts`, `src/scenes/EvasionScene.ts`, l'adresse `#evasion` (et `#vol`).
+2. **L'écran, dessiné par code.** `src/evasion/vol/rendu.ts`, `src/scenes/EvasionScene.ts`, l'adresse `#evasion` (et `#vol`). **Faite** (session N3, 19 décembre 2026).
 3. **Le ciel, l'aube, la neige.**
 4. **Les images.**
 5. **Le son, la musique, le looping, la fin** : `halteFinie(this, 'evasion')`.
@@ -165,4 +165,30 @@ Les tests (`tests/evasion-vol.test.ts`) : un pilote de test qui esquive et tire 
 
 **La mesure** : un pas prend environ 0,2 µs sur PC et ne jette presque rien (moins d'un octet par pas, seulement quand un ennemi entre). Deux pièges évités, à retenir pour la suite : une petite fonction qui rend un nombre à virgule (`borne`) et un `? :` qui mêle un entier et un nombre à virgule font jeter de la mémoire à chaque appel. Dans le code d'un pas, on écrit `Math.max(a, Math.min(b, v))`.
 
-À faire ensuite : l'étape 2, l'écran dessiné par code (session C2).
+**Le vol, étape 2 : faite** (session N3, 19 décembre 2026). L'écran, le décor dessiné par code, les poses de la navette en images. On l'ouvre par l'adresse terminée par `#evasion` (ou `#vol`). Il n'est pas encore dans le fil : c'est la session N7.
+
+- `dessins.ts` : le décor dessiné par code, en bandes qui se répètent, chacune avec sa vitesse, sa teinte et ses cycles de couleurs, et les lutins.
+  - La sortie : le mur de la forteresse, la fenêtre aux quatre barreaux, la cascade qui coule par cycle, le pont et ses lanternes. Une bande qui ne se répète pas.
+  - La Sarre : les nuages de la nuit, les collines et le château, les toits de Saarburg aux fenêtres allumées, la rivière et ses reflets qui tremblent (deux cycles).
+  - Les sapins : les montagnes, les nuages bas, la forêt, les grands sapins chargés de neige.
+  - Le ciel : les nuées du matin et la mer de nuages sur trois plans.
+  - Les lutins : la navette de secours, les hélices, les ballons, les corbeaux, l'ombre avec et sans chapeau, le chapeau en huit angles, les pièces, les barreaux, les ailes, une bouteille qui flotte et un sapin suspendu, guirlandes allumées.
+- `images.ts` : les poses de la navette, tirées des planches (`assets/evasion/`), et le looping en huit images. S'il en manque une, l'écran garde la navette dessinée par code.
+- `rendu.ts` : l'image, du fond vers l'avant.
+  - Le ciel copper, une teinte par ligne, qui passe de la ville à la forêt, puis du violet au rose et au clair dans « Le ciel ».
+  - Les étoiles et les flocons, par la lumière ajoutée, sans limite de couleurs.
+  - La parallaxe : la sortie et la Sarre partagent leurs bandes ; un nouveau décor entre par la droite, l'ancien s'arrête entre deux maisons, les bords effrangés.
+  - Les tirs et leur halo, les ennemis, la navette et la lueur de sa tuyère, les barreaux qui sautent, les ailes en haut à gauche.
+  - Un jouet touché se défait en trois pièces ; une ombre défaite donne des flocons et un chapeau qui tourne, et son corbeau s'envole.
+- `commandes.ts` : le clavier (les flèches, Espace), la manette (stick, croix, A ou R2) et le doigt, ramenés aux commandes du vol. Au doigt, la manette à l'écran : la croix en huit directions et TIRER (`DISPOSITIONS.evasion`).
+- `textes.ts` : le récit de la défaite, sur l'écran « Guru Meditation » : « LA NAVETTE SE POSE DANS LA NEIGE. UN PEU DE REPOS, ET ON REPART. » **Proposé à Mathieu.** Un appui, et le vol reprend au début du temps en cours.
+- `EvasionScene` : `?graine=` pour un autre vol, `?temps=sarre|sapins|ciel` pour commencer plus loin, `?dessins` pour tout voir dessiné par code. Des bruitages déjà faits en attendant le son : le tir, la cloche des barreaux, le choc. Pas de musique : la session N4 la compose. À la fin, l'écran « À suivre ».
+- Une ombre guette maintenant plus à droite (`GUETTE_X`, à 70 pixels du bord), pour l'écran plus large.
+
+Les tests (`tests/evasion-rendu.test.ts`) : chaque temps, avec et sans images, remplit l'écran et tient en 256 couleurs pour le pixel art ; les plans du fond vont moins vite que ceux de devant ; la sortie et la Sarre se raccordent ; un nouveau décor entre par la droite ; les poses et le looping ; le décor attend que les barreaux sautent ; les commandes ; l'adresse ; la manette à l'écran ; le texte de la défaite.
+
+**La mesure** : une image prend 0,4 ms en moyenne dans le navigateur, 2,8 ms au plus (moins de 6 ms dans le test), et ne jette aucune mémoire (moins de 8 octets par image, mesuré).
+
+**Les images** : les prompts des trois planches (les décors en bandes, les nuages et le ciel, les jouets et les ombres) sont dans [prompts-gemini.md](prompts-gemini.md), partie X (la « partie S » du plan de Noël : la lettre S y était prise). La planche des jouets est déjà dans `assets/evasion/couches.json`.
+
+À faire ensuite, session N7 (étapes 3 à 5) : la neige qui tombe, le soleil qui se lève, les deux silhouettes dans la verrière, les images reçues à la place des dessins, la musique (N4), le looping à l'écran avec la musique, la fin, `halteFinie(this, 'evasion')` et la ligne dans `SCENES`.
