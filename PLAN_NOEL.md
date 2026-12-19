@@ -3,8 +3,108 @@
 Écrit le 10 décembre 2026, à la demande de Mathieu. **Jusqu'au 25 décembre, ce plan passe avant [PLAN_FIL.md](PLAN_FIL.md).**
 Le design de chaque niveau ne change pas : il est dans son document ([docs/progression.md](docs/progression.md) et les six épreuves). Ce plan dit ce qu'on fait d'ici Noël, dans quel ordre, et ce qu'on garde pour après.
 
+## 0. La dernière semaine : finir le jeu (point du 19 décembre)
+
+Écrit le 19 décembre 2026, à la demande de Mathieu (« un plan pour terminer le jeu »).
+**Cette partie passe avant les parties 5 et 6.** Le calendrier a glissé d'une semaine : le passage au 16/9 a pris la place des épreuves. Le reste du plan ne change pas.
+
+### Où on en est
+
+Les 689 tests passent. Le jeu publié se joue de la bouteille au chat, puis la route d'une traite, puis « À suivre ».
+
+| Morceau | Fait | Reste pour Noël |
+| --- | --- | --- |
+| Studio, intro, écran titre, bouteille, ville, défaite | tout, en 16/9 | rien |
+| Le passage (la disquette) | tout | rien |
+| La route | les cinq étapes, la radio, la voix | le lot 2 : s'arrêter au bout de chaque étape, la voix nette dès l'étape 2 |
+| La plaine | la logique, l'écran, les images, la musique, l'écran de défaite | la neige qui tombe et la lueur de la lanterne (B3) ; la fin mise en scène (étape 6) ; sa ligne dans `SCENES` |
+| Le vol | la logique ; les poses de la navette en images | l'écran, le décor, le ciel et l'aube, la musique, la fin |
+| Les étangs | la glisse ; l'enfant en images (pas encore branché) | les étangs et les étoiles, l'écran complet, la musique, la fin |
+| La chambre | trois petites images (les sièges, deux traces) ; l'ébauche de Canva | tout le code |
+| La fin | une proposition (partie 3) | le texte de Mathieu, puis tout |
+
+### Le principe : trois paliers
+
+Tout faire en six jours n'est pas sûr. On construit donc par paliers. **Chaque palier est un jeu entier, publié.** Si le temps manque, on s'arrête au palier d'avant : Pierre a quand même un jeu qui se finit.
+
+| Palier | Visé le | Le jeu de Noël, à ce palier |
+| --- | --- | --- |
+| **1. Le jeu entier, sûr** | lundi 21 | La bouteille, la ville, la route étape par étape, **la plaine** (disquette 2), la dernière étape, **la fin**. |
+| **2. Le vol** | mardi 22 | En plus : **le vol**, après la dernière étape (disquette 3). C'est la grande musique du jeu. |
+| **3. Les étangs** | mardi 22 au soir | En plus : **les étangs**, après l'étape 3. Les disquettes se recomptent seules : 2, 3, 4. |
+
+Le vol passe avant les étangs : sa logique est faite et testée, sa navette est dessinée, et sa musique est la plus importante du jeu (partie 4). Les étangs ont encore leur carte à inventer.
+
+### La chambre pour Noël : proposée en version courte
+
+La chambre jouable demande quatre sessions (A3 à A6). Elles prendraient la place des étangs.
+**Proposé** : pas de chambre jouable à Noël. Au passage d'une épreuve vers la route, le regard de trois secondes montre la chambre en image fixe (l'ébauche de Canva), et les couleurs reviennent par un fondu de palette (partie 4, un seul brouillon). La chambre jouable, ses jouets et son poste viennent en janvier, en premier.
+
+### Les sessions, jour par jour
+
+Une session fait une ligne, et seulement elle. Les lignes d'un même jour avancent en même temps, chacune dans ses dossiers.
+
+| Session | Jour | Ce qu'elle fait | Dépend de | État |
+| --- | --- | --- | --- | --- |
+| N1 | sam. 19 – dim. 20 | **La route dans le fil** (lot 2, PLAN_ROUTE.md étape 11) : `uneSeule`, l'étape finie rend `etape-finie`, `halteFinie(this, 'route-N')` ; la voix hachée à l'étape 1, nette ensuite. | | à faire |
+| N2 | sam. 19 – dim. 20 | **La plaine finie** : la fin mise en scène (étape 6 : le dinosaure se couche en rond, le chalet, le sourire) ; la neige qui tombe ; la lueur de la lanterne si le temps le permet ; un pilote de test qui finit la plaine ; sa ligne dans `SCENES`. | | à faire |
+| N3 | sam. 19 – dim. 20 | **Le vol à l'écran** (C2) : `EvasionScene`, `#evasion`, le décor dessiné par code en bandes, les poses de la navette en images ; les prompts du décor (partie S). | | à faire |
+| N4 | sam. 19 – lun. 21 | **La musique du vol** (E1) : la Sarre, les sapins, le ciel, le looping ; elle cite l'air de la route. | | à faire |
+| N5 | dim. 20 – lun. 21 | **Les étangs, la carte** (D2, réduite) : trois étangs (le petit, le grand, celui de la lune), treize étoiles, les chenaux ; un joueur de test les ramasse toutes. | | à faire |
+| N6 | lun. 21 | **La fin** (A7, courte) : `FinScene` et `src/fin/` ; elle remplace « À suivre ». **Fin du palier 1.** | N1, N2 ; la réponse de Mathieu | à faire |
+| N7 | lun. 21 – mar. 22 | **Le vol fini** (étapes 3 à 5, sessions C3 et C4) : le ciel et l'aube, la neige, le looping, la musique, la fin, `halteFinie(this, 'evasion')`, sa ligne dans `SCENES`. **Palier 2.** | N3, N4 | à faire |
+| N8 | lun. 21 – mar. 22 | **Les étangs finis** (étapes 3 à 6, réduites, sessions D3 et D4) : l'écran complet, les traits des patins, l'enfant en images, la vue d'ensemble de la fin, le son, sa ligne dans `SCENES`. **Palier 3.** | N5 | à faire |
+| N9 | lun. 21 | **La musique des étangs** (E3). | | à faire |
+| N10 | mar. 22 | **Le regard sur la chambre** : l'image fixe et le fondu de palette dans le passage (si Mathieu dit oui). | | à faire |
+| N11 | mar. 22 au soir | **La recette** (F1) : un test qui joue tout le fil, de la ville à la fin, sans erreur ; la mesure de chaque écran sur PC et en téléphone ; les 256 couleurs par ligne ; le jeu publié vérifié. | tout | à faire |
+| N12 | mer. 23 | **Les corrections** (F2) des retours de Mathieu. | N11 | à faire |
+
+### Le calendrier serré
+
+| Date | Jalon |
+| --- | --- |
+| dim. 20 au soir | La route s'arrête au bout de chaque étape. La plaine se finit et entre dans le fil. Le vol se voit à l'écran. |
+| lun. 21 au soir | **Palier 1** publié : le jeu entier, de la bouteille à la fin, avec la plaine. |
+| mar. 22 à 20 h | **La coupe.** Une épreuve qui ne se finit pas encore repasse à `null` dans `SCENES`. Le jeu reste entier. |
+| mar. 22 au soir | La recette par le test du fil entier. |
+| mer. 23 | Mathieu joue tout, sur PC et sur Android. On corrige. |
+| jeu. 24 | **Le gel.** Plus rien dans `main`, sauf une correction qui bloque le jeu. |
+| ven. 25 | Pierre joue. |
+
+### Ce qu'on attend de Mathieu, et ce qu'on fait sans réponse
+
+| Pour le | Question | Sans réponse, on fait |
+| --- | --- | --- |
+| dim. 20, midi | Les trois paliers, et le vol avant les étangs ? | Oui. |
+| dim. 20, midi | La chambre : en image fixe au regard, et jouable en janvier ? | Oui. |
+| dim. 20, soir | **La fin** : la proposition de la partie 3, ou une autre ? | La partie 3, raccourcie : plan 1 (le ciel du vol, ou l'aube de la plaine si le vol n'est pas prêt), plan 3 (le parc et la balançoire, d'après `hub-parc-canva.png` et `hub-balancoire-gemini.jpg`), plan 4 (Saarburg, le sapin), plan 5 (le noir, « Sapin de Saarburg »). Le plan 2 attend la chambre. |
+| dim. 20, soir | Un générique ? Que dit-il ? | Pas de générique : le noir et la musique. |
+| lun. 21 | Essayer la plaine finie et le vol à l'écran. Dire si c'est agréable. | On garde les réglages. |
+| lun. 21 | Les images du décor du vol (partie S) et des étangs vus de dessus (partie T), si elles arrivent. | Les dessins faits par code. |
+| mar. 22 | Écouter la musique du vol, la faire écouter à Gemini. | On la garde telle quelle. |
+| mer. 23 | Jouer tout le jeu, sur PC et sur Android. Noter ce qui gêne. | |
+
+### Ce qui part en janvier, en plus de la partie 10
+
+- La chambre jouable (A3 à A6), son juke-box, le jeu fini qui ouvre les jouets (partie 2, point 6).
+- Ce qui serait coupé à la coupe du 22 : les étangs, ou le vol.
+- Dans la plaine : le grand qui vient par l'arrière, si N2 manque de temps.
+- Aux étangs : les deux étangs et les étoiles retirés, la brume.
+
+### Les règles de cette semaine
+
+En plus de la partie 9 :
+
+1. **Une épreuve n'entre dans `SCENES` que si elle se finit** : un pilote de test la joue jusqu'à `halteFinie`, et elle se joue au clavier, à la manette et au doigt.
+2. **Fusionner le jour même.** Avant de pousser, fusionner `main` dans sa branche : plusieurs sessions touchent `fil.ts`, `BootScene.ts`, `main.ts` et `depart.ts`. Garder les deux ajouts.
+3. **Rien de neuf.** Pas de nouvel effet, pas de nouvelle mécanique. On finit ce qui est écrit.
+4. **La règle la plus importante** ([CLAUDE.md](CLAUDE.md)) se vérifie à la recette, épreuve par épreuve : qu'est-ce que l'enfant reçoit ici ? La plaine : une nuit sans peur. Le vol : être libre, et piloter. Les étangs : le droit de jouer (on ne peut pas y perdre). La fin : ne plus être seul.
+
+Pour ouvrir une de ces sessions : le message de la partie 11, en écrivant « la **session N3** de la partie 0 de `PLAN_NOEL.md` ».
+
 ## En bref
 
+- **Le 19 décembre, la partie 0 fixe la dernière semaine** : trois paliers, chacun un jeu entier.
 - **Le 25 décembre, Pierre joue un jeu entier**, de la bouteille à la fin. Il dure environ quarante minutes.
 - **Trois épreuves pour Noël**, choisies par Mathieu le 10 décembre : les étangs gelés, la plaine, l'évasion (le vol seul).
 - **Avec elles** : le passage entre les niveaux, la route étape par étape, la chambre, et la fin.
@@ -98,6 +198,8 @@ Chaque document garde ses étapes. Ici : lesquelles pour Noël, et quoi couper s
 
 ## 5. Les pistes et les sessions
 
+Le 19 décembre, la partie 0 reprend ce tableau en sessions N1 à N12 : c'est elle qui compte désormais.
+
 Cinq pistes avancent en même temps, chacune dans ses dossiers ([PLAN_FIL.md](PLAN_FIL.md), « Les fichiers communs »). Une session fait une ligne de ce tableau, et seulement elle.
 
 | Session | Piste | Ce qu'elle fait | Dépend de | Visée | État |
@@ -112,8 +214,8 @@ Cinq pistes avancent en même temps, chacune dans ses dossiers ([PLAN_FIL.md](PL
 | B1 | La plaine | Étape 1 : la logique | | 11 déc. | **faite** (10 déc.) |
 | B2 | La plaine | Étape 2 : l'écran dessiné par code, `#plaine` | B1 | 13 déc. | **faite** (10 déc.) |
 | B3 | La plaine | Étape 3 : le ciel, la lumière, la neige ; écrire ses prompts d'images | B2 | 15 déc. | à faire |
-| B4 | La plaine | Étapes 4 et 6 : les images, la fin | B3 ; les images | 18 déc. | à faire |
-| C1 | Le vol | Étape 1 : la logique | | 11 déc. | faite |
+| B4 | La plaine | Étapes 4 et 6 : les images, la fin | B3 ; les images | 18 déc. | images faites (13 déc.) ; la fin : N2 |
+| C1 | Le vol | Étape 1 : la logique | | 11 déc. | **faite** (10 déc.) |
 | C2 | Le vol | Étape 2 : l'écran dessiné par code, `#evasion` ; écrire ses prompts | C1 | 13 déc. | à faire |
 | C3 | Le vol | Étape 3 : le ciel, l'aube, la neige | C2 | 15 déc. | à faire |
 | C4 | Le vol | Étapes 4 et 5 : les images, le looping, la fin | C3 ; les images | 18 déc. | à faire |
@@ -122,7 +224,7 @@ Cinq pistes avancent en même temps, chacune dans ses dossiers ([PLAN_FIL.md](PL
 | D3 | Les étangs | Étape 3 : l'écran complet, les traits, la vue d'ensemble ; écrire ses prompts | D2 | 16 déc. | à faire |
 | D4 | Les étangs | Étapes 4 à 6 : la lumière, les images, la fin | D3 ; les images | 19 déc. | à faire |
 | E1 | La musique | Le vol : la grande musique | | 15 déc. | à faire |
-| E2 | La musique | La plaine | | 16 déc. | à faire |
+| E2 | La musique | La plaine | | 16 déc. | **faite** (13 déc.) |
 | E3 | La musique | Les étangs | | 17 déc. | à faire |
 | E4 | La musique | La chambre | | 18 déc. | à faire |
 | E5 | La musique | Les retouches après l'écoute | E1 à E4 | 20 déc. | à faire |
@@ -132,6 +234,8 @@ Cinq pistes avancent en même temps, chacune dans ses dossiers ([PLAN_FIL.md](PL
 La musique de chaque épreuve a sa propre piste : composer demande des écoutes, qui ne doivent pas bloquer l'image. La musique n'entre dans l'épreuve qu'à sa dernière session (B4, C4, D4) ou à E5.
 
 ## 6. Le calendrier
+
+Remplacé le 19 décembre par le calendrier serré de la partie 0.
 
 | Date | Jalon | Ce qui doit marcher |
 | --- | --- | --- |
