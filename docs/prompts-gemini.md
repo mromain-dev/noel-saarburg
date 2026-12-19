@@ -1410,7 +1410,7 @@ Tout se dessine en lumière neutre : la nuit, l'aube et les lueurs sont faites p
 | Ordre | Fichier | Sujet | Disposition | Format | Image à joindre | Taille dans le jeu | État |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | T1 | `plaine-dinosaure-gemini.jpg` | le dinosaure : la marche, le bâillement, assis, couché | 3 rangées de 3 | 4:3 | `hub-jouets-canva.png` | 96 × 72 | reçue le 13 décembre 2026, au premier essai, par Antigravity ; convertie (`npm run couches -- assets/plaine/couches.json`) ; à juger par Mathieu |
-| T2 | `vol-navette-gemini.jpg` | la navette de côté : quatre poses, puis le looping | 3 rangées de 4 | 16:9 | `hub-jouets-canva.png` | 48 × 24 | reçue le 13 décembre 2026, en deux essais, par Antigravity : le looping et le vol viennent du second, la panne du premier (`-essai1`) ; convertie (`npm run couches -- assets/evasion/couches.json`) ; à juger par Mathieu |
+| T2 | `vol-navette-gemini.jpg` | la navette de côté : quatre poses, puis le looping | 3 rangées de 4 | 16:9 | `hub-jouets-canva.png` | 48 × 24 | reçue le 13 décembre 2026, en deux essais, par Antigravity : le looping et le vol viennent du second, la panne du premier (`-essai1`) ; convertie, puis remplacée le 19 décembre 2026 (trop lourde à voir, image floue) : voir X4, la navette qui roule |
 | T3 | `etangs-enfant-gemini.jpg` | l'enfant en patins, vu de dessus | 4, 4, 4, puis 1 | carré | `garcon-v2-gemini.jpg` | 12 × 16 | reçue le 13 décembre 2026, au premier essai, par Antigravity ; convertie (`npm run couches -- assets/etangs/couches.json`) ; à juger par Mathieu |
 
 ### T1. Le dinosaure
@@ -1694,8 +1694,9 @@ Ce que l'enfant reçoit ici : voler, libre, au-dessus de la ville endormie. Rien
 | X1 | `vol-bandes-gemini.jpg` | les toits de Saarburg, la forêt au loin, les grands sapins | 3 bandes l'une sous l'autre | 16:9 | `marche-toits-gemini.jpg` (pour les maisons) | 640 × 100, 512 × 76, 640 × 124 | à demander |
 | X2 | `vol-ciel-gemini.jpg` | les nuages de la nuit, les nuages bas, la mer de nuages de l'aube | 3 bandes l'une sous l'autre | 16:9 | aucune | 640 × 34, 512 × 40, 640 × 60 | à demander |
 | X3 | `vol-jouets-gemini.jpg` | les hélices et les ballons, le corbeau et l'ombre, le chapeau et les pièces | 3 rangées de 4 | 4:3 | `vol-navette-gemini.jpg` (pour le style) | de 6 × 7 à 32 × 32 | à demander |
+| X4 | `vol-navette-roulis-gemini.jpg` | la navette refaite : cinq poses de roulis, le looping, la panne | 5, 4, 4 et 1 | 4:3 | `hub-jouets-canva.png` et `assets/evasion/guides/navette-guide.png` | 48 × 20 à 48 × 30 | à demander (avant les autres) |
 
-L'ordre compte : les toits et la forêt font l'ambiance, on les voit pendant presque trois minutes.
+L'ordre compte : la navette d'abord (X4), on la voit tout le temps ; puis les toits et la forêt, qui font l'ambiance pendant presque trois minutes.
 
 ### X1. Les décors en bandes
 
@@ -1740,6 +1741,31 @@ Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien net
 ```
 
 À vérifier : douze images, quatre par rangée, aucune collée à une autre ; les ombres et les corbeaux tournés vers la gauche ; trois teintes sur les ombres, deux yeux pâles, jamais rouges ; le chapeau sur le corbeau aussi ; rien qui fasse peur à un enfant de sept ans. Dans le jeu : l'hélice fait 16 × 18, le ballon 20 × 24, le corbeau 32 × 18, l'ombre 22 × 32, le chapeau 15 × 7, les pièces 6 × 7 : des formes simples.
+
+### X4. La navette, refaite : le roulis (19 décembre 2026)
+
+La première planche (T2) penchait la navette de trente degrés pour monter ou descendre : c'était lourd à voir, et l'image était floue. Mathieu a demandé une navette plus belle, animée comme dans les jeux de tir de l'époque : elle reste à plat et **roule sur elle-même**. En montant, on voit le dessus de ses ailes ; en descendant, son ventre. En attendant cette planche, le jeu calcule la navette à partir d'un petit modèle en trois dimensions (`src/evasion/vol/navette3d.ts`).
+
+Deux images à joindre :
+
+- `assets/sources/hub-jouets-canva.png` : la navette de la chambre (le troisième jouet), pour sa forme et ses couleurs ;
+- `assets/evasion/guides/navette-guide.png` : la navette calculée par le code, rangée exactement comme la planche demandée. Gemini garde ses angles et sa place, et dessine par-dessus. On la refait par `node --no-warnings scripts/guide-navette.ts`.
+
+Ne joindre aucune planche d'un autre jeu : Gemini en copierait le vaisseau.
+
+```text
+Une planche de sprites pour un jeu vidéo : quatorze images de la même navette spatiale, celle de la première image jointe (le troisième jouet : une navette blanche aux ailes en delta, au nez gris, à la verrière sombre, avec deux canons orange vif sur le dos). La deuxième image jointe est le guide : elle montre les quatorze poses, exactement à leur place et sous leur angle. Garde ces angles et ces places, et dessine par-dessus une navette bien plus belle, en vrai pixel art.
+Les images sont rangées en grille, exactement dans l'ordre demandé, chacune seule dans sa case. De larges bandes de magenta les séparent (au moins un vingtième de la largeur de l'image) : aucune image ne touche une autre image ni le bord. Aucune ombre portée, aucun sol, aucun décor derrière, aucune flamme derrière la navette.
+Rangée 1, cinq poses : la navette vue de côté, le nez vers la droite, bien à plat, qui roule sur elle-même autour de son axe. 1. on voit un peu son ventre ; 2. presque de profil ; 3. un peu penchée vers nous, on voit le dessus de ses ailes en delta ; 4. plus penchée, les ailes bien visibles ; 5. encore plus penchée, le dessus de la navette et ses deux ailes bien visibles. Les cinq ont exactement la même longueur : le nez et la queue de chacune sont à la même place dans leur case. Rien ne change d'une pose à l'autre que le roulis.
+Rangées 2 et 3, quatre poses chacune : un looping, la navette qui tourne d'un huitième de tour à chaque image, dans l'ordre (nez vers la droite, vers le haut à droite, vers le haut, vers le haut à gauche ; puis vers la gauche sur le dos, vers le bas à gauche, vers le bas, vers le bas à droite).
+Rangée 4, une seule pose : la navette penchée sur le côté, une aile vers nous, le nez un peu bas, comme en panne.
+Même taille de navette dans les quatorze images.
+Style : sprite de jeu de tir horizontal des années 1990, sur Amiga 1200. Gros pixels carrés bien nets. Un trait sombre d'un pixel (#0a0a1e) tout autour de la navette. Chaque matière ombrée en quatre ou cinq paliers francs, sans dégradé doux : la coque blanche bleutée (#eeeeff, #c0caec, #8c98cc, #56609a), le dessous un peu plus sombre, le nez gris (#9a9eb8, #6e7290), la verrière bleu nuit avec un reflet clair (#121a44, #3658a4, #78aef0), les canons orange (#ffc070, #f08c34, #d0641e, #9a3a12), les tuyères gris foncé. Un liseré de lumière sur les bords du haut, un liseré d'ombre sur les bords du bas. Lumière d'en haut, un peu de derrière. Couleurs vives et saturées. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Fond : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format paysage 4:3.
+```
+
+À vérifier : quatorze images, rangées 5, 4, 4 et 1 ; dans la rangée 1, les cinq navettes de la même longueur, à plat, qui ne diffèrent que par le roulis ; le trait sombre tout autour ; les deux canons orange ; aucune flamme (le jeu la dessine). Dans le jeu, la navette fait 48 pixels de long : des formes simples, une verrière qui se lit.
+
+Conversion : `npm run couches -- assets/evasion/couches.json` (la planche y est déjà, avec la hauteur de chaque rangée, à retoucher à la réception si la navette sort trop grande ou trop petite). L'écran prend alors la planche à la place de la navette calculée ; `?dessins` garde la navette calculée, pour comparer.
 
 ### La conversion
 

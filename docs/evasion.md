@@ -109,7 +109,7 @@ La ligne de la voix, avant la disquette 6 : « C'est toi, en bas ? Je vois tes p
 
 | Image | Lot | Taille à l'écran |
 | --- | --- | --- |
-| La navette de côté : droite, monte, descend, penche (panne), le looping en huit poses | 5 | 48 × 24 |
+| La navette de côté, à plat : cinq poses de roulis, la panne, le looping en huit poses | 5 | 48 × 20 à 48 × 30 |
 | Les quatre plans du vol, en bandes : les toits de Saarburg, la rivière, la forêt, les nuages | 5 | 640 × 64 à 640 × 128 |
 | Les jouets volants, les trois silhouettes sur leurs corbeaux, les chapeaux | 5 | 16 × 16 à 32 × 32 |
 | La pièce aux barreaux, vue de côté, et la fenêtre qui s'ouvre | 5 | 320 × 256 |
@@ -185,10 +185,18 @@ Les tests (`tests/evasion-vol.test.ts`) : un pilote de test qui esquive et tire 
 - `EvasionScene` : `?graine=` pour un autre vol, `?temps=sarre|sapins|ciel` pour commencer plus loin, `?dessins` pour tout voir dessiné par code. Des bruitages déjà faits en attendant le son : le tir, la cloche des barreaux, le choc. Pas de musique : la session N4 la compose. À la fin, l'écran « À suivre ».
 - Une ombre guette maintenant plus à droite (`GUETTE_X`, à 70 pixels du bord), pour l'écran plus large.
 
+**Retouche du 19 décembre 2026, après le premier essai de Mathieu** (« maniabilité lourde, sprite pas esthétique ») :
+
+- **La maniabilité** : la navette va plus vite (3 pixels par pas au lieu de 2,4) et répond tout de suite : deux pas pour partir, deux pour s'arrêter (`VITESSE`, `ELAN`, `vol.ts`). Au doigt, elle suit plus vite. Entre deux pas, l'image la fait glisser (`avantX`, `avantY`) : plus de saccade quand l'écran tourne plus vite que la logique.
+- **Le roulis** : comme dans les jeux de tir de l'époque, elle reste à plat et roule sur elle-même. Cinq poses : en montant, on voit le dessus de ses ailes ; en descendant, son ventre. Un dixième de seconde d'une pose à l'autre, et elle revient à plat quand on lâche (`roulis`, `rangDuRoulis`).
+- **La navette calculée** (`navette3d.ts`) : en attendant la nouvelle planche de Gemini, le jeu la calcule une fois au lancement, à partir d'un petit modèle en trois dimensions (la navette de la chambre : la coque blanche, les ailes en delta, le nez gris, la verrière, les deux canons orange, trois tuyères). Chaque pose est rendue en pixels nets, ombrée par paliers, cernée de sombre. Cinq poses de roulis, seize de looping, la panne. Trente millisecondes au lancement, rien pendant le jeu.
+- **La flamme** de la tuyère s'allonge quand la navette file vers l'avant.
+- **La planche à demander** : [prompts-gemini.md](prompts-gemini.md), partie X, X4, avec un guide des poses fait par le code (`assets/evasion/guides/navette-guide.png`, `node --no-warnings scripts/guide-navette.ts`). L'ancienne planche (T2) n'est plus convertie : ses images penchaient la navette de trente degrés.
+
 Les tests (`tests/evasion-rendu.test.ts`) : chaque temps, avec et sans images, remplit l'écran et tient en 256 couleurs pour le pixel art ; les plans du fond vont moins vite que ceux de devant ; la sortie et la Sarre se raccordent ; un nouveau décor entre par la droite ; les poses et le looping ; le décor attend que les barreaux sautent ; les commandes ; l'adresse ; la manette à l'écran ; le texte de la défaite.
 
 **La mesure** : une image prend 0,4 ms en moyenne dans le navigateur, 2,8 ms au plus (moins de 6 ms dans le test), et ne jette aucune mémoire (moins de 8 octets par image, mesuré).
 
-**Les images** : les prompts des trois planches (les décors en bandes, les nuages et le ciel, les jouets et les ombres) sont dans [prompts-gemini.md](prompts-gemini.md), partie X (la « partie S » du plan de Noël : la lettre S y était prise). La planche des jouets est déjà dans `assets/evasion/couches.json`.
+**Les images** : les prompts des quatre planches (la navette refaite, les décors en bandes, les nuages et le ciel, les jouets et les ombres) sont dans [prompts-gemini.md](prompts-gemini.md), partie X (la « partie S » du plan de Noël : la lettre S y était prise). La planche des jouets est déjà dans `assets/evasion/couches.json`.
 
 À faire ensuite, session N7 (étapes 3 à 5) : la neige qui tombe, le soleil qui se lève, les deux silhouettes dans la verrière, les images reçues à la place des dessins, la musique (N4), le looping à l'écran avec la musique, la fin, `halteFinie(this, 'evasion')` et la ligne dans `SCENES`.
