@@ -374,8 +374,9 @@ describe('la lumière de la ville (src/ville/lumiere.ts)', () => {
     // Les pixels jaunes vifs (les fenêtres) de la face la plus proche gardent leur couleur.
     let fenetres = 0;
     let gardees = 0;
+    const ox = eteint.decalageX;
     for (let y = VUE.y; y < VUE.y + VUE.hauteur; y++)
-      for (let x = VUE.x; x < VUE.x + 40; x++) {
+      for (let x = ox + VUE.x; x < ox + VUE.x + 40; x++) {
         const o = (y * W + x) * 4;
         if (!brilleSeul([sans[o], sans[o + 1], sans[o + 2]])) continue;
         fenetres++;

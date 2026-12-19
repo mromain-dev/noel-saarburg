@@ -39,7 +39,7 @@ const BRUME_SUR_L_EAU = { densite: 0.8, nappes: 0.5 } as const;
 /** La première ligne d'eau du gros plan (au-dessus : le bord du quai enneigé). */
 export const EAU_HAUT = 25;
 /** Où flotte la bouteille (le milieu de son ventre), dans le gros plan. */
-const FLOTTE = { x: 150, y: 142 } as const;
+const FLOTTE = { x: 150 + Math.floor((W - 320) / 2), y: 142 } as const;
 /** La caméra du plan large : elle suit Peter du pont jusqu'aux marches (bord gauche de l'écran, en pixels de la rue). */
 export const cameraDuQuai = (tau: number) => Math.round(aCle([[0.6, 0], [TEMPS_QUAI.finDeLaMarche + 0.6, CAMERA_AUX_MARCHES]], tau));
 /** Où s'arrête la caméra : Peter au tiers gauche, les marches et la bouteille au milieu, les lanternes de part et d'autre. */
@@ -90,12 +90,14 @@ const COULEURS_FEUILLE = {
 /** Le flou des lumières derrière la lettre : de grands disques tramés, comme une ville hors de la mise au point. */
 const LUMIERES_FLOUES = [
   { x: 20, y: 40, r: 22, c: '#a87a2a' },
-  { x: 300, y: 30, r: 18, c: '#2f8f8f' },
+  { x: W - 20, y: 30, r: 18, c: '#2f8f8f' },
   { x: 8, y: 150, r: 26, c: '#8f2f5a' },
-  { x: 312, y: 128, r: 24, c: '#b0602a' },
-  { x: 160, y: -6, r: 20, c: '#3f5fbf' },
-  { x: 290, y: 236, r: 20, c: '#a87a2a' },
+  { x: W - 8, y: 128, r: 24, c: '#b0602a' },
+  { x: Math.round(W / 2), y: -6, r: 20, c: '#3f5fbf' },
+  { x: W - 30, y: 236, r: 20, c: '#a87a2a' },
   { x: 30, y: 250, r: 18, c: '#2f8f8f' },
+  { x: Math.round(W * 0.18), y: 100, r: 18, c: '#3f5fbf' },
+  { x: Math.round(W * 0.84), y: 190, r: 16, c: '#8f2f5a' },
 ].map((l) => ({ ...l, t: rgb(l.c) }));
 
 /** Les flocons des gros plans : deux tailles, qui tombent en dérivant. */
@@ -130,7 +132,8 @@ export class RenduDeLaBouteille {
     readonly lutins: LutinsDeLaBouteille,
   ) {
     this.teintesRiviere = riviere.teintesDeBase;
-    this.brume = brume({ palette: this.teintesRiviere, zone: { x: 0, y: EAU_HAUT, l: W, h: H - EAU_HAUT }, ...BRUME_SUR_L_EAU });
+    const ox = Math.floor((W - riviere.image.largeur) / 2);
+    this.brume = brume({ palette: this.teintesRiviere, zone: { x: Math.max(0, ox), y: EAU_HAUT, l: Math.min(W, riviere.image.largeur), h: H - EAU_HAUT }, ...BRUME_SUR_L_EAU });
     const pose = lutins['peter-pose'];
     this.sapinPlante = ARRET + Math.round(pose.points.sapin[0] - pose.points.pieds[0]);
   }
@@ -147,13 +150,23 @@ export class RenduDeLaBouteille {
   /** La Sarre en gros plan : chaque ligne d'eau ondule un peu, la cascade coule (cycle de couleurs). */
   private dessinerRiviere(t: number, sortie: Uint8ClampedArray | Uint8Array): void {
     const e = this.riviere;
+    const iw = e.image.largeur;
+    const ox = Math.floor((W - iw) / 2);
     for (let y = 0; y < H; y++) {
       const profondeur = y - EAU_HAUT;
       const vague = profondeur < 0 ? 0 : Math.round(Math.sin(y * 0.55 + t * 2.4) * (0.5 + profondeur * 0.01) + Math.sin(y * 0.13 - t * 1.1) * 0.9);
       for (let x = 0; x < W; x++) {
-        const sx = Math.min(W - 1, Math.max(0, x + vague));
-        const c = this.teintesRiviere[e.registre(sx, y, t)];
         const o = (y * W + x) * 4;
+        const ix = x - ox;
+        if (ix < 0 || ix >= iw) {
+          sortie[o] = 0;
+          sortie[o + 1] = 0;
+          sortie[o + 2] = 0;
+          sortie[o + 3] = 255;
+          continue;
+        }
+        const sx = Math.min(iw - 1, Math.max(0, ix + vague));
+        const c = this.teintesRiviere[e.registre(sx, y, t)];
         sortie[o] = c[0];
         sortie[o + 1] = c[1];
         sortie[o + 2] = c[2];
@@ -206,7 +219,8 @@ export class RenduDeLaBouteille {
     this.brume.aLInstant(t);
     this.brume.voiler(sortie, 'derriere');
     // La bouteille arrive de la droite, portée par le courant, ralentit devant nous et tangue.
-    const x = Math.round(aCle([[0, 380], [6.2, FLOTTE.x + 14]], tau));
+    const departBouteille = Math.floor((W - this.riviere.image.largeur) / 2) + this.riviere.image.largeur + 60;
+    const x = Math.round(aCle([[0, departBouteille], [6.2, FLOTTE.x + 14]], tau));
     const y = Math.round(FLOTTE.y + Math.sin(tau * 1.7) * 2);
     const nom = poseDeLaBouteille(Math.sin(tau * 1.3) * 4);
     this.ride(poser, x - 2, y + 2, 60 + Math.sin(tau * 2) * 2, 0.6);

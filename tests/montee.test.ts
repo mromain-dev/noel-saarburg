@@ -18,7 +18,7 @@ describe('la montée le long de la façade', () => {
 
   it('a une façade de la hauteur prévue, dans sa palette, avec un ciel transparent', () => {
     expect(png.height).toBe(FACADE.hauteur);
-    expect(png.width).toBe(W);
+    expect([320, W]).toContain(png.width);
     expect(png.data[3]).toBe(0);
     expect(palette.length).toBeLessThanOrEqual(COULEURS_MAX - 1);
   });

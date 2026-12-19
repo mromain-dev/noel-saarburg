@@ -8,7 +8,7 @@
  * Pas de hasard : ce que la voix dit ne dépend que de la course.
  */
 
-import { PAS_PAR_SECONDE } from '../config';
+import { PAS_PAR_SECONDE, W } from '../config';
 import { LONGUEUR_VOITURE } from './circulation';
 import type { EtatDeLaRoute } from './etat';
 import { type Meteo, effetsDuMoment } from './meteo';
@@ -19,8 +19,8 @@ export const VOIX = {
   duree: Math.round(4.5 * PAS_PAR_SECONDE),
   silence: 5 * PAS_PAR_SECONDE,
   lettre: 2,
-  /** Le plus de lettres d'une ligne : la largeur de l'écran (320 pixels, 6 par lettre). */
-  largeur: 53,
+  /** Le plus de lettres d'une ligne : la largeur de l'écran (`W` pixels, 6 par lettre). */
+  largeur: Math.floor((W - 2) / 6),
 } as const;
 
 /** Un virage aussi serré, ou plus, est « dur » : la voix prévient. */

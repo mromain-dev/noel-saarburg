@@ -54,7 +54,8 @@ describe('les images de l’ouverture', () => {
   it('ont la résolution Amiga', () => {
     for (const f of ['saarburg-vide.png']) {
       const png = lire(f);
-      expect([png.width, png.height]).toEqual([W, H]);
+      expect([320, W]).toContain(png.width);
+      expect(png.height).toBe(H);
     }
   });
 
@@ -238,14 +239,15 @@ describe('la fenêtre animée (cycle de couleurs et copper)', () => {
   it('fait couler la cascade, et seulement elle', () => {
     const a = rendu(0);
     const b = rendu(0.2);
+    const lw = ecran.image.largeur;
     let change = 0;
     for (let y = 0; y < H; y++) {
-      for (let x = 0; x < W; x++) {
-        const i = (y * W + x) * 4;
+      for (let x = 0; x < lw; x++) {
+        const i = (y * lw + x) * 4;
         const differe = a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2];
         if (!differe) continue;
         // Hors de la cascade, du sapin et des étoiles, rien ne bouge (le copper ne dépend pas du temps).
-        expect(ecran.cycleDuPixel[y * W + x]).toBeGreaterThanOrEqual(0);
+        expect(ecran.cycleDuPixel[y * lw + x]).toBeGreaterThanOrEqual(0);
         if (dansRect(ZONE_CASCADE, x, y)) change++;
       }
     }
@@ -253,10 +255,11 @@ describe('la fenêtre animée (cycle de couleurs et copper)', () => {
   }, LONG);
 
   it('trouve des lumières dans le sapin et des étoiles dans le ciel', () => {
+    const lw = ecran.image.largeur;
     const compter = (k: number) => [...ecran.cycleDuPixel].filter((c) => c === k).length;
     expect(compter(1)).toBeGreaterThan(60);
     expect(compter(2)).toBeGreaterThan(5);
-    for (let i = 0; i < W * H; i++) if (ecran.cycleDuPixel[i] === 1) expect(dansRect(ZONE_SAPIN, i % W, Math.floor(i / W))).toBe(true);
+    for (let i = 0; i < lw * H; i++) if (ecran.cycleDuPixel[i] === 1) expect(dansRect(ZONE_SAPIN, i % lw, Math.floor(i / lw))).toBe(true);
   });
 
   it('fonce le ciel par le copper, en haut seulement', () => {

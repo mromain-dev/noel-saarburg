@@ -69,9 +69,10 @@ export class RenduDeLaMontee {
       for (let x = 0; x < W; x++) poser(x, y, c);
     }
     for (const e of ETOILES) poser(e.x, e.y, this.etoile);
-    // La façade, qui descend quand la caméra monte.
+    // La façade, qui descend quand la caméra monte (centrée si plus étroite que l'écran).
     const haut = hauteurDeCamera(t);
-    this.facade.poser(t, sortie, W, H, 0, -haut);
+    const ox = Math.round((W - this.facade.image.largeur) / 2);
+    this.facade.poser(t, sortie, W, H, ox, -haut);
     // Les flocons : leur chute s'ajoute à la montée de la caméra.
     const montee = FACADE.depart - haut;
     for (const f of FLOCONS) {

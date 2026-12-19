@@ -155,9 +155,10 @@ describe('la neige et la nuit derrière le message', () => {
 describe('l’image de l’écran', () => {
   it('montre l’image de la plaine sous le cadre, la ligne par-dessus, sans étoiles, et garde ses couleurs par ligne', () => {
     const png = PNG.sync.read(readFileSync('assets/plaine/reveil.png'));
-    expect(png.width).toBe(W);
+    expect(png.width).toBeLessThanOrEqual(W);
+    const ox = Math.floor((W - png.width) / 2);
     const rendu = new RenduDuGuru();
-    rendu.fond = { pixels: png.data, hauteur: png.height };
+    rendu.fond = { pixels: png.data, largeur: png.width, hauteur: png.height };
     const etat = etatDuGuru(1, 1986, RECIT_DE_LA_DEFAITE, IMAGE_DE_LA_DEFAITE.hautDuRecit);
     const image = new Uint8ClampedArray(W * H * 4);
     const pixel = (x: number, y: number) => [...image.slice((y * W + x) * 4, (y * W + x) * 4 + 3)];
@@ -179,23 +180,26 @@ describe('l’image de l’écran', () => {
     rendu.dessiner(etat, image);
     const lettres = new Set(pixelsDuRecit(RECIT_DE_LA_DEFAITE, IMAGE_DE_LA_DEFAITE.hautDuRecit).map(({ x, y }) => y * W + x));
     for (let y = HAUT_DU_FOND; y < H; y++)
-      for (let x = 0; x < W; x++) {
+      for (let x = ox; x < ox + png.width; x++) {
         if (lettres.has(y * W + x)) continue;
-        const s = ((y - HAUT_DU_FOND) * W + x) * 4;
+        const s = ((y - HAUT_DU_FOND) * png.width + (x - ox)) * 4;
         expect(pixel(x, y)).toEqual([...png.data.slice(s, s + 3)]);
       }
-    // Sans neige ni lettres, un pixel de l'écran est celui de l'image, décalé sous le cadre.
+    // Sans neige ni lettres, un pixel de l'écran est celui de l'image, décalé sous le cadre et centré.
     const nu = etatDuGuru(1, 1986, [], 0);
     nu.neige.flocons.length = 0;
     rendu.dessiner(nu, image);
-    const o = (100 * W + 160) * 4;
-    expect(pixel(160, HAUT_DU_FOND + 100)).toEqual([...png.data.slice(o, o + 3)]);
+    const sx = Math.floor(png.width / 2);
+    const o = (100 * png.width + sx) * 4;
+    expect(pixel(ox + sx, HAUT_DU_FOND + 100)).toEqual([...png.data.slice(o, o + 3)]);
   });
 
   it('fait vivre l’image de la plaine : la lune et la veilleuse respirent, le chat cligne des yeux, toujours pareil au même pas', () => {
     const png = PNG.sync.read(readFileSync('assets/plaine/reveil.png'));
-    const lumieres = lumieresDuReveil(png.data, png.height);
-    const en = (x: number, y: number) => y * W + x;
+    const dx = Math.floor((png.width - 320) / 2);
+    const ox = Math.floor((W - png.width) / 2);
+    const lumieres = lumieresDuReveil(png.data, png.height, png.width);
+    const en = (x: number, y: number) => y * png.width + x + dx;
     // La veilleuse éclaire autour d'elle, pas la fenêtre ; la lune éclaire la fenêtre, pas la veilleuse.
     expect(lumieres.lampe[en(REVEIL.lampe.x, REVEIL.lampe.y)]).toBeGreaterThan(0.5);
     expect(lumieres.lampe[en(28, 41)]).toBe(0);
@@ -214,11 +218,14 @@ describe('l’image de l’écran', () => {
     // L'image bouge d'un pas à l'autre, et se retrouve pareille au même pas.
     const poses = [2, 3].map((n) => PNG.sync.read(readFileSync(`assets/plaine/reveil-chat-${n}.png`)));
     for (const pose of poses) expect([pose.width, pose.height]).toEqual([png.width, png.height]);
-    const vivre = vieDuReveil(png.data, png.height, poses.map((p) => p.data));
+    const vivre = vieDuReveil(png.data, png.height, poses.map((p) => p.data), png.width);
     const image = (pas: number) => {
       const sortie = new Uint8ClampedArray(W * H * 4);
-      sortie.set(png.data.subarray(0, (H - HAUT_DU_FOND) * W * 4), HAUT_DU_FOND * W * 4);
-      vivre(pas, sortie, HAUT_DU_FOND, H - HAUT_DU_FOND);
+      const lignes = Math.min(png.height, H - HAUT_DU_FOND);
+      for (let y = 0; y < lignes; y++) {
+        sortie.set(png.data.subarray(y * png.width * 4, (y + 1) * png.width * 4), ((HAUT_DU_FOND + y) * W + ox) * 4);
+      }
+      vivre(pas, sortie, HAUT_DU_FOND, lignes, ox);
       return sortie;
     };
     expect(image(120)).toEqual(image(120));
@@ -230,18 +237,19 @@ describe('l’image de l’écran', () => {
     expect(new Set(Array.from({ length: REVEIL.queue.cycle }, (_, pas) => poseDeLaQueue(pas))).size).toBe(3);
     // Tourné vers l'enfant, sa tête est celle de la troisième image ; le reste de l'image ne change pas de dessin.
     const tourne = REVEIL.regard.depart + REVEIL.regard.passage + 1;
-    const sansLumiere = vieDuReveil(new Uint8ClampedArray(png.data.length), png.height, poses.map((p) => p.data));
+    const sansLumiere = vieDuReveil(new Uint8ClampedArray(png.data.length), png.height, poses.map((p) => p.data), png.width);
     const noir = new Uint8ClampedArray(W * H * 4);
-    sansLumiere(tourne, noir, 0, png.height);
+    sansLumiere(tourne, noir, 0, png.height, ox);
     const { tete } = REVEIL.chat;
-    const milieu = ((tete.y + 20) * W + tete.x + 20) * 4;
-    expect([...noir.slice(milieu, milieu + 3)]).toEqual([...poses[1].data.slice(milieu, milieu + 3)]);
+    const milieuEcran = ((tete.y + 20) * W + ox + dx + tete.x + 20) * 4;
+    const milieuPose = ((tete.y + 20) * png.width + dx + tete.x + 20) * 4;
+    expect([...noir.slice(milieuEcran, milieuEcran + 3)]).toEqual([...poses[1].data.slice(milieuPose, milieuPose + 3)]);
     expect([...noir.slice(0, 3)]).toEqual([0, 0, 0]);
     // Un œil fermé, de face : plus de jaune sous la pupille.
     let pas = 0;
     while (yeuxFermes(pas) < 1 || poseDeLaTete(pas) !== 0) pas++;
     const oeil = REVEIL.yeux.places[0];
-    const o = ((HAUT_DU_FOND + oeil.y + 3) * W + oeil.x + 1) * 4;
+    const o = ((HAUT_DU_FOND + oeil.y + 3) * W + ox + dx + oeil.x + 1) * 4;
     const ferme = image(pas);
     expect(ferme[o] - ferme[o + 2]).toBeLessThan(40);
   });

@@ -69,7 +69,7 @@ export function formeDuPetitEtang(graine: number): FormeDeLEtang {
   let h = melange(graine, 1);
   const t = () => (h = pasDuHasard(h)) / 4294967296;
   return {
-    cx: 160,
+    cx: Math.round(W / 2),
     cy: 140,
     a: 138,
     b: 98,

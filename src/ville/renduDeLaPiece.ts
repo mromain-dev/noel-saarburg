@@ -211,9 +211,13 @@ export class RenduDeLaPiece {
     return r;
   }
 
-  /** Dessine l'écran de la pièce dans `sortie` (RGBA, 320 × 256). */
+  /** Décalage horizontal pour centrer la pièce 320px dans `W`. */
+  readonly decalageX = Math.floor((W - 320) / 2);
+
+  /** Dessine l'écran de la pièce dans `sortie` (RGBA, `W` × `H`). */
   dessiner(etat: EtatDeLaVille, sortie: Uint8ClampedArray | Uint8Array): void {
-    const poser = (x: number, y: number, c: Rgb) => {
+    const ox = this.decalageX;
+    const poserEcran = (x: number, y: number, c: Rgb) => {
       if (x < 0 || y < 0 || x >= W || y >= H) return;
       const o = (y * W + x) * 4;
       sortie[o] = c[0];
@@ -221,12 +225,14 @@ export class RenduDeLaPiece {
       sortie[o + 2] = c[2];
       sortie[o + 3] = 255;
     };
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) poser(x, y, this.c.sombre);
+    const poser = (x: number, y: number, c: Rgb) => poserEcran(ox + x, y, c);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) poserEcran(x, y, this.c.sombre);
     const piece = etat.piece;
 
     // La pièce : la cascade qui tombe derrière les barreaux, la bougie qui vacille.
     const { largeur, hauteur } = this.piece;
-    for (let y = 0; y < hauteur; y++) for (let x = 0; x < largeur; x++) poser(IMAGE_DE_LA_PIECE.x + x, IMAGE_DE_LA_PIECE.y + y, this.teintes[this.registreAnime(x, y, etat.pas)]);
+    const imgOx = Math.floor((W - largeur) / 2);
+    for (let y = 0; y < hauteur; y++) for (let x = 0; x < largeur; x++) poserEcran(imgOx + x, IMAGE_DE_LA_PIECE.y + y, this.teintes[this.registreAnime(x, y, etat.pas)]);
 
     // Le chat, assis sur le lit ; il ferme les yeux quand Peter le prend.
     const chat = piece && piece.fin !== null ? this.chatContent : this.chat;
@@ -288,10 +294,10 @@ export class RenduDeLaPiece {
           }
         }
         const blanc = Math.max(0, (part - 0.5) * 2);
-        for (let y = 0; y < IMAGE_DE_LA_PIECE.hauteur; y++) for (let x = 0; x < W; x++) if (bayer(x, y) < blanc) poser(x, y, this.c.blanc);
+        for (let y = 0; y < IMAGE_DE_LA_PIECE.hauteur; y++) for (let x = 0; x < W; x++) if (bayer(x, y) < blanc) poserEcran(x, y, this.c.blanc);
       } else {
         const noir = (t - FIN.eclat) / FIN.fondu;
-        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) poser(x, y, bayer(x, y) < noir ? this.c.sombre : this.c.blanc);
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) poserEcran(x, y, bayer(x, y) < noir ? this.c.sombre : this.c.blanc);
       }
     }
   }

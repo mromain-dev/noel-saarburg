@@ -1,5 +1,4 @@
 import type * as Phaser from 'phaser';
-import { H, W } from '../config';
 import { EcranAnime, indexer } from '../gfx/cycle';
 import { cyclesDeLaFenetre, fenetresDeLaVille } from '../ouverture/cycles';
 import { type Calque, RenduDeLaFenetre } from '../ouverture/rendu';
@@ -27,8 +26,9 @@ export function construireLaFenetre(scene: Phaser.Scene): RenduDeLaFenetre {
     return { ...place, pixels: tctx.getImageData(0, 0, place.largeur, place.hauteur).data };
   };
   // Le décor, lu une fois et indexé sur la palette de l'écran ; le garçon et ses reflets, lus une fois.
-  const fond = calque('saarburg-vide', { x: 0, y: 0, largeur: W, hauteur: H });
-  const image = indexer(fond.pixels, W, H, palette.palette, false);
+  const source = scene.textures.get('saarburg-vide').getSourceImage() as HTMLImageElement;
+  const fond = calque('saarburg-vide', { x: 0, y: 0, largeur: source.width, hauteur: source.height });
+  const image = indexer(fond.pixels, source.width, source.height, palette.palette, false);
   return new RenduDeLaFenetre(
     new EcranAnime(image, cyclesDeLaFenetre(image)),
     palette.palette,

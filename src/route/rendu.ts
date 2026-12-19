@@ -1966,17 +1966,21 @@ export class RenduDeLaRoute {
     const eteint = emballer(this.palette[C.metalSombre]);
     this.texte(sortie, String(e.annee), 6, -2, or, 2);
     const secondes = Math.ceil(e.temps / PAS_PAR_SECONDE);
-    this.texte(sortie, `TEMPS ${secondes}`, 76, 2, secondes <= 5 && e.pas % 50 < 25 ? rouge : blanc);
+    const tempsTexte = `TEMPS ${secondes}`;
+    const milieu = Math.round(W / 2);
+    this.texte(sortie, tempsTexte, milieu - 68, 2, secondes <= 5 && e.pas % 50 < 25 ? rouge : blanc);
     const total = ETAPES[e.etape].controles;
-    this.texte(sortie, '♦'.repeat(e.controles) + '·'.repeat(total - e.controles), 152, 2, or);
+    const points = '♦'.repeat(e.controles) + '·'.repeat(total - e.controles);
+    this.texte(sortie, points, milieu + 12, 2, or);
     const kmh = Math.round(e.vitesse * 3.6);
     const v = `${kmh} KM/H`;
     this.texte(sortie, v, W - 6 - v.length * 6, 2, blanc);
     // Rapport engagé et compte-tours en haut à droite, strictement au-dessus de y = 20 (SOUS_LE_HAUT).
-    this.texte(sortie, String(e.rapport), 258, 9, or);
+    const tx = W - 6 - 49;
+    this.texte(sortie, String(e.rapport), tx - 8, 9, or);
     const crans = Math.max(1, Math.min(10, Math.round(e.regime * 10)));
     for (let k = 0; k < 10; k++) {
-      const bx = 266 + k * 5;
+      const bx = tx + k * 5;
       const actif = k < crans;
       const col = !actif ? eteint : k >= 8 ? rouge : k >= 5 || e.turbo > 0.6 ? or : blanc;
       for (let y = 14; y < 18; y++) {

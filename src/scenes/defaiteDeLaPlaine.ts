@@ -12,7 +12,7 @@ export function defaiteDeLaPlaine(defaites = 1): DonneesDuGuru {
     recit: RECIT_DE_LA_DEFAITE,
     fond: IMAGE_DE_LA_DEFAITE.cle,
     neige: false,
-    vie: (pixels, hauteur, lire) => vieDuReveil(pixels, hauteur, IMAGE_DE_LA_DEFAITE.poses.map(lire)),
+    vie: (pixels, largeur, hauteur, lire) => vieDuReveil(pixels, hauteur, IMAGE_DE_LA_DEFAITE.poses.map(lire), largeur),
     hautDuRecit: IMAGE_DE_LA_DEFAITE.hautDuRecit,
   };
 }

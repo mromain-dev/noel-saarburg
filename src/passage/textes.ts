@@ -3,6 +3,7 @@
  * Elles viennent des documents des épreuves (« Le passage »). Une apostrophe droite ; l'écran écrit tout en capitales.
  * 53 lettres au plus (la largeur de l'écran), « tu », aucun prénom (docs/progression.md, règles 6 et 7).
  */
+import { W } from '../config';
 import type { Epreuve } from '../jeu/progression';
 
 export const VOIX_DU_PASSAGE: Readonly<Record<Epreuve, string>> = {
@@ -16,5 +17,5 @@ export const VOIX_DU_PASSAGE: Readonly<Record<Epreuve, string>> = {
   parc: "Le matin. Dehors, quelqu'un t'attend.",
 };
 
-/** Le plus de lettres d'une ligne : 320 pixels, 6 par lettre. */
-export const LETTRES_DE_LA_VOIX = 53;
+/** Le plus de lettres d'une ligne : `W` pixels, 6 par lettre. */
+export const LETTRES_DE_LA_VOIX = Math.floor((W - 2) / 6);

@@ -8,6 +8,7 @@
  * puis réutilisé. Un pas de la logique ne crée aucun objet : rien à ramasser pour le navigateur, pas de petits gels.
  */
 
+import { W } from '../config';
 import { pasDuHasard } from '../core/hasard';
 import { BOULE as BOULE_DE_LA_VILLE } from '../ville/combat';
 import type { SorteDOmbre } from './veilles';
@@ -17,8 +18,8 @@ import type { SorteDOmbre } from './veilles';
 export const PETER = {
   /** La vitesse de marche : 60 pixels par seconde. */
   vitesse: 1.2,
-  /** Il reste à côté du dinosaure : jamais plus loin que ceci de lui (l'écran fait 320 de large). */
-  ecartMax: 140,
+  /** Il reste à côté du dinosaure : jamais plus loin que ceci de lui (l'écran fait `W` de large). */
+  ecartMax: Math.floor(W / 2) - 20,
   /** Il porte six boules au plus, et part les mains pleines. */
   boulesMax: 6,
   /** Se baisser une demi-seconde refait trois boules. */

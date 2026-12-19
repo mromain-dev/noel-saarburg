@@ -1,4 +1,4 @@
-import { H, W } from '../config';
+import { H } from '../config';
 import { CARREAUX, dansRect } from './carreaux';
 import { bruit } from './givre';
 
@@ -46,8 +46,8 @@ export function couleurDuCadre(x: number, y: number): string | null {
 }
 
 /** Le bois de toute la fenêtre, calculé une fois : la couleur de chaque pixel, ou null sur le verre. */
-export function cadreDeLaFenetre(): (string | null)[] {
+export function cadreDeLaFenetre(largeur = 320): (string | null)[] {
   const out: (string | null)[] = [];
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) out.push(couleurDuCadre(x, y));
+  for (let y = 0; y < H; y++) for (let x = 0; x < largeur; x++) out.push(couleurDuCadre(x, y));
   return out;
 }

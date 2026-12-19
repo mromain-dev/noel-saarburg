@@ -111,6 +111,7 @@ export class RenduDuMenu {
     };
 
     // Le menu apparaît en tramage, et s'efface de même quand on quitte l'écran.
+    const ox = this.fenetre.decalageX;
     const presence = adoucir(e.t / DUREES.apparition) * (e.sortie < 0 ? 1 : 1 - adoucir(e.sortie / DUREES.effacement));
     if (presence > 0) {
       const ecrire = (texte: string, y: number, couleur: Rgb) => {
@@ -124,10 +125,10 @@ export class RenduDuMenu {
             // Des bords en tramage : le givre épais se fond dans l'autre.
             const bord = Math.min(x - gauche, droite - x, yy - (y - 3), y + 9 - yy);
             const densite = bord >= 2 ? 1 : bord === 1 ? 0.7 : 0.35;
-            if (bayer(x, yy) < presence * densite) poser(x, yy, this.givre[bruit(x, yy) < 0.35 ? 0 : 1]);
+            if (bayer(x, yy) < presence * densite) poser(ox + x, yy, this.givre[bruit(x, yy) < 0.35 ? 0 : 1]);
           }
         }
-        for (const p of pixels) if (bayer(p.x, p.y) < presence) poser(p.x, p.y, couleur);
+        for (const p of pixels) if (bayer(p.x, p.y) < presence) poser(ox + p.x, p.y, couleur);
       };
 
       e.options.forEach((o, i) => {

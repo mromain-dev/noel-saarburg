@@ -181,7 +181,7 @@ export class VilleScene extends Phaser.Scene {
     this.events.on(Phaser.Scenes.Events.RESUME, reprise);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.RESUME, reprise));
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      this.toucherBref = actionDuToucher(this.etat.mode, Math.floor(p.x), Math.floor(p.y));
+      this.toucherBref = actionDuToucher(this.etat.mode, Math.floor(p.x) - this.decalageDuToucher(), Math.floor(p.y));
     });
     // La nuit, en fondu enchaîné avec la musique d'avant (celle de la bouteille).
     this.suivreLaMusique({ jouer: 'nuit', fondu: FONDUS.entree });
@@ -212,12 +212,20 @@ export class VilleScene extends Phaser.Scene {
     return c === MORCEAUX.nuit || c === MORCEAUX.danger ? ordreA(musique.position()) : null;
   }
 
+  /** Le décalage horizontal de l'interface centrée selon le mode. */
+  private decalageDuToucher(): number {
+    if (this.etat.mode === 'piece') return this.renduDeLaPiece.decalageX;
+    if (this.etat.mode === 'dialogue') return this.renduDuDialogue.decalageX;
+    return this.rendu.decalageX;
+  }
+
   /** L'action de la zone sous le premier doigt posé (ou la souris enfoncée), ou celle d'un toucher bref pas encore lu. */
   private toucher(): Action | null {
     const bref = this.toucherBref;
     this.toucherBref = null;
+    const ox = this.decalageDuToucher();
     for (const p of this.input.manager.pointers) {
-      if (p?.isDown) return actionDuToucher(this.etat.mode, Math.floor(p.x), Math.floor(p.y));
+      if (p?.isDown) return actionDuToucher(this.etat.mode, Math.floor(p.x) - ox, Math.floor(p.y));
     }
     return bref;
   }

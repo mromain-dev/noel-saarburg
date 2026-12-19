@@ -11,6 +11,7 @@
  * La mémoire : les ombres viennent de la réserve fixe de l'état ; rien n'est créé pendant un pas.
  */
 
+import { W } from '../config';
 import { CORBEAU as CORBEAU_DE_LA_VILLE } from '../ville/ennemis';
 import { CAPSULE, DEFAIRE, type EtatDeLaPlaine, type Ombre, tirer, tirerEntre } from './etat';
 import { MOMENTS, type SorteDOmbre } from './veilles';
@@ -56,8 +57,8 @@ export const OMBRE = {
   },
 } as const;
 
-/** Elles apparaissent juste hors de l'écran, qui suit le dinosaure (320 de large). */
-export const ENTREE = 184;
+/** Elles apparaissent juste hors de l'écran, qui suit le dinosaure (`W` de large). */
+export const ENTREE = Math.floor(W / 2) + 24;
 
 /** Le milieu vertical d'une ombre (pour viser), au-dessus de la neige. */
 export function milieu(o: Ombre): number {

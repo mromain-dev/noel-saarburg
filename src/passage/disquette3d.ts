@@ -6,6 +6,7 @@
  * L'espace est compté en pixels de l'écran à la profondeur 0 : x vers la droite, y vers le bas, z vers le fond.
  * La disquette mesure 58 × 62 × 3 ; sa face avant (celle de l'étiquette) est en z = 0 dans son propre repère.
  */
+import { W } from '../config';
 import type { Point } from '../vectoriel/moteur';
 
 /** La disquette : largeur, hauteur, épaisseur (la vraie fait 90 × 94 × 3,3 mm). */
@@ -21,7 +22,7 @@ export const CONTOUR: readonly Point[] = [
 ];
 
 /** L'œil de la caméra : un peu au-dessus de la disquette posée, pour qu'on n'en voie que la tranche. */
-export const CAMERA = { x: 160, y: 88, recul: 260 } as const;
+export const CAMERA = { x: W / 2, y: 88, recul: 260 } as const;
 
 /** Où est la disquette, et comment elle est tournée (en degrés). */
 export interface Pose {
@@ -38,10 +39,10 @@ export interface Pose {
 }
 
 /** Posée dans le vide, à plat, un peu au fond : on n'en voit que la tranche. L'enfant y dessine. */
-export const A_PLAT: Pose = { x: 180, y: 104, z: 80, tangage: -90, lacet: 0, roulis: 0 };
+export const A_PLAT: Pose = { x: W / 2 + 20, y: 104, z: 80, tangage: -90, lacet: 0, roulis: 0 };
 
 /** Au-dessus du lecteur, debout, de face, au premier plan : elle attend qu'on l'insère. */
-export const AU_LECTEUR: Pose = { x: 161, y: 145, z: 0, tangage: 0, lacet: 0, roulis: 0 };
+export const AU_LECTEUR: Pose = { x: W / 2 + 1, y: 145, z: 0, tangage: 0, lacet: 0, roulis: 0 };
 
 export type Vecteur = readonly [number, number, number];
 

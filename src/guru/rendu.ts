@@ -60,11 +60,19 @@ export class RenduDuGuru {
     const fond = this.fond;
     if (fond) {
       const lignes = Math.min(fond.hauteur, H - HAUT_DU_FOND);
-      sortie.fill(0, 0, HAUT_DU_FOND * W * 4);
-      sortie.set(fond.pixels.subarray(0, lignes * W * 4), HAUT_DU_FOND * W * 4);
-      sortie.fill(0, (HAUT_DU_FOND + lignes) * W * 4);
+      const largeur = Math.min(fond.largeur, W);
+      const ox = Math.floor((W - fond.largeur) / 2);
+      const dstX = Math.max(0, ox);
+      const srcX = Math.max(0, -ox);
+      const copie = Math.min(fond.largeur - srcX, W - dstX);
+      sortie.fill(0);
+      for (let y = 0; y < lignes; y++) {
+        const de = (y * fond.largeur + srcX) * 4;
+        const vers = ((HAUT_DU_FOND + y) * W + dstX) * 4;
+        sortie.set(fond.pixels.subarray(de, de + copie * 4), vers);
+      }
       for (let i = 3; i < W * H * 4; i += 4) sortie[i] = 255;
-      fond.vivre?.(etat.pas, sortie, HAUT_DU_FOND, lignes);
+      if (largeur > 0) fond.vivre?.(etat.pas, sortie, HAUT_DU_FOND, lignes, ox);
     } else for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) poser(x, y, CIEL[y]);
 
     // 2. Les étoiles fixes, qui scintillent.

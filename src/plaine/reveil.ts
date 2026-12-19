@@ -43,12 +43,12 @@ export function poseDeLaQueue(pas: number): 0 | 1 | 2 {
 type Pixels = Uint8ClampedArray | Uint8Array;
 
 /** Recopie un morceau d'une pose dans l'écran. */
-function poserLeMorceau(pose: Pixels, m: { x: number; y: number; largeur: number; hauteur: number }, sortie: Pixels, haut: number, lignes: number): void {
+function poserLeMorceau(pose: Pixels, m: { x: number; y: number; largeur: number; hauteur: number }, sortie: Pixels, haut: number, lignes: number, imgW: number, gauche: number): void {
   for (let dy = 0; dy < m.hauteur; dy++) {
     const y = m.y + dy;
     if (y >= lignes) return;
-    const de = (y * W + m.x) * 4;
-    sortie.set(pose.subarray(de, de + m.largeur * 4), ((haut + y) * W + m.x) * 4);
+    const de = (y * imgW + m.x) * 4;
+    sortie.set(pose.subarray(de, de + m.largeur * 4), ((haut + y) * W + gauche + m.x) * 4);
   }
 }
 
@@ -60,21 +60,22 @@ export interface LumieresDuReveil {
 
 const borne = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-export function lumieresDuReveil(pixels: Uint8ClampedArray | Uint8Array, hauteur: number): LumieresDuReveil {
-  const lune = new Float32Array(W * hauteur);
-  const lampe = new Float32Array(W * hauteur);
+export function lumieresDuReveil(pixels: Uint8ClampedArray | Uint8Array, hauteur: number, largeur = W): LumieresDuReveil {
+  const lune = new Float32Array(largeur * hauteur);
+  const lampe = new Float32Array(largeur * hauteur);
   const { lampe: L, lune: M } = REVEIL;
+  const dx = Math.floor((largeur - 320) / 2);
   for (let y = 0; y < hauteur; y++) {
-    for (let x = 0; x < W; x++) {
-      const i = y * W + x;
+    for (let x = 0; x < largeur; x++) {
+      const i = y * largeur + x;
       const r = pixels[i * 4];
       const v = pixels[i * 4 + 1];
       const b = pixels[i * 4 + 2];
       // La veilleuse : ce qui est près d'elle, surtout ce qui est déjà chaud.
-      const pres = Math.max(0, 1 - Math.hypot(x - L.x, y - L.y) / L.portee) ** 1.5;
+      const pres = Math.max(0, 1 - Math.hypot(x - (L.x + dx), y - L.y) / L.portee) ** 1.5;
       lampe[i] = pres * (0.35 + 0.65 * borne((r - b) / 90));
       // La lune : ce qui est bleu et clair, du côté de la fenêtre.
-      const cote = borne(1 - (x - M.pres) / (M.loin - M.pres));
+      const cote = borne(1 - (x - dx - M.pres) / (M.loin - M.pres));
       lune[i] = cote * borne((b - r) / 50) * (0.3 + 0.7 * borne((r + v + b) / 360));
     }
   }
@@ -108,19 +109,22 @@ export function yeuxFermes(pas: number): number {
  * `poses` : les deux autres images de la scène (la tête à mi-chemin, puis tournée) ; sans elles, le chat reste de face.
  * Rend la fonction à appeler à chaque image ; elle ne crée rien.
  */
-export function vieDuReveil(pixels: Pixels, hauteur: number, poses: readonly (Pixels | null | undefined)[] = []) {
-  const { lune, lampe } = lumieresDuReveil(pixels, hauteur);
+export function vieDuReveil(pixels: Pixels, hauteur: number, poses: readonly (Pixels | null | undefined)[] = [], imgW = W) {
+  const { lune, lampe } = lumieresDuReveil(pixels, hauteur, imgW);
+  const dx = Math.floor((imgW - 320) / 2);
   const { places, largeur, hauteur: hautDeLOeil, poil } = REVEIL.yeux;
-  const p = (poil.y * W + poil.x) * 4;
+  const p = (poil.y * imgW + poil.x + dx) * 4;
   const teinteDuPoil = [pixels[p], pixels[p + 1], pixels[p + 2]];
-  return (pas: number, sortie: Uint8ClampedArray | Uint8Array, haut: number, lignes: number): void => {
+  const teteRect = { ...REVEIL.chat.tete, x: REVEIL.chat.tete.x + dx };
+  const queueRect = { ...REVEIL.chat.queue, x: REVEIL.chat.queue.x + dx };
+  return (pas: number, sortie: Uint8ClampedArray | Uint8Array, haut: number, lignes: number, gauche = Math.floor((W - imgW) / 2)): void => {
     // 0. Les poses du chat : la tête et la queue, chacune à son rythme.
     const tete = poseDeLaTete(pas);
     const queue = poseDeLaQueue(pas);
     const poseDeTete = tete > 0 ? poses[tete - 1] : null;
     const poseDeQueue = queue > 0 ? poses[queue - 1] : null;
-    if (poseDeTete) poserLeMorceau(poseDeTete, REVEIL.chat.tete, sortie, haut, lignes);
-    if (poseDeQueue) poserLeMorceau(poseDeQueue, REVEIL.chat.queue, sortie, haut, lignes);
+    if (poseDeTete) poserLeMorceau(poseDeTete, teteRect, sortie, haut, lignes, imgW, gauche);
+    if (poseDeQueue) poserLeMorceau(poseDeQueue, queueRect, sortie, haut, lignes, imgW, gauche);
     // 1. Les yeux, quand il est de face : la paupière descend ; fermés, il reste un trait sombre.
     const ferme = poseDeTete ? 0 : yeuxFermes(pas);
     if (ferme > 0) {
@@ -130,25 +134,27 @@ export function vieDuReveil(pixels: Pixels, hauteur: number, poses: readonly (Pi
           const y = place.y + dy;
           if (y >= lignes) continue;
           const trait = ferme >= 1 && dy === hautDeLOeil - 2;
-          for (let dx = 0; dx < largeur; dx++) {
-            const o = ((haut + y) * W + place.x + dx) * 4;
-            for (let k = 0; k < 3; k++) sortie[o + k] = trait && dx > 0 && dx < largeur - 1 ? teinteDuPoil[k] >> 1 : teinteDuPoil[k];
+          for (let dxO = 0; dxO < largeur; dxO++) {
+            const o = ((haut + y) * W + gauche + dx + place.x + dxO) * 4;
+            for (let k = 0; k < 3; k++) sortie[o + k] = trait && dxO > 0 && dxO < largeur - 1 ? teinteDuPoil[k] >> 1 : teinteDuPoil[k];
           }
         }
       }
     }
     // 2. La lumière : la lune et la veilleuse respirent, chacune à son rythme.
     const s = souffles(pas);
-    const debut = haut * W * 4;
-    for (let i = 0, n = lignes * W; i < n; i++) {
-      const gain = 1 + lune[i] * s.lune + lampe[i] * s.lampe;
-      const o = debut + i * 4;
-      const r = sortie[o] * gain;
-      const v = sortie[o + 1] * gain;
-      const b = sortie[o + 2] * gain;
-      sortie[o] = r > 255 ? 255 : r;
-      sortie[o + 1] = v > 255 ? 255 : v;
-      sortie[o + 2] = b > 255 ? 255 : b;
+    for (let y = 0; y < lignes; y++) {
+      for (let x = 0; x < imgW; x++) {
+        const i = y * imgW + x;
+        const gain = 1 + lune[i] * s.lune + lampe[i] * s.lampe;
+        const o = ((haut + y) * W + gauche + x) * 4;
+        const r = sortie[o] * gain;
+        const v = sortie[o + 1] * gain;
+        const b = sortie[o + 2] * gain;
+        sortie[o] = r > 255 ? 255 : r;
+        sortie[o + 1] = v > 255 ? 255 : v;
+        sortie[o + 2] = b > 255 ? 255 : b;
+      }
     }
   };
 }

@@ -78,7 +78,7 @@ const C = {
 };
 
 /** Le lecteur, en bas, et sa fente. */
-export const LECTEUR = { x: 84, y: 194, w: 152, h: 42, dessus: 12, fenteX: 124, fenteY: 199, fenteW: 74 } as const;
+export const LECTEUR = { x: Math.round((W - 152) / 2), y: 194, w: 152, h: 42, dessus: 12, fenteX: Math.round((W - 74) / 2), fenteY: 199, fenteW: 74 } as const;
 /** La bande du poste, en bas de l'écran. */
 export const BANDE = 228;
 /** Le haut du texte « INSÈRE LA DISQUETTE ». */

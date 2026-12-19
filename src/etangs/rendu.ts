@@ -274,7 +274,8 @@ export class RenduDesEtangs {
     let h = melange(e.graine, 5);
     const t = () => (h = pasDuHasard(h)) / 4294967296;
     const out: { x: number; y: number; r: number }[] = [];
-    for (let essai = 0; essai < 400 && out.length < 26; essai++) {
+    const cible = Math.round((26 * W) / 320);
+    for (let essai = 0; essai < 700 && out.length < cible; essai++) {
       const x = t() * W;
       const y = t() * H;
       const r = 6 + t() * 8;

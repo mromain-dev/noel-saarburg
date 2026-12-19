@@ -294,9 +294,10 @@ describe('l’image des objets', () => {
     vide.inventaire.cases[0] = null;
     vide.inventaire.enMain = null;
     const avecLettre = etatDeDepart();
+    const ox = rendu.decalageX;
     const diffDans = (a: Uint8Array, b: Uint8Array, r: { x: number; y: number; largeur: number; hauteur: number }) => {
       let n = 0;
-      for (let y = r.y; y < r.y + r.hauteur; y++) for (let x = r.x; x < r.x + r.largeur; x++) if (a[(y * W + x) * 4] !== b[(y * W + x) * 4]) n++;
+      for (let y = r.y; y < r.y + r.hauteur; y++) for (let x = ox + r.x; x < ox + r.x + r.largeur; x++) if (a[(y * W + x) * 4] !== b[(y * W + x) * 4]) n++;
       return n;
     };
     expect(diffDans(image(vide), image(avecLettre), CASES[0])).toBeGreaterThan(40);

@@ -154,7 +154,7 @@ export function habillageDe(lire: (nom: string) => ImageIndexee | undefined): Ha
   const cadre = lire('interface-cadre');
   const vie = lire('interface-vie');
   const aLaTaille = (i: ImageIndexee | undefined, r: { largeur: number; hauteur: number }): i is ImageIndexee => !!i && i.largeur === r.largeur && i.hauteur === r.hauteur;
-  if (!aLaTaille(cadre, { largeur: W, hauteur: H }) || !aLaTaille(vie, VIE)) return null;
+  if (!cadre || (cadre.largeur !== 320 && cadre.largeur !== W) || cadre.hauteur !== H || !aLaTaille(vie, VIE)) return null;
   const fleches: Record<string, { repos: ImageIndexee; enfoncee: ImageIndexee }> = {};
   for (const f of FLECHES) {
     const repos = lire(`interface-fleche-${f.action}`);
@@ -332,19 +332,27 @@ export class RenduDeLaVille {
     return p;
   }
 
+  /** Décalage horizontal pour centrer l'interface 320px dans `W` (0 quand le cadre fait `W`). */
+  get decalageX(): number {
+    return this.habillage?.cadre.largeur === W ? 0 : Math.floor((W - 320) / 2);
+  }
+
   /**
-   * Dessine l'écran dans `sortie` (RGBA, 320 × 256).
+   * Dessine l'écran dans `sortie` (RGBA, `W` × `H`).
    * `fraction` : la part du pas fixe entamée (0 à 1), pour lisser le glissement entre deux pas.
    */
   dessiner(etat: EtatDeLaVille, fraction: number, sortie: Uint8ClampedArray | Uint8Array): void {
-    const poser = (x: number, y: number, c: Rgb) => {
+    const ox = this.decalageX;
+    const poserEcran = (x: number, y: number, c: Rgb) => {
+      if (x < 0 || x >= W || y < 0 || y >= H) return;
       const o = (y * W + x) * 4;
       sortie[o] = c[0];
       sortie[o + 1] = c[1];
       sortie[o + 2] = c[2];
       sortie[o + 3] = 255;
     };
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) poser(x, y, this.c.fond);
+    const poser = (x: number, y: number, c: Rgb) => poserEcran(ox + x, y, c);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) poserEcran(x, y, this.c.fond);
     if (this.habillage && etat.mode !== 'lettre') this.poserImage(poser, this.habillage.cadre, 0, 0);
 
     const t = (etat.pas + fraction) / PAS_PAR_SECONDE;
@@ -591,7 +599,7 @@ export class RenduDeLaVille {
       if ((vx === etat.x && vy === etat.y) || (vx === ex && vy === ey)) this.poserDebout(cam, v.x, v.y, v.image, v.largeur, v.hauteur, poser);
     }
     // La nuit : la lumière éclaire chaque pixel du tampon, et le pose.
-    if (tampon && this.cartes) eclairer(tampon, this.cartes, cam, t, this.brouillard, sortie, W, VUE.x, VUE.y, undefined, R);
+    if (tampon && this.cartes) eclairer(tampon, this.cartes, cam, t, this.brouillard, sortie, W, VUE.x + this.decalageX, VUE.y, undefined, R);
 
     // 4. La neige proche, devant tout : le vent la pousse, et elle file en traits dans la rafale.
     const point = (x: number, y: number, c: Rgb) => {

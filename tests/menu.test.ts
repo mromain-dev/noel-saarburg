@@ -180,7 +180,8 @@ describe('l’image de l’écran titre', () => {
     const nu = new Uint8Array(W * H * 4);
     rendu.fenetre.dessiner(TEMPS.ecranTitre, nu, TEMPS.ecranTitre + 5);
     const menu = dessiner();
-    const dedans = (x: number, y: number) => x >= CARREAU_CENTRAL.x && x < CARREAU_CENTRAL.x + CARREAU_CENTRAL.w && y >= MISE_EN_PAGE.haut - 4 && y < CARREAU_CENTRAL.y + CARREAU_CENTRAL.h;
+    const ox = rendu.fenetre.decalageX;
+    const dedans = (x: number, y: number) => x >= ox + CARREAU_CENTRAL.x && x < ox + CARREAU_CENTRAL.x + CARREAU_CENTRAL.w && y >= MISE_EN_PAGE.haut - 4 && y < CARREAU_CENTRAL.y + CARREAU_CENTRAL.h;
     expect(differents(menu, nu, (x, y) => !dedans(x, y))).toBe(0);
     expect(differents(menu, nu, dedans)).toBeGreaterThan(400);
   });

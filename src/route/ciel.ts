@@ -5,6 +5,7 @@
  * le ciel copper, l'ambiance (la lumière qui baigne tout), le soleil ou la lune.
  */
 
+import { W } from '../config';
 import { generateur } from '../core/hasard';
 import { type Rgb, melanger } from '../gfx/copper';
 import { rgb } from '../gfx/palette';
@@ -119,5 +120,6 @@ export function tableDeLHeure(palette: readonly Rgb[], heure: number, brille: Re
 /** Les étoiles : leur place dans le ciel, toujours la même (tirée d'une graine fixe). */
 export const ETOILES = (() => {
   const h = generateur(1986);
-  return Array.from({ length: 70 }, () => ({ x: Math.floor(h() * 320), y: Math.floor(h() * (HORIZON - 12)), seuil: 0.3 + 0.6 * h(), clarte: 0.6 + 0.4 * h() }));
+  const nombre = Math.round((70 * W) / 320);
+  return Array.from({ length: nombre }, () => ({ x: Math.floor(h() * W), y: Math.floor(h() * (HORIZON - 12)), seuil: 0.3 + 0.6 * h(), clarte: 0.6 + 0.4 * h() }));
 })();

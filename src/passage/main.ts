@@ -99,7 +99,7 @@ export const MAIN: readonly MorceauDeMain[] = [
 export const MANCHE = {
   poignet: [-36, -16.5] as Point,
   coude: [-122, 14] as Point,
-  epaule: [-176, 98] as Point,
+  epaule: [-260, 152] as Point,
   avantBras: 27,
   bras: 31,
   /** Le bord tricoté du poignet, blanc, et sa longueur le long du bras. */

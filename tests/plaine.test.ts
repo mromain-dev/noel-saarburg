@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { W } from '../src/config';
 import { BALLES_MAX, CAPSULE, DINO, type EtatDeLaPlaine, type EvenementDeLaPlaine, OMBRES_MAX, PETER, SOMMEIL, bleuDeLaBulle, etatDeDepart } from '../src/plaine/etat';
 import { ENTREE, OMBRE, boulePres, combienMenacent, faireVenir, menace } from '../src/plaine/ombres';
 import { AU_REPOS, type CommandesDeLaPlaine, avancer, reprendre } from '../src/plaine/plaine';
@@ -334,7 +335,7 @@ describe('les ombres', () => {
   });
 
   it('elles apparaissent hors de l’écran, qui suit le dinosaure', () => {
-    expect(ENTREE).toBeGreaterThan(160 + OMBRE.grand.demiLargeur);
+    expect(ENTREE).toBeGreaterThan(W / 2 + OMBRE.grand.demiLargeur);
   });
 
   it('à l’aube, la lumière défait les ombres qui restent', () => {

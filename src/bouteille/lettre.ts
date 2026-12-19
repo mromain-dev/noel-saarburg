@@ -1,3 +1,4 @@
+import { W } from '../config';
 import { type Point, type Trait, ellipse } from '../vectoriel/moteur';
 
 /**
@@ -29,7 +30,7 @@ export const PARAGRAPHES: readonly Paragraphe[] = [
 ];
 
 /** La feuille : sa largeur, sa place à l'écran, la marge rouge, les lignes du cahier. */
-export const FEUILLE = { largeur: 236, x: 42, marge: 24, texte: 30, colonnes: 31, interligne: 12, haut: 6 } as const;
+export const FEUILLE = { largeur: 236, x: Math.round((W - 236) / 2), marge: 24, texte: 30, colonnes: 31, interligne: 12, haut: 6 } as const;
 /** Un dessin prend la place de cinq lignes. */
 export const LIGNES_PAR_DESSIN = 5;
 

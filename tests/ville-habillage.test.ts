@@ -33,14 +33,15 @@ const image = (etat: EtatDeLaVille, avec = rendu): Uint8Array => {
 };
 const dans = (r: Rect, x: number, y: number) => x >= r.x && y >= r.y && x < r.x + r.largeur && y < r.y + r.hauteur;
 /** Les pixels qui changent entre deux images : combien, et sont-ils tous dans le rectangle ? */
-const ecart = (a: Uint8Array, b: Uint8Array, r: Rect) => {
+const ecart = (a: Uint8Array, b: Uint8Array, r: Rect, ox = rendu.decalageX) => {
+  const rd = { ...r, x: r.x + ox };
   let dedans = 0;
   let dehors = 0;
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const i = (y * W + x) * 4;
       if (a[i] === b[i] && a[i + 1] === b[i + 1] && a[i + 2] === b[i + 2]) continue;
-      if (dans(r, x, y)) dedans++;
+      if (dans(rd, x, y)) dedans++;
       else dehors++;
     }
   }
@@ -55,7 +56,8 @@ describe('l’habillage de l’écran de la ville', () => {
       const p = png(`../assets/ville/${nom}.png`);
       for (const c of toutesLesCouleurs(p.data, p.width, p.height)) expect(palette).toContain(c);
     }
-    expect([habillage!.cadre.largeur, habillage!.cadre.hauteur]).toEqual([W, H]);
+    expect([320, W]).toContain(habillage!.cadre.largeur);
+    expect(habillage!.cadre.hauteur).toBe(H);
     expect([habillage!.vie.largeur, habillage!.vie.hauteur]).toEqual([VIE.largeur, VIE.hauteur]);
     for (const f of FLECHES) for (const i of Object.values(habillage!.fleches[f.action])) expect([i.largeur, i.hauteur]).toEqual([24, 24]);
   });
@@ -91,7 +93,8 @@ describe('l’habillage de l’écran de la ville', () => {
     const etat = etatDeDepart();
     const a = image(etat);
     const b = image(etat, sansHabillage);
-    for (let y = VUE.y; y < VUE.y + VUE.hauteur; y++) for (let x = VUE.x; x < VUE.x + VUE.largeur; x++) for (let k = 0; k < 3; k++) expect(a[(y * W + x) * 4 + k]).toBe(b[(y * W + x) * 4 + k]);
+    const ox = rendu.decalageX;
+    for (let y = VUE.y; y < VUE.y + VUE.hauteur; y++) for (let x = ox + VUE.x; x < ox + VUE.x + VUE.largeur; x++) for (let k = 0; k < 3; k++) expect(a[(y * W + x) * 4 + k]).toBe(b[(y * W + x) * 4 + k]);
   });
 
   it(

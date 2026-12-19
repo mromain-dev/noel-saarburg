@@ -342,10 +342,11 @@ describe('l’image des habitants', () => {
       const etat = (pas: number): EtatDeLaVille => ({ ...devant(h), mode: 'dialogue', pas, dialogue: { habitant: h, noeud: Object.keys(DIALOGUES[h].noeuds)[0], ecoule: 999, choix: 0 } });
       renduDuDialogue.dessiner(etat(10), ouvert);
       renduDuDialogue.dessiner(etat(CLIGNE[h]), ferme);
+      const ox = renduDuDialogue.decalageX;
       const yeux = (sortie: Uint8Array) =>
         YEUX[h].map(zoneDeLOeil).flatMap((o) => {
           const pixels: number[] = [];
-          for (let y = o.y; y < o.y + o.hauteur; y++) for (let x = o.x; x < o.x + o.largeur; x++) pixels.push(...sortie.subarray(((GROS_PLAN.y + y) * W + GROS_PLAN.x + x) * 4, ((GROS_PLAN.y + y) * W + GROS_PLAN.x + x) * 4 + 3));
+          for (let y = o.y; y < o.y + o.hauteur; y++) for (let x = o.x; x < o.x + o.largeur; x++) pixels.push(...sortie.subarray(((GROS_PLAN.y + y) * W + ox + GROS_PLAN.x + x) * 4, ((GROS_PLAN.y + y) * W + ox + GROS_PLAN.x + x) * 4 + 3));
           return pixels;
         });
       expect(yeux(ouvert)).not.toEqual(yeux(ferme));

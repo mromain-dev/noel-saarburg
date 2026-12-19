@@ -204,13 +204,15 @@ describe('l’image de la pièce', () => {
       const e = dansLaPiece();
       e.pas = pas;
       const ib = image(e);
+      const ox = rendu.decalageX;
       for (let y = 0; y < IMAGE_DE_LA_PIECE.hauteur; y++) {
         for (let x = 0; x < W; x++) {
           const o = (y * W + x) * 4;
           if (premiere[o] === ib[o] && premiere[o + 1] === ib[o + 1] && premiere[o + 2] === ib[o + 2]) continue;
-          if (dans(CASCADE.rect, x, y)) compte.cascade++;
-          else if (dans(BOUGIE.flamme, x, y)) compte.flamme++;
-          else if (dans(BOUGIE.halo, x, y)) compte.halo++;
+          const ix = x - ox;
+          if (dans(CASCADE.rect, ix, y)) compte.cascade++;
+          else if (dans(BOUGIE.flamme, ix, y)) compte.flamme++;
+          else if (dans(BOUGIE.halo, ix, y)) compte.halo++;
           else throw new Error(`Un pixel bouge hors de la cascade et de la bougie : ${x},${y}.`);
         }
       }

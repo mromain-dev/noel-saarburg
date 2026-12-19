@@ -11,7 +11,7 @@ import { NeigeQuiTient } from '../titre/neige';
  */
 
 /** Le cadre rouge, en haut de l'écran : sa place et l'épaisseur de son trait. */
-export const CADRE = { x: 4, y: 6, largeur: 312, hauteur: 44, trait: 3 } as const;
+export const CADRE = { x: 4, y: 6, largeur: W - 8, hauteur: 44, trait: 3 } as const;
 
 /** Le cadre clignote, en pas fixes : allumé la première moitié de chaque seconde (une noire de la musique). */
 export const CLIGNOTEMENT = { periode: 50, allume: 25 } as const;
@@ -73,14 +73,15 @@ export function pixelsDuRecit(lignes: readonly string[] = [RECIT.texte], haut: n
  * réveillé dans son lit). Elle se pose sous le cadre, sur toute la largeur ; ce qui dépasse en bas est coupé.
  */
 export interface FondDuGuru {
-  /** Les pixels de l'image, quatre octets par pixel, `W` de large. */
+  /** Les pixels de l'image, quatre octets par pixel. */
   pixels: Uint8ClampedArray | Uint8Array;
+  largeur: number;
   hauteur: number;
   /**
    * Ce qui bouge dans l'image (une lueur, des yeux qui clignent) : appelée à chaque image, une fois l'image posée dans `sortie`,
-   * sa première ligne à la ligne `haut` de l'écran, `lignes` lignes visibles. Des effets calculés : sans limite de couleurs.
+   * sa première ligne à la ligne `haut` de l'écran, `lignes` lignes visibles, centrée à `gauche`. Des effets calculés : sans limite de couleurs.
    */
-  vivre?: (pas: number, sortie: Uint8ClampedArray | Uint8Array, haut: number, lignes: number) => void;
+  vivre?: (pas: number, sortie: Uint8ClampedArray | Uint8Array, haut: number, lignes: number, gauche: number) => void;
 }
 
 /** Le haut d'une image de fond : juste sous le cadre. */
@@ -137,7 +138,7 @@ export function etoileFilante(t: number, graine = 2512): { u: number; etoile: Et
   const { premiere, ecartMin, ecartMax, duree } = ETOILES_FILANTES;
   let debut = premiere;
   for (;;) {
-    const x0 = 140 + hasard() * 200;
+    const x0 = 140 + (W - 320) + hasard() * 200;
     const y0 = HAUT_DU_CIEL + 4 + hasard() * 70;
     const angle = ((18 + hasard() * 14) * Math.PI) / 180;
     const longueur = Math.min(150 + hasard() * 90, (H - 20 - y0) / Math.sin(angle));
@@ -167,7 +168,7 @@ export interface EtatDuGuru {
 }
 
 /** Le nombre de flocons. */
-export const FLOCONS = 260;
+export const FLOCONS = Math.round((260 * W) / 320);
 
 export function etatDuGuru(defaites = 1, graine = 1986, recit: readonly string[] = [RECIT.texte], hautDuRecit: number = RECIT.haut): EtatDuGuru {
   const lettres = new Uint8Array(W * H);

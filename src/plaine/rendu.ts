@@ -95,8 +95,8 @@ const rangDe = (nom: string) => MOMENTS.findIndex((m) => m.nom === nom);
  * En pixels de leur plan : à l'écran, x = place − (caméra × vitesse du plan).
  */
 export const LOINTAIN = {
-  ruines: Math.round(250 + xDuDinoAuDebut(rangDe('calme-1')) * PARALLAXE.collines),
-  foret: Math.round(190 + xDuDinoAuDebut(rangDe('calme-2')) * PARALLAXE.sapins),
+  ruines: Math.round(W - 70 + xDuDinoAuDebut(rangDe('calme-1')) * PARALLAXE.collines),
+  foret: Math.round(W - 130 + xDuDinoAuDebut(rangDe('calme-2')) * PARALLAXE.sapins),
   chalet: Math.round(CENTRE + 40 + (xDuDinoAuDebut(rangDe('aube')) + DEROULE_DE_L_AUBE.baille * DINO.vitesse) * PARALLAXE.sapins),
 } as const;
 
@@ -140,7 +140,7 @@ export const IMAGES = {
 const PIED_DES_PUITS = 202;
 
 /** La lune : un grand disque, son milieu à l'écran quand elle est levée. */
-const LUNE = { cote: 41, x: 236, y: 40, halo: 46 } as const;
+const LUNE = { cote: 41, x: Math.round(W * 0.74), y: 40, halo: 46 } as const;
 
 /**
  * Une bande du décor qui se répète, posée à sa vitesse. `decalage` : la caméra (la place du dinosaure) fois la vitesse du plan,
@@ -148,16 +148,22 @@ const LUNE = { cote: 41, x: 236, y: 40, halo: 46 } as const;
  */
 export function poserUneBande(pixels: Uint32Array, b: Bande, o: number, teintes: Int32Array): void {
   const t = b.toile;
+  const px = t.px;
   const l = t.l;
   const depart = ((o % l) + l) % l;
+  const premier = Math.min(W, l - depart);
   for (let y = 0; y < t.h; y++) {
     const yy = b.haut + y;
     if (yy < 0 || yy >= H) continue;
     const ligne = y * l;
     const base = yy * W;
-    let u = depart;
-    for (let x = 0; x < W; x++) {
-      const k = t.px[ligne + u];
+    for (let x = 0; x < premier; x++) {
+      const k = px[ligne + depart + x];
+      if (k !== 0) pixels[base + x] = teintes[k];
+    }
+    let u = 0;
+    for (let x = premier; x < W; x++) {
+      const k = px[ligne + u];
       if (k !== 0) pixels[base + x] = teintes[k];
       if (++u === l) u = 0;
     }
@@ -329,7 +335,7 @@ export class RenduDeLaPlaine {
       this.cielsFaits[nom] = lignes;
     }
     // Les étoiles, tirées d'une graine fixe : toujours le même ciel.
-    const n = 70;
+    const n = Math.round((70 * W) / 320);
     this.etoiles = { x: new Int16Array(n), y: new Int16Array(n), eclat: new Float32Array(n), phase: new Float32Array(n) };
     let h = melange(1986, 12, 25);
     const t = () => (h = pasDuHasard(h)) / 4294967296;

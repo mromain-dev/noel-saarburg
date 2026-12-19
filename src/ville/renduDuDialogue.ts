@@ -72,9 +72,13 @@ export class RenduDuDialogue {
     ) as unknown as Record<Habitant, Portrait>;
   }
 
-  /** Dessine l'écran de dialogue dans `sortie` (RGBA, 320 × 256). */
+  /** Décalage horizontal pour centrer le dialogue 320px dans `W`. */
+  readonly decalageX = Math.floor((W - 320) / 2);
+
+  /** Dessine l'écran de dialogue dans `sortie` (RGBA, `W` × `H`). */
   dessiner(etat: EtatDeLaVille, sortie: Uint8ClampedArray | Uint8Array): void {
-    const poser = (x: number, y: number, c: Rgb) => {
+    const ox = this.decalageX;
+    const poserEcran = (x: number, y: number, c: Rgb) => {
       if (x < 0 || y < 0 || x >= W || y >= H) return;
       const o = (y * W + x) * 4;
       sortie[o] = c[0];
@@ -82,7 +86,8 @@ export class RenduDuDialogue {
       sortie[o + 2] = c[2];
       sortie[o + 3] = 255;
     };
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) poser(x, y, this.c.panneau);
+    const poser = (x: number, y: number, c: Rgb) => poserEcran(ox + x, y, c);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) poserEcran(x, y, this.c.panneau);
     const d = etat.dialogue;
     if (!d) return;
 
@@ -90,11 +95,15 @@ export class RenduDuDialogue {
     const p = this.portraits[d.habitant];
     const fermes = yeuxFermes(d.habitant, etat.pas);
     const t = etat.pas * PAS;
-    for (let y = 0; y < GROS_PLAN.hauteur; y++) {
-      for (let x = 0; x < GROS_PLAN.largeur; x++) {
-        const i = y * p.ecran.image.largeur + x;
-        const r = fermes && p.fermes.registres[i] !== TRANSPARENT ? p.fermes.registres[i] : p.ecran.registre(x, y, t);
-        if (r !== TRANSPARENT) poser(GROS_PLAN.x + x, GROS_PLAN.y + y, p.teintes[r]);
+    const iw = p.ecran.image.largeur;
+    const imgOx = Math.floor((W - iw) / 2);
+    const yeuxOx = Math.floor((iw - 320) / 2);
+    for (let y = 0; y < p.ecran.image.hauteur; y++) {
+      for (let x = 0; x < iw; x++) {
+        const ix = x - yeuxOx;
+        const i = y * p.fermes.largeur + ix;
+        const r = fermes && ix >= 0 && ix < p.fermes.largeur && p.fermes.registres[i] !== TRANSPARENT ? p.fermes.registres[i] : p.ecran.registre(x, y, t);
+        if (r !== TRANSPARENT) poserEcran(imgOx + x, GROS_PLAN.y + y, p.teintes[r]);
       }
     }
     // Son nom, dans un cartouche en haut à gauche.
@@ -105,8 +114,8 @@ export class RenduDuDialogue {
 
     // Le bord entre le gros plan et le bas.
     for (let x = 0; x < W; x++) {
-      poser(x, GROS_PLAN.hauteur, this.c.clair);
-      poser(x, GROS_PLAN.hauteur + 1, this.c.sombre);
+      poserEcran(x, GROS_PLAN.hauteur, this.c.clair);
+      poserEcran(x, GROS_PLAN.hauteur + 1, this.c.sombre);
     }
 
     // La réplique, lettre à lettre.
@@ -121,7 +130,7 @@ export class RenduDuDialogue {
     if (lettresEcrites(d, replique) < replique.length) return;
 
     // Les réponses : la choisie en or, avec le curseur qui clignote.
-    for (let x = 0; x < W; x++) poser(x, REPONSES[0].y - 3, this.c.clair);
+    for (let x = 0; x < W; x++) poserEcran(x, REPONSES[0].y - 3, this.c.clair);
     reponsesVisibles(dialogue, d.noeud, mondeDeLaVille(etat)).forEach((r, k) => {
       const choisie = k === d.choix;
       const y = REPONSES[k].y;

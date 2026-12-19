@@ -90,7 +90,13 @@ const SUITE_LOINTAINE = [...UNE_RANGEE, ...UNE_RANGEE.map(([nom], i) => [nom, 2 
 
 /** Les plans, du fond vers l'avant. La rue (parallaxe 1) est à part : elle passe derrière le trottoir et le quai. */
 export const PLANS = {
-  collines: { parallaxe: 0.12, morceaux: [{ image: 'collines', x: -10, y: 162 - taille('collines')[1] }] },
+  collines: {
+    parallaxe: 0.12,
+    morceaux: [
+      { image: 'collines', x: -10, y: 162 - taille('collines')[1] },
+      { image: 'collines', x: -10 + taille('collines')[0] - 8, y: 162 - taille('collines')[1] },
+    ],
+  },
   // Les toits : l'image, puis la même retournée, pour que la jointure soit symétrique et ne se voie pas.
   toits: {
     parallaxe: 0.3,
