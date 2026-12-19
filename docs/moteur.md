@@ -17,7 +17,7 @@ Cette page sert à tout agent qui travaille sur le jeu (Claude, Antigravity, Gem
 Chaque écran suit le même patron. Exemple le plus simple : `src/scenes/GuruScene.ts`.
 
 1. **La logique vit à part**, sans Phaser, dans son dossier (`src/guru/`, `src/ville/`, `src/route/`…). Elle tient en deux choses : un état (des données simples) et une fonction qui le fait avancer d'un pas.
-2. **L'écran Phaser** (`src/scenes/`) crée un canvas de 320 × 256 et le donne à Phaser comme texture (`textures.addCanvas`). Il n'y a qu'une seule image à l'écran.
+2. **L'écran Phaser** (`src/scenes/`) crée un canvas de 456 × 256 et le donne à Phaser comme texture (`textures.addCanvas`). Il n'y a qu'une seule image à l'écran.
 3. **À chaque image de l'écran**, l'horloge `PasFixe` fait avancer la logique par pas de 1/50 de seconde. Puis le rendu écrit les pixels dans le canvas.
 4. **Les commandes** (clavier, manette, doigt) sont lues à chaque pas et ramenées à une liste d'actions. La logique ne voit que ces actions.
 
@@ -29,7 +29,7 @@ La conséquence est importante : **les mêmes entrées donnent toujours la même
 
 | Pièce | Fichier | Ce qu'elle fait |
 |---|---|---|
-| Taille et rythme | `src/config.ts` | `W` × `H` = 320 × 256, le pas `PAS` de 1/50 s, `COULEURS_MAX` (256 par ligne), `COULEURS_DECOR` (200). |
+| Taille et rythme | `src/config.ts` | `W` × `H` = 456 × 256 (le 320 × 256 de l'Amiga élargi au 16/9), le pas `PAS` de 1/50 s, `COULEURS_MAX` (256 par ligne), `COULEURS_DECOR` (200). |
 | Horloge | `src/core/pasFixe.ts` | Fait avancer la logique par pas fixes, quelle que soit la fréquence de l'écran (60, 120, 144 Hz). |
 | Hasard | `src/core/hasard.ts` | Un générateur à graine (xorshift 32 bits). La même graine rend la même suite. Jamais `Math.random` dans la logique. |
 | Agrandissement | `src/core/cadrage.ts`, `src/core/cadre.ts` | Agrandit l'image par un nombre entier : des pixels nets, tous de la même taille. Quand la manette à l'écran est montrée, garde pour elle une bande de chaque côté de l'image (ou dessous, l'écran tenu debout). Les calculs sont dans `cadre.ts`, testés. |
@@ -89,13 +89,13 @@ Les partitions sont dans `src/music/`. `npm run musique` les écrit en `.mod` da
 
 ### La chaîne d'images (`scripts/`)
 
-Les images de départ (Gemini, Canva) passent par nos scripts. Ils les réduisent en 320 × 256, choisissent la palette, avivent les couleurs, détourent le fond magenta, relèvent les points des lutins et calent les cartes de relief. Les commandes sont listées dans [CLAUDE.md](../CLAUDE.md).
+Les images de départ (Gemini, Canva) passent par nos scripts. Ils les réduisent en 320 × 256 ou 456 × 256, choisissent la palette, avivent les couleurs, détourent le fond magenta, relèvent les points des lutins et calent les cartes de relief. Les commandes sont listées dans [CLAUDE.md](../CLAUDE.md).
 
 ## Les quatre règles que le moteur garantit
 
 Elles sont fixes et vérifiées par les tests (`tests/`) :
 
-1. **La résolution** : 320 × 256, agrandie par un nombre entier.
+1. **La résolution** : 456 × 256 (le 320 × 256 de l'Amiga, élargi au 16/9), agrandie par un nombre entier.
 2. **Les couleurs** : 256 au plus par ligne pour le pixel art. Les effets calculés n'ont pas de limite.
 3. **Le rythme** : la logique avance par pas de 1/50 de seconde, jamais dans le temps réel de l'écran.
 4. **Le hasard** : toujours à graine.

@@ -1,5 +1,7 @@
 # Le jeu en 16/9
 
+> **État au 19 décembre 2026** : les lots 1, 2 et 3 sont faits et fusionnés dans `main` (le jeu est en 456 × 256). Le cadre de la ville a été repeint d'une seule pièce par Gemini (`ville-interface-cadre-gemini-16x9.jpg`), le fondeur fermé les yeux a été fait par Mathieu. **Reste le lot 4**, la manette à l'écran : sur la branche `16-9`, repartie de `main` à jour, sans fusionner ; Mathieu décide.
+
 Le brief du chantier, pour l'agent qui le mène (Antigravity). Écrit le 19 décembre 2026, à la demande de Mathieu.
 
 Pour lancer l'agent : « Lis PLAN_16_9.md dans le dépôt mromain-dev/noel-saarburg et mène le chantier, lot par lot. »

@@ -1,6 +1,6 @@
 # This Old Dream (titre provisoire)
 
-Un jeu hommage aux jeux Amiga de l'enfance, pour Pierre. Pixel art en 320 × 256, 256 couleurs comme sur l'Amiga 1200, musique façon tracker.
+Un jeu hommage aux jeux Amiga de l'enfance, pour Pierre. Pixel art en 456 × 256 (la basse résolution de l'Amiga élargie au 16/9), 256 couleurs comme sur l'Amiga 1200, musique façon tracker.
 
 Jouer : https://mromain-dev.github.io/noel-saarburg/ (une fois la publication activée, voir [docs/publication.md](docs/publication.md)).
 

@@ -11,7 +11,7 @@ On imite l'Amiga AGA pour retrouver une sensation, pas pour passer un examen. Qu
 
 **Fixe** (les tests le vérifient) :
 
-- 320 × 256, agrandi par un nombre entier ;
+- 456 × 256 (le 320 × 256 de l'Amiga élargi au 16/9), agrandi par un nombre entier ;
 - 256 couleurs au plus par ligne pour le pixel art (les effets calculés n'ont pas de limite, depuis le 4 décembre 2026) ;
 - la logique par pas de 1/50 de seconde ;
 - le hasard à graine.
