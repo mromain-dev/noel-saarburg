@@ -316,20 +316,22 @@ describe('l’image des habitants', () => {
     }
   });
 
-  it('les gros plans font 320 × 160 avec 200 couleurs au plus ; ils clignent des yeux, et seulement des yeux', () => {
+  it('les gros plans font 456 × 160 (ou 320 × 160 en attente) avec 200 couleurs au plus ; ils clignent des yeux, et seulement des yeux', () => {
     for (const h of HABITANTS) {
       const image = grosPlans[h];
       expect(image, `gros plan de ${h}`).toBeDefined();
-      expect([image!.largeur, image!.hauteur]).toEqual([320, 160]);
+      expect([320, W]).toContain(image!.largeur);
+      expect(image!.hauteur).toBe(160);
       expect(image!.palette.length).toBeLessThanOrEqual(200);
       expect(yeuxFermes(h, 10)).toBe(false);
       expect(yeuxFermes(h, CLIGNE[h])).toBe(true);
+      const lw = image!.largeur;
       // Les paupières ne touchent que la zone des yeux, et la changent vraiment (images Gemini, puis remplacement par code).
       for (const fermes of [paupieres(image!, YEUX[h], yeuxFermesLus[h]), paupieres(image!, YEUX[h])]) {
         let changes = 0;
         for (let y = 0; y < 160; y++) {
-          for (let x = 0; x < 320; x++) {
-            if (fermes.registres[y * 320 + x] === TRANSPARENT) continue;
+          for (let x = 0; x < lw; x++) {
+            if (fermes.registres[y * lw + x] === TRANSPARENT) continue;
             changes++;
             expect(YEUX[h].map(zoneDeLOeil).some((o) => x >= o.x && x < o.x + o.largeur && y >= o.y && y < o.y + o.hauteur)).toBe(true);
           }
@@ -342,11 +344,11 @@ describe('l’image des habitants', () => {
       const etat = (pas: number): EtatDeLaVille => ({ ...devant(h), mode: 'dialogue', pas, dialogue: { habitant: h, noeud: Object.keys(DIALOGUES[h].noeuds)[0], ecoule: 999, choix: 0 } });
       renduDuDialogue.dessiner(etat(10), ouvert);
       renduDuDialogue.dessiner(etat(CLIGNE[h]), ferme);
-      const ox = renduDuDialogue.decalageX;
+      const imgOx = Math.floor((W - lw) / 2);
       const yeux = (sortie: Uint8Array) =>
         YEUX[h].map(zoneDeLOeil).flatMap((o) => {
           const pixels: number[] = [];
-          for (let y = o.y; y < o.y + o.hauteur; y++) for (let x = o.x; x < o.x + o.largeur; x++) pixels.push(...sortie.subarray(((GROS_PLAN.y + y) * W + ox + GROS_PLAN.x + x) * 4, ((GROS_PLAN.y + y) * W + ox + GROS_PLAN.x + x) * 4 + 3));
+          for (let y = o.y; y < o.y + o.hauteur; y++) for (let x = o.x; x < o.x + o.largeur; x++) pixels.push(...sortie.subarray(((GROS_PLAN.y + y) * W + imgOx + x) * 4, ((GROS_PLAN.y + y) * W + imgOx + x) * 4 + 3));
           return pixels;
         });
       expect(yeux(ouvert)).not.toEqual(yeux(ferme));

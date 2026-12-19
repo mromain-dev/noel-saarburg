@@ -30,15 +30,16 @@ describe('le feu et l’eau des gros plans (src/ville/cyclesDesGrosPlans.ts)', (
     for (const h of HABITANTS) {
       const e = ecrans[h];
       const zones = zonesDe(h);
+      const lw = grosPlans[h].largeur;
       for (const [nom, z] of zones) {
         let n = 0;
-        for (let y = z.y; y < z.y + z.h; y++) for (let x = z.x; x < z.x + z.w; x++) if (e.cycleDuPixel[y * 320 + x] >= 0) n++;
+        for (let y = z.y; y < z.y + z.h; y++) for (let x = z.x; x < z.x + z.w; x++) if (e.cycleDuPixel[y * lw + x] >= 0) n++;
         expect(n, `${h}, ${nom}`).toBeGreaterThanOrEqual(5);
       }
       const yeux = YEUX[h].map(zoneDeLOeil);
       for (let y = 0; y < 160; y++) {
-        for (let x = 0; x < 320; x++) {
-          if (e.cycleDuPixel[y * 320 + x] < 0) continue;
+        for (let x = 0; x < lw; x++) {
+          if (e.cycleDuPixel[y * lw + x] < 0) continue;
           expect(zones.some(([, z]) => dans(z, x, y)), `${h} (${x}, ${y})`).toBe(true);
           expect(yeux.some((o) => x >= o.x && x < o.x + o.largeur && y >= o.y && y < o.y + o.hauteur), `${h} (${x}, ${y})`).toBe(false);
         }

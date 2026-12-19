@@ -16,8 +16,8 @@ import { BANDE_DU_JOURNAL, IMAGE_DE_LA_PIECE, ZONES_DE_LA_PIECE } from './interf
 import { FIN } from './piece';
 import { auFormat } from './rendu';
 
-/** Le chat se pose par le milieu du bas de son image, ici, au milieu de l'édredon. */
-export const PLACE_DU_CHAT = { x: 185, y: 165 } as const;
+/** Le chat se pose par le milieu du bas de son image, ici, au milieu de l'édredon (pièce 456 × 224). */
+export const PLACE_DU_CHAT = { x: 270, y: 168 } as const;
 
 /**
  * Les yeux du chat, dans son image (22 × 33) : on les prend dans l'image aux yeux ouverts, et tout le reste dans celle aux yeux fermés,
@@ -34,18 +34,18 @@ export function chatAuxYeuxOuverts(ouverts: ImageIndexee, fermes: ImageIndexee):
 }
 
 /**
- * La cascade derrière les barreaux, relevée sur l'image de la pièce. Son eau est presque d'un seul blanc : la faire glisser ne se voyait pas.
+ * La cascade derrière les barreaux, relevée sur l'image de la pièce (456 × 224). Son eau est presque d'un seul blanc : la faire glisser ne se voyait pas.
  * Des traînées d'un bleu plus soutenu, prises dans ses propres couleurs, y descendent d'un pixel tous les deux pas fixes,
  * chaque colonne à son rythme. Le ciel, les maisons et la neige autour ne bougent pas, ni les barreaux devant elle.
  */
-export const CASCADE = { pas: 2, periode: 9, rect: { x: 34, y: 62, largeur: 16, hauteur: 74 } } as const;
+export const CASCADE = { pas: 2, periode: 9, rect: { x: 82, y: 60, largeur: 34, hauteur: 86 } } as const;
 
 /**
  * La bougie sur la table de chevet : sa flamme ondule (chaque ligne se décale d'un pixel, le haut plus que le bas, et la pointe
  * s'éteint parfois un instant), et son halo vacille : une partie de ses pixels passe à la teinte chaude voisine, plus claire ou plus sombre.
  * Tout change tous les quatre pas fixes, tiré au hasard à graine.
  */
-export const BOUGIE = { pas: 4, flamme: { x: 294, y: 123, largeur: 10, hauteur: 14 }, halo: { x: 266, y: 98, largeur: 54, hauteur: 76 } } as const;
+export const BOUGIE = { pas: 4, flamme: { x: 373, y: 125, largeur: 12, hauteur: 20 }, halo: { x: 345, y: 95, largeur: 68, hauteur: 68 } } as const;
 
 /** Un tirage du hasard, de 0 à 1, pour un pas d'animation et une ligne : toujours le même pour les mêmes nombres. */
 function tirage(k: number, y = 0): number {
@@ -211,12 +211,15 @@ export class RenduDeLaPiece {
     return r;
   }
 
-  /** Décalage horizontal pour centrer la pièce 320px dans `W`. */
-  readonly decalageX = Math.floor((W - 320) / 2);
+  /** Décalage horizontal : 0 quand la pièce fait `W` (456), sinon centrage d'une pièce 320px dans `W`. */
+  get decalageX(): number {
+    return this.piece.largeur === W ? 0 : Math.floor((W - this.piece.largeur) / 2);
+  }
 
   /** Dessine l'écran de la pièce dans `sortie` (RGBA, `W` × `H`). */
   dessiner(etat: EtatDeLaVille, sortie: Uint8ClampedArray | Uint8Array): void {
     const ox = this.decalageX;
+    const journalOx = Math.floor((W - 320) / 2);
     const poserEcran = (x: number, y: number, c: Rgb) => {
       if (x < 0 || y < 0 || x >= W || y >= H) return;
       const o = (y * W + x) * 4;
@@ -268,7 +271,7 @@ export class RenduDeLaPiece {
     lignes.forEach((ligne, k) => {
       const recente = k === lignes.length - 1;
       [...auFormat(ligne)].forEach((ch, i) => {
-        for (const [gx, gy] of glyphPixels(ch)) poser(BANDE_DU_JOURNAL.x + 1 + i * 6 + gx, BANDE_DU_JOURNAL.y + 2 + k * 13 + gy, recente ? this.c.texte : this.c.pale);
+        for (const [gx, gy] of glyphPixels(ch)) poserEcran(journalOx + BANDE_DU_JOURNAL.x + 1 + i * 6 + gx, BANDE_DU_JOURNAL.y + 2 + k * 13 + gy, recente ? this.c.texte : this.c.pale);
       });
     });
 

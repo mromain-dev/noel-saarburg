@@ -9,16 +9,16 @@ import { bruit, hachage } from '../gfx/effets';
  * Tout se lit dans le numéro du pas : la même image au même pas, sans hasard caché.
  */
 export const REVEIL = {
-  /** La veilleuse : son centre dans l'image, la portée de sa lueur (en pixels), ses deux rythmes (en secondes) et leur force. */
-  lampe: { x: 266, y: 128, portee: 85, lent: 4.3, force: 0.1, souffle: 0.07 },
+  /** La veilleuse : son centre dans l'image (456 × 240), la portée de sa lueur (en pixels), ses deux rythmes (en secondes) et leur force. */
+  lampe: { x: 342, y: 128, portee: 90, lent: 4.3, force: 0.1, souffle: 0.07 },
   /** La lune : ce qu'elle éclaire est à gauche (pleine force jusqu'à `pres`, plus rien à `loin`). */
-  lune: { pres: 110, loin: 220, lent: 11, force: 0.16, souffle: 0.08 },
+  lune: { pres: 150, loin: 270, lent: 11, force: 0.16, souffle: 0.08 },
   /** Les deux yeux du chat (le coin en haut à gauche de chaque œil, sa largeur et sa hauteur), et le poil pris à côté. */
-  yeux: { places: [{ x: 197, y: 139 }, { x: 208, y: 139 }], largeur: 5, hauteur: 5, poil: { x: 203, y: 133 } },
+  yeux: { places: [{ x: 267, y: 141 }, { x: 280, y: 141 }], largeur: 6, hauteur: 5, poil: { x: 275, y: 135 } },
   /** Les clignements, en pas : un par tranche, court ou lent (le clignement lent d'un chat confiant). */
   clin: { tranche: 210, court: 8, lent: 34, partDesLents: 0.3 },
   /** Le chat : les deux morceaux de l'image qui changent de pose, chacun de son côté. */
-  chat: { tete: { x: 186, y: 118, largeur: 39, hauteur: 54 }, queue: { x: 225, y: 118, largeur: 20, hauteur: 54 } },
+  chat: { tete: { x: 251, y: 110, largeur: 48, hauteur: 69 }, queue: { x: 298, y: 110, largeur: 24, hauteur: 69 } },
   /** La tête, en pas : de face deux secondes, puis elle se tourne (`passage` pas à mi-chemin), regarde l'enfant quatre secondes jusqu'à `retour`, et revient. */
   regard: { cycle: 334, depart: 100, passage: 12, retour: 312 },
   /** La queue, en pas : droite, penchée à gauche, droite, le bout en crochet, droite. Un autre cycle que la tête : rien ne tombe ensemble. */
@@ -64,7 +64,7 @@ export function lumieresDuReveil(pixels: Uint8ClampedArray | Uint8Array, hauteur
   const lune = new Float32Array(largeur * hauteur);
   const lampe = new Float32Array(largeur * hauteur);
   const { lampe: L, lune: M } = REVEIL;
-  const dx = Math.floor((largeur - 320) / 2);
+  const dx = Math.floor((largeur - W) / 2);
   for (let y = 0; y < hauteur; y++) {
     for (let x = 0; x < largeur; x++) {
       const i = y * largeur + x;
@@ -111,7 +111,7 @@ export function yeuxFermes(pas: number): number {
  */
 export function vieDuReveil(pixels: Pixels, hauteur: number, poses: readonly (Pixels | null | undefined)[] = [], imgW = W) {
   const { lune, lampe } = lumieresDuReveil(pixels, hauteur, imgW);
-  const dx = Math.floor((imgW - 320) / 2);
+  const dx = Math.floor((imgW - W) / 2);
   const { places, largeur, hauteur: hautDeLOeil, poil } = REVEIL.yeux;
   const p = (poil.y * imgW + poil.x + dx) * 4;
   const teinteDuPoil = [pixels[p], pixels[p + 1], pixels[p + 2]];

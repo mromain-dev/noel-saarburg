@@ -4,7 +4,7 @@
 //
 // Usage : node --no-warnings scripts/interface-ville.ts   (ou : npm run interface)
 // Il écrit, avec la palette de la marche :
-//   assets/ville/interface-cadre.png            l'écran entier, 320 × 256 : tout ce qui ne bouge pas ;
+//   assets/ville/interface-cadre.png            l'écran entier, 456 × 256 : tout ce qui ne bouge pas ;
 //   assets/ville/interface-fleche-<action>.png  les six boutons au repos, et « -enfoncee » : tenus ;
 //   assets/ville/interface-vie.png              la jauge pleine (le jeu n'en montre que la part qui reste).
 // Syntaxe TypeScript effaçable uniquement : Node exécute ce fichier.
@@ -14,8 +14,11 @@ import { PNG } from 'pngjs';
 import { CASES, CARTOUCHES, EN_MAIN, FLECHES, JOURNAL, ROSE, VIE, VUE } from '../src/ville/interface.ts';
 import { depuisHex, estMagenta, lireImage, plusProche, raviverPixels, reduire } from './outils-images.mjs';
 
-const W = 320;
+const W = 456;
 const H = 256;
+const BASE_W = 320;
+const OX = Math.floor((W - BASE_W) / 2);
+const decaler = (r: { x: number; y: number; largeur: number; hauteur: number }) => ({ ...r, x: r.x + OX });
 const palette: number[][] = (JSON.parse(readFileSync('assets/marche/marche.palette.json', 'utf8')) as { palette: string[] }).palette.map(depuisHex);
 
 /** Une image en cours : trois nombres par pixel, NaN pour le vide. */
@@ -89,7 +92,7 @@ function ecrire(image: Image, nom: string, eclat = 1): void {
 // ---------- Le cadre (R1), ramené à 320 × 256 : on y prend le bois, les moulures, la neige, le houx ----------
 
 const R1 = lire('cadre');
-const natif = prendre(R1, [0, 0, R1.width, R1.height], W, H);
+const natif = prendre(R1, [0, 0, R1.width, R1.height], BASE_W, H);
 /** Les ouvertures de R1, à la taille du jeu (relevées sur l'image : le magenta). */
 const VUE_DE_R1 = { x: 32, y: 32, largeur: 180, hauteur: 132 };
 const JOURNAL_DE_R1 = { x: 13, y: 216, largeur: 294, hauteur: 28 };
@@ -135,13 +138,14 @@ function moulure(de: { x: number; y: number; largeur: number; hauteur: number },
 }
 
 // La vue : sa moulure dorée, la neige sur le rebord du haut. L'intérieur est repeint par le jeu.
-moulure(VUE_DE_R1, VUE, 8);
-remplir(cadre, VUE.x, VUE.y, VUE.largeur, VUE.hauteur, '#0c0818');
+const vueD = decaler(VUE);
+moulure(VUE_DE_R1, vueD, 8);
+remplir(cadre, vueD.x, vueD.y, vueD.largeur, vueD.hauteur, '#0c0818');
 
 // Le houx du bas de R1, à droite des cases.
-poser(cadre, natif, 232, 166, 224, 176, 88, 28);
+poser(cadre, natif, OX + 232, 166, 224, 176, 88, 28);
 
-// Le journal : un panneau de nuit, sa moulure en haut et en bas.
+// Le journal : un panneau de nuit sur toute la largeur, sa moulure en haut et en bas.
 remplir(cadre, 0, JOURNAL.y, W, JOURNAL.hauteur, '#221a3c');
 moulure(JOURNAL_DE_R1, { x: 5, y: JOURNAL.y, largeur: W - 10, hauteur: JOURNAL.hauteur }, 5, 'hb');
 
@@ -154,31 +158,32 @@ const ECHELLE_DES_CASES = 24 / 342;
 const CASE_DE_R1 = { x: 26, y: 182, largeur: 17, hauteur: 17 };
 const creux = prendre(R4, [152, 478, 342, 342], 24, 24);
 for (const r of CASES) {
-  moulure(CASE_DE_R1, r, 2);
-  poser(cadre, creux, r.x, r.y);
+  const rd = decaler(r);
+  moulure(CASE_DE_R1, rd, 2);
+  poser(cadre, creux, rd.x, rd.y);
 }
 
 // L'objet en main : le grand cadre sculpté, sa couronne de houx.
 const ornee = [680, 320, 572, 612];
 const enMain = prendre(R4, ornee, Math.round(ornee[2] * ECHELLE_DES_CASES), Math.round(ornee[3] * ECHELLE_DES_CASES));
-poser(cadre, enMain, EN_MAIN.x - Math.round((796 - ornee[0]) * ECHELLE_DES_CASES), EN_MAIN.y - Math.round((478 - ornee[1]) * ECHELLE_DES_CASES));
+poser(cadre, enMain, OX + EN_MAIN.x - Math.round((796 - ornee[0]) * ECHELLE_DES_CASES), EN_MAIN.y - Math.round((478 - ornee[1]) * ECHELLE_DES_CASES));
 
 // La vie : la jauge vide dans le cadre, la pleine à part.
-poser(cadre, prendre(R4, [1956, 552, 592, 172], VIE.largeur, VIE.hauteur), VIE.x, VIE.y);
+poser(cadre, prendre(R4, [1956, 552, 592, 172], VIE.largeur, VIE.hauteur), OX + VIE.x, VIE.y);
 ecrire(prendre(R4, [1312, 552, 592, 172], VIE.largeur, VIE.hauteur), 'interface-vie');
 
 // ---------- La boussole (R2) : la rose de givre entre deux cartouches raccourcis ----------
 
 const R2 = lire('boussole');
 const rose = [1084, 118, 410, 410];
-poser(cadre, prendre(R2, rose, ROSE.largeur, ROSE.hauteur), ROSE.x, ROSE.y);
+poser(cadre, prendre(R2, rose, ROSE.largeur, ROSE.hauteur), OX + ROSE.x, ROSE.y);
 /** Un cartouche de R2 (sa nuit et ses deux filets dorés), réduit en hauteur ; ses deux bouts gardés, son milieu raccourci. */
 const cartouche = [322, 206, 792, 248];
 for (const c of CARTOUCHES) {
   const entier = prendre(R2, cartouche, Math.round((cartouche[2] * c.hauteur) / cartouche[3]), c.hauteur);
   const moitie = Math.ceil(c.largeur / 2);
-  poser(cadre, entier, c.x, c.y, 0, 0, moitie, c.hauteur);
-  poser(cadre, entier, c.x + moitie, c.y, entier.l - (c.largeur - moitie), 0, c.largeur - moitie, c.hauteur);
+  poser(cadre, entier, OX + c.x, c.y, 0, 0, moitie, c.hauteur);
+  poser(cadre, entier, OX + c.x + moitie, c.y, entier.l - (c.largeur - moitie), 0, c.largeur - moitie, c.hauteur);
 }
 
 // ---------- Les six flèches (R3) : au repos, enfoncées ----------

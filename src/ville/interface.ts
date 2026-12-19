@@ -131,15 +131,15 @@ export const LETTRES_PAR_REPONSE = 49;
 
 export type ZoneDeLaPiece = 'fenetre' | 'lit' | 'chat';
 
-/** Les trois choses à toucher, de gauche à droite, avec leur place à l'écran (relevée sur l'image de la pièce). */
+/** Les trois choses à toucher, de gauche à droite, avec leur place à l'écran (relevée sur l'image de la pièce 456 × 224). */
 export const ZONES_DE_LA_PIECE: readonly { nom: ZoneDeLaPiece; rect: Readonly<Rect> }[] = [
-  { nom: 'fenetre', rect: { x: 15, y: 45, largeur: 66, hauteur: 122 } },
-  { nom: 'lit', rect: { x: 120, y: 125, largeur: 160, hauteur: 72 } },
-  { nom: 'chat', rect: { x: 171, y: 128, largeur: 28, hauteur: 40 } },
+  { nom: 'fenetre', rect: { x: 64, y: 38, largeur: 78, hauteur: 122 } },
+  { nom: 'lit', rect: { x: 185, y: 125, largeur: 165, hauteur: 65 } },
+  { nom: 'chat', rect: { x: 256, y: 128, largeur: 28, hauteur: 40 } },
 ];
 
 /** L'image de la pièce occupe le haut de l'écran ; dessous, une bande de deux lignes pour le journal. */
-export const IMAGE_DE_LA_PIECE: Readonly<Rect> = { x: 0, y: 0, largeur: 320, hauteur: 224 };
+export const IMAGE_DE_LA_PIECE: Readonly<Rect> = { x: 0, y: 0, largeur: 456, hauteur: 224 };
 export const BANDE_DU_JOURNAL: Readonly<Rect> = { x: 0, y: 226, largeur: 320, hauteur: 30 };
 
 /** La chose sous un point de l'écran (le chat d'abord : il est sur le lit), ou null. */

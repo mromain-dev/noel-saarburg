@@ -196,14 +196,14 @@ describe('l’image de l’écran', () => {
 
   it('fait vivre l’image de la plaine : la lune et la veilleuse respirent, le chat cligne des yeux, toujours pareil au même pas', () => {
     const png = PNG.sync.read(readFileSync('assets/plaine/reveil.png'));
-    const dx = Math.floor((png.width - 320) / 2);
+    const dx = Math.floor((png.width - W) / 2);
     const ox = Math.floor((W - png.width) / 2);
     const lumieres = lumieresDuReveil(png.data, png.height, png.width);
     const en = (x: number, y: number) => y * png.width + x + dx;
     // La veilleuse éclaire autour d'elle, pas la fenêtre ; la lune éclaire la fenêtre, pas la veilleuse.
     expect(lumieres.lampe[en(REVEIL.lampe.x, REVEIL.lampe.y)]).toBeGreaterThan(0.5);
-    expect(lumieres.lampe[en(28, 41)]).toBe(0);
-    expect(lumieres.lune[en(28, 41)]).toBeGreaterThan(0.5);
+    expect(lumieres.lampe[en(80, 30)]).toBe(0);
+    expect(lumieres.lune[en(80, 30)]).toBeGreaterThan(0.5);
     expect(lumieres.lune[en(REVEIL.lampe.x, REVEIL.lampe.y)]).toBe(0);
     // Les souffles restent doux ; les yeux se ferment un instant dans chaque tranche, et sont ouverts le plus souvent.
     let fermes = 0;

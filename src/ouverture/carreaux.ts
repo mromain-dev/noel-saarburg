@@ -14,7 +14,7 @@ export interface Carreau {
 }
 
 /** Les quatre rangées des blocs de côté : haut et hauteur. */
-const RANGEES = [
+export const RANGEES = [
   { y: 8, h: 38 },
   { y: 52, h: 40 },
   { y: 98, h: 102 },
@@ -22,10 +22,10 @@ const RANGEES = [
 ] as const;
 
 /** Une colonne de quatre carreaux. `pres` : la colonne touche le grand carreau (elle dégivre plus tôt). */
-function colonne(x: number, w: number, pres: boolean): Carreau[] {
+function colonne(x: number, w: number, pres: boolean, ordreForce?: number): Carreau[] {
   return RANGEES.map((r, i) => {
     const milieu = i === 1 || i === 2;
-    return { x, y: r.y, w, h: r.h, ordre: (pres ? 1 : 2) + (milieu ? 0 : 1) };
+    return { x, y: r.y, w, h: r.h, ordre: ordreForce ?? (pres ? 1 : 2) + (milieu ? 0 : 1) };
   });
 }
 
@@ -39,6 +39,25 @@ export const CARREAUX: readonly Carreau[] = [
   ...colonne(245, 36, true),
   ...colonne(287, 33, false),
 ];
+
+/** Carreaux ajoutés dans les bandes latérales pour le 16/9 (coordonnées écran W × H). */
+export function carreauxDesCotes(largeur: number): readonly Carreau[] {
+  if (largeur <= 320) return [];
+  const ox = Math.floor((largeur - 320) / 2);
+  const g1 = Math.max(2, Math.floor((ox - 10) / 2));
+  const gx2 = g1 + 6;
+  const g2 = Math.max(1, ox - 6 - gx2);
+  const dx1 = ox + 320 + 6;
+  const d1 = g2;
+  const dx2 = dx1 + d1 + 6;
+  const d2 = Math.max(1, largeur - 2 - dx2);
+  return [
+    ...colonne(2, g1, false, 3),
+    ...colonne(gx2, g2, false, 3),
+    ...colonne(dx1, d1, false, 3),
+    ...colonne(dx2, d2, false, 3),
+  ];
+}
 
 export function dansRect(r: { x: number; y: number; w: number; h: number }, x: number, y: number): boolean {
   return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;

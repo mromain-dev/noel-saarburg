@@ -332,10 +332,8 @@ export class RenduDeLaVille {
     return p;
   }
 
-  /** Décalage horizontal pour centrer l'interface 320px dans `W` (0 quand le cadre fait `W`). */
-  get decalageX(): number {
-    return this.habillage?.cadre.largeur === W ? 0 : Math.floor((W - 320) / 2);
-  }
+  /** Décalage horizontal pour centrer la mise en page 320px dans `W`. */
+  readonly decalageX = Math.floor((W - 320) / 2);
 
   /**
    * Dessine l'écran dans `sortie` (RGBA, `W` × `H`).
@@ -353,7 +351,9 @@ export class RenduDeLaVille {
     };
     const poser = (x: number, y: number, c: Rgb) => poserEcran(ox + x, y, c);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) poserEcran(x, y, this.c.fond);
-    if (this.habillage && etat.mode !== 'lettre') this.poserImage(poser, this.habillage.cadre, 0, 0);
+    if (this.habillage && etat.mode !== 'lettre') {
+      this.poserImage(this.habillage.cadre.largeur === W ? poserEcran : poser, this.habillage.cadre, 0, 0);
+    }
 
     const t = (etat.pas + fraction) / PAS_PAR_SECONDE;
     if (etat.mode === 'lettre') {

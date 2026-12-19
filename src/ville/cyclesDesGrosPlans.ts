@@ -27,30 +27,30 @@ export interface Zone {
 /** Les zones animées, relevées sur les gros plans (assets/ville/gros-plan-*.png). */
 export const ZONES = {
   fondeur: {
-    /** L'intérieur du foyer de la forge, à droite. */
+    /** L'intérieur du foyer de la forge, à droite (image encore en 320 × 160). */
     flammes: { x: 289, y: 72, w: 31, h: 49 },
     /** Les briques et le rebord éclairés autour du foyer. */
     lueur: { x: 279, y: 70, w: 41, h: 66 },
   },
   veilleur: {
-    /** Le cœur de la flamme, dans la lanterne. */
-    flamme: { x: 206, y: 112, w: 18, h: 28 },
+    /** Le cœur de la flamme, dans la lanterne (456 × 160). */
+    flamme: { x: 266, y: 105, w: 25, h: 36 },
     /** La lanterne et sa lueur sur la cape, sous la main. */
-    lueur: { x: 180, y: 101, w: 56, h: 59 },
+    lueur: { x: 240, y: 92, w: 60, h: 68 },
     /** La cascade, derrière son épaule. */
-    cascade: { x: 242, y: 60, w: 32, h: 62 },
+    cascade: { x: 302, y: 68, w: 34, h: 62 },
     /** La rivière, sous l'arche du pont. */
-    riviere: { x: 55, y: 104, w: 31, h: 56 },
+    riviere: { x: 100, y: 108, w: 42, h: 52 },
   },
   marchande: {
-    /** Les flammes du réchaud : une rangée, sous le fond de la marmite. */
-    rechaud: { x: 26, y: 123, w: 48, h: 4 },
-    /** Les braises du gril : trois points, sous les saucisses. */
-    gril: { x: 240, y: 122, w: 62, h: 3 },
+    /** Les flammes du réchaud : une rangée, sous le fond de la marmite (456 × 160). */
+    rechaud: { x: 68, y: 136, w: 66, h: 9 },
+    /** Les braises du gril : sous les saucisses. */
+    gril: { x: 310, y: 120, w: 94, h: 20 },
     /** La vapeur de la marmite (au-dessus du bord) et celle du gril. */
     vapeurs: [
-      { x: 40, y: 50, w: 34, h: 38 },
-      { x: 246, y: 97, w: 26, h: 16 },
+      { x: 80, y: 58, w: 46, h: 36 },
+      { x: 322, y: 104, w: 50, h: 16 },
     ],
   },
 } as const;

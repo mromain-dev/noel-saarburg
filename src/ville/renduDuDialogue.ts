@@ -97,12 +97,10 @@ export class RenduDuDialogue {
     const t = etat.pas * PAS;
     const iw = p.ecran.image.largeur;
     const imgOx = Math.floor((W - iw) / 2);
-    const yeuxOx = Math.floor((iw - 320) / 2);
     for (let y = 0; y < p.ecran.image.hauteur; y++) {
       for (let x = 0; x < iw; x++) {
-        const ix = x - yeuxOx;
-        const i = y * p.fermes.largeur + ix;
-        const r = fermes && ix >= 0 && ix < p.fermes.largeur && p.fermes.registres[i] !== TRANSPARENT ? p.fermes.registres[i] : p.ecran.registre(x, y, t);
+        const i = y * p.fermes.largeur + x;
+        const r = fermes && p.fermes.registres[i] !== TRANSPARENT ? p.fermes.registres[i] : p.ecran.registre(x, y, t);
         if (r !== TRANSPARENT) poserEcran(imgOx + x, GROS_PLAN.y + y, p.teintes[r]);
       }
     }

@@ -6,8 +6,8 @@ import { FAMILLES, clarte } from '../ouverture/cycles';
  * (cycle de couleurs). L'eau, elle, ondule ligne par ligne au rendu (src/bouteille/rendu.ts).
  */
 
-/** La chute d'eau et son écume, relevées sur l'image faite avec Canva (assets/bouteille/riviere.png). */
-export const ZONE_CASCADE = { x: 12, y: 6, w: 44, h: 38 } as const;
+/** La chute d'eau et son écume, relevées sur l'image 456 × 256 (assets/bouteille/riviere.png). */
+export const ZONE_CASCADE = { x: 81, y: 6, w: 79, h: 52 } as const;
 
 const ECUME = ['#33aadd', '#88bbee', '#bbddff', '#eef4ff', '#bbddff', '#88bbee'];
 

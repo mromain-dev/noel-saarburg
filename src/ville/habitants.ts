@@ -237,19 +237,19 @@ export interface Rectangle {
   hauteur: number;
 }
 
-/** Les yeux de chaque gros plan (320 × 160), relevés sur les images converties : ils se ferment pour cligner. */
+/** Les yeux de chaque gros plan (456 × 160 pour marchande/veilleur, 320 × 160 pour fondeur), relevés sur les images converties : ils se ferment pour cligner. */
 export const YEUX: Readonly<Record<Habitant, readonly Rectangle[]>> = {
   marchande: [
-    { x: 141, y: 45, largeur: 11, hauteur: 5 },
-    { x: 165, y: 45, largeur: 10, hauteur: 5 },
+    { x: 205, y: 46, largeur: 16, hauteur: 8 },
+    { x: 233, y: 46, largeur: 16, hauteur: 8 },
   ],
   fondeur: [
     { x: 139, y: 55, largeur: 12, hauteur: 7 },
     { x: 169, y: 55, largeur: 13, hauteur: 7 },
   ],
   veilleur: [
-    { x: 146, y: 61, largeur: 10, hauteur: 6 },
-    { x: 170, y: 61, largeur: 10, hauteur: 6 },
+    { x: 209, y: 61, largeur: 12, hauteur: 7 },
+    { x: 231, y: 61, largeur: 13, hauteur: 7 },
   ],
 };
 

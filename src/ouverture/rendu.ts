@@ -3,7 +3,7 @@ import type { Copper, Rgb } from '../gfx/copper';
 import type { EcranAnime } from '../gfx/cycle';
 import { bayer, rgb } from '../gfx/palette';
 import { cadreDeLaFenetre } from './cadre';
-import { CARREAUX, CARREAU_CENTRAL, dansRect } from './carreaux';
+import { CARREAUX, CARREAU_CENTRAL, type Carreau, carreauxDesCotes, dansRect } from './carreaux';
 import { FENETRES_DE_LA_VILLE, type FenetresDeLaVille, copperDeLaFenetre, masqueDuCiel } from './cycles';
 import { BORD, GIVRE_BLANC, GIVRE_BLEU, GIVRE_CLAIR, SANS, bruit, clair, distanceAuCoin, etatGivre } from './givre';
 import { Neige, pixelLibre } from './neige';
@@ -80,9 +80,9 @@ function surLaSpirale(c: { x: number; y: number; w: number; h: number }, x: numb
 export class RenduDeLaFenetre {
   /** La neige derrière la vitre : elle avance d'un pas à chaque appel de `pas()`. */
   readonly neige = new Neige();
-  /** Largeur logique du décor (320 aujourd'hui, élargie ensuite). */
+  /** Largeur logique du décor central (320, les coordonnées du garçon, des reflets et du titre). */
   readonly largeur: number;
-  /** Décalage horizontal pour centrer la fenêtre dans `W`. */
+  /** Décalage horizontal pour centrer la fenêtre centrale dans `W`. */
   readonly decalageX: number;
   private readonly copper: Copper;
   private readonly vitre: Rgb[] = [];
@@ -95,7 +95,12 @@ export class RenduDeLaFenetre {
   private readonly ciel: Uint8Array;
   private readonly copie: Uint8Array;
   private readonly tampon320: Uint8Array;
-  /** Le bois de la fenêtre, dessiné par le jeu : la couleur de chaque pixel, ou null sur le verre. */
+  /** Le tampon complet du décor quand il fait plus de 320 de large (456 × 256). */
+  private readonly decorGrand: Uint8Array | null;
+  private readonly cadreGrand: (Rgb | null)[] | null;
+  private readonly carreauxCotes: readonly Carreau[];
+  private readonly vitreGrand: Rgb[] | null;
+  /** Le bois de la fenêtre centrale, dessiné par le jeu : la couleur de chaque pixel, ou null sur le verre. */
   private readonly cadre: (Rgb | null)[];
 
   constructor(
@@ -109,11 +114,19 @@ export class RenduDeLaFenetre {
     this.decalageX = Math.floor((W - this.largeur) / 2);
     this.copie = new Uint8Array(this.largeur * H * 4);
     this.tampon320 = new Uint8Array(this.largeur * H * 4);
+    const grand = decor.image.largeur > this.largeur;
+    this.decorGrand = grand ? new Uint8Array(decor.image.largeur * H * 4) : null;
+    this.cadreGrand = grand ? cadreDeLaFenetre(decor.image.largeur).map((c) => (c ? rgb(c) : null)) : null;
+    this.carreauxCotes = grand ? carreauxDesCotes(decor.image.largeur) : [];
+    this.vitreGrand = grand ? [] : null;
     this.copper = copperDeLaFenetre(palette);
     this.cadre = cadreDeLaFenetre().map((c) => (c ? rgb(c) : null));
     this.ciel = masqueDuCiel(decor.image);
     this.eteinte = rgb(FENETRES_DE_LA_VILLE.eteinte);
     for (let y = 0; y < H; y++) for (let x = 0; x < this.largeur; x++) this.vitre.push(rgb(couleurDeLaVitreDuDehors(x, y)));
+    if (this.vitreGrand) {
+      for (let y = 0; y < H; y++) for (let x = 0; x < decor.image.largeur; x++) this.vitreGrand.push(rgb(couleurDeLaVitreDuDehors(x - this.decalageX, y)));
+    }
     for (const p of pixelsDuTitre()) this.titre[p.y * this.largeur + p.x] = p.ordre;
     EMPREINTE.forme.forEach((ligne, j) => [...ligne].forEach((k, i) => (this.main[(EMPREINTE.y + j) * this.largeur + EMPREINTE.x + i] = k === 'x' ? 1 : 0)));
   }
@@ -164,10 +177,30 @@ export class RenduDeLaFenetre {
     };
 
     // 1. La ville, avec ses couleurs qui tournent et le haut du ciel par le copper.
-    this.decor.rendre(tDecor, cible, this.copper);
-    // Les fenêtres de la ville s'allument une à une ; avant, une vitre éteinte.
-    const { pixels, allumage } = this.fenetres;
-    for (let k = 0; k < pixels.length; k++) if (allumage[k] > t) poser(pixels[k] % LW, Math.floor(pixels[k] / LW), this.eteinte);
+    const grand = this.decorGrand;
+    if (grand) {
+      const gw = this.decor.image.largeur;
+      const ox = this.decalageX;
+      this.decor.rendre(tDecor, grand, this.copper);
+      const { pixels, allumage } = this.fenetres;
+      for (let k = 0; k < pixels.length; k++) {
+        if (allumage[k] > t) {
+          const i = pixels[k] * 4;
+          grand[i] = this.eteinte[0];
+          grand[i + 1] = this.eteinte[1];
+          grand[i + 2] = this.eteinte[2];
+          grand[i + 3] = 255;
+        }
+      }
+      for (let y = 0; y < H; y++) {
+        cible.set(grand.subarray((y * gw + ox) * 4, (y * gw + ox + LW) * 4), y * LW * 4);
+      }
+    } else {
+      this.decor.rendre(tDecor, cible, this.copper);
+      // Les fenêtres de la ville s'allument une à une ; avant, une vitre éteinte.
+      const { pixels, allumage } = this.fenetres;
+      for (let k = 0; k < pixels.length; k++) if (allumage[k] > t) poser(pixels[k] % LW, Math.floor(pixels[k] / LW), this.eteinte);
+    }
     // Le bois de la fenêtre, par-dessus la vue : seuls les carreaux laissent voir la ville.
     for (let i = 0; i < LW * H; i++) {
       const c = this.cadre[i];
@@ -317,20 +350,104 @@ export class RenduDeLaFenetre {
       }
     }
 
-    // Recopie centrée dans le tampon de l'écran large, avec bandes sombres sur les côtés en attendant le 16/9.
+    // Recopie centrée dans le tampon de l'écran large, prolongée par les carreaux latéraux quand le décor fait 456 × 256.
     if (cible !== d) {
       const ox = this.decalageX;
-      for (let y = 0; y < H; y++) {
-        for (let x = 0; x < W; x++) {
+      if (grand && this.cadreGrand && this.vitreGrand) {
+        const gw = this.decor.image.largeur;
+        const poserD = (x: number, y: number, c: readonly number[]) => {
+          if (x < 0 || x >= W || y < 0 || y >= H) return;
           const o = (y * W + x) * 4;
-          if (x < ox || x >= ox + LW) {
-            d[o] = FOND_VIBRATION[0];
-            d[o + 1] = FOND_VIBRATION[1];
-            d[o + 2] = FOND_VIBRATION[2];
-            d[o + 3] = 255;
+          d[o] = c[0];
+          d[o + 1] = c[1];
+          d[o + 2] = c[2];
+          d[o + 3] = 255;
+        };
+        for (let y = 0; y < H; y++) {
+          for (let x = 0; x < W; x++) {
+            if (x >= ox && x < ox + LW) continue;
+            const o = (y * W + x) * 4;
+            const sx = x - vx;
+            const sy = y - vy;
+            if (vx || vy) {
+              if (sx < 0 || sy < 0 || sx >= gw || sy >= H) {
+                d[o] = FOND_VIBRATION[0];
+                d[o + 1] = FOND_VIBRATION[1];
+                d[o + 2] = FOND_VIBRATION[2];
+                d[o + 3] = 255;
+                continue;
+              }
+            }
+            const gx = vx || vy ? sx : x;
+            const gy = vx || vy ? sy : y;
+            const gi = gy * gw + gx;
+            const c = this.cadreGrand[gi];
+            if (c) {
+              d[o] = c[0];
+              d[o + 1] = c[1];
+              d[o + 2] = c[2];
+              d[o + 3] = 255;
+            } else {
+              d[o] = grand[gi * 4];
+              d[o + 1] = grand[gi * 4 + 1];
+              d[o + 2] = grand[gi * 4 + 2];
+              d[o + 3] = 255;
+            }
+          }
+          d.set(cible.subarray(y * LW * 4, (y + 1) * LW * 4), (y * W + ox) * 4);
+        }
+        // Le givre sur les carreaux latéraux.
+        for (const c of this.carreauxCotes) {
+          const niveau = givreAuTemps(c.ordre, t);
+          if (niveau <= 0) continue;
+          for (let y = c.y; y < c.y + c.h; y++) {
+            for (let x = c.x; x < c.x + c.w; x++) {
+              const etat = etatGivre(c, x, y, niveau);
+              if (etat === SANS) continue;
+              let teinte: Rgb;
+              if (etat === BORD) teinte = clair(x, y, 0.5) ? BLANC : LILAS;
+              else {
+                const dist = distanceAuCoin(c, x, y);
+                const densite = 0.35 + 0.5 * niveau + 0.3 * (1 - dist) + 0.15 * (bruit(x, y) - 0.5);
+                if (!clair(x, y, densite)) continue;
+                const n = bruit(x * 3 + 1, y * 7 + 2);
+                teinte = n < 0.12 ? BLANC : n < 0.62 ? LILAS : BLEU;
+              }
+              if (force > 0) {
+                if (bruit(x * 7, y * 3) > 0.9) teinte = BLANC;
+                else if (bayer(x, y) < force * 0.95 && surLaSpirale(c, x, y, t)) {
+                  const dx = x - (c.x + c.w / 2);
+                  const dy = (y - (c.y + c.h / 2)) * 0.8;
+                  const k = Math.floor(Math.hypot(dx, dy) * 0.12 + bruit(x, y) * 1.5) - pasDeCouleur;
+                  teinte = ILLUMINE[((k % ILLUMINE.length) + ILLUMINE.length) % ILLUMINE.length];
+                }
+              }
+              poserD(x, y, teinte);
+            }
           }
         }
-        d.set(cible.subarray(y * LW * 4, (y + 1) * LW * 4), (y * W + ox) * 4);
+        // Fondu d'entrée depuis la vitre extérieure sur les bandes latérales.
+        if (entree < 1) {
+          for (let y = 0; y < H; y++) {
+            for (let x = 0; x < W; x++) {
+              if (x >= ox && x < ox + LW) continue;
+              if (bayer(x, y) >= entree) poserD(x, y, this.vitreGrand[y * gw + x]);
+            }
+          }
+        }
+      } else {
+        for (let y = 0; y < H; y++) {
+          for (let x = 0; x < W; x++) {
+            const o = (y * W + x) * 4;
+            if (x < ox || x >= ox + LW) {
+              d[o] = FOND_VIBRATION[0];
+              d[o + 1] = FOND_VIBRATION[1];
+              d[o + 2] = FOND_VIBRATION[2];
+              d[o + 3] = 255;
+            }
+          }
+          d.set(cible.subarray(y * LW * 4, (y + 1) * LW * 4), (y * W + ox) * 4);
+        }
       }
     }
   }

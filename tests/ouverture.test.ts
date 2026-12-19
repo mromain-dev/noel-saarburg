@@ -240,6 +240,7 @@ describe('la fenêtre animée (cycle de couleurs et copper)', () => {
     const a = rendu(0);
     const b = rendu(0.2);
     const lw = ecran.image.largeur;
+    const ox = lw > 320 ? Math.floor((lw - 320) / 2) : 0;
     let change = 0;
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < lw; x++) {
@@ -248,7 +249,7 @@ describe('la fenêtre animée (cycle de couleurs et copper)', () => {
         if (!differe) continue;
         // Hors de la cascade, du sapin et des étoiles, rien ne bouge (le copper ne dépend pas du temps).
         expect(ecran.cycleDuPixel[y * lw + x]).toBeGreaterThanOrEqual(0);
-        if (dansRect(ZONE_CASCADE, x, y)) change++;
+        if (dansRect(ZONE_CASCADE, x - ox, y)) change++;
       }
     }
     expect(change).toBeGreaterThan(500);
@@ -256,10 +257,11 @@ describe('la fenêtre animée (cycle de couleurs et copper)', () => {
 
   it('trouve des lumières dans le sapin et des étoiles dans le ciel', () => {
     const lw = ecran.image.largeur;
+    const ox = lw > 320 ? Math.floor((lw - 320) / 2) : 0;
     const compter = (k: number) => [...ecran.cycleDuPixel].filter((c) => c === k).length;
     expect(compter(1)).toBeGreaterThan(60);
     expect(compter(2)).toBeGreaterThan(5);
-    for (let i = 0; i < lw * H; i++) if (ecran.cycleDuPixel[i] === 1) expect(dansRect(ZONE_SAPIN, i % lw, Math.floor(i / lw))).toBe(true);
+    for (let i = 0; i < lw * H; i++) if (ecran.cycleDuPixel[i] === 1) expect(dansRect(ZONE_SAPIN, (i % lw) - ox, Math.floor(i / lw))).toBe(true);
   });
 
   it('fonce le ciel par le copper, en haut seulement', () => {

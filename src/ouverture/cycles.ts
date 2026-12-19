@@ -1,7 +1,7 @@
 import { type Copper, type Rgb, melanger } from '../gfx/copper';
 import { type Cycle, type ImageIndexee, numeroterTaches } from '../gfx/cycle';
 import { rgb } from '../gfx/palette';
-import { CARREAUX, dansRect } from './carreaux';
+import { CARREAUX, carreauxDesCotes, dansRect } from './carreaux';
 import { bruit } from './givre';
 
 /**
@@ -60,7 +60,7 @@ const ETOILES = ['#443399', '#6655bb', '#99bbee', '#ccddff', '#ffffff', '#ccddff
 /** Vitesses, en places de rampe par seconde. */
 export const VITESSES = { cascade: 12, lumieres: 2.5, etoiles: 2, fumees: 5 } as const;
 
-/** Les fumées peintes au-dessus des deux cheminées des carreaux de gauche (relevées sur la vue faite avec Canva). */
+/** Les fumées peintes au-dessus des cheminées de gauche (relevées sur la vue faite avec Canva). */
 const FUMEES = [
   { x: 25, y: 5, w: 26, h: 37 },
   { x: 66, y: 34, w: 19, h: 35 },
@@ -74,10 +74,20 @@ function lecteur(image: ImageIndexee) {
   return (x: number, y: number): Rgb => (x < 0 || y < 0 || x >= largeur || y >= hauteur ? [0, 0, 0] : teintes[registres[y * largeur + x]]);
 }
 
-const verre = (x: number, y: number) => CARREAUX.some((c) => dansRect(c, x, y));
+const decalerZone = (z: { x: number; y: number; w: number; h: number }, ox: number) => ({ ...z, x: z.x + ox });
+const tousLesCarreaux = (largeur: number) => {
+  const ox = largeur > 320 ? Math.floor((largeur - 320) / 2) : 0;
+  return ox === 0 ? CARREAUX : [...carreauxDesCotes(largeur), ...CARREAUX.map((c) => ({ ...c, x: c.x + ox }))];
+};
 
 export function cyclesDeLaFenetre(image: ImageIndexee): Cycle[] {
   const { largeur, hauteur } = image;
+  const ox = largeur > 320 ? Math.floor((largeur - 320) / 2) : 0;
+  const cascade = decalerZone(ZONE_CASCADE, ox);
+  const sapin = decalerZone(ZONE_SAPIN, ox);
+  const fumees = FUMEES.map((z) => decalerZone(z, ox));
+  const carreaux = tousLesCarreaux(largeur);
+  const verre = (x: number, y: number) => carreaux.some((c) => dansRect(c, x, y));
   const teinte = lecteur(image);
   const est = (famille: (r: number, g: number, b: number) => boolean, x: number, y: number) => famille(...teinte(x, y));
 
@@ -86,12 +96,12 @@ export function cyclesDeLaFenetre(image: ImageIndexee): Cycle[] {
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (est(FAMILLES.aiguille, x + dx, y + dy)) return true;
     return false;
   };
-  const estLumiere = (x: number, y: number) => dansRect(ZONE_SAPIN, x, y) && est(FAMILLES.lumiere, x, y) && presDesAiguilles(x, y);
+  const estLumiere = (x: number, y: number) => dansRect(sapin, x, y) && est(FAMILLES.lumiere, x, y) && presDesAiguilles(x, y);
   // Chaque lumière (une petite tache de pixels) clignote à son heure.
   const taches = numeroterTaches(largeur, hauteur, estLumiere);
 
   // Une étoile : une petite tache claire (six pixels au plus) sur le verre, dans le haut, entourée de nuit de tous côtés.
-  const point = (x: number, y: number) => y <= 110 && verre(x, y) && !dansRect(ZONE_SAPIN, x, y) && !est(FAMILLES.nuit, x, y) && est(FAMILLES.point, x, y);
+  const point = (x: number, y: number) => y <= 110 && verre(x, y) && !dansRect(sapin, x, y) && !est(FAMILLES.nuit, x, y) && est(FAMILLES.point, x, y);
   const points = numeroterTaches(largeur, hauteur, point);
   const taille = new Map<number, number>();
   const dansLaNuit = new Map<number, boolean>();
@@ -120,7 +130,7 @@ export function cyclesDeLaFenetre(image: ImageIndexee): Cycle[] {
       rampe: EAU,
       couleurs: (r, g, b) => (FAMILLES.ecume(r, g, b) ? 1 + placeSelonClarte(r, g, b, 3, 150, 240) : undefined),
       vitesse: VITESSES.cascade,
-      zone: (x, y) => dansRect(ZONE_CASCADE, x, y),
+      zone: (x, y) => dansRect(cascade, x, y),
       // Les bandes descendent ; chaque filet a son retard, pour que l'eau tombe en filets et non en marches.
       decalage: (x, y) => -Math.floor((y + Math.floor(bruit(Math.floor(x / FILET), 7) * 2 * BANDE)) / BANDE),
     },
@@ -139,7 +149,7 @@ export function cyclesDeLaFenetre(image: ImageIndexee): Cycle[] {
       decalage: (x, y) => Math.floor(bruit(points[y * largeur + x], 13) * ETOILES.length * 4),
     },
     // Les fumées des cheminées montent : leurs teintes lilas tournent vers le haut.
-    ...FUMEES.map(
+    ...fumees.map(
       (zone): Cycle => ({
         rampe: FUMEE,
         couleurs: (r, g, b) => (FAMILLES.fumee(r, g, b) ? 1 + placeSelonClarte(r, g, b, 3, 100, 220) : undefined),
@@ -152,23 +162,21 @@ export function cyclesDeLaFenetre(image: ImageIndexee): Cycle[] {
 }
 
 /**
- * Le ciel visible derrière la vitre : pour chaque colonne de verre, ce qui est au-dessus de la ligne des toits,
- * du château et du sapin. L'étoile filante n'est dessinée que là : elle passe derrière le château et derrière le sapin.
- * Les étoiles peintes (de petits points clairs) ne coupent pas le ciel.
+ * Le ciel visible derrière la vitre (sur les 320 colonnes centrales, où file l'étoile filante) : pour chaque colonne de verre,
+ * ce qui est au-dessus de la ligne des toits, du château et du sapin.
  */
 export function masqueDuCiel(image: ImageIndexee): Uint8Array {
   const { largeur, hauteur } = image;
+  const ox = largeur > 320 ? Math.floor((largeur - 320) / 2) : 0;
   const teinte = lecteur(image);
-  const masque = new Uint8Array(largeur * hauteur);
+  const masque = new Uint8Array(320 * hauteur);
   for (const c of CARREAUX) {
     for (let x = c.x; x < c.x + c.w; x++) {
-      // Le ciel commence au premier bleu de nuit, dans le haut du carreau (après le bois et le liseré du verre) ;
-      // de petites interruptions (une étoile peinte, un câble du sapin) ne le coupent pas.
       let commence = false;
       let trou = 0;
       for (let y = c.y; y < c.y + c.h; y++) {
-        if (FAMILLES.nuit(...teinte(x, y))) {
-          for (let k = 0; k <= trou; k++) masque[(y - k) * largeur + x] = 1;
+        if (FAMILLES.nuit(...teinte(x + ox, y))) {
+          for (let k = 0; k <= trou; k++) masque[(y - k) * 320 + x] = 1;
           commence = true;
           trou = 0;
         } else if (!commence) {
@@ -199,9 +207,14 @@ export interface FenetresDeLaVille {
 
 export function fenetresDeLaVille(image: ImageIndexee): FenetresDeLaVille {
   const { largeur, hauteur } = image;
+  const ox = largeur > 320 ? Math.floor((largeur - 320) / 2) : 0;
+  const sapin = decalerZone(ZONE_SAPIN, ox);
+  const cascade = decalerZone(ZONE_CASCADE, ox);
+  const carreaux = tousLesCarreaux(largeur);
+  const verre = (x: number, y: number) => carreaux.some((c) => dansRect(c, x, y));
   const teinte = lecteur(image);
   const estFenetre = (x: number, y: number) =>
-    FAMILLES.fenetre(...teinte(x, y)) && verre(x, y) && !dansRect(ZONE_SAPIN, x, y) && !dansRect(ZONE_CASCADE, x, y);
+    FAMILLES.fenetre(...teinte(x, y)) && verre(x, y) && !dansRect(sapin, x, y) && !dansRect(cascade, x, y);
   const taches = numeroterTaches(largeur, hauteur, estFenetre);
   const pixels: number[] = [];
   const allumage: number[] = [];
