@@ -1680,3 +1680,68 @@ Notes par image :
 - **La façade** (`facade-canva-16x9.jpg`, format 1:1) : maisons voisines à colombages et en pierre, collées à la maison centrale, ciel magenta `#ff00ff` uni. Rognée à `[158, 48, 707, 857]` pour obtenir `456 × 553` sans sol.
 - **Les gros plans** (`marchande`, `veilleur`, `fondeur`) : prolongation du chalet de marché, de la rue/parapet enneigé et de l'atelier de fonderie ; versions yeux fermés générées à partir des versions 16/9 ouvertes (prompt J5 adapté au 16:9).
 - **`assets/ville/interface-cadre.png`** : redessiné en `456 × 256` avec `npm run interface` (sans IA).
+
+## X. Le vol : les décors, le ciel, les jouets et les ombres (19 décembre 2026)
+
+C'est la « partie S » du plan de Noël ([PLAN_NOEL.md](../PLAN_NOEL.md), partie 8) : la lettre S était déjà prise ici (la manette à l'écran), et U, V, W aussi. Écrite par la session N3, avec l'écran du vol ([evasion.md](evasion.md), partie B).
+
+Le vol se joue déjà avec un décor dessiné par code : ces images le remplacent, bande par bande. Une image qui manque ne bloque rien. Trois planches, chacune d'une seule famille de sujets, sur un magenta uni. **Chaque prompt est complet** : le copier en entier, sans rien y ajouter. Le vol se passe la nuit, puis à l'aube : les images se dessinent directement dans leurs couleurs de nuit (S1, S3) ou d'aube (S2, la mer de nuages). Le ciel reste magenta : le jeu peint le sien, avec ses étoiles.
+
+Ce que l'enfant reçoit ici : voler, libre, au-dessus de la ville endormie. Rien ne doit faire peur : les ombres sont tristes et têtues, les jouets sont des jouets.
+
+| Ordre | Fichier | Sujet | Disposition | Format | Image à joindre | Taille dans le jeu | État |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| X1 | `vol-bandes-gemini.jpg` | les toits de Saarburg, la forêt au loin, les grands sapins | 3 bandes l'une sous l'autre | 16:9 | `marche-toits-gemini.jpg` (pour les maisons) | 640 × 100, 512 × 76, 640 × 124 | à demander |
+| X2 | `vol-ciel-gemini.jpg` | les nuages de la nuit, les nuages bas, la mer de nuages de l'aube | 3 bandes l'une sous l'autre | 16:9 | aucune | 640 × 34, 512 × 40, 640 × 60 | à demander |
+| X3 | `vol-jouets-gemini.jpg` | les hélices et les ballons, le corbeau et l'ombre, le chapeau et les pièces | 3 rangées de 4 | 4:3 | `vol-navette-gemini.jpg` (pour le style) | de 6 × 7 à 32 × 32 | à demander |
+
+L'ordre compte : les toits et la forêt font l'ambiance, on les voit pendant presque trois minutes.
+
+### X1. Les décors en bandes
+
+```text
+Trois longues bandes de décor d'hiver, la nuit, vues de côté, posées l'une sous l'autre, séparées par de larges bandes de magenta. Chaque bande va d'un bord à l'autre de l'image ; son bas est une ligne droite continue ; son bord gauche et son bord droit se raccordent, pour qu'elle se répète sans couture. Même style de maisons que l'image jointe. On les verra défiler sous une navette qui vole.
+1. En haut : les toits d'une vieille petite ville allemande au bord d'une rivière, la nuit de Noël, vus de côté, serrés les uns contre les autres. Des maisons hautes et étroites, à colombages, aux pignons pointus, toutes de hauteurs différentes, les murs bleu nuit, mauve sombre et prune (#232a5c, #2e2450, #3a3050), les colombages presque noirs (#141632). Une neige épaisse et blanche (#eeeeff, ombres #8a98d2) sur chaque toit, comme un édredon. Beaucoup de petites fenêtres allumées, d'un jaune doré chaud (#ffc860) ou orangé (#ff9a3a), quelques-unes éteintes. Quelques cheminées. Une maison sur cinq a une petite guirlande de lumières sous le toit.
+2. Au milieu : une forêt de sapins serrés, vue de loin, d'un bord à l'autre, la cime des sapins irrégulière, vert très sombre (#0e2230, #173040), de la neige sur les branches (#8a98d2). Au pied, une bande de sol sombre où l'on devine de la neige.
+3. En bas : de grands sapins de près, par petits groupes de un à trois, avec de grands vides entre les groupes, vert sombre (#0a1a26, #163646), chaque étage de branches chargé d'une neige épaisse (#eeeeff, #8a98d2). À leur pied, une longue congère de neige ondulée, blanche et bleutée, d'un bord à l'autre.
+Aucun personnage, aucun animal, aucune voiture, aucun texte. Rien qui fasse peur : une ville et une forêt endormies, douces, où l'on aimerait vivre.
+
+Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Le ciel au-dessus de chaque bande et les bandes entre elles : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 16:9.
+```
+
+À vérifier : trois bandes ; chacune se raccorde à gauche et à droite ; le magenta uni jusqu'au bord des toits et des cimes ; les fenêtres bien allumées ; les maisons se lisent en petit (100 pixels de haut dans le jeu : des formes simples).
+
+### X2. Les nuages et le ciel
+
+```text
+Trois longues bandes de nuages, vues de face, posées l'une sous l'autre, séparées par de larges bandes de magenta. Chaque bande va d'un bord à l'autre de l'image ; son bord gauche et son bord droit se raccordent, pour qu'elle se répète sans couture. Des nuages de dessin animé : le dessus rond et bosselé, avec des trous de ciel magenta entre eux. Trois teintes par bande, pas plus.
+1. En haut : de longs nuages de nuit, minces et plats, comme des traits, en trois teintes de bleu nuit (#10143e, #1a2058, #2c3674).
+2. Au milieu : des nuages bas de la nuit, moyens, le dessous plat, bleu violet (#1c2258, #2a3270, #3e4a8a).
+3. En bas : une mer de nuages vue d'au-dessus, au lever du jour : une grande étendue de nuages ronds et gonflés, serrés, qui remplit tout le bas de la bande, sans trou en bas. Le dessus des bosses éclairé de rose et de pêche par le soleil qui se lève (#ffd8d0, #f4c0c8), le corps mauve rose (#c8a0cc, #b48ac4), les creux lilas (#9a88c0). Une mer de nuages douce, où l'on aimerait se poser.
+Des nuages calmes, sans orage, sans éclair, sans visage.
+
+Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Le fond, les trous entre les nuages et les bandes entre les rangées : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 16:9.
+```
+
+À vérifier : trois bandes ; trois teintes par bande, sans dégradé doux ; la mer de nuages pleine en bas, sans trou de magenta sous les bosses. Le jeu se sert de la mer de nuages trois fois, à trois tailles (les plans du loin, du milieu et de près).
+
+### X3. Les jouets volants et les ombres à chapeau
+
+Les seuls adversaires du vol. Les jouets viennent de la forteresse : touchés, ils tombent en pièces. Les ombres sont celles des méchants de la lettre, portées par de grands corbeaux : on ne voit jamais de visage. Touchées trois fois, elles perdent leur chapeau et se défont en neige (le jeu le fait).
+
+```text
+Une planche de douze images sur fond magenta, en trois rangées de quatre, bien séparées. C'est une planche de sprites pour un jeu vidéo. Les images sont rangées en grille, exactement dans l'ordre demandé, chacune seule dans sa case. De larges bandes de magenta les séparent (au moins un vingtième de la largeur de l'image) : aucune image ne touche une autre image ni le bord. Aucune ombre portée, aucun sol, aucun décor derrière. Même style pixel art que l'image jointe. Tout est vu de côté, tourné vers la gauche.
+Rangée 1, les jouets volants, en fer-blanc peint, comme de vieux jouets mécaniques : 1. une hélice à ressort : une petite boîte ronde de fer-blanc rouge (#d23c3c, ombres #8a2030) cerclée d'une bande jaune (#ffc040), un petit hublot, une hélice argentée (#a8b0d0) sur le dessus, grande ouverte, un ressort sous la boîte ; 2. la même, l'hélice vue de profil, toute fine (elle tourne) ; 3. un ballon rond violet (#9a6ad8, lumière #c8a8f0, ombre #5a3c98) couvert de petits boutons ronds et jaunes, comme un jouet de bain, une ficelle et un petit poids de fer-blanc dessous ; 4. le même ballon, un peu penché, la ficelle de l'autre côté.
+Rangée 2, l'ombre et son corbeau. Des ombres de théâtre d'ombres, comme découpées dans du papier sombre : des aplats, sans relief, trois teintes seulement : le corps bleu nuit très sombre (#100e26), un liseré d'un pixel plus clair sur le bord (#262448), deux petits yeux ronds, pâles et doux (#d8e0ff), sans pupille. 1. un grand corbeau rond en vol, les ailes en haut, un tout petit chapeau sur la tête ; 2. le même corbeau, les ailes en bas ; 3. la silhouette d'un homme en long manteau et en chapeau à large bord, les deux bras levés au-dessus de la tête (il est pendu aux pattes du corbeau), le bas du manteau qui s'effiloche en fumée au lieu de pieds ; 4. la même silhouette sans son chapeau, la tête ronde et nue, l'air un peu perdu.
+Rangée 3, ce qui tombe : 1. le chapeau à large bord seul, de la même teinte que l'ombre ; 2. un petit ressort argenté ; 3. une petite roue rouge à moyeu jaune ; 4. une petite vis dorée.
+Aucune bouche, aucune dent, aucune griffe, aucune main tendue, aucun rouge sur les ombres : rien de menaçant. Elles sont tristes et têtues plutôt que méchantes. Aucun jouet ne ressemble à un jouet de marque.
+
+Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Lumière claire et neutre, de face. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Fond : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format paysage 4:3.
+```
+
+À vérifier : douze images, quatre par rangée, aucune collée à une autre ; les ombres et les corbeaux tournés vers la gauche ; trois teintes sur les ombres, deux yeux pâles, jamais rouges ; le chapeau sur le corbeau aussi ; rien qui fasse peur à un enfant de sept ans. Dans le jeu : l'hélice fait 16 × 18, le ballon 20 × 24, le corbeau 32 × 18, l'ombre 22 × 32, le chapeau 15 × 7, les pièces 6 × 7 : des formes simples.
+
+### La conversion
+
+- **X3** se découpe seule : la planche est déjà dans `assets/evasion/couches.json`, sur la palette de la marche, comme la navette (une planche pas encore reçue est sautée). `npm run couches -- assets/evasion/couches.json` écrit `assets/evasion/vol-helice-1.png`… ; l'écran les charge déjà (`evasion-<nom>`). Le rendu les prendra à la place des lutins de `src/evasion/vol/dessins.ts` (`lutinsDuVol`), même nom, même taille.
+- **X1 et X2** sont des bandes : elles se découpent par leur `zone` dans la planche, relevée à la réception, comme la plaine. Les mettre dans un fichier à part, `assets/evasion/decor-couches.json`, avec sa propre palette (`assets/evasion/vol.palette.json`, 200 couleurs : celle de la marche manque de verts et de roses), `"fixes": ["#eeeeff"]`. Les noms : `toits` (640 × 100), `foret` (512 × 76, le jeu prolonge son sol jusqu'en bas), `grands-sapins` (640 × 124), `nuages-hauts` (640 × 34), `nuages-bas` (512 × 40), `mer-loin` (512 × 46), `mer-milieu` (640 × 52), `mer-pres` (640 × 60), les trois dernières tirées de la même mer de nuages. Chaque image remplace la toile de même nom dans `decorDuVol` (`src/evasion/vol/dessins.ts`) : même haut à l'écran, même vitesse. La Sarre, la sortie (le mur, la fenêtre, la cascade, le pont), les collines et le château, les montagnes restent dessinés par code : l'eau qui coule et les guirlandes tournent par cycles de couleurs.

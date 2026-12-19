@@ -17,6 +17,14 @@
         { "noms": [null, null, null, null] },
         { "noms": [null, null, null, null] }
       ]
+    },
+    {
+      "source": "assets/sources/vol-jouets-gemini.jpg",
+      "rangees": [
+        { "noms": ["vol-helice-1", "vol-helice-2", "vol-ballon-1", "vol-ballon-2"], "hauteur": 24, "hauteurs": { "vol-helice-1": 18, "vol-helice-2": 18 } },
+        { "noms": ["vol-corbeau-1", "vol-corbeau-2", "vol-ombre", "vol-ombre-nue"], "hauteur": 32, "hauteurs": { "vol-corbeau-1": 18, "vol-corbeau-2": 18 } },
+        { "noms": ["vol-chapeau", "vol-ressort", "vol-roue", "vol-vis"], "hauteur": 7, "hauteurs": { "vol-roue": 6, "vol-vis": 6 } }
+      ]
     }
   ]
 }

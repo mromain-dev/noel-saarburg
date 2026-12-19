@@ -1,0 +1,500 @@
+/**
+ * L'image du vol (docs/evasion.md, partie B, étape 2). Sans Phaser.
+ *
+ * Du fond vers l'avant : le ciel (une couleur par ligne, comme le copper) et ses étoiles ; les bandes du décor,
+ * chacune à sa vitesse ; ce qui passe une seule fois (le sapin suspendu, la bouteille sur la Sarre) ;
+ * les tirs, les jouets, les ombres et leurs corbeaux ; la navette ; les barreaux qui sautent ; les ailes, en haut à gauche.
+ *
+ * Quand un temps commence, son décor entre par la droite, plan par plan, et pousse l'ancien vers la gauche ;
+ * la sortie et la Sarre partagent leurs bandes : là, le décor continue sans couture.
+ * Le ciel passe d'un temps à l'autre en huit secondes ; dans « Le ciel », il va de la nuit au rose, puis au bleu clair.
+ *
+ * La mémoire : tout est fait au départ (les dessins, les lignes du ciel). Une image ne crée aucun objet.
+ */
+
+import { H, W } from '../../config';
+import { AILES, type Ennemi, type EtatDuVol, poseDe, rangDu } from './etat';
+import { type Bande, BARREAUX, type Cycle, type DecorDuVol, FENETRE, GUIRLANDES, H_RIVIERE, type Lutin, type LutinsDuVol, decorDuVol, entreDose, huitAngles, lutinsDuVol, mot, type Toile } from './dessins';
+import { type NavetteEnImages, type PoseDeLaNavette, imageDeLaPose, rangDuLooping } from './images';
+import { DEFILEMENT } from './vol';
+import { DUREE, LES_TEMPS, type Temps } from './vagues';
+
+/** Le passage d'un ciel au suivant, au début de chaque temps : huit secondes. */
+export const TRANSITION = 400;
+
+/** Dans la sortie, le décor attend que les barreaux sautent pour défiler : la navette part de la fenêtre. */
+export const ATTENTE_DE_LA_SORTIE = 25;
+
+/** Les trois teintes d'un ciel : le haut, le milieu, l'horizon ; et ses étoiles (0 à 1). */
+interface Ciel {
+  haut: number;
+  milieu: number;
+  bas: number;
+  etoiles: number;
+}
+
+const ciel = (haut: string, milieu: string, bas: string, etoiles: number): Ciel => ({ haut: mot(haut), milieu: mot(milieu), bas: mot(bas), etoiles });
+
+/** Les ciels du vol : la nuit sur la ville, la nuit sur la forêt, puis l'aube de « Le ciel », en trois moments. */
+export const CIELS = {
+  ville: ciel('#04061c', '#14144c', '#3a2a66', 1),
+  foret: ciel('#060a28', '#1a1e5c', '#4a3a7c', 0.9),
+  violet: ciel('#1a1448', '#5a3c88', '#d07a9a', 0.3),
+  rose: ciel('#3a4a98', '#d88aa0', '#ffc078', 0),
+  clair: ciel('#3a78d0', '#86bcec', '#ffe6c0', 0),
+} as const;
+
+/** La ligne du milieu du ciel. */
+const MILIEU_DU_CIEL = 110;
+
+/** Les étoiles : leurs places, fixes. */
+const ETOILES = 80;
+
+/** Les ombres défaites se défont en ces flocons. */
+const FLOCONS = 30;
+
+/** Où passent, une fois, le sapin suspendu et la bouteille, pendant « La Sarre » (en pixels de leur plan, au-delà du bord droit). */
+export const UNE_FOIS = {
+  sapin: { x: 520, y: 52, vitesse: 0.3 },
+  bouteille: { x: 2000, y: H_RIVIERE + 16, vitesse: 0.6 },
+} as const;
+
+/** Le chemin vu par le décor dans un temps (la sortie attend les barreaux). */
+function distanceVue(temps: Temps, d: number): number {
+  return temps === 'sortie' ? Math.max(0, d - ATTENTE_DE_LA_SORTIE) : d;
+}
+
+/** Le chemin du décor au bout d'un temps. */
+function finDu(temps: Temps): number {
+  return distanceVue(temps, DUREE[temps] * DEFILEMENT[temps]);
+}
+
+/** Un petit hachage d'entier, pour les places fixes (étoiles, flocons). */
+function hache(n: number): number {
+  let h = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+/** Fait tourner les teintes d'un cycle, d'après le pas. */
+function tourner(b: { teintes: Int32Array; base: Int32Array }, c: Cycle, pas: number): void {
+  const n = c.a - c.de + 1;
+  const decale = Math.floor(pas / c.pas) % n;
+  for (let i = 0; i < n; i++) b.teintes[c.de + i] = b.base[c.de + ((i + decale) % n)];
+}
+
+/**
+ * Pose une bande à l'écran, entre les colonnes `x0` et `x1`. `o` : le décalage (la colonne de la bande au bord gauche).
+ * Une bande qui se répète se raccorde ; une autre ne montre que ce qu'elle a.
+ */
+export function poserUneBande(pixels: Uint32Array, b: Bande, o: number, gauche: number, droite: number, franger = false): void {
+  const t = b.toile;
+  const px = t.px;
+  const l = t.l;
+  const teintes = b.teintes;
+  if (gauche < 0) gauche = 0;
+  if (droite > W) droite = W;
+  if (droite <= gauche) return;
+  for (let y = 0; y < t.h; y++) {
+    const yy = b.haut + y;
+    if (yy < 0 || yy >= H) continue;
+    const ligne = y * l;
+    const base = yy * W;
+    // Une frontière dans l'écran s'effrange : chaque ligne s'arrête un peu plus tôt ou plus tard (pas de trait droit).
+    const dent = franger ? (hache(yy * 7 + l) & 7) - 4 : 0;
+    const x0 = franger && gauche > 0 ? Math.max(0, gauche + dent) : gauche;
+    const x1 = franger && droite < W ? Math.min(W, droite + dent) : droite;
+    if (x1 <= x0) continue;
+    if (b.repete) {
+      let u = (((x0 + o) % l) + l) % l;
+      for (let x = x0; x < x1; x++) {
+        const k = px[ligne + u];
+        if (k !== 0) pixels[base + x] = teintes[k];
+        if (++u === l) u = 0;
+      }
+    } else {
+      const debut = Math.max(x0, -o);
+      const fin = Math.min(x1, l - o);
+      for (let x = debut; x < fin; x++) {
+        const k = px[ligne + x + o];
+        if (k !== 0) pixels[base + x] = teintes[k];
+      }
+    }
+  }
+}
+
+/** Pose une toile, son milieu en (cx, cy), retournée au besoin ; `blanc` : toute blanche (touchée). */
+function poserLaToile(pixels: Uint32Array, t: Toile, teintes: Int32Array, cx: number, cy: number, miroir: boolean, blanc: boolean): void {
+  const x0 = (cx - (t.l >> 1)) | 0;
+  const y0 = (cy - (t.h >> 1)) | 0;
+  for (let y = 0; y < t.h; y++) {
+    const yy = y0 + y;
+    if (yy < 0 || yy >= H) continue;
+    const ligne = y * t.l;
+    const base = yy * W;
+    for (let x = 0; x < t.l; x++) {
+      const xx = x0 + x;
+      if (xx < 0 || xx >= W) continue;
+      const k = t.px[ligne + (miroir ? t.l - 1 - x : x)];
+      if (k !== 0) pixels[base + xx] = blanc ? BLANC : teintes[k];
+    }
+  }
+}
+
+const BLANC = mot('#eeeeff');
+
+/** Ajoute de la lumière à un pixel (un effet : sans limite de couleurs). `n` de 0 à 256. */
+function eclairer(pixels: Uint32Array, i: number, r: number, g: number, b: number, n: number): void {
+  const c = pixels[i];
+  const rr = Math.min(255, (c & 255) + ((r * n) >> 8));
+  const gg = Math.min(255, ((c >>> 8) & 255) + ((g * n) >> 8));
+  const bb = Math.min(255, ((c >>> 16) & 255) + ((b * n) >> 8));
+  pixels[i] = (255 << 24) | (bb << 16) | (gg << 8) | rr;
+}
+
+/** Le halo d'une boule de lumière : 9 × 9 poids, de 0 à 256. */
+const HALO = (() => {
+  const h = new Int32Array(81);
+  for (let y = 0; y < 9; y++)
+    for (let x = 0; x < 9; x++) {
+      const d = Math.sqrt((x - 4) ** 2 + (y - 4) ** 2);
+      h[y * 9 + x] = Math.max(0, Math.round(256 * (1 - d / 4.6) ** 2));
+    }
+  return h;
+})();
+
+export class RenduDuVol {
+  readonly decor: DecorDuVol;
+  readonly lutins: LutinsDuVol;
+  /** La navette dessinée par code, en huit angles (si ses images manquent). */
+  private readonly navetteDessinee: Lutin[];
+  /** Les lignes du ciel, refaites à chaque image. */
+  private readonly lignes = new Int32Array(H);
+  private readonly etoiles = new Int32Array(ETOILES * 2);
+  /** Le décalage de chaque bande, au début de chaque temps (la sortie et la Sarre se suivent sans couture). */
+  private readonly phases: Map<Bande, number>[] = [];
+  /** Le temps vu à l'image d'avant, et le décor d'avant qui sort par la gauche. */
+  private tempsVu: Temps;
+  private reprisesVues: number;
+  private ancien: Temps | null = null;
+  /** Le ciel d'où l'on vient, au début du temps. */
+  private cielDeDepart: Ciel = { ...CIELS.ville };
+  private readonly cielEnCours: Ciel = { ...CIELS.ville };
+
+  constructor(
+    private readonly etat: EtatDuVol,
+    readonly navette: NavetteEnImages | null = null,
+  ) {
+    this.decor = decorDuVol();
+    this.lutins = lutinsDuVol();
+    this.navetteDessinee = huitAngles(this.lutins.navette.toile, this.lutins.navette.teintes);
+    for (let i = 0; i < ETOILES; i++) {
+      this.etoiles[i * 2] = hache(i * 2 + 1) % W;
+      this.etoiles[i * 2 + 1] = hache(i * 2 + 2) % 120;
+    }
+    // Les phases : une bande déjà vue au temps d'avant continue ; une nouvelle entre par la droite.
+    for (let r = 0; r < LES_TEMPS.length; r++) {
+      const temps = LES_TEMPS[r];
+      const m = new Map<Bande, number>();
+      const avant = r > 0 ? this.phases[r - 1] : null;
+      for (const b of this.decor[temps]) {
+        const vue = avant?.get(b);
+        m.set(b, vue !== undefined ? vue + Math.floor(finDu(LES_TEMPS[r - 1]) * b.vitesse) : b.repete ? -W : 0);
+      }
+      this.phases.push(m);
+    }
+    this.tempsVu = etat.temps;
+    this.reprisesVues = etat.reprises;
+    this.cielDeDepart = this.cielCible(etat.temps, 0);
+  }
+
+  /** Le ciel qu'un temps vise, à son pas `p`. */
+  private cielCible(temps: Temps, p: number): Ciel {
+    if (temps === 'sortie' || temps === 'sarre') return CIELS.ville;
+    if (temps === 'sapins') return CIELS.foret;
+    // « Le ciel » : le violet, puis le rose à mi-chemin, puis le bleu clair.
+    const k = p / DUREE.ciel;
+    const sortie = this.cielEnCours;
+    if (k < 0.45) melerLesCiels(CIELS.violet, CIELS.rose, Math.round((k / 0.45) * 1024), sortie);
+    else melerLesCiels(CIELS.rose, CIELS.clair, Math.round(Math.min(1, (k - 0.45) / 0.45) * 1024), sortie);
+    return sortie;
+  }
+
+  dessiner(pixels: Uint32Array, fraction = 0): void {
+    const e = this.etat;
+    this.suivreLesTemps();
+    this.dessinerLeCiel(pixels);
+    this.dessinerLeDecor(pixels, fraction);
+    for (const t of e.tirs) if (t.actif) this.dessinerUnTir(pixels, t.x | 0, t.y | 0);
+    for (let i = 0; i < e.ennemis.length; i++) if (e.ennemis[i].actif) this.dessinerUnEnnemi(pixels, e.ennemis[i], i);
+    this.dessinerLaNavette(pixels);
+    if (e.temps === 'sortie') this.dessinerLesBarreaux(pixels);
+    this.dessinerLesAiles(pixels);
+  }
+
+  /** Un nouveau temps : l'ancien décor sort par la gauche (seulement si l'on vient du temps d'avant, sans reprise). */
+  private suivreLesTemps(): void {
+    const e = this.etat;
+    if (e.temps !== this.tempsVu) {
+      const suite = rangDu(e.temps) === rangDu(this.tempsVu) + 1;
+      this.ancien = suite ? this.tempsVu : null;
+      // Le ciel repart de celui qu'on voyait.
+      this.cielDeDepart = { ...this.cielCible(this.tempsVu, DUREE[this.tempsVu]) };
+      if (!suite) this.cielDeDepart = { ...this.cielCible(e.temps, 0) };
+      this.tempsVu = e.temps;
+    }
+    if (e.reprises !== this.reprisesVues) {
+      this.reprisesVues = e.reprises;
+      this.ancien = null;
+    }
+  }
+
+  private dessinerLeCiel(pixels: Uint32Array): void {
+    const e = this.etat;
+    const depart = this.cielDeDepart;
+    const cible = this.cielCible(e.temps, e.pasDuTemps);
+    const n = Math.min(1024, ((e.pasDuTemps * 1024) / TRANSITION) | 0);
+    const haut = entreDose(depart.haut, cible.haut, n);
+    const milieu = entreDose(depart.milieu, cible.milieu, n);
+    const bas = entreDose(depart.bas, cible.bas, n);
+    const etoiles = depart.etoiles + (cible.etoiles - depart.etoiles) * (n / 1024);
+    for (let y = 0; y < H; y++) {
+      const c = y < MILIEU_DU_CIEL ? entreDose(haut, milieu, ((y * 1024) / MILIEU_DU_CIEL) | 0) : entreDose(milieu, bas, Math.min(1024, (((y - MILIEU_DU_CIEL) * 1024) / (H_RIVIERE - MILIEU_DU_CIEL)) | 0));
+      this.lignes[y] = c;
+      pixels.fill(c, y * W, y * W + W);
+    }
+    // Les étoiles : les plus vives d'abord ; elles s'éteignent avec le jour. Certaines scintillent.
+    const nb = (ETOILES * etoiles) | 0;
+    for (let i = 0; i < nb; i++) {
+      const x = this.etoiles[i * 2];
+      const y = this.etoiles[i * 2 + 1];
+      const scintille = (hache(i + (e.pas >> 3)) & 15) === 0;
+      eclairer(pixels, y * W + x, 200, 200, 230, scintille ? 90 : i % 3 === 0 ? 220 : 130);
+    }
+  }
+
+  private dessinerLeDecor(pixels: Uint32Array, fraction: number): void {
+    const e = this.etat;
+    const rang = rangDu(e.temps);
+    const phases = this.phases[rang];
+    const d = distanceVue(e.temps, e.distance + fraction * DEFILEMENT[e.temps]);
+    const bandes = this.decor[e.temps];
+    const ancien = this.ancien;
+    const bandesAvant = ancien ? this.decor[ancien] : null;
+    const phasesAvant = ancien ? this.phases[rangDu(ancien)] : null;
+    const finAvant = ancien ? finDu(ancien) : 0;
+    let encore = false;
+    for (let i = 0; i < bandes.length; i++) {
+      const b = bandes[i];
+      for (const c of b.cycles) tourner(b, c, e.pas);
+      const o = Math.floor(d * b.vitesse) + (phases.get(b) ?? 0);
+      const vieille = bandesAvant && i < bandesAvant.length ? bandesAvant[i] : null;
+      if (vieille && vieille !== b && phasesAvant) {
+        // L'ancienne bande à gauche de la frontière, la nouvelle à droite ; la frontière file vers la gauche.
+        const front = W - Math.floor(d * b.vitesse);
+        if (front > 0) {
+          encore = true;
+          for (const c of vieille.cycles) tourner(vieille, c, e.pas);
+          const ov = Math.floor((finAvant + d) * vieille.vitesse) + (phasesAvant.get(vieille) ?? 0);
+          const coupe = coupure(vieille, ov, front);
+          poserUneBande(pixels, vieille, ov, 0, coupe, coupe === front);
+          poserUneBande(pixels, b, o, front, W, true);
+        } else poserUneBande(pixels, b, o, 0, W);
+      } else poserUneBande(pixels, b, o, 0, W);
+      // Le sapin suspendu passe au-dessus de la Sarre, derrière les toits les plus proches.
+      if (e.temps === 'sarre' && b.nom === 'toits') this.uneFois(pixels, this.lutins.sapinSuspendu, UNE_FOIS.sapin, d, 0);
+      if (e.temps === 'sarre' && b.nom === 'riviere') this.uneFois(pixels, this.lutins.bouteille, UNE_FOIS.bouteille, d, (e.pas >> 4) & 1);
+    }
+    // Les bandes d'avant qui n'ont plus de place dans le nouveau décor finissent de passer.
+    if (bandesAvant && phasesAvant)
+      for (let i = bandes.length; i < bandesAvant.length; i++) {
+        const v = bandesAvant[i];
+        poserUneBande(pixels, v, Math.floor((finAvant + d) * v.vitesse) + (phasesAvant.get(v) ?? 0), 0, W);
+      }
+    if (!encore) this.ancien = null;
+  }
+
+  /** Ce qui passe une fois : sa place dans son plan, au-delà du bord droit au début du temps. */
+  private uneFois(pixels: Uint32Array, l: Lutin, ou: { x: number; y: number; vitesse: number }, d: number, dy: number): void {
+    const x = W + ou.x - Math.floor(d * ou.vitesse);
+    if (x < -l.toile.l || x > W + l.toile.l) return;
+    if (l.base) tourner(l as { teintes: Int32Array; base: Int32Array }, GUIRLANDES, this.etat.pas);
+    poserLaToile(pixels, l.toile, l.teintes, x, ou.y + dy, false, false);
+  }
+
+  /** Une boule de lumière orange : un cœur clair, un halo chaud. */
+  private dessinerUnTir(pixels: Uint32Array, x: number, y: number): void {
+    for (let j = 0; j < 9; j++) {
+      const yy = y - 4 + j;
+      if (yy < 0 || yy >= H) continue;
+      for (let i = 0; i < 9; i++) {
+        const xx = x - 4 + i;
+        if (xx < 0 || xx >= W) continue;
+        const n = HALO[j * 9 + i];
+        if (n > 0) eclairer(pixels, yy * W + xx, 255, 150, 40, n);
+      }
+    }
+    for (let j = -1; j <= 1; j++)
+      for (let i = -2; i <= 2; i++) {
+        const xx = x + i;
+        const yy = y + j;
+        if (xx < 0 || xx >= W || yy < 0 || yy >= H) continue;
+        pixels[yy * W + xx] = (i === 0 && j === 0) || (j === 0 && i === 1) ? COEUR : ORANGE;
+      }
+  }
+
+  private dessinerUnEnnemi(pixels: Uint32Array, en: Ennemi, rang: number): void {
+    const L = this.lutins;
+    const x = en.x | 0;
+    const y = en.y | 0;
+    const blanc = en.touche > 0 && (en.touche & 2) !== 0;
+    if (en.sorte !== 'ombre') {
+      if (en.phase === 'tombe') {
+        // Le jouet tombe en pièces : un ressort, une roue, une vis, qui s'écartent en tombant.
+        const c = en.compte;
+        for (let i = 0; i < 3; i++) {
+          const p = L.pieces[i];
+          poserLaToile(pixels, p.toile, p.teintes, x + (((i - 1) * c * 3) >> 3), y + ((i * c) >> 3), (c >> 3) % 2 === 1, false);
+        }
+        return;
+      }
+      const poses = en.sorte === 'helice' ? L.helice : L.ballon;
+      const p = poses[(en.age >> (en.sorte === 'helice' ? 1 : 4)) & 1];
+      poserLaToile(pixels, p.toile, p.teintes, x, y, false, blanc);
+      return;
+    }
+    const aile = (en.age >> 3) & 1;
+    if (en.phase === 'defaite') {
+      // L'ombre se défait en neige ; le chapeau tombe en tournant ; le corbeau s'en va, libre.
+      this.flocons(pixels, x, y, en.compte, rang);
+      const ch = L.chapeau[Math.floor(en.chapeauAngle / (Math.PI / 4)) & 7];
+      poserLaToile(pixels, ch.toile, ch.teintes, en.chapeauX | 0, en.chapeauY | 0, false, false);
+      const co = L.corbeau[aile];
+      poserLaToile(pixels, co.toile, co.teintes, x + ((en.compte * 3) >> 1), y - 14 - en.compte, true, false);
+      return;
+    }
+    const versLaDroite = en.phase === 'fuite';
+    const co = L.corbeau[aile];
+    poserLaToile(pixels, co.toile, co.teintes, x, y - 14, versLaDroite, blanc);
+    poserLaToile(pixels, L.ombre.toile, L.ombre.teintes, x, y + 3, versLaDroite, blanc);
+  }
+
+  /** Une ombre défaite : ses flocons s'écartent, descendent un peu, puis fondent dans la nuit. */
+  private flocons(pixels: Uint32Array, x: number, y: number, compte: number, rang: number): void {
+    if (compte > 90) return;
+    const force = 256 - ((compte * 256) / 90) | 0;
+    for (let i = 0; i < FLOCONS; i++) {
+      const h = hache(rang * 64 + i);
+      const dx = (h & 15) - 8;
+      const dy = ((h >>> 4) & 31) - 12;
+      const fx = x + dx + ((dx * compte) >> 4) - (compte >> 2);
+      const fy = y + dy + ((((h >>> 9) & 3) + 1) * compte >> 3);
+      if (fx < 1 || fx >= W - 1 || fy < 1 || fy >= H - 1) continue;
+      const i0 = fy * W + fx;
+      eclairer(pixels, i0, 240, 240, 255, force);
+      // Les gros flocons ont une petite croix autour d'eux.
+      if ((h & 0x400) !== 0) {
+        eclairer(pixels, i0 - 1, 200, 205, 240, force >> 1);
+        eclairer(pixels, i0 + 1, 200, 205, 240, force >> 1);
+        eclairer(pixels, i0 - W, 200, 205, 240, force >> 1);
+        eclairer(pixels, i0 + W, 200, 205, 240, force >> 1);
+      }
+    }
+  }
+
+  private dessinerLaNavette(pixels: Uint32Array): void {
+    const e = this.etat;
+    const n = e.navette;
+    // Après un choc, elle clignote : rien ne peut la toucher.
+    if (n.garde > 0 && n.panne === 0 && ((e.pas >> 2) & 1) === 1) return;
+    const x = n.x | 0;
+    const y = n.y | 0;
+    const pose = poseDe(n);
+    // La tuyère : une petite lueur qui tremble, derrière.
+    if (pose !== 'looping') {
+      const v = 120 + (hache(e.pas) & 63);
+      for (let j = -1; j <= 1; j++)
+        for (let i = 0; i < 4; i++) {
+          const xx = x - 25 - i;
+          const yy = y + j;
+          if (xx >= 0 && yy >= 0 && yy < H) eclairer(pixels, yy * W + xx, 255, 170, 80, (v * (4 - i)) >> (j === 0 ? 2 : 3));
+        }
+    }
+    if (this.navette) {
+      this.poserLaPose(pixels, imageDeLaPose(this.navette, pose, n.angle), x, y);
+      return;
+    }
+    const l = this.navetteDessinee[pose === 'looping' ? (8 - rangDuLooping(n.angle)) & 7 : 0];
+    poserLaToile(pixels, l.toile, l.teintes, x, y, false, false);
+  }
+
+  private poserLaPose(pixels: Uint32Array, p: PoseDeLaNavette, cx: number, cy: number): void {
+    const x0 = cx - (p.l >> 1);
+    const y0 = cy - (p.h >> 1);
+    for (let y = 0; y < p.h; y++) {
+      const yy = y0 + y;
+      if (yy < 0 || yy >= H) continue;
+      for (let x = 0; x < p.l; x++) {
+        const xx = x0 + x;
+        if (xx < 0 || xx >= W) continue;
+        const c = p.px[y * p.l + x];
+        if (c !== 0) pixels[yy * W + xx] = c;
+      }
+    }
+  }
+
+  /** Les barreaux : à la fenêtre tant qu'ils tiennent, puis ils sautent et tombent dans la Sarre en tournant. */
+  private dessinerLesBarreaux(pixels: Uint32Array): void {
+    const e = this.etat;
+    const d = Math.floor(distanceVue('sortie', e.distance));
+    const t = e.pasDuTemps - ATTENTE_DE_LA_SORTIE;
+    const haut = FENETRE.y + (FENETRE.h >> 1);
+    for (let i = 0; i < BARREAUX.length; i++) {
+      const b = this.lutins.barreau;
+      if (t < 0) {
+        poserLaToile(pixels, b[0].toile, b[0].teintes, BARREAUX[i] - d, haut, false, false);
+        continue;
+      }
+      const vx = 1.2 + i * 0.55;
+      const vy = -2.6 + (i % 2) * 0.5;
+      const x = BARREAUX[i] - d + vx * t;
+      const y = haut + vy * t + 0.09 * t * t;
+      if (y > H + 30) continue;
+      const a = b[(i + (t >> 2)) & 7];
+      poserLaToile(pixels, a.toile, a.teintes, x | 0, y | 0, false, false);
+    }
+  }
+
+  /** Les ailes, en haut à gauche : celles qui restent, et la trace de celles perdues. */
+  private dessinerLesAiles(pixels: Uint32Array): void {
+    const n = this.etat.navette;
+    for (let i = 0; i < AILES; i++) {
+      const l = i < n.ailes ? this.lutins.aile : this.lutins.ailePerdue;
+      poserLaToile(pixels, l.toile, l.teintes, 12 + i * 15, 10, false, false);
+    }
+  }
+}
+
+/**
+ * Où l'ancienne bande s'arrête, au plus près de la frontière, sans couper une maison en deux :
+ * la première colonne permise à gauche de la frontière (un peu de ciel passe entre les deux décors).
+ */
+function coupure(b: Bande, o: number, front: number): number {
+  const c = b.coupes;
+  if (!c) return front;
+  const l = b.toile.l;
+  for (let k = 0; k < 64 && front - k > 0; k++) if (c[(((front - k + o) % l) + l) % l] === 1) return front - k;
+  return front;
+}
+
+const COEUR = mot('#fff0b0');
+const ORANGE = mot('#ffa030');
+
+/** Mêle deux ciels (`n` de 0 à 1024) dans `sortie`. */
+function melerLesCiels(a: Ciel, b: Ciel, n: number, sortie: Ciel): void {
+  sortie.haut = entreDose(a.haut, b.haut, n);
+  sortie.milieu = entreDose(a.milieu, b.milieu, n);
+  sortie.bas = entreDose(a.bas, b.bas, n);
+  sortie.etoiles = a.etoiles + (b.etoiles - a.etoiles) * (n / 1024);
+}

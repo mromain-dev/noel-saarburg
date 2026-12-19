@@ -81,6 +81,12 @@ export const DISPOSITIONS = {
     // Peter et le dinosaure.
     zoneLibre: { x: Math.round(W * 0.28), y: 112, l: Math.round(W * 0.44), h: 108 },
   },
+  evasion: {
+    croix: 'huit',
+    boutons: [{ touche: 'south', texte: 'TIRER' }],
+    // Le milieu du ciel, où l'on vole le plus.
+    zoneLibre: { x: Math.round(W * 0.28), y: 64, l: Math.round(W * 0.44), h: 128 },
+  },
 } as const satisfies Record<string, Disposition>;
 
 // ——— La taille des commandes, en pixels du dessin (agrandis ensuite, nets) ———
