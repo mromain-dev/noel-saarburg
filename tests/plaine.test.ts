@@ -190,6 +190,23 @@ describe('le joueur qui ne fait rien', () => {
     for (let i = 0; i < 200; i++) expect(avancer(etat, { ...AU_REPOS, droite: true, lancer: i % 2 === 0 }).n).toBe(0);
     expect(JSON.stringify(etat)).toBe(avant);
   });
+
+  it('deux lancers enchaînés : le second geste repart de sa première pose', () => {
+    const etat = etatDeDepart(5);
+    etat.peter.boules = PETER.boulesMax;
+    const viser = { ...AU_REPOS, viser: 1 as const };
+    avancer(etat, viser);
+    expect(etat.peter.pose).toBe('lance');
+    const premier = etat.peter.ecoule;
+    let pas = 1;
+    while (etat.peter.lancer > 1 && pas < 100) {
+      avancer(etat, viser);
+      pas++;
+    }
+    avancer(etat, viser); // Le second lancer part.
+    expect(etat.peter.pose).toBe('lance');
+    expect(etat.peter.ecoule).toBe(premier);
+  });
 });
 
 /** Met l'état au début d'un moment, sans ombre qui vienne d'elle-même pendant `n` pas. */

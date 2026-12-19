@@ -119,7 +119,9 @@ function lancer(etat: EtatDeLaPlaine): void {
     p.boules--;
     p.lancer = PETER.lancer;
     p.ramasse = 0;
-    changerDePose(p, 'lance');
+    // Le geste repart de sa première pose, même enchaîné à un autre lancer.
+    p.pose = 'lance';
+    p.ecoule = 0;
     etat.evenements.ajouter('lance');
     return;
   }
