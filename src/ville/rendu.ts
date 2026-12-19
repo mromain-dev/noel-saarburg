@@ -431,6 +431,8 @@ export class RenduDeLaVille {
     for (const f of this.neige.vus(cam, t, 0)) fini(f.x, f.y, (f.x + f.y) & 1 ? loin : pale);
 
     // 2. Le sol : les pavés sous la neige, l'eau de la Sarre ; au fond, la nuit.
+    // Les normales du sol ne changent pas : on les prend une fois, pas à chaque pixel.
+    const normalesDuSol = tampon ? (texturesDuSol.relief ? normalesDuRelief(texturesDuSol.relief, RELIEF_DU_SOL) : normalesDe(sol, RELIEF_DU_SOL)) : null;
     for (let y = HORIZON; y < hauteur; y++) {
       for (let x = 0; x < largeur; x++) {
         const p = solSous(cam, x, y);
@@ -455,12 +457,13 @@ export class RenduDeLaVille {
           } else poser(x, y, this.voileSur(eau, voile));
           continue;
         }
-        const u = Math.floor((p.wx - cx) * sol.largeur);
-        const v = Math.floor((p.wy - cy) * sol.hauteur);
+        // Bornés : juste sous zéro, p.wx − cx peut valoir 1 tout rond (l'arrondi des nombres à virgule).
+        const u = Math.min(sol.largeur - 1, Math.floor((p.wx - cx) * sol.largeur));
+        const v = Math.min(sol.hauteur - 1, Math.floor((p.wy - cy) * sol.hauteur));
         const reg = sol.registres[v * sol.largeur + u];
-        if (tampon) {
+        if (tampon && normalesDuSol) {
           // Le sol : u vers l'est, v vers le sud, et sa flèche regarde le ciel.
-          const n = texturesDuSol.relief ? normalesDuRelief(texturesDuSol.relief, RELIEF_DU_SOL) : normalesDe(sol, RELIEF_DU_SOL);
+          const n = normalesDuSol;
           const j = v * sol.largeur + u;
           const i = tampon.surface(x, y, SOL, this.teintes[reg], p.z, n.nx[j], n.ny[j], n.nz[j], auPalier(voile), drapeaux[reg]);
           if (creuxDuSol) tampon.creux[i] = creuxDuSol[j];
@@ -577,8 +580,16 @@ export class RenduDeLaVille {
       poserLesVolants(cv.x, cv.y);
     }
     if (!sapinPose) poserLeSapin();
-    // Ce qui vole au-dessus d'une case non listée (celle de Peter) : devant tout le reste.
-    for (const v of volants) if (!v.pose) this.poserDebout(cam, v.x, v.y, v.image, v.largeur, v.hauteur, poser);
+    // Ce qui vole au-dessus d'une case non listée, celle de Peter ou celle de l'œil : devant tout le reste.
+    // Une case cachée derrière un mur n'est pas listée non plus : ce qui vole au-dessus reste caché.
+    const ex = Math.floor(cam.ex);
+    const ey = Math.floor(cam.ey);
+    for (const v of volants) {
+      if (v.pose) continue;
+      const vx = Math.floor(v.x);
+      const vy = Math.floor(v.y);
+      if ((vx === etat.x && vy === etat.y) || (vx === ex && vy === ey)) this.poserDebout(cam, v.x, v.y, v.image, v.largeur, v.hauteur, poser);
+    }
     // La nuit : la lumière éclaire chaque pixel du tampon, et le pose.
     if (tampon && this.cartes) eclairer(tampon, this.cartes, cam, t, this.brouillard, sortie, W, VUE.x, VUE.y, undefined, R);
 
@@ -644,13 +655,14 @@ export class RenduDeLaVille {
     const y1 = Math.min(VUE.hauteur, Math.ceil(bas - 0.5));
     if (x0 >= x1 || y0 >= y1) return;
     const lumiere = this.lumineux(cam, wx, wy, image, hauteurDuBas, (largeurEnCases * image.hauteur) / image.largeur, z, nuit, porteur);
+    const drapeaux = this.drapeauxDe(this.teintes);
     for (let sx = x0; sx < x1; sx++) {
       const u = Math.min(image.largeur - 1, Math.floor(((sx + 0.5 - (milieu - l / 2)) / l) * image.largeur));
       for (let sy = y0; sy < y1; sy++) {
         const v = Math.min(image.hauteur - 1, Math.floor(((sy + 0.5 - (bas - h)) / h) * image.hauteur));
         const reg = image.registres[v * image.largeur + u];
         if (reg === TRANSPARENT) continue;
-        if (lumiere) lumiere(sx, sy, v * image.largeur + u, this.teintes[reg], this.drapeauxDe(this.teintes)[reg]);
+        if (lumiere) lumiere(sx, sy, v * image.largeur + u, this.teintes[reg], drapeaux[reg]);
         else poser(sx, sy, this.voile(this.teintes, reg, nuit));
       }
     }

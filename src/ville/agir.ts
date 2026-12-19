@@ -89,6 +89,8 @@ function enMain(etat: EtatDeLaVille, numero: number): Evenement[] {
 export function relire(etat: EtatDeLaVille): Evenement[] {
   etat.mode = 'lettre';
   etat.curseur = null;
+  // Un pas demandé avant n'attend pas la fin de la lecture : Peter ne repart pas seul.
+  etat.enAttente = null;
   return ['papier'];
 }
 
@@ -139,6 +141,8 @@ function ouvrirLaPorte(etat: EtatDeLaVille): Evenement[] {
 export function parler(etat: EtatDeLaVille, habitant: Habitant): Evenement[] {
   etat.mode = 'dialogue';
   etat.curseur = null;
+  // Un pas demandé avant n'attend pas la fin du dialogue : Peter ne repart pas seul.
+  etat.enAttente = null;
   etat.dialogue = { habitant, noeud: depart(DIALOGUES[habitant], mondeDeLaVille(etat)), ecoule: 0, choix: 0 };
   return ['parle'];
 }

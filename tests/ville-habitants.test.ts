@@ -200,6 +200,16 @@ describe('les dialogues', () => {
     expect(possede(etat.inventaire, 'cle')).toBe(1);
   });
 
+  it('les poches pleines, le fondeur garde sa clé pour plus tard : on ne la croit jamais donnée sans l’avoir', () => {
+    const etat = devant('fondeur');
+    for (let i = 0; etat.inventaire.cases.includes(null); i++) ajouter(etat.inventaire, `bibelot-${i}`, REGLES);
+    jouer(etat, 'agir');
+    repondre(etat, 1); // Montrer la lettre.
+    repondre(etat, 1); // Il faut entrer.
+    expect(possede(etat.inventaire, 'cle')).toBe(0);
+    expect(etat.drapeaux.cleDonnee).not.toBe(true);
+  });
+
   it('sans pièce, pas de saucisse ; avec, la pièce disparaît quand la saucisse arrive', () => {
     const etat = devant('marchande');
     jouer(etat, 'agir');

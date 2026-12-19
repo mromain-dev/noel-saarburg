@@ -195,25 +195,35 @@ export const DIALOGUES: Readonly<Record<Habitant, Dialogue>> = {
  */
 export function mondeDeLaVille(etat: EtatDeLaVille, effets: Effet[] = []): Monde {
   const drapeaux = etat.drapeaux as Record<string, boolean | undefined>;
+  // Un objet qui n'a pas pu passer de main (poches pleines) : la suite de la réponse (son drapeau) n'a pas lieu,
+  // et l'habitant pourra le redonner plus tard.
+  let rate = false;
   return {
     possede: (objet) => possede(etat.inventaire, objet) > 0,
     drapeau: (nom) => drapeaux[nom] === true,
     appliquer: (effet) => {
-      effets.push(effet);
       switch (effet.type) {
         case 'donner':
-          ajouter(etat.inventaire, effet.objet, REGLES);
+          if (ajouter(etat.inventaire, effet.objet, REGLES) !== 'ajoute') {
+            rate = true;
+            return;
+          }
           break;
         case 'prendre':
-          retirer(etat.inventaire, effet.objet, REGLES);
+          if (!retirer(etat.inventaire, effet.objet, REGLES)) {
+            rate = true;
+            return;
+          }
           break;
         case 'drapeau':
+          if (rate) return;
           drapeaux[effet.nom] = true;
           break;
         case 'vie':
           etat.vie = VIE_MAX;
           break;
       }
+      effets.push(effet);
     },
   };
 }

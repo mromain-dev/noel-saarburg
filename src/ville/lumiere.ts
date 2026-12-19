@@ -417,7 +417,8 @@ function recevoir(nx: number, ny: number, nz: number, dx: number, dy: number, dz
   recu.reflet = 0;
   const d2 = dx * dx + dy * dy + dz * dz;
   const att = affaiblissement(d2, rayon);
-  if (att <= 0) return;
+  // La lampe pile sur le pixel : pas de direction, pas de lumière calculée (sinon une division par zéro, un pixel noir).
+  if (att <= 0 || d2 < 1e-12) return;
   const inv = 1 / Math.sqrt(d2);
   const lx = dx * inv;
   const ly = dy * inv;
@@ -430,7 +431,7 @@ function recevoir(nx: number, ny: number, nz: number, dx: number, dy: number, dz
     const hy = ly + vy;
     const hz = lz + vz;
     const hl = Math.sqrt(hx * hx + hy * hy + hz * hz);
-    recu.reflet = eclat((nx * hx + ny * hy + nz * hz) / hl) * att * brillance;
+    if (hl > 1e-9) recu.reflet = eclat((nx * hx + ny * hy + nz * hz) / hl) * att * brillance;
   }
 }
 
@@ -640,7 +641,8 @@ export function eclairer(
                 const hx = lnx + vx;
                 const hy = lny + vy;
                 const hz = lnz + vz;
-                refletLune += eclat((nx * hx + ny * hy + nz * hz) / Math.sqrt(hx * hx + hy * hy + hz * hz)) * vue * brillance * LUNE.reflet;
+                const hl = Math.sqrt(hx * hx + hy * hy + hz * hz);
+                if (hl > 1e-9) refletLune += eclat((nx * hx + ny * hy + nz * hz) / hl) * vue * brillance * LUNE.reflet;
               }
             }
           }
