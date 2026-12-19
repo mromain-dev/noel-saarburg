@@ -8,7 +8,7 @@ import { type EtatDeLaRoute, PAS_PAR_SECONDE, etatDeDepart } from '../src/route/
 import { VUE_H } from '../src/route/projection';
 import { RenduDeLaRoute } from '../src/route/rendu';
 import { ETAPES, TRONCON } from '../src/route/trace';
-import { LIGNES, VIRAGE_DUR, VOIX, parler, texteEcrit, toutesLesLignes } from '../src/route/voix';
+import { LIGNES, VIRAGE_DUR, VOIX, hacher, parler, texteDeLaVoix, texteEcrit, toutesLesLignes } from '../src/route/voix';
 import { LONG } from './couleurs';
 import { pilote, rouler } from './route-pilote';
 
@@ -142,5 +142,59 @@ describe('ce que dit la voix', () => {
         if (rgba[j] > 220 && rgba[j + 1] > 220 && rgba[j + 2] > 220) blancs++;
       }
     expect(blancs).toBeGreaterThan(100);
+  });
+});
+
+describe('la voix hachée de l’étape 1, nette ensuite (PLAN_ROUTE.md étape 11)', () => {
+  /** Les mots d'une ligne, avec leur place en lettres. */
+  function mots(l: string): { mot: string; debut: number }[] {
+    return [...l.matchAll(/\p{L}+/gu)].map((m) => ({ mot: m[0], debut: [...l.slice(0, m.index)].length }));
+  }
+  /** Les mots qui peuvent se hacher : trois lettres et plus, ni « gauche » ni « droite ». */
+  function hachables(l: string) {
+    return mots(l).filter(({ mot }) => [...mot].length >= 3 && !['gauche', 'droite'].includes(mot.toLowerCase()));
+  }
+
+  it('remplace des mots par des points, lettre pour lettre, sans changer la longueur ni le reste', () => {
+    for (const l of toutesLesLignes()) {
+      const h = hacher(l);
+      expect([...h].length, l).toBe([...l].length);
+      const a = [...l];
+      [...h].forEach((c, i) => {
+        if (c !== a[i]) expect(c, l).toBe('.');
+      });
+    }
+  });
+
+  it('hache au moins un mot, jamais plus de la moitié, et toujours les mêmes', () => {
+    for (const l of toutesLesLignes()) {
+      const h = [...hacher(l)];
+      const peut = hachables(l);
+      const haches = mots(l).filter(({ mot, debut }) => h.slice(debut, debut + [...mot].length).every((c) => c === '.'));
+      if (peut.length < 2) {
+        // « Aïe ! » : un seul mot, la ligne passe entière, sinon on ne la comprendrait plus.
+        expect(haches, l).toHaveLength(0);
+        continue;
+      }
+      expect(haches.length, l).toBeGreaterThanOrEqual(1);
+      expect(haches.length, l).toBeLessThanOrEqual(Math.floor(peut.length / 2));
+      expect(hacher(l), l).toBe(hacher(l));
+    }
+  });
+
+  it('ne hache jamais les mots qui disent où aller', () => {
+    expect(hacher(LIGNES.virage.gauche)).toMatch(/gauche/);
+    expect(hacher(LIGNES.virage.droite)).toMatch(/droite/);
+  });
+
+  it('passe hachée à l’étape 1, nette dès l’étape 2', () => {
+    for (let etape = 0; etape < ETAPES.length; etape++) {
+      const e = etatDeDepart(GRAINE_DU_JEU, etape);
+      e.voix = { texte: LIGNES.debut[0], pas: 10_000 };
+      const attendu = etape === 0 ? hacher(LIGNES.debut[0]) : LIGNES.debut[0];
+      expect(texteDeLaVoix(e), `étape ${etape + 1}`).toBe(attendu);
+      expect(texteEcrit(e), `étape ${etape + 1}`).toBe(attendu);
+    }
+    expect(hacher(LIGNES.debut[0])).not.toBe(LIGNES.debut[0]);
   });
 });
