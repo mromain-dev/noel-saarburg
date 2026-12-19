@@ -30,6 +30,6 @@ const NOMS: Record<string, Ecran> = { titre: 'menu', studio: 'titre', fenetre: '
 /** Le premier écran, d'après la fin de l'adresse (« #titre »). Un nom inconnu : on commence au studio. */
 export function premierEcran(hash: string): Ecran {
   const nom = hash.replace(/^#/, '').toLowerCase();
-  if (NOMS[nom]) return NOMS[nom];
+  if (Object.prototype.hasOwnProperty.call(NOMS, nom)) return NOMS[nom];
   return (ECRANS as readonly string[]).includes(nom) ? (nom as Ecran) : 'titre';
 }

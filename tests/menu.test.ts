@@ -44,6 +44,10 @@ describe('l’ordre des écrans', () => {
     expect(premierEcran('#titre')).toBe('menu');
     expect(premierEcran('#menu')).toBe('menu');
     expect(premierEcran('#Bouteille')).toBe('bouteille');
+    // Les noms hérités d'un objet JavaScript ne sont pas des écrans.
+    expect(premierEcran('#constructor')).toBe('titre');
+    expect(premierEcran('#__proto__')).toBe('titre');
+    expect(premierEcran('#tostring')).toBe('titre');
     expect(premierEcran('#ville')).toBe('ville');
     expect(premierEcran('#route')).toBe('route');
     expect(premierEcran('#nimporte-quoi')).toBe('titre');

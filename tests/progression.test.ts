@@ -133,6 +133,11 @@ describe('le fil du jeu', () => {
     expect(halteEnCours(finirJusqua(partieNeuve(), 'route-5', ville))).toBe('ville');
     // Une halte déjà derrière : rien ne change.
     expect(halteEnCours(finirJusqua(jusqua('route-3'), 'ville', ville))).toBe('route-3');
+    // Rejouer la ville, la partie arrêtée sur la chambre absente : la partie (et sa sauvegarde) ne bouge pas.
+    const surLaChambre = jusqua('chambre');
+    expect(finirJusqua(surLaChambre, 'ville', ville)).toBe(surLaChambre);
+    expect(finirJusqua(surLaChambre, 'fin', ville)).toBe(surLaChambre);
+    expect(finir({ rang: -2 }, 'ville')).toEqual({ rang: 1 });
   });
 });
 

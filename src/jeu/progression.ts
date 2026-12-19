@@ -99,7 +99,7 @@ export function estFaite(progression: Progression, halte: Halte): boolean {
  */
 export function finir(progression: Progression, halte: Halte): Progression {
   if (halte === 'fin' || halte !== halteEnCours(progression)) return progression;
-  return { rang: progression.rang + 1 };
+  return { rang: borner(progression.rang) + 1 };
 }
 
 /**
@@ -127,8 +127,11 @@ export function suivante(halte: Halte, existe: (halte: Halte) => boolean): Halte
  */
 export function finirJusqua(progression: Progression, halte: Halte, existe: (halte: Halte) => boolean): Progression {
   const cible = FIL.indexOf(halte);
+  if (halte === 'fin' || cible < 0) return progression;
   let p = sauter(progression, existe);
   const avance = () => !jeuFini(p) && p.rang <= cible && (p.rang === cible || etapeDeLaRoute(halteEnCours(p)) !== null);
+  // Rien n'a avancé (une halte rejouée, ou ouverte par son adresse) : la partie reste telle quelle, la sauvegarde aussi.
+  if (!avance()) return progression;
   while (avance()) p = sauter(finir(p, halteEnCours(p)), existe);
   return p;
 }
