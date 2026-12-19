@@ -89,58 +89,31 @@ function ecrire(image: Image, nom: string, eclat = 1): void {
   console.log(`assets/ville/${nom}.png : ${image.l} × ${image.h}`);
 }
 
-// ---------- Le cadre (R1), ramené à 320 × 256 : on y prend le bois, les moulures, la neige, le houx ----------
+// ---------- Le cadre : une seule image de Gemini en 16/9, peinte autour des trous du jeu ----------
+// (assets/sources/ville-interface-cadre-gemini-16x9.jpg, faite sur le plan des trous : bois, panneaux sculptés, houx,
+// moulures, tout d'une pièce). Ses trous sont à quelques pixels près ; ceux qui ne tombent pas juste (la vue, les cases,
+// le journal, l'objet en main) reçoivent sa propre moulure, découpée et reposée à leur vraie place.
 
-const R1 = lire('cadre');
-const natif = prendre(R1, [0, 0, R1.width, R1.height], BASE_W, H);
-/** Les ouvertures de R1, à la taille du jeu (relevées sur l'image : le magenta). */
-const VUE_DE_R1 = { x: 32, y: 32, largeur: 180, hauteur: 132 };
-const JOURNAL_DE_R1 = { x: 13, y: 216, largeur: 294, hauteur: 28 };
+const SOURCE_16_9 = 'assets/sources/ville-interface-cadre-gemini-16x9.jpg';
+const R16: Source = lireImage(SOURCE_16_9);
+if (R16.width !== 2576 || R16.height !== 1449) {
+  console.error(`${SOURCE_16_9} fait ${R16.width} × ${R16.height}, pas 2576 × 1449 : une image refaite demande de relever ses trous dans ce script.`);
+  process.exit(1);
+}
+const natif = prendre(R16, [0, 0, R16.width, R16.height], W, H);
+/** Les trous de l'image de Gemini, relevés sur elle et ramenés à la taille du jeu. */
+const TROUS = {
+  vue: { x: 79, y: 17, largeur: 215, hauteur: 139 },
+  journal: { x: 15, y: 203, largeur: 427, hauteur: 40 },
+  enMain: { x: 334, y: 127, largeur: 21, hauteur: 21 },
+  caseN: (i: number) => ({ x: Math.round(77.2 + 28.25 * i), y: 171, largeur: 20, hauteur: 20 }),
+};
 
 const cadre = vide(W, H);
-
-// Le bois, dessiné ici une fois pour toutes : des planches debout, leur veine qui ondule, un nœud de temps en temps.
-// (La bande de 6 pixels de R1, répétée, faisait de grands aplats rayés une fois l'écran élargi.)
-/** Un petit hasard fixe, d'après la place : le même bois à chaque fois. */
-function hasard(x: number, y: number): number {
-  let h = (x * 374761393 + y * 668265263) | 0;
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  h ^= h >>> 16;
-  return (h >>> 0) / 4294967296;
-}
-const BOIS = { clair: [176, 98, 44], fonce: [118, 58, 24], planche: 14, ecartDesNoeuds: 300 };
-for (let y = 0; y < H; y++) {
-  for (let x = 0; x < W; x++) {
-    const n = Math.floor(x / BOIS.planche);
-    const u = x - n * BOIS.planche;
-    const d = (y * W + x) * 3;
-    let c = BOIS.fonce;
-    let k = 0.55; // le joint entre deux planches
-    if (u > 0) {
-      const yy = y + hasard(n, 2) * 400;
-      const onde = Math.sin(yy / (17 + hasard(n, 3) * 9)) * 2.2 + Math.sin(yy / 5.3) * 0.5;
-      const veine = Math.sin((u + onde) * 1.7 + hasard(n, 4) * 6);
-      const ky = Math.floor(hasard(n, 5) * BOIS.ecartDesNoeuds);
-      const kx = 4 + Math.floor(hasard(n, 6) * (BOIS.planche - 8));
-      const dk = Math.hypot((u - kx) * 1.6, ((y - ky) % BOIS.ecartDesNoeuds) * 0.5);
-      const noeud = dk < 3 ? 0.62 : dk < 6 ? 0.9 + 0.1 * Math.sin(dk * 2.2) : 1;
-      const arete = u === 1 ? 1.12 : u === BOIS.planche - 1 ? 0.8 : 1;
-      c = veine > 0.55 ? BOIS.fonce : BOIS.clair;
-      k = (0.86 + hasard(n, 1) * 0.18) * noeud * arete * (0.97 + hasard(x, y) * 0.06);
-    }
-    cadre.px[d] = c[0] * k;
-    cadre.px[d + 1] = c[1] * k;
-    cadre.px[d + 2] = c[2] * k;
-  }
-}
-
-// Les bords sculptés de R1 (le cadre mouluré, le panneau aux volutes dorées, le houx, les étoiles), dans les bandes des côtés.
-const BORD = { largeur: 186, hauteur: 772, l: 46, h: 193 };
-poser(cadre, prendre(R1, [0, 0, BORD.largeur, BORD.hauteur], BORD.l, BORD.h), 0, 0);
-poser(cadre, prendre(R1, [R1.width - BORD.largeur, 0, BORD.largeur, BORD.hauteur], BORD.l, BORD.h), W - BORD.l, 0);
+poser(cadre, natif, 0, 0);
 
 /**
- * La moulure de R1 autour d'une de ses ouvertures, reposée autour d'un rectangle plus grand du jeu :
+ * La moulure de l'image de Gemini autour d'un de ses trous, reposée autour d'un rectangle plus grand du jeu :
  * chaque bord est pris en deux moitiés, depuis ses deux bouts, qui se rejoignent au milieu (la moulure y est unie).
  * `marge` : l'épaisseur prise autour de l'ouverture.
  */
@@ -175,34 +148,29 @@ function moulure(de: { x: number; y: number; largeur: number; hauteur: number },
 
 // La vue : sa moulure dorée, la neige sur le rebord du haut. L'intérieur est repeint par le jeu.
 const vueD = decaler(VUE);
-moulure(VUE_DE_R1, vueD, 8);
+moulure(TROUS.vue, vueD, 8);
 remplir(cadre, vueD.x, vueD.y, vueD.largeur, vueD.hauteur, '#0c0818');
 
-// Le houx du bas de R1, à droite des cases.
-poser(cadre, natif, OX + 232, 166, 224, 176, 88, 28);
-
-// Le journal : un panneau de nuit sur toute la largeur, sa moulure en haut et en bas.
-remplir(cadre, 0, JOURNAL.y, W, JOURNAL.hauteur, '#221a3c');
-moulure(JOURNAL_DE_R1, { x: 5, y: JOURNAL.y, largeur: W - 10, hauteur: JOURNAL.hauteur }, 5, 'hb');
+// Le journal : un panneau de nuit dans sa moulure, sur toute la largeur.
+const journalD = { x: 10, y: JOURNAL.y + 2, largeur: W - 20, hauteur: JOURNAL.hauteur - 4 };
+moulure(TROUS.journal, journalD, 5);
+remplir(cadre, journalD.x, journalD.y, journalD.largeur, journalD.hauteur, '#221a3c');
 
 // ---------- Les cases et la jauge (R4) ----------
 
 const R4 = lire('cases');
-/** Dans R4 : le creux d'une case fait 342 pixels ; le jeu le montre en 24. */
-const ECHELLE_DES_CASES = 24 / 342;
-// Les huit cases : le creux de R4, dans la moulure dorée d'une case de R1 (le grand cadre de R4 est trop large pour huit).
-const CASE_DE_R1 = { x: 26, y: 182, largeur: 17, hauteur: 17 };
+// Les huit cases : le creux de R4, dans la moulure dorée d'une case de Gemini.
 const creux = prendre(R4, [152, 478, 342, 342], 24, 24);
-for (const r of CASES) {
+CASES.forEach((r, i) => {
   const rd = decaler(r);
-  moulure(CASE_DE_R1, rd, 2);
+  moulure(TROUS.caseN(i), rd, 2);
   poser(cadre, creux, rd.x, rd.y);
-}
+});
 
-// L'objet en main : le grand cadre sculpté, sa couronne de houx.
-const ornee = [680, 320, 572, 612];
-const enMain = prendre(R4, ornee, Math.round(ornee[2] * ECHELLE_DES_CASES), Math.round(ornee[3] * ECHELLE_DES_CASES));
-poser(cadre, enMain, OX + EN_MAIN.x - Math.round((796 - ornee[0]) * ECHELLE_DES_CASES), EN_MAIN.y - Math.round((478 - ornee[1]) * ECHELLE_DES_CASES));
+// L'objet en main : sa moulure de Gemini, un creux de nuit.
+const enMainD = decaler(EN_MAIN);
+moulure(TROUS.enMain, enMainD, 3);
+remplir(cadre, enMainD.x, enMainD.y, enMainD.largeur, enMainD.hauteur, '#0c0818');
 
 // La vie : la jauge vide dans le cadre, la pleine à part.
 poser(cadre, prendre(R4, [1956, 552, 592, 172], VIE.largeur, VIE.hauteur), OX + VIE.x, VIE.y);
@@ -232,4 +200,6 @@ FLECHES.forEach((f, i) => {
 });
 
 // Le cadre est avivé à moitié : à plein, le bois tire sur l'orange et prend le pas sur la vue.
+// Ce qui reste des trous de Gemini (les fentes autour de la boussole, sous les flèches) : la nuit des cartouches.
+for (let i = 0; i < W * H; i++) if (Number.isNaN(cadre.px[i * 3])) cadre.px.set(depuisHex('#0c0818'), i * 3);
 ecrire(cadre, 'interface-cadre', 0.5);
