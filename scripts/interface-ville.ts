@@ -99,9 +99,45 @@ const JOURNAL_DE_R1 = { x: 13, y: 216, largeur: 294, hauteur: 28 };
 
 const cadre = vide(W, H);
 
-// Le bois : la poutre lisse entre la vue et la colonne de R1, répétée sur tout l'écran.
-const BOIS = { x: 220, y: 40, largeur: 6, hauteur: 84 };
-for (let y = 0; y < H; y += BOIS.hauteur) for (let x = 0; x < W; x += BOIS.largeur) poser(cadre, natif, x, y, BOIS.x, BOIS.y, BOIS.largeur, BOIS.hauteur);
+// Le bois, dessiné ici une fois pour toutes : des planches debout, leur veine qui ondule, un nœud de temps en temps.
+// (La bande de 6 pixels de R1, répétée, faisait de grands aplats rayés une fois l'écran élargi.)
+/** Un petit hasard fixe, d'après la place : le même bois à chaque fois. */
+function hasard(x: number, y: number): number {
+  let h = (x * 374761393 + y * 668265263) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+const BOIS = { clair: [176, 98, 44], fonce: [118, 58, 24], planche: 14, ecartDesNoeuds: 300 };
+for (let y = 0; y < H; y++) {
+  for (let x = 0; x < W; x++) {
+    const n = Math.floor(x / BOIS.planche);
+    const u = x - n * BOIS.planche;
+    const d = (y * W + x) * 3;
+    let c = BOIS.fonce;
+    let k = 0.55; // le joint entre deux planches
+    if (u > 0) {
+      const yy = y + hasard(n, 2) * 400;
+      const onde = Math.sin(yy / (17 + hasard(n, 3) * 9)) * 2.2 + Math.sin(yy / 5.3) * 0.5;
+      const veine = Math.sin((u + onde) * 1.7 + hasard(n, 4) * 6);
+      const ky = Math.floor(hasard(n, 5) * BOIS.ecartDesNoeuds);
+      const kx = 4 + Math.floor(hasard(n, 6) * (BOIS.planche - 8));
+      const dk = Math.hypot((u - kx) * 1.6, ((y - ky) % BOIS.ecartDesNoeuds) * 0.5);
+      const noeud = dk < 3 ? 0.62 : dk < 6 ? 0.9 + 0.1 * Math.sin(dk * 2.2) : 1;
+      const arete = u === 1 ? 1.12 : u === BOIS.planche - 1 ? 0.8 : 1;
+      c = veine > 0.55 ? BOIS.fonce : BOIS.clair;
+      k = (0.86 + hasard(n, 1) * 0.18) * noeud * arete * (0.97 + hasard(x, y) * 0.06);
+    }
+    cadre.px[d] = c[0] * k;
+    cadre.px[d + 1] = c[1] * k;
+    cadre.px[d + 2] = c[2] * k;
+  }
+}
+
+// Les bords sculptés de R1 (le cadre mouluré, le panneau aux volutes dorées, le houx, les étoiles), dans les bandes des côtés.
+const BORD = { largeur: 186, hauteur: 772, l: 46, h: 193 };
+poser(cadre, prendre(R1, [0, 0, BORD.largeur, BORD.hauteur], BORD.l, BORD.h), 0, 0);
+poser(cadre, prendre(R1, [R1.width - BORD.largeur, 0, BORD.largeur, BORD.hauteur], BORD.l, BORD.h), W - BORD.l, 0);
 
 /**
  * La moulure de R1 autour d'une de ses ouvertures, reposée autour d'un rectangle plus grand du jeu :
