@@ -3,7 +3,7 @@ import { H, W } from '../src/config';
 import type { Conduite } from '../src/input/conduite';
 import { CODE_DU_JEU, GRAINE_DU_JEU, ligneDuCode } from '../src/route/code';
 import { LARGEUR_VOITURE, LONGUEUR_VOITURE, sensDe } from '../src/route/circulation';
-import { type Evenement, reprendre, traceEnCours } from '../src/route/conduite';
+import { DUREE_DE_L_ECLAT, type Evenement, reprendre, traceEnCours } from '../src/route/conduite';
 import { C } from '../src/route/dessins';
 import { type EtatDeLaRoute, PAS_PAR_SECONDE, etatDeDepart } from '../src/route/etat';
 import { FIN, NOIRE, apparitionDeLaNoire, arretDeLaNoire, arretDePeter } from '../src/route/poursuite';
@@ -224,5 +224,83 @@ describe('la fin à l’écran', () => {
       const { rgba } = rendre(fin(p), { soleil: false, phares: false, lampes: false, brouillard: false, meteo: false });
       expect(maxCouleursParLigne(rgba, W, H)).toBeLessThanOrEqual(256);
     }
+  });
+});
+
+describe('une étape dans le fil (uneSeule, PLAN_ROUTE.md étape 11)', () => {
+  /** Une étape courue seule par le pilote, jusqu'à son bout : les événements comptés, et ce qui se passe dans l'éclat tenu. */
+  function uneEtape(graine: number, etape: number) {
+    const e = etatDeDepart(graine, etape, true);
+    const suite: Evenement[] = [];
+    let auBout: { z: number; temps: number; pas: number } | null = null;
+    let fige = true;
+    rouler(e, pilote, (x, ev) => {
+      suite.push(...ev);
+      if (ev.includes('bout')) auBout = { z: x.z, temps: x.temps, pas: x.pas };
+      else if (auBout && (x.z !== auBout.z || x.temps !== auBout.temps || x.eclat !== DUREE_DE_L_ECLAT)) fige = false;
+      return x.mode === 'fini' || x.mode === 'defaite';
+    }, 50 * 60 * 10);
+    return { e, suite, auBout: auBout as { z: number; temps: number; pas: number } | null, fige };
+  }
+
+  it('s’arrête au bout de chaque étape : l’éclat tenu, la route figée, puis etape-finie, une fois', { timeout: LONG }, () => {
+    for (const g of [GRAINE_DU_JEU, 42])
+      for (let etape = 0; etape < DERNIERE; etape++) {
+        const { e, suite, auBout, fige } = uneEtape(g, etape);
+        const ici = `graine ${g}, étape ${etape + 1}`;
+        expect(e.mode, ici).toBe('fini');
+        expect(e.defaites, ici).toBe(0);
+        expect(suite.filter((x) => x === 'etape-finie'), ici).toHaveLength(1);
+        expect(suite.filter((x) => x === 'bout'), ici).toHaveLength(1);
+        expect(suite.includes('annee'), ici).toBe(false);
+        expect(suite.includes('fini'), ici).toBe(false);
+        // L'étape reste la même : c'est la suivante, lancée par le fil, qui recule l'année.
+        expect(e.etape, ici).toBe(etape);
+        expect(e.annee, ici).toBe(ETAPES[etape].annee);
+        expect(e.controles, ici).toBe(traceEnCours(e).controles.length);
+        // Dans l'éclat tenu, rien ne bouge, le chronomètre non plus ; il dure ce que dure l'éclat.
+        expect(fige, ici).toBe(true);
+        expect(e.pas - (auBout?.pas ?? 0), ici).toBe(DUREE_DE_L_ECLAT);
+      }
+  });
+
+  it('va au bout de la course à la cinquième : la fin, puis fini, sans etape-finie', { timeout: LONG }, () => {
+    const { e, suite } = uneEtape(GRAINE_DU_JEU, DERNIERE);
+    expect(e.mode).toBe('fini');
+    expect(suite.filter((x) => x === 'fini')).toHaveLength(1);
+    expect(suite.includes('arrivee')).toBe(true);
+    expect(suite.includes('etape-finie')).toBe(false);
+    expect(suite.includes('bout')).toBe(false);
+  });
+
+  it('court la même étape que dans la course entière : la même météo à venir, la même circulation', { timeout: LONG }, () => {
+    for (const g of [GRAINE_DU_JEU, 1]) {
+      const e = etatDeDepart(g, 0);
+      const vus: number[] = [];
+      rouler(e, pilote, (x, ev) => {
+        if (ev.includes('annee')) {
+          vus.push(x.etape);
+          const seule = etatDeDepart(g, x.etape, true);
+          const ici = `graine ${g}, étape ${x.etape + 1}`;
+          expect(traceEnCours(seule), ici).toEqual(traceEnCours(x));
+          // Dans la course entière, la météo a déjà fait un pas, celui du changement d'année.
+          expect(seule.avantChangement, ici).toBe(x.avantChangement + 1);
+          // Le hasard est le même. Seuls le temps qu'il fait et la neige au sol passent d'une étape à l'autre dans la course
+          // entière (l'écart entre les voitures dépend de la neige au sol) ; l'étape seule part du premier temps permis.
+          for (const champ of ['annee', 'hasardMeteo', 'hasardCirculation', 'chasseNeige', 'passage'] as const)
+            expect(seule[champ], `${ici}, ${champ}`).toEqual(x[champ]);
+          expect(ETAPES[x.etape].meteos.includes(seule.meteo), ici).toBe(true);
+        }
+        return x.mode === 'fini' || x.mode === 'defaite';
+      }, 50 * 60 * 20);
+      expect(vus).toEqual([1, 2, 3, 4]);
+    }
+  });
+
+  it('se rejoue à l’identique, étape par étape', { timeout: LONG }, () => {
+    const a = uneEtape(GRAINE_DU_JEU, 2);
+    const b = uneEtape(GRAINE_DU_JEU, 2);
+    expect(b.suite).toEqual(a.suite);
+    expect(b.e).toEqual(a.e);
   });
 });

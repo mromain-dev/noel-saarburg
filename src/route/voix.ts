@@ -196,8 +196,67 @@ export function parler(e: EtatDeLaRoute, t: Trace, ev: readonly string[]): boole
   return true;
 }
 
+/** Les mots qui ne se hachent jamais : ceux qui disent où aller. */
+const MOTS_GARDES = new Set(['gauche', 'droite']);
+
+/** La part des mots hachés, à peu près, dans une ligne de l'étape 1. */
+const PART_HACHEE = 0.35;
+
+/** Un nombre de 0 à 1, toujours le même pour un mot et sa ligne (pas de hasard : la même ligne se hache pareil). */
+function empreinte(ligne: string, rang: number): number {
+  let h = 2166136261 ^ rang;
+  for (let i = 0; i < ligne.length; i++) h = Math.imul(h ^ ligne.charCodeAt(i), 16777619);
+  h = Math.imul(h ^ (h >>> 15), 2246822507);
+  h = Math.imul(h ^ (h >>> 13), 3266489909);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/**
+ * La ligne telle qu'elle passe à l'étape 1, hachée par le grésillement (docs/route.md, « La voix change ») :
+ * des mots deviennent des points, lettre pour lettre (la ligne garde sa longueur, elle ne bouge pas à l'écran).
+ * Toujours les mêmes mots pour la même ligne. Les mots de moins de trois lettres et ceux qui disent où aller restent ;
+ * au moins un mot est haché, jamais plus de la moitié, pour que la ligne reste comprise. Une ligne d'un seul mot reste entière.
+ */
+export function hacher(ligne: string): string {
+  const mots = [...ligne.matchAll(/\p{L}+/gu)].filter((m) => [...m[0]].length >= 3 && !MOTS_GARDES.has(m[0].toLowerCase()));
+  if (mots.length < 2) return ligne;
+  const notes = mots.map((m, i) => ({ m, n: empreinte(ligne, i) }));
+  let choisis = notes.filter((x) => x.n < PART_HACHEE);
+  const max = Math.floor(mots.length / 2);
+  if (choisis.length === 0 || choisis.length > max) choisis = [...notes].sort((a, b) => a.n - b.n).slice(0, Math.max(1, Math.min(max, choisis.length)));
+  const lettres = [...ligne];
+  // Les places sont comptées en lettres (et non en unités UTF-16) : une lettre accentuée compte pour une.
+  for (const { m } of choisis) {
+    const debut = [...ligne.slice(0, m.index)].length;
+    for (let i = 0; i < [...m[0]].length; i++) lettres[debut + i] = '.';
+  }
+  return lettres.join('');
+}
+
+/**
+ * La voix est-elle hachée ? À l'étape 1 seulement : le relais, qui la rendait nette, attend après Noël
+ * (PLAN_NOEL.md, partie 2) ; elle est donc nette dès l'étape 2.
+ */
+export function voixHachee(e: EtatDeLaRoute): boolean {
+  return e.etape === 0;
+}
+
+/** La dernière ligne hachée, gardée : l'image la redemande à chaque fois, sans rien recalculer. */
+const derniere = { ligne: '', hachee: '' };
+
+/** Ce que la voix fait passer de la ligne en cours : hachée à l'étape 1, nette ensuite. */
+export function texteDeLaVoix(e: EtatDeLaRoute): string {
+  if (!e.voix) return '';
+  if (!voixHachee(e)) return e.voix.texte;
+  if (derniere.ligne !== e.voix.texte) {
+    derniere.ligne = e.voix.texte;
+    derniere.hachee = hacher(e.voix.texte);
+  }
+  return derniere.hachee;
+}
+
 /** Ce qui est déjà écrit de la ligne en cours (lettre à lettre), ou une chaîne vide. */
 export function texteEcrit(e: EtatDeLaRoute): string {
   if (!e.voix) return '';
-  return [...e.voix.texte].slice(0, Math.floor(e.voix.pas / VOIX.lettre) + 1).join('');
+  return [...texteDeLaVoix(e)].slice(0, Math.floor(e.voix.pas / VOIX.lettre) + 1).join('');
 }

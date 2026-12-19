@@ -18,6 +18,7 @@ import { FONDUS, MOTEUR, MOTEUR_SEUL, type Radio, avancerLaRadio, hauteurDuMoteu
 import { partDuNoir } from '../route/poursuite';
 import { RenduDeLaRoute } from '../route/rendu';
 import type { DonneesDuGuru } from './GuruScene';
+import type { Halte } from '../jeu/progression';
 import { halteFinie } from './fil';
 import { ouvrirLeBancDeLaRoute } from './bancDeLaRoute';
 
@@ -26,8 +27,9 @@ import { ouvrirLeBancDeLaRoute } from './bancDeLaRoute';
  * Toute la logique et toute l'image viennent de src/route/ (testé) ; cet écran lit les commandes tenues
  * (clavier, manette, doigts), avance la course par pas fixes et joue les sons : la radio (src/route/musique.ts),
  * le moteur, le vent, les bruitages.
- * On y entre par le fil (src/scenes/fil.ts : après la ville, ou CONTINUER), ou par l'adresse terminée par « #route » ;
- * à la fin de la course, le fil reprend la main (`halteFinie`, la halte route-5) ;
+ * On y entre par le fil (src/scenes/fil.ts : après la ville, entre deux épreuves, ou CONTINUER), une étape à la fois :
+ * à son bout, l'éclat blanc se tient, puis le fil reprend la main (`halteFinie`, la halte route-N).
+ * Par l'adresse terminée par « #route », les cinq étapes d'affilée, puis le fil (la halte route-5) ;
  * « ?code=XXXXXXXX » court une autre route, « ?etape=3 » commence plus loin, « ?banc » ouvre le banc de la lumière.
  */
 /** La palette des images de la route (assets/route/palette.json), si elles ont été converties. */
@@ -35,6 +37,12 @@ const PALETTE_DES_IMAGES = import.meta.glob<{ palette: string[] }>('../../assets
 
 /** Les dessins de la route avec ses images, faits une fois pour tout le jeu. */
 let dessinsDuJeu: { dessins: Dessins; palette: string[] } | null = null;
+
+/** La halte de chaque étape de la route, dans le fil (src/jeu/progression.ts). */
+const haltesDeLaRoute: readonly Halte[] = ['route-1', 'route-2', 'route-3', 'route-4', 'route-5'];
+
+/** La station de la radio choisie dans le fil, gardée d'une étape à l'autre (la musique, l'autre, le moteur seul). */
+let stationDuFil = 0;
 
 export class RouteScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
@@ -58,17 +66,20 @@ export class RouteScene extends Phaser.Scene {
 
   /** L'étape où commencer, donnée par le fil (src/scenes/fil.ts), ou null : celle de l'adresse. */
   private etapeDuFil: number | null = null;
+  /** Le fil ne lance qu'une étape : elle s'arrête à son bout. */
+  private uneSeule = false;
 
   constructor() {
     super('route');
   }
 
   /**
-   * `etape` : l'étape où commencer (0 à 4), donnée par le fil. `uneSeule` sera lu par le lot 2 (s'arrêter au bout
-   * de l'étape) ; pour l'instant, la course va jusqu'au bout de la cinquième.
+   * `etape` : l'étape où commencer (0 à 4), donnée par le fil. `uneSeule` : elle s'arrête à son bout et rend la main
+   * au fil ; sans lui, la course va jusqu'au bout de la cinquième.
    */
   init(data: { etape?: number; uneSeule?: boolean }): void {
     this.etapeDuFil = typeof data?.etape === 'number' ? data.etape : null;
+    this.uneSeule = data?.uneSeule === true;
   }
 
   /** Les pixels d'une image chargée (RGBA), ou rien. */
@@ -107,7 +118,9 @@ export class RouteScene extends Phaser.Scene {
     const graine = graineDuCode(params.get('code') ?? '') ?? GRAINE_DU_JEU;
     const etape = Math.max(0, Math.min(4, Math.trunc(this.etapeDuFil ?? (Number(params.get('etape') ?? 0) || 0))));
     this.horloge = new PasFixe(PAS);
-    this.etat = etatDeDepart(graine, etape);
+    this.etat = etatDeDepart(graine, etape, this.uneSeule);
+    // Dans le fil, la radio reprend la station choisie à l'étape d'avant.
+    if (this.uneSeule) this.etat.station = stationDuFil;
     const meteo = params.get('meteo') as Meteo | null;
     this.meteoImposee = meteo && METEOS.includes(meteo) ? meteo : null;
     this.memoire = memoireDeConduite();
@@ -194,7 +207,9 @@ export class RouteScene extends Phaser.Scene {
       musique.arreter(0.5);
       // Une seule fois : les pas qui restent dans cette image ne relancent pas la fin.
       this.horloge.arreter();
-      halteFinie(this, 'route-5');
+      if (this.uneSeule) stationDuFil = this.etat.station;
+      // L'étape finie (courue seule), ou la course entière (la cinquième) : le fil reprend la main.
+      halteFinie(this, haltesDeLaRoute[this.etat.etape]);
       return;
     }
     const conduite = lireLaConduite(this.memoire, this.touches, pollPads(), this.doigts());
@@ -218,7 +233,7 @@ export class RouteScene extends Phaser.Scene {
       } else if (ev === 'frole') audio.choc(0.08);
       else if (ev === 'sort') rumble(0.3, 0.3, 150);
       else if (ev === 'controle') audio.cloche(523, 0.3);
-      else if (ev === 'annee') audio.cloche(392, 0.5);
+      else if (ev === 'annee' || ev === 'bout') audio.cloche(392, 0.5);
       else if (ev === 'station') {
         audio.tic(0.1);
         audio.gresillement(0.05);

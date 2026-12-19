@@ -12,12 +12,13 @@ import { ETAPES, type Trace } from './trace';
 /** La durée de l'éclat blanc quand l'année change, en pas. */
 export const DUREE_DE_L_ECLAT = 25;
 
-/** Ce que les points de contrôle font arriver. */
-export type EvenementDuControle = 'controle' | 'annee' | 'arrivee';
+/** Ce que les points de contrôle font arriver. `bout` : le bout d'une étape courue seule, la route se fige. */
+export type EvenementDuControle = 'controle' | 'annee' | 'arrivee' | 'bout';
 
 /**
  * Les points de contrôle passés à ce pas. Rend les événements, dans l'ordre ; après `annee`, la voiture est au début
- * de l'étape suivante ; après `arrivee`, la course est finie (mode `arrivee`).
+ * de l'étape suivante ; après `arrivee`, la course est finie (mode `arrivee`) ; après `bout`, l'étape courue seule
+ * est finie (mode `bout`).
  */
 export function passerLesControles(e: EtatDeLaRoute, t: Trace): EvenementDuControle[] {
   const ev: EvenementDuControle[] = [];
@@ -36,6 +37,15 @@ export function passerLesControles(e: EtatDeLaRoute, t: Trace): EvenementDuContr
       e.attente = 0;
       e.finPas = -1;
       ev.push('arrivee');
+      return ev;
+    }
+    // Une étape courue seule s'arrête là : l'éclat blanc monte et reste, la route se fige, puis le fil reprend la main
+    // (`etape-finie`, conduite.ts). L'année ne recule pas ici : l'étape suivante la reculera à son départ.
+    if (e.uneSeule) {
+      e.mode = 'bout';
+      e.attente = DUREE_DE_L_ECLAT;
+      e.eclat = DUREE_DE_L_ECLAT;
+      ev.push('bout');
       return ev;
     }
     e.z -= t.longueur;

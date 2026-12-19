@@ -16,7 +16,7 @@ Les 689 tests passent. Le jeu publié se joue de la bouteille au chat, puis la r
 | --- | --- | --- |
 | Studio, intro, écran titre, bouteille, ville, défaite | tout, en 16/9 | rien |
 | Le passage (la disquette) | tout | rien |
-| La route | les cinq étapes, la radio, la voix | le lot 2 : s'arrêter au bout de chaque étape, la voix nette dès l'étape 2 |
+| La route | les cinq étapes, la radio, la voix ; dans le fil, une étape à la fois, la voix hachée à l'étape 1 (N1, 19 déc.) | rien |
 | La plaine | la logique, l'écran, les images, la musique, l'écran de défaite | la neige qui tombe et la lueur de la lanterne (B3) ; la fin mise en scène (étape 6) ; sa ligne dans `SCENES` |
 | Le vol | la logique ; les poses de la navette en images | l'écran, le décor, le ciel et l'aube, la musique, la fin |
 | Les étangs | la glisse ; l'enfant en images (pas encore branché) | les étangs et les étoiles, l'écran complet, la musique, la fin |
@@ -46,7 +46,7 @@ Une session fait une ligne, et seulement elle. Les lignes d'un même jour avance
 
 | Session | Jour | Ce qu'elle fait | Dépend de | État |
 | --- | --- | --- | --- | --- |
-| N1 | sam. 19 – dim. 20 | **La route dans le fil** (lot 2, PLAN_ROUTE.md étape 11) : `uneSeule`, l'étape finie rend `etape-finie`, `halteFinie(this, 'route-N')` ; la voix hachée à l'étape 1, nette ensuite. | | à faire |
+| N1 | sam. 19 – dim. 20 | **La route dans le fil** (lot 2, PLAN_ROUTE.md étape 11) : `uneSeule`, l'étape finie rend `etape-finie`, `halteFinie(this, 'route-N')` ; la voix hachée à l'étape 1, nette ensuite. | | **faite** (19 déc.) |
 | N2 | sam. 19 – dim. 20 | **La plaine finie** : la fin mise en scène (étape 6 : le dinosaure se couche en rond, le chalet, le sourire) ; la neige qui tombe ; la lueur de la lanterne si le temps le permet ; un pilote de test qui finit la plaine ; sa ligne dans `SCENES`. | | à faire |
 | N3 | sam. 19 – dim. 20 | **Le vol à l'écran** (C2) : `EvasionScene`, `#evasion`, le décor dessiné par code en bandes, les poses de la navette en images ; les prompts du décor (partie S, écrite en partie X de `docs/prompts-gemini.md`). | | faite (19 déc.) |
 | N4 | sam. 19 – lun. 21 | **La musique du vol** (E1) : la Sarre, les sapins, le ciel, le looping ; elle cite l'air de la route. | | à faire |
@@ -205,7 +205,7 @@ Cinq pistes avancent en même temps, chacune dans ses dossiers ([PLAN_FIL.md](PL
 | Session | Piste | Ce qu'elle fait | Dépend de | Visée | État |
 | --- | --- | --- | --- | --- | --- |
 | A1 | Le fil | Lot 1 : le passage, la disquette, `fil.ts`, CONTINUER | | 11 déc. | **faite** (10 déc.) |
-| A2 | Le fil | Lot 2 : la route étape par étape, la voix | A1 | 12 déc. | à faire |
+| A2 | Le fil | Lot 2 : la route étape par étape, la voix | A1 | 12 déc. | **faite** (19 déc., session N1) |
 | A3 | Le fil | Chambre, étapes 1 et 2 | | 13 déc. | à faire |
 | A4 | Le fil | Chambre, étape 5 : arriver, partir, le regard | A1, A3 | 15 déc. | à faire |
 | A5 | Le fil | Chambre, étapes 3 et 4 : les images, la fenêtre | A3 | 17 déc. | à faire |
