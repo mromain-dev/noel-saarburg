@@ -755,6 +755,12 @@ class Audio {
   crayon(volume = 0.04): void {
     this.souffle(0.09, 4200, 2.5, volume, 'bandpass', 0.01, 3000);
   }
+
+  /** Un tout petit ronflement de dinosaure endormi : un souffle grave et doux qui monte puis s'éteint. */
+  ronflement(volume = 0.08): void {
+    this.souffle(0.85, 240, 1.4, volume, 'lowpass', 0.25, 160);
+    this.note('sine', 96, 0.75, volume * 0.45, 0.05, 72);
+  }
 }
 
 export const audio = new Audio();

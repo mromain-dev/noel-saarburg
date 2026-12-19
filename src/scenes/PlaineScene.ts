@@ -263,6 +263,8 @@ export class PlaineScene extends Phaser.Scene {
       else if (ev === 'repare') audio.cloche(1175, 0.05);
       // Le réveil : un glas doux en ré, comme dans la ville.
       else if (ev === 'defaite') audio.cloche(73.4, 0.4);
+      // À l'aube, quand il dort en rond : un tout petit ronflement dans le poste.
+      else if (ev === 'ronfle') audio.ronflement();
     }
   }
 

@@ -2,14 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { H, W } from '../src/config';
 import { DOSE, FAMILLES, LIGNES, PARALLAXE, PETER_TOILE, Teintes, collines, montagnes, posesDePeter, premierPlan, sapinsLointains, sol } from '../src/plaine/dessins';
 import { GLISSER, ZONE_DU_LANCER, commandesVides, lireLesCommandes, memoireDesCommandes } from '../src/plaine/commandes';
-import { type EtatDeLaPlaine, PETER, SOMMEIL, etatDeDepart } from '../src/plaine/etat';
+import { type EtatDeLaPlaine, type EvenementDeLaPlaine, PETER, SOMMEIL, etatDeDepart } from '../src/plaine/etat';
+import { menace } from '../src/plaine/ombres';
 import { AU_REPOS, type CommandesDeLaPlaine, avancer } from '../src/plaine/plaine';
-import { CENTRE, LOINTAIN, PUITS, RenduDeLaPlaine, TRANSITION, cameraFine, decalage, parallaxeDuSol, poserLeSol, poserUneBande, xDuDinoAuDebut } from '../src/plaine/rendu';
+import { CENTRE, FONDU_FIN, LOINTAIN, PUITS, RenduDeLaPlaine, TRANSITION, TRANSITION_NEIGE, cameraFine, decalage, parallaxeDuSol, poserLeSol, poserUneBande, xDuDinoAuDebut } from '../src/plaine/rendu';
 import { RECIT_DE_LA_DEFAITE } from '../src/plaine/textes';
-import { MOMENTS } from '../src/plaine/veilles';
+import { AUBE, DEROULE_DE_L_AUBE, DUREE_TOTALE, MOMENTS } from '../src/plaine/veilles';
+import { FIL, disquette, finirJusqua, halteEnCours, partieNeuve, sauter, suivante } from '../src/jeu/progression';
+import { SCENES, existe } from '../src/scenes/fil';
 import { LONG, maxCouleursParLigne } from './couleurs';
 import type { PadState } from '../src/input/gamepad';
 import { FONT_CHARS } from '../src/gfx/glyphs';
+import { RAMPE_DE_NEIGE } from '../src/gfx/neige';
+import { mot } from '../src/plaine/dessins';
 
 const COTE = W * H;
 
@@ -371,5 +376,276 @@ describe('La plaine : le texte de la défaite', () => {
       for (const ch of ligne) expect(FONT_CHARS.includes(ch) || ch === ' ').toBe(true);
       for (const mot of ['blessure', 'guérir', 'réparer', 'enfance', 'souvenir', 'pierre', 'mathieu']) expect(ligne.toLowerCase()).not.toContain(mot);
     }
+  });
+});
+
+describe('La plaine : la neige qui tombe', () => {
+  const couleursNeige = new Set(RAMPE_DE_NEIGE.map((hex) => mot(hex) | 0));
+  // Zone haute du ciel libre (ni les icônes des boules, ni les corbeaux, ni les nuages clairs).
+  const compterNeige = (mots: Uint32Array) => {
+    let n = 0;
+    for (let y = 24; y < 90; y++) for (let x = 0; x < W; x++) if (couleursNeige.has(mots[y * W + x] | 0)) n++;
+    return n;
+  };
+
+  it('tombe au départ et à la première veille, s’éclaircit au calme, puis s’arrête', () => {
+    const e = etatDeDepart(7);
+    const rendu = new RenduDeLaPlaine(e);
+    const { mots } = image();
+    rendu.dessiner(mots);
+    const depart = compterNeige(mots);
+    expect(depart).toBeGreaterThan(20);
+
+    // À la veille 1, il neige encore.
+    aCeMoment(e, 1, 200);
+    e.pas = 1200;
+    rendu.dessiner(mots);
+    expect(compterNeige(mots)).toBeGreaterThan(20);
+
+    // Au premier calme, la neige s'éclaircit doucement avant de cesser (même fond sans la lune à droite).
+    aCeMoment(e, 2, 0);
+    e.pas = 3500;
+    rendu.dessiner(mots);
+    const debutCalme = compterNeige(mots);
+    aCeMoment(e, 2, TRANSITION_NEIGE >> 1);
+    rendu.dessiner(mots);
+    const milieuCalme = compterNeige(mots);
+    aCeMoment(e, 2, TRANSITION_NEIGE);
+    rendu.dessiner(mots);
+    const finCalme = compterNeige(mots);
+    expect(debutCalme).toBeGreaterThan(milieuCalme);
+    expect(milieuCalme).toBeGreaterThan(finCalme);
+
+    // Après la transition, plus aucun flocon du premier plan (même couleur #dfe8ff / #eeeeff).
+    const eSans = etatDeDepart(7);
+    const eAvec = etatDeDepart(7);
+    eSans.moment = 2;
+    eSans.dansLeMoment = TRANSITION_NEIGE;
+    eSans.pas = 3500;
+    eAvec.moment = 1;
+    eAvec.dansLeMoment = 1000;
+    eAvec.pas = 3500;
+    const sans = image().mots;
+    const avec = image().mots;
+    new RenduDeLaPlaine(eSans).dessiner(sans);
+    new RenduDeLaPlaine(eAvec).dessiner(avec);
+    const compterVif = (m: Uint32Array) => {
+      const c2 = mot(RAMPE_DE_NEIGE[2]) | 0;
+      const c3 = mot(RAMPE_DE_NEIGE[3]) | 0;
+      let n = 0;
+      for (let y = 24; y < 90; y++) for (let x = 0; x < 240; x++) if ((m[y * W + x] | 0) === c2 || (m[y * W + x] | 0) === c3) n++;
+      return n;
+    };
+    expect(compterVif(avec)).toBeGreaterThan(10);
+    expect(compterVif(sans)).toBe(0);
+  });
+
+  it('est déterministe : la même graine et le même pas donnent la même image', () => {
+    const a = etatDeDepart(42);
+    const b = etatDeDepart(42);
+    a.pas = b.pas = 123;
+    const imgA = image().mots;
+    const imgB = image().mots;
+    new RenduDeLaPlaine(a).dessiner(imgA);
+    new RenduDeLaPlaine(b).dessiner(imgB);
+    expect(imgA).toEqual(imgB);
+  });
+});
+
+describe('La plaine : la fin mise en scène (étape 6)', () => {
+  it('montre les petits « z » quand le dinosaure dort, cache les boules au repos et fond vers le noir à la fin', () => {
+    const e = etatDeDepart(3);
+    e.moment = AUBE;
+    e.dino.x = xDuDinoAuDebut(AUBE) + DEROULE_DE_L_AUBE.baille * 0.24;
+    e.peter.x = e.dino.x - 40;
+    e.dino.pose = 'couche';
+    e.dansLeMoment = DEROULE_DE_L_AUBE.ronfle - 1;
+    e.pas = 9000;
+    const rendu = new RenduDeLaPlaine(e);
+    const avant = image().mots;
+    rendu.dessiner(avant);
+
+    // Les boules en haut à gauche sont cachées pendant le repos.
+    const coinNuit = etatDeDepart(3);
+    coinNuit.moment = 1;
+    coinNuit.dansLeMoment = 100;
+    coinNuit.peter.boules = 6;
+    const nuit = image().mots;
+    new RenduDeLaPlaine(coinNuit).dessiner(nuit);
+    let diffCoin = 0;
+    for (let y = 4; y < 16; y++) for (let x = 4; x < 70; x++) if (avant[y * W + x] !== nuit[y * W + x]) diffCoin++;
+    expect(diffCoin).toBeGreaterThan(50);
+
+    // Pendant un ronflement, des pixels crème apparaissent près du museau (les petits « z »).
+    e.dansLeMoment = DEROULE_DE_L_AUBE.ronfle + 45;
+    const pendant = image().mots;
+    rendu.dessiner(pendant);
+    const creme = mot('#fff4dc') | 0;
+    let pixelsZ = 0;
+    for (let y = 140; y < 205; y++) for (let x = CENTRE; x < CENTRE + 70; x++) if ((pendant[y * W + x] | 0) === creme && pendant[y * W + x] !== avant[y * W + x]) pixelsZ++;
+    expect(pixelsZ).toBeGreaterThan(5);
+
+    // Le fondu final assombrit l'image jusqu'au noir complet, toujours opaque.
+    const clarteMoyenne = (m: Uint32Array) => {
+      let s = 0;
+      for (let i = 0; i < m.length; i += 17) s += (m[i] & 255) + ((m[i] >>> 8) & 255) + ((m[i] >>> 16) & 255);
+      return s;
+    };
+    const milieuFondu = MOMENTS[AUBE].duree - (FONDU_FIN >> 1);
+    e.dansLeMoment = milieuFondu;
+    const mi = image().mots;
+    rendu.dessiner(mi);
+    expect(clarteMoyenne(mi)).toBeLessThan(clarteMoyenne(pendant));
+    expect(clarteMoyenne(mi)).toBeGreaterThan(0);
+
+    e.mode = 'fini';
+    e.dansLeMoment = MOMENTS[AUBE].duree;
+    const noir = image().mots;
+    rendu.dessiner(noir);
+    expect(clarteMoyenne(noir)).toBe(0);
+    expect(noir[0] >>> 24).toBe(255);
+  });
+});
+
+describe('La plaine : pilote de test et branchement dans le fil', () => {
+  const padVide = (): PadState => ({
+    x: 0,
+    y: 0,
+    up: false,
+    down: false,
+    left: false,
+    right: false,
+    south: false,
+    east: false,
+    west: false,
+    north: false,
+    l1: false,
+    r1: false,
+    r2: false,
+    start: false,
+    select: false,
+  });
+
+  /** Décide des gestes à faire (sans triche) pour protéger l'enfant jusqu'à l'aube. */
+  function decider(etat: EtatDeLaPlaine) {
+    const p = etat.peter;
+    const d = etat.dino;
+    let cible: { x: number; sorte?: string; etat?: string } | null = null;
+    let meilleur = Infinity;
+    for (const o of etat.ombres) {
+      if (!menace(o)) continue;
+      const loin = Math.abs(o.x - d.x);
+      if (loin < meilleur) {
+        meilleur = loin;
+        cible = o;
+      }
+    }
+    let gauche = false;
+    let droite = false;
+    let lancer = false;
+    let ramasser = false;
+    let viser: -1 | 0 | 1 = 0;
+    let x: number | null = null;
+    let cote: -1 | 1 = 1;
+    let aPortee = false;
+    if (cible) {
+      cote = cible.x >= d.x ? 1 : -1;
+      const corbeau = cible.sorte === 'corbeau';
+      x = d.x + cote * (corbeau ? -10 : 14);
+      const loin = (cible.x - p.x) * cote;
+      aPortee = corbeau ? (cible.etat === 'pique' || cible.etat === 'rase') && loin >= 25 && loin <= 110 : loin >= 0 && loin <= 150;
+    } else if (etat.bonhomme.etat === 'debout' && etat.bonhomme.x > d.x - 100) {
+      cible = etat.bonhomme;
+      cote = 1;
+      x = d.x;
+      aPortee = etat.bonhomme.x - p.x <= 120;
+    }
+    const enVol = etat.balles.some((b) => b.active && b.eclat === 0 && Math.sign(b.vx) === cote);
+    if (x === null) {
+      if (p.boules < PETER.boulesMax) ramasser = true;
+      else if (Math.abs(p.x - d.x) > 20) {
+        gauche = p.x > d.x;
+        droite = !gauche;
+      }
+    } else if (p.boules === 0) ramasser = true;
+    else if (Math.abs(p.x - x) > 3 && !(aPortee && p.regard === cote)) {
+      gauche = p.x > x;
+      droite = !gauche;
+    } else if (p.regard !== cote) {
+      gauche = cote < 0;
+      droite = cote > 0;
+    } else {
+      const grand = cible?.sorte === 'grand';
+      if (aPortee && (!enVol || grand) && !etat.lancerTenu && p.lancer === 0) {
+        lancer = true;
+        viser = cote;
+      }
+    }
+    return { gauche, droite, lancer, ramasser, viser };
+  }
+
+  for (const mode of ['clavier', 'manette', 'doigt'] as const) {
+    it(`un pilote termine la plaine du début à la fin (${mode}), sans réveiller l’enfant`, () => {
+      const e = etatDeDepart(1986);
+      const mem = memoireDesCommandes();
+      const cmd = commandesVides();
+      const touches: string[] = [];
+      const pad = padVide();
+      const jalons: EvenementDeLaPlaine[] = [];
+      let ronflements = 0;
+
+      for (let i = 0; i < DUREE_TOTALE + 10 && e.mode !== 'fini'; i++) {
+        const g = decider(e);
+        touches.length = 0;
+        pad.left = pad.right = pad.south = pad.down = false;
+        const doigts: { x: number; y: number; pose?: number }[] = [];
+        if (mode === 'clavier') {
+          if (g.gauche) touches.push('ArrowLeft');
+          if (g.droite) touches.push('ArrowRight');
+          if (g.lancer) touches.push('Space');
+          if (g.ramasser) touches.push('ArrowDown');
+          lireLesCommandes(mem, touches, null, doigts, CENTRE + e.peter.x - e.dino.x, cmd);
+        } else if (mode === 'manette') {
+          pad.left = g.gauche;
+          pad.right = g.droite;
+          pad.south = g.lancer;
+          pad.down = g.ramasser;
+          lireLesCommandes(mem, touches, pad, doigts, CENTRE + e.peter.x - e.dino.x, cmd);
+        } else {
+          const peterX = CENTRE + e.peter.x - e.dino.x;
+          if (g.viser !== 0) {
+            doigts.push({ x: Math.max(10, Math.min(W - 10, peterX + g.viser * 60)), y: ZONE_DU_LANCER - 20, pose: i + 1 });
+          } else if (g.ramasser) {
+            // Premier pas : poser le doigt en bas ; ensuite : glisser vers le bas.
+            doigts.push({ x: peterX, y: mem.doigtPose && mem.quand === 999999 ? mem.departY + GLISSER + 4 : 210, pose: 999999 });
+          } else if (g.gauche) {
+            doigts.push({ x: 30, y: 220, pose: i + 1 });
+          } else if (g.droite) {
+            doigts.push({ x: W - 30, y: 220, pose: i + 1 });
+          }
+          lireLesCommandes(mem, touches, null, doigts, peterX, cmd);
+        }
+        const ev = avancer(e, cmd);
+        for (let k = 0; k < ev.n; k++) {
+          const x = ev.a(k);
+          if (x === 'aube' || x === 'baille' || x === 'assis' || x === 'couche' || x === 'fini') jalons.push(x);
+          if (x === 'ronfle') ronflements++;
+        }
+      }
+      expect(e.mode).toBe('fini');
+      expect(e.defaites).toBe(0);
+      expect(jalons).toEqual(['aube', 'baille', 'assis', 'couche', 'fini']);
+      expect(ronflements).toBeGreaterThanOrEqual(2);
+    });
+  }
+
+  it('est branchée dans SCENES et fait avancer le fil vers l’étape 5 de la route', () => {
+    expect(SCENES.plaine).toBe('plaine');
+    expect(existe('plaine')).toBe(true);
+    expect(suivante('plaine', existe)).toBe('route-5');
+    expect(disquette('plaine', existe)).toBeGreaterThanOrEqual(2);
+    const aLaPlaine = { ...partieNeuve(), rang: FIL.indexOf('plaine') };
+    const apres = sauter(finirJusqua(aLaPlaine, 'plaine', existe), existe);
+    expect(halteEnCours(apres)).toBe('route-5');
   });
 });

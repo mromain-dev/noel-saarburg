@@ -376,8 +376,8 @@ function bouger(e: EtatDuVol, en: Ennemi): void {
   }
 }
 
-/** Où l'ombre guette : à droite de l'écran. */
-const GUETTE_X = 250;
+/** Où l'ombre guette : à droite de l'écran (en 16/9, loin de la navette). */
+const GUETTE_X = W - 70;
 
 function bougerLOmbre(e: EtatDuVol, en: Ennemi): void {
   const n = e.navette;
