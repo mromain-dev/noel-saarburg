@@ -3,7 +3,7 @@ import type { EcranAnime } from '../gfx/cycle';
 import { bayer, rgb } from '../gfx/palette';
 import { couleurDuCiel, ETOILES } from '../marche/decor';
 import { bruit } from '../ouverture/givre';
-import { couleurDeLaVitreDuDehors } from '../ouverture/vitreDehors';
+import { DECALAGE_DE_LA_FENETRE, couleurDeLaVitreDuDehors } from '../ouverture/vitreDehors';
 
 /**
  * La caméra monte (storyboard, plan 3) : le porteur a levé les yeux ; la caméra monte le long d'une haute façade
@@ -51,7 +51,7 @@ export class RenduDeLaMontee {
   constructor(readonly facade: EcranAnime) {
     // La fenêtre vue du dehors ne bouge pas : calculée une fois.
     this.vitre = [];
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) this.vitre.push(rgb(couleurDeLaVitreDuDehors(x, y)));
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) this.vitre.push(rgb(couleurDeLaVitreDuDehors(x - DECALAGE_DE_LA_FENETRE, y)));
   }
 
   dessiner(t: number, sortie: Uint8ClampedArray | Uint8Array): void {

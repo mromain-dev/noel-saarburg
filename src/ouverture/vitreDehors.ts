@@ -1,5 +1,5 @@
 import { W } from '../config';
-import { CARREAUX, dansRect } from './carreaux';
+import { CARREAUX, type Carreau, carreauxDesCotes, dansRect } from './carreaux';
 import { bruit } from './givre';
 
 /**
@@ -20,13 +20,24 @@ export const COULEURS_VITRE_DEHORS = {
 
 const C = COULEURS_VITRE_DEHORS;
 
-/** La couleur du pixel (x, y) de la fenêtre vue du dehors. */
+/** La largeur de la fenêtre d'origine, celle où sont décrits les carreaux du milieu. */
+const LARGEUR_DE_LA_FENETRE = 320;
+/** Où commence la fenêtre d'origine sur l'écran : elle est centrée, les carreaux des côtés remplissent le reste. */
+export const DECALAGE_DE_LA_FENETRE = Math.max(0, Math.floor((W - LARGEUR_DE_LA_FENETRE) / 2));
+/** Tous les carreaux, dans le repère de la fenêtre d'origine : ceux des côtés ont un x négatif ou au-delà de 320. */
+const TOUS: readonly Carreau[] = [...CARREAUX, ...carreauxDesCotes(W).map((c) => ({ ...c, x: c.x - DECALAGE_DE_LA_FENETRE }))];
+
+/**
+ * La couleur du pixel (x, y) de la fenêtre vue du dehors. x se compte depuis le bord gauche de la fenêtre d'origine
+ * (de 0 à 319) : sur l'écran, c'est x moins DECALAGE_DE_LA_FENETRE. Les côtés sont en x négatif et au-delà de 319.
+ * Vue du dehors, la fenêtre est retournée autour de son milieu, qui est aussi le milieu de l'écran.
+ */
 export function couleurDeLaVitreDuDehors(x: number, y: number): string {
-  const xm = W - 1 - x;
-  const c = CARREAUX.find((k) => dansRect(k, xm, y));
+  const xm = LARGEUR_DE_LA_FENETRE - 1 - x;
+  const c = TOUS.find((k) => dansRect(k, xm, y));
   if (!c) {
     // Le bois : un fil plus clair sur le bord des montants, pour le relief.
-    const bord = CARREAUX.some((k) => dansRect({ x: k.x - 1, y: k.y - 1, w: k.w + 2, h: k.h + 2 }, xm, y));
+    const bord = TOUS.some((k) => dansRect({ x: k.x - 1, y: k.y - 1, w: k.w + 2, h: k.h + 2 }, xm, y));
     return bord || bruit(x >> 1, y) < 0.08 ? C.boisClair : C.bois;
   }
   const marge = Math.min(xm - c.x, c.x + c.w - 1 - xm, y - c.y, c.y + c.h - 1 - y);
