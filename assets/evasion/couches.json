@@ -5,10 +5,10 @@
     {
       "source": "assets/sources/vol-navette-roulis-gemini.jpg",
       "rangees": [
-        { "noms": ["navette-roulis-1", "navette-roulis-2", "navette-roulis-3", "navette-roulis-4", "navette-roulis-5"], "hauteur": 30 },
-        { "noms": ["navette-looping-1", "navette-looping-2", "navette-looping-3", "navette-looping-4"], "hauteur": 50 },
-        { "noms": ["navette-looping-5", "navette-looping-6", "navette-looping-7", "navette-looping-8"], "hauteur": 50 },
-        { "noms": ["navette-panne"], "hauteur": 32 }
+        { "noms": ["navette-roulis-1", "navette-roulis-2", "navette-roulis-3", "navette-roulis-4", "navette-roulis-5"], "hauteur": 36 },
+        { "noms": ["navette-looping-1", "navette-looping-2", "navette-looping-3", "navette-looping-4"], "hauteur": 48 },
+        { "noms": ["navette-looping-5", "navette-looping-6", "navette-looping-7", "navette-looping-8"], "hauteur": 47 },
+        { "noms": ["navette-panne"], "hauteur": 29 }
       ]
     },
     {

@@ -1,1 +1,58 @@
-{}
+{
+  "navette-roulis-1": [
+    49,
+    26
+  ],
+  "navette-roulis-2": [
+    48,
+    25
+  ],
+  "navette-roulis-3": [
+    48,
+    27
+  ],
+  "navette-roulis-4": [
+    49,
+    29
+  ],
+  "navette-roulis-5": [
+    48,
+    36
+  ],
+  "navette-looping-1": [
+    48,
+    25
+  ],
+  "navette-looping-2": [
+    44,
+    42
+  ],
+  "navette-looping-3": [
+    35,
+    48
+  ],
+  "navette-looping-4": [
+    42,
+    42
+  ],
+  "navette-looping-5": [
+    47,
+    24
+  ],
+  "navette-looping-6": [
+    43,
+    41
+  ],
+  "navette-looping-7": [
+    34,
+    46
+  ],
+  "navette-looping-8": [
+    40,
+    43
+  ],
+  "navette-panne": [
+    48,
+    29
+  ]
+}

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import { H, W } from '../src/config';
 import { premierEcran } from '../src/core/depart';
@@ -170,6 +172,24 @@ describe('Le vol : l’écran dessiné par code', () => {
     delete sansRoulis['roulis-3'];
     expect(navetteEnImages(sansRoulis)).toBeNull();
     expect(navetteEnImages({})).toBeNull();
+  });
+
+  it('la planche de Gemini, convertie : quatorze poses, la navette d’une cinquantaine de pixels de long à plat', () => {
+    const images: Partial<Record<NomDeLaNavette, ImageEnCouleurs>> = {};
+    for (const nom of NOMS_DE_LA_NAVETTE) {
+      const p = PNG.sync.read(readFileSync(`assets/evasion/navette-${nom}.png`));
+      images[nom] = { l: p.width, h: p.height, px: new Uint32Array(p.data.buffer, p.data.byteOffset, p.width * p.height) };
+    }
+    const n = navetteEnImages(images)!;
+    expect(n).not.toBeNull();
+    for (const p of [...n.roulis, n.penche, n.looping[0], n.looping[4]]) {
+      expect(p.l).toBeGreaterThanOrEqual(46);
+      expect(p.l).toBeLessThanOrEqual(50);
+    }
+    // En montant, on voit le dessus des ailes : la pose est plus haute qu'à plat.
+    expect(n.roulis[4].h).toBeGreaterThan(n.roulis[2].h);
+    // Le nez en haut : plus haute que large.
+    expect(n.looping[2].h).toBeGreaterThan(n.looping[2].l);
   });
 
   it('la navette calculée : cinq poses de roulis de même taille, cernées, et seize poses de looping', () => {
