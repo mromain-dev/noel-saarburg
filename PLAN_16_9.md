@@ -1,6 +1,6 @@
 # Le jeu en 16/9
 
-> **État au 19 décembre 2026** : les lots 1, 2 et 3 sont faits et fusionnés dans `main` (le jeu est en 456 × 256). Le cadre de la ville a été repeint d'une seule pièce par Gemini (`ville-interface-cadre-gemini-16x9.jpg`), le fondeur fermé les yeux a été fait par Mathieu. **Reste le lot 4**, la manette à l'écran : sur la branche `16-9`, repartie de `main` à jour, sans fusionner ; Mathieu décide.
+> **État au 19 décembre 2026** : le chantier est fini et fusionné dans `main`. Lots 1 à 3 : le jeu est en 456 × 256, le cadre de la ville repeint par Gemini, le fondeur fermé les yeux fait par Mathieu. Lot 4, la manette à l'écran : les trois façons de la poser (bandes, dessous, par-dessus), la tablette passe dessous plutôt que par-dessus (rien ne couvre le jeu), le réglage au doigt s'ouvre par le flocon tenu une seconde (pas par un bouton tenu : on tient le gaz une course entière).
 
 Le brief du chantier, pour l'agent qui le mène (Antigravity). Écrit le 19 décembre 2026, à la demande de Mathieu.
 

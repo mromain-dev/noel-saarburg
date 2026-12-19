@@ -1,9 +1,19 @@
 import * as Phaser from 'phaser';
 import type { PlaceDeLaManette } from '../core/cadre';
-import { CELL_W, glyphPixels } from '../gfx/glyphs';
+import { CELL_H, CELL_W, glyphPixels } from '../gfx/glyphs';
 import {
   BOUTON,
+  CLE_DES_REGLAGES,
   type Disposition,
+  POIGNEE,
+  type Places,
+  type Reglage,
+  type Reglages,
+  TAILLE_MAX,
+  TAILLE_MIN,
+  appliquerLeReglage,
+  reglageDe,
+  relireLesReglages,
   TEINTES_DES_BOUTONS,
   type GenreDeCroix,
   type Rect,
@@ -100,6 +110,8 @@ function branchesTenues(genre: GenreDeCroix): { haut: boolean; droite: boolean; 
 interface Commande {
   toile: HTMLCanvasElement;
   dessiner: () => void;
+  /** Un doigt la tient : elle s'éclaire tout à fait. */
+  tenue: () => boolean;
   /** Oublie les doigts posés : un doigt dont le navigateur n'a jamais dit qu'il s'était levé ne la tient plus. */
   oublier: () => void;
 }
@@ -131,6 +143,42 @@ let zoneCroix: HTMLDivElement | null = null;
 let dessinee: Disposition | null = null;
 /** Où est le pouce sur la croix (−1 à 1), pour le dessin. */
 const pouce = { x: 0, y: 0, pose: false };
+/** Les commandes qui couvrent l'image du jeu, dans l'ordre de `commandes` : à demi transparentes au repos. */
+let surLImage: boolean[] = [];
+/** Les commandes telles qu'elles sont posées en ce moment. */
+let posees: Places | null = null;
+/** Le nom de l'épreuve qui montre la manette (la clé de son écran) : le réglage se garde par épreuve. */
+let epreuve = '';
+/** Les réglages du joueur, relus de la mémoire du navigateur au lancement. */
+let reglages: Reglages = {};
+/** Le réglage en cours : la manette frémit, le jeu attend. null : on joue. */
+let reglage: Reglage | null = null;
+/** Le flocon qu'on tient une seconde pour régler la manette. */
+let poignee: HTMLCanvasElement | null = null;
+/** Le voile du réglage, qui prend les doigts, et ses deux plaques. */
+let voile: HTMLDivElement | null = null;
+
+/** Opacité d'une commande : à demi transparente sur l'image du jeu, sauf sous le doigt. */
+function opacite(c: Commande): void {
+  const i = commandes.indexOf(c);
+  c.toile.style.opacity = surLImage[i] && !c.tenue() && !reglage ? '0.5' : '1';
+}
+
+/** Les commandes posées sur cette fenêtre, avec le réglage du joueur s'il y en a un pour cette épreuve et cette façon. */
+function lesPlaces(vw: number, vh: number, dpr: number, jeuRect: Rect, d: Disposition): Places | null {
+  const base = placerLesCommandes(vw, vh, dpr, jeuRect, d);
+  if (!base) return null;
+  const r = reglage ?? reglages[epreuve]?.[base.place];
+  return r ? appliquerLeReglage(base, r, vw, vh, dpr) : base;
+}
+
+function garderLesReglages(): void {
+  try {
+    localStorage.setItem(CLE_DES_REGLAGES, JSON.stringify(reglages));
+  } catch {
+    /* mémoire pleine ou refusée : le réglage vaut pour cette fois */
+  }
+}
 
 /** La manette doit-elle être montrée ? Lu par le cadrage, qui garde alors de la place autour de l'image. */
 function doitEtreMontree(): boolean {
@@ -140,6 +188,7 @@ function doitEtreMontree(): boolean {
 /** Recalcule ce qui est montré ; si cela change, l'image se recadre (et la manette se place après elle). */
 function mettreAJour(): void {
   const oui = doitEtreMontree();
+  if (!oui && reglage) fermerLeReglage(null);
   if (oui === montree) return;
   montree = oui;
   montrerLaManette(oui);
@@ -160,7 +209,9 @@ function placer(_place: PlaceDeLaManette | null): void {
   const vw = window.visualViewport?.width ?? window.innerWidth;
   const vh = window.visualViewport?.height ?? window.innerHeight;
   const r = jeu.canvas.getBoundingClientRect();
-  const places = placerLesCommandes(vw, vh, window.devicePixelRatio || 1, { x: r.left, y: r.top, l: r.width, h: r.height }, disposition);
+  const jeuRect = { x: r.left, y: r.top, l: r.width, h: r.height };
+  const places = lesPlaces(vw, vh, window.devicePixelRatio || 1, jeuRect, disposition);
+  posees = places;
   if (!places) {
     // Pas la place : la manette se cache, et rien ne reste tenu.
     if (calque.style.display !== 'none') toutOublier();
@@ -184,6 +235,19 @@ function placer(_place: PlaceDeLaManette | null): void {
     z.height = `${places.zoneCroix.h}px`;
   }
   places.boutons.forEach((p, i) => poser(commandes[i + 1], p));
+  if (poignee) {
+    const s = poignee.style;
+    s.left = `${places.poignee.x}px`;
+    s.top = `${places.poignee.y}px`;
+    s.width = `${places.poignee.l}px`;
+    s.height = `${places.poignee.h}px`;
+    // Le flocon se cache pendant le réglage : les plaques OK et COMME AVANT le remplacent.
+    s.display = reglage ? 'none' : 'block';
+  }
+  const croise = (a: Rect) => a.x < jeuRect.x + jeuRect.l && jeuRect.x < a.x + a.l && a.y < jeuRect.y + jeuRect.h && jeuRect.y < a.y + a.h;
+  surLImage = [places.croix, ...places.boutons].map(croise);
+  for (const c of commandes) opacite(c);
+  if (voile) placerLesPlaques(places);
 }
 
 /** Une toile de `l` × `h` pixels du dessin, agrandie sans lissage. */
@@ -402,7 +466,11 @@ function construire(d: Disposition): void {
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) zone.addEventListener(ev, lever);
   const laCroix: Commande = {
     toile: croix,
-    dessiner: () => dessinerLaCroix(croix, d.croix),
+    dessiner: () => {
+      dessinerLaCroix(croix, d.croix);
+      opacite(laCroix);
+    },
+    tenue: () => doigt !== null,
     oublier: () => {
       doigt = null;
     },
@@ -413,7 +481,16 @@ function construire(d: Disposition): void {
   d.boutons.forEach((b, rang) => {
     const c = toile(BOUTON.l, BOUTON.h);
     const doigts = new Set<number>();
-    const dessiner = () => dessinerLeBouton(c, b.texte, doigts.size > 0, rang);
+    const commande: Commande = {
+      toile: c,
+      dessiner: () => {
+        dessinerLeBouton(c, b.texte, doigts.size > 0, rang);
+        opacite(commande);
+      },
+      tenue: () => doigts.size > 0,
+      oublier: () => doigts.clear(),
+    };
+    const dessiner = commande.dessiner;
     c.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       doigts.add(e.pointerId);
@@ -432,13 +509,246 @@ function construire(d: Disposition): void {
       dessiner();
     };
     for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) c.addEventListener(ev, lacher);
-    commandes.push({ toile: c, dessiner, oublier: () => doigts.clear() });
+    commandes.push(commande);
   });
   calque.appendChild(zone);
   for (const c of commandes) {
     calque.appendChild(c.toile);
     c.dessiner();
   }
+  // Le flocon du réglage : tenu une seconde, il ouvre le réglage.
+  poignee = toile(POIGNEE, POIGNEE);
+  const flocon = poignee;
+  let minuterie = 0;
+  const dessinerLeFlocon = (allume: boolean) => peindre(flocon, (x, y) => (dansLeFlocon(x, y) ? [allume ? OR : GIVRE, allume ? 255 : 150] : null));
+  const lacherLeFlocon = () => {
+    window.clearTimeout(minuterie);
+    minuterie = 0;
+    dessinerLeFlocon(false);
+  };
+  flocon.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (reglage) return;
+    dessinerLeFlocon(true);
+    window.clearTimeout(minuterie);
+    minuterie = window.setTimeout(() => {
+      minuterie = 0;
+      dessinerLeFlocon(false);
+      vibrer();
+      ouvrirLeReglage();
+    }, 1000);
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave'] as const) flocon.addEventListener(ev, lacherLeFlocon);
+  dessinerLeFlocon(false);
+  calque.appendChild(flocon);
+}
+
+/** Un flocon à six branches, en pixels, dans un carré de POIGNEE. */
+function dansLeFlocon(x: number, y: number): boolean {
+  const c = (POIGNEE - 1) / 2;
+  const dx = x - c;
+  const dy = y - c;
+  const r = Math.hypot(dx, dy);
+  if (r > c + 0.2) return false;
+  if (r < 1.3) return true;
+  // Les trois traits du flocon, et les petites branches au bout de chacun.
+  for (const a of [0, Math.PI / 3, (2 * Math.PI) / 3]) {
+    const ux = Math.cos(a);
+    const uy = Math.sin(a);
+    const le = dx * ux + dy * uy;
+    const tr = Math.abs(-dx * uy + dy * ux);
+    if (tr < 0.6) return true;
+    if (Math.abs(Math.abs(le) - c * 0.62) < 0.6 && tr < 2.2) return true;
+  }
+  return false;
+}
+
+// ——— Le réglage : la manette frémit, un doigt la déplace, deux doigts changent sa taille ———
+
+const STYLE_DU_REGLAGE = `
+@keyframes manette-fremit { 0% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } 100% { transform: rotate(-1.6deg); } }
+.manette-fremit { animation: manette-fremit 0.3s ease-in-out infinite; }
+`;
+
+/** Une plaque de bois et d'or : un mot qu'on touche (OK, COMME AVANT), en gros pixels. */
+function plaque(texte: string): HTMLCanvasElement {
+  const l = texte.length * CELL_W + 9;
+  const h = CELL_H + 4;
+  const c = toile(l, h);
+  const mot = lettres(texte, (l - 1) / 2, 1);
+  peindre(c, (x, y) => {
+    if (x === 0 || y === 0 || x === l - 1 || y === h - 1) return (x === 0 || x === l - 1) && (y === 0 || y === h - 1) ? null : [GIVRE, 220];
+    if (mot.has(y * 1000 + x)) return [MOT_ALLUME, 255];
+    return [NUIT, 235];
+  });
+  return c;
+}
+
+let plaqueOk: HTMLCanvasElement | null = null;
+let plaqueAvant: HTMLCanvasElement | null = null;
+
+/** Les deux plaques, en haut au milieu de la fenêtre, à l'écart des commandes autant que possible. */
+function placerLesPlaques(p: Places): void {
+  if (!plaqueOk || !plaqueAvant) return;
+  const vw = window.visualViewport?.width ?? window.innerWidth;
+  const vh = window.visualViewport?.height ?? window.innerHeight;
+  const s = Math.max(2, Math.min(4, Math.floor(vw / 160)));
+  const lo = plaqueOk.width * s;
+  const la = plaqueAvant.width * s;
+  const h = plaqueOk.height * s;
+  const ecart = 3 * s;
+  const x0 = (vw - lo - la - ecart) / 2;
+  // En haut, en bas ou au milieu : la première hauteur où aucune commande ne gêne ; sinon en haut.
+  const libre = (y: number) => ![p.croix, ...p.boutons].some((r) => r.y < y + h + 8 && r.y + r.h > y - 8 && r.x < x0 + lo + la + ecart && r.x + r.l > x0);
+  const haut = [8, vh - h - 8, (vh - h) / 2, vh * 0.25, vh * 0.7].find(libre) ?? 8;
+  for (const [c, x, l] of [
+    [plaqueOk, x0, lo],
+    [plaqueAvant, x0 + lo + ecart, la],
+  ] as const) {
+    c.style.left = `${x}px`;
+    c.style.top = `${haut}px`;
+    c.style.width = `${l}px`;
+    c.style.height = `${h}px`;
+  }
+}
+
+/** Ouvre le réglage : le jeu attend, la manette frémit. */
+function ouvrirLeReglage(): void {
+  if (!calque || !posees || reglage || !disposition) return;
+  const vw = window.visualViewport?.width ?? window.innerWidth;
+  const vh = window.visualViewport?.height ?? window.innerHeight;
+  toutOublier();
+  reglage = reglageDe(posees, vw, vh, reglages[epreuve]?.[posees.place]?.taille ?? 1);
+  // Le jeu attend pendant le réglage (la manette reste montrée : voir `rendre`).
+  if (demandeur?.scene.isActive()) demandeur.scene.pause();
+  if (!document.getElementById('style-reglage-manette')) {
+    const st = document.createElement('style');
+    st.id = 'style-reglage-manette';
+    st.textContent = STYLE_DU_REGLAGE;
+    document.head.appendChild(st);
+  }
+  commandes.forEach((c, i) => {
+    c.toile.classList.add('manette-fremit');
+    c.toile.style.animationDelay = `${-i * 0.11}s`;
+  });
+
+  const v = document.createElement('div');
+  voile = v;
+  const st = v.style;
+  st.position = 'absolute';
+  st.inset = '0';
+  st.pointerEvents = 'auto';
+  st.touchAction = 'none';
+  st.background = 'rgba(16, 20, 58, 0.45)';
+  st.zIndex = '1';
+  // Les commandes passent au-dessus du voile, pour se voir ; les doigts, eux, sont pris par le voile.
+  for (const c of commandes) {
+    c.toile.style.zIndex = '2';
+    c.toile.style.pointerEvents = 'none';
+  }
+  if (zoneCroix) zoneCroix.style.pointerEvents = 'none';
+
+  plaqueOk = plaque('OK');
+  plaqueAvant = plaque('COMME AVANT');
+  for (const c of [plaqueOk, plaqueAvant]) c.style.zIndex = '3';
+  plaqueOk.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    fermerLeReglage('garder');
+  });
+  plaqueAvant.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    fermerLeReglage('oublier');
+  });
+
+  // Les doigts posés sur le voile : un doigt déplace la commande qu'il a prise, deux doigts changent la taille.
+  const doigts = new Map<number, { x: number; y: number }>();
+  let prise: { i: number; dx: number; dy: number } | null = null;
+  let pince: { d0: number; t0: number } | null = null;
+  const ecartDesDoigts = () => {
+    const [a, b] = [...doigts.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  };
+  v.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (!reglage || !posees) return;
+    try {
+      v.setPointerCapture?.(e.pointerId);
+    } catch {
+      /* le doigt est déjà parti */
+    }
+    doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (doigts.size === 2) {
+      prise = null;
+      pince = { d0: Math.max(1, ecartDesDoigts()), t0: posees.taille ?? reglage.taille };
+      return;
+    }
+    if (doigts.size > 2) return;
+    // La commande sous le doigt, avec un peu de marge pour un doigt qui tombe à côté.
+    const rects = [posees.croix, ...posees.boutons];
+    const i = rects.findIndex((r) => e.clientX >= r.x - 12 && e.clientX <= r.x + r.l + 12 && e.clientY >= r.y - 12 && e.clientY <= r.y + r.h + 12);
+    if (i >= 0) prise = { i, dx: rects[i].x + rects[i].l / 2 - e.clientX, dy: rects[i].y + rects[i].h / 2 - e.clientY };
+  });
+  v.addEventListener('pointermove', (e) => {
+    if (!reglage || !doigts.has(e.pointerId)) return;
+    doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const vw2 = window.visualViewport?.width ?? window.innerWidth;
+    const vh2 = window.visualViewport?.height ?? window.innerHeight;
+    if (pince && doigts.size >= 2) {
+      reglage.taille = Math.max(TAILLE_MIN, Math.min(TAILLE_MAX, (pince.t0 * ecartDesDoigts()) / pince.d0));
+    } else if (prise) {
+      reglage.centres[prise.i] = { x: (e.clientX + prise.dx) / vw2, y: (e.clientY + prise.dy) / vh2 };
+    } else return;
+    placer(null);
+  });
+  const lever = (e: PointerEvent) => {
+    if (!doigts.delete(e.pointerId)) return;
+    // Les commandes reprennent la place qu'elles ont vraiment prise (ramenées dans la fenêtre, écartées).
+    if (reglage && posees) {
+      const vw2 = window.visualViewport?.width ?? window.innerWidth;
+      const vh2 = window.visualViewport?.height ?? window.innerHeight;
+      reglage = reglageDe(posees, vw2, vh2, posees.taille ?? reglage.taille);
+    }
+    if (doigts.size < 2) pince = null;
+    if (doigts.size === 0) prise = null;
+  };
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) v.addEventListener(ev, lever);
+
+  calque.appendChild(v);
+  calque.appendChild(plaqueOk);
+  calque.appendChild(plaqueAvant);
+  placer(null);
+}
+
+/** Ferme le réglage : « garder » l'écrit dans la mémoire, « oublier » remet la manette comme avant, null ne garde rien. */
+function fermerLeReglage(fin: 'garder' | 'oublier' | null): void {
+  if (!reglage) return;
+  const place = posees?.place;
+  if (place && fin === 'garder' && posees) {
+    const vw = window.visualViewport?.width ?? window.innerWidth;
+    const vh = window.visualViewport?.height ?? window.innerHeight;
+    (reglages[epreuve] ??= {})[place] = reglageDe(posees, vw, vh, posees.taille ?? reglage.taille);
+    garderLesReglages();
+  } else if (place && fin === 'oublier') {
+    if (reglages[epreuve]) delete reglages[epreuve][place];
+    garderLesReglages();
+  }
+  reglage = null;
+  voile?.remove();
+  plaqueOk?.remove();
+  plaqueAvant?.remove();
+  voile = plaqueOk = plaqueAvant = null;
+  for (const c of commandes) {
+    c.toile.classList.remove('manette-fremit');
+    c.toile.style.zIndex = '';
+    c.toile.style.pointerEvents = 'auto';
+  }
+  if (zoneCroix) zoneCroix.style.pointerEvents = 'auto';
+  // Les boutons, la croix : rien ne reste tenu d'avant le réglage.
+  toutOublier();
+  if (demandeur?.scene.isPaused()) demandeur.scene.resume();
+  placer(null);
 }
 
 /** Un tout petit tic sous le doigt, là où le téléphone sait le faire. */
@@ -457,6 +767,11 @@ function vibrer(): void {
 export function installerLaManetteAEcran(game: Phaser.Game): { montree: () => boolean; apres: (place: PlaceDeLaManette | null) => void; brancher: (recadrer: () => void) => void } {
   jeu = game;
   chargerLesImages();
+  try {
+    reglages = relireLesReglages(localStorage.getItem(CLE_DES_REGLAGES));
+  } catch {
+    reglages = {};
+  }
   calque = document.createElement('div');
   const s = calque.style;
   s.position = 'fixed';
@@ -568,11 +883,14 @@ export function montrerLaManetteAEcran(scene: Phaser.Scene, d: Disposition): voi
   const prendre = () => {
     demandeur = scene;
     disposition = d;
+    epreuve = scene.scene.key;
     mettreAJour();
     placer(null);
   };
   const rendre = () => {
     if (demandeur !== scene) return;
+    // Le réglage met le jeu en pause : la manette, elle, reste là.
+    if (reglage && scene.scene.isPaused()) return;
     demandeur = null;
     disposition = null;
     mettreAJour();

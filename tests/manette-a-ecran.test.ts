@@ -6,7 +6,15 @@ import {
   DISPOSITIONS,
   type Disposition,
   type Rect,
+  type Places,
+  type Reglage,
+  TAILLE_MAX,
+  TAILLE_MIN,
+  appliquerLeReglage,
   lireLaCroix,
+  reglageDe,
+  reglageValable,
+  relireLesReglages,
   manetteVirtuelle,
   montrerLaManette,
   placerLesCommandes,
@@ -55,7 +63,8 @@ describe('le cadre', () => {
     expect(choisirLeCadre(915, 411, 3.5, true).place).toBe('bandes');
     expect(choisirLeCadre(800, 360, 3, true).place).toBe('par-dessus');
     expect(choisirLeCadre(640, 360, 3, true).place).toBe('par-dessus');
-    expect(choisirLeCadre(1024, 768, 2, true).place).toBe('par-dessus');
+    // La tablette couchée : l'image garde sa taille et laisse la place dessous ; rien ne couvre le jeu.
+    expect(choisirLeCadre(1024, 768, 2, true).place).toBe('dessous');
     expect(choisirLeCadre(360, 780, 3, true).place).toBe('dessous');
     for (const [nom, vw, vh, dpr] of ECRANS) {
       const c = choisirLeCadre(vw, vh, dpr, true);
@@ -66,7 +75,7 @@ describe('le cadre', () => {
     }
   });
 
-  it('sur un téléphone couché, l’image ne rapetisse pas : bandes ou par-dessus', () => {
+  it('sur un écran couché, l’image ne rapetisse pas : bandes, dessous ou par-dessus', () => {
     for (const [vw, vh, dpr] of [
       [915, 411, 3.5],
       [800, 360, 3],
@@ -84,6 +93,11 @@ describe('la place des commandes', () => {
       const jeu = imageDuJeu(vw, vh, dpr);
       for (const [epreuve, d] of Object.entries(DISPOSITIONS) as [string, Disposition][]) {
         const p = placerLesCommandes(vw, vh, dpr, jeu, d);
+        // La ville, par-dessus le jeu : pas de manette, son cadre de bois en sert.
+        if (d.parDessus === false && choisirLeCadre(vw, vh, dpr, true).place === 'par-dessus') {
+          expect(p, `${nom}, ${epreuve}`).toBeNull();
+          continue;
+        }
         expect(p, `${nom}, ${epreuve}`).not.toBeNull();
         if (!p) continue;
         const toutes = [p.croix, ...p.boutons];
@@ -106,6 +120,10 @@ describe('la place des commandes', () => {
         expect(z.x >= 0 && z.y >= 0 && z.x + z.l <= vw + 0.01 && z.y + z.h <= vh + 0.01, ici).toBe(true);
         if (p.place !== 'par-dessus') expect(seCroisent(z, jeu), ici).toBe(false);
         for (const b of p.boutons) expect(seCroisent(z, b), ici).toBe(false);
+        // Le flocon du réglage : dans la fenêtre, sur aucune commande ni sur la zone du pouce.
+        const f = p.poignee;
+        expect(f.x >= 0 && f.y >= 0 && f.x + f.l <= vw + 0.01 && f.y + f.h <= vh + 0.01, `${ici} (flocon)`).toBe(true);
+        for (const r of [...toutes, z]) expect(seCroisent(f, r), `${ici} (flocon)`).toBe(false);
         // La croix, au moins aussi agrandie que les boutons.
         expect(p.echelleCroix, ici).toBeGreaterThanOrEqual(p.echelle);
         // Assez gros pour un pouce : la croix fait 70 pixels CSS au moins, un bouton 36.
@@ -126,6 +144,44 @@ describe('la place des commandes', () => {
     expect(p.croix.x + p.croix.l).toBeLessThanOrEqual(jeu.x);
     for (const b of p.boutons) expect(b.x).toBeGreaterThanOrEqual(jeu.x + jeu.l);
     expect(p.boutons[0].y).toBeGreaterThan(p.boutons[1].y);
+  });
+
+  it('le Xiaomi 12 Pro couché : les commandes dans les bandes, l’image à 100 %', () => {
+    const c = choisirLeCadre(915, 411, 3.5, true);
+    expect(c.place).toBe('bandes');
+    expect(c.zoom).toBe(choisirLeCadre(915, 411, 3.5, false).zoom);
+    const jeu = imageDuJeu(915, 411, 3.5);
+    for (const d of Object.values(DISPOSITIONS) as Disposition[]) {
+      const p = placerLesCommandes(915, 411, 3.5, jeu, d);
+      expect(p?.place).toBe('bandes');
+      for (const r of [p!.croix, ...p!.boutons]) expect(seCroisent(r, jeu)).toBe(false);
+    }
+  });
+
+  it('un téléphone 16/9 couché : par-dessus, hors de la zone à ne pas couvrir, l’image à sa taille la plus grande', () => {
+    const c = choisirLeCadre(640, 360, 3, true);
+    expect(c.place).toBe('par-dessus');
+    expect(c.zoom).toBe(choisirLeCadre(640, 360, 3, false).zoom);
+    const jeu = imageDuJeu(640, 360, 3);
+    for (const d of [DISPOSITIONS.route, DISPOSITIONS.plaine, DISPOSITIONS.etangs] as Disposition[]) {
+      const p = placerLesCommandes(640, 360, 3, jeu, d);
+      expect(p?.place).toBe('par-dessus');
+      const libre = zoneLibreAEcran(jeu, d)!;
+      for (const r of [p!.croix, ...p!.boutons]) expect(seCroisent(r, libre)).toBe(false);
+      // La croix en bas à gauche, les boutons en bas à droite.
+      expect(p!.croix.x + p!.croix.l).toBeLessThan(320);
+      for (const b of p!.boutons) expect(b.x).toBeGreaterThan(320);
+    }
+  });
+
+  it('la tablette couchée : la manette dessous, l’image à sa taille, rien sur le jeu', () => {
+    const jeu = imageDuJeu(1024, 768, 2);
+    expect(jeu.l).toBe(W * choisirLeCadre(1024, 768, 2, false).zoom);
+    for (const d of Object.values(DISPOSITIONS) as Disposition[]) {
+      const p = placerLesCommandes(1024, 768, 2, jeu, d);
+      expect(p?.place).toBe('dessous');
+      for (const r of [p!.croix, ...p!.boutons]) expect(r.y).toBeGreaterThanOrEqual(jeu.y + jeu.h);
+    }
   });
 
   it('pas de place du tout : rien', () => {
@@ -233,5 +289,91 @@ describe('la manette à l’écran, lue comme une vraie', () => {
     surUneVraieManette(() => prevenue++);
     uneVraieManetteSert();
     expect(prevenue).toBe(1);
+  });
+});
+
+describe('le réglage du joueur', () => {
+  const toutes = (p: Places) => [p.croix, ...p.boutons];
+  const dedans = (r: Rect, vw: number, vh: number) => r.x >= -0.01 && r.y >= -0.01 && r.x + r.l <= vw + 0.01 && r.y + r.h <= vh + 0.01;
+
+  it('sans rien changer, les commandes restent où elles sont', () => {
+    const jeu = imageDuJeu(915, 411, 3.5);
+    const p = placerLesCommandes(915, 411, 3.5, jeu, DISPOSITIONS.route)!;
+    const q = appliquerLeReglage(p, reglageDe(p, 915, 411), 915, 411, 3.5);
+    toutes(q).forEach((r, i) => {
+      expect(r.x).toBeCloseTo(toutes(p)[i].x, 3);
+      expect(r.y).toBeCloseTo(toutes(p)[i].y, 3);
+      expect(r.l).toBeCloseTo(toutes(p)[i].l, 3);
+    });
+  });
+
+  it('déplacées et agrandies, elles vont où le doigt les a mises, à la taille voulue, entre 0,75 et 1,5 fois', () => {
+    const jeu = imageDuJeu(640, 360, 3);
+    const p = placerLesCommandes(640, 360, 3, jeu, DISPOSITIONS.plaine)!;
+    const r = reglageDe(p, 640, 360, 1.25);
+    r.centres[0] = { x: 0.2, y: 0.5 };
+    const q = appliquerLeReglage(p, r, 640, 360, 3);
+    expect(q.croix.x + q.croix.l / 2).toBeCloseTo(128, 0);
+    // Plus grande, à des pixels réels entiers près.
+    expect(q.croix.l).toBeGreaterThan(p.croix.l * 1.1);
+    expect(q.croix.l).toBeLessThan(p.croix.l * 1.4);
+    const geante = appliquerLeReglage(p, { ...r, taille: 9 }, 640, 360, 3);
+    expect(geante.croix.l).toBeLessThanOrEqual(p.croix.l * TAILLE_MAX + 0.01);
+    const minuscule = appliquerLeReglage(p, { ...r, taille: 0.1 }, 640, 360, 3);
+    expect(minuscule.croix.l).toBeGreaterThanOrEqual(p.croix.l * TAILLE_MIN - 1);
+  });
+
+  it('posées l’une sur l’autre, elles s’écartent, sans sortir de la fenêtre', () => {
+    const jeu = imageDuJeu(640, 360, 3);
+    const p = placerLesCommandes(640, 360, 3, jeu, DISPOSITIONS.route)!;
+    const r: Reglage = { taille: 1.5, centres: toutes(p).map(() => ({ x: 0.98, y: 0.98 })) };
+    const q = appliquerLeReglage(p, r, 640, 360, 3);
+    const t = toutes(q);
+    for (const [i, a] of t.entries()) {
+      expect(dedans(a, 640, 360)).toBe(true);
+      for (const b of t.slice(i + 1)) expect(seCroisent(a, b)).toBe(false);
+      if (i > 0) expect(seCroisent(q.zoneCroix, a)).toBe(false);
+    }
+  });
+
+  it('un réglage gardé sur un grand écran, relu sur un petit : tout dans la fenêtre, rien ne se chevauche', () => {
+    for (const d of Object.values(DISPOSITIONS) as Disposition[]) {
+      const grand = placerLesCommandes(1280, 800, 1, imageDuJeu(1280, 800, 1), d)!;
+      const r = reglageDe(grand, 1280, 800, TAILLE_MAX);
+      r.centres = r.centres.map((_, i) => ({ x: i === 0 ? 0.03 : 0.97, y: 0.97 - i * 0.02 }));
+      const garde = relireLesReglages(JSON.stringify({ route: { bandes: r } })).route?.bandes;
+      expect(garde).toBeTruthy();
+      for (const [vw, vh, dpr] of [
+        [640, 360, 3],
+        [915, 411, 3.5],
+        [360, 780, 3],
+      ] as const) {
+        const petit = placerLesCommandes(vw, vh, dpr, imageDuJeu(vw, vh, dpr), d);
+        if (!petit) continue;
+        const q = appliquerLeReglage(petit, garde!, vw, vh, dpr);
+        const t = toutes(q);
+        for (const [i, a] of t.entries()) {
+          expect(dedans(a, vw, vh), `${vw}×${vh}`).toBe(true);
+          for (const b of t.slice(i + 1)) expect(seCroisent(a, b), `${vw}×${vh}`).toBe(false);
+        }
+        expect(dedans(q.zoneCroix, vw, vh)).toBe(true);
+        expect(dedans(q.poignee, vw, vh)).toBe(true);
+      }
+    }
+  });
+
+  it('une mémoire abîmée est ignorée, sans rien casser', () => {
+    expect(relireLesReglages(null)).toEqual({});
+    expect(relireLesReglages('pas du json')).toEqual({});
+    expect(relireLesReglages('[1,2]')).toEqual({});
+    expect(relireLesReglages('{"route":{"bandes":{"taille":"grand","centres":[]}}}')).toEqual({});
+    expect(relireLesReglages('{"route":{"bandes":{"taille":1,"centres":[{"x":0.5,"y":null}]}}}')).toEqual({});
+    const lu = relireLesReglages('{"route":{"bandes":{"taille":7,"centres":[{"x":2,"y":-1}]},"dessous":3},"plaine":null}');
+    expect(lu).toEqual({ route: { bandes: { taille: TAILLE_MAX, centres: [{ x: 1, y: 0 }] } } });
+    // Le mauvais nombre de commandes : la pose de départ.
+    const jeu = imageDuJeu(915, 411, 3.5);
+    const p = placerLesCommandes(915, 411, 3.5, jeu, DISPOSITIONS.route)!;
+    expect(appliquerLeReglage(p, lu.route!.bandes!, 915, 411, 3.5)).toBe(p);
+    expect(reglageValable({ taille: 1, centres: [{ x: 0.1, y: 0.1 }] }, 2)).toBeNull();
   });
 });

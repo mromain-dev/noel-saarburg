@@ -32,7 +32,7 @@ La conséquence est importante : **les mêmes entrées donnent toujours la même
 | Taille et rythme | `src/config.ts` | `W` × `H` = 456 × 256 (le 320 × 256 de l'Amiga élargi au 16/9), le pas `PAS` de 1/50 s, `COULEURS_MAX` (256 par ligne), `COULEURS_DECOR` (200). |
 | Horloge | `src/core/pasFixe.ts` | Fait avancer la logique par pas fixes, quelle que soit la fréquence de l'écran (60, 120, 144 Hz). |
 | Hasard | `src/core/hasard.ts` | Un générateur à graine (xorshift 32 bits). La même graine rend la même suite. Jamais `Math.random` dans la logique. |
-| Agrandissement | `src/core/cadrage.ts`, `src/core/cadre.ts` | Agrandit l'image par un nombre entier : des pixels nets, tous de la même taille. Quand la manette à l'écran est montrée, garde pour elle une bande de chaque côté de l'image (ou dessous, l'écran tenu debout). Les calculs sont dans `cadre.ts`, testés. |
+| Agrandissement | `src/core/cadrage.ts`, `src/core/cadre.ts` | Agrandit l'image par un nombre entier : des pixels nets, tous de la même taille. Quand la manette à l'écran est montrée, la pose dans les bandes de chaque côté de l'image si elles font 100 pixels au moins, sinon dessous (téléphone debout, tablette), sinon par-dessus le jeu ; l'image ne rapetisse jamais, écran couché. Les calculs sont dans `cadre.ts`, testés. |
 | Premier écran | `src/core/depart.ts` | Lit la fin de l'adresse (`#ville`, `#route`, `#guru`…) pour ouvrir un écran directement. |
 
 ### L'image façon Amiga (`src/gfx/`)

@@ -39,6 +39,7 @@ export interface Cadre {
  * Le cadre du jeu. Sans manette à l'écran, l'image prend toute la place.
  * Avec, sur un écran couché, l'image ne rapetisse jamais :
  * - si les bandes noires font au moins BANDE_MIN de chaque côté : « bandes » ;
+ * - sinon, si l'image garde sa taille en laissant RESERVE_BAS dessous (une tablette) : « dessous » ;
  * - sinon : « par-dessus », l'image garde son zoom maximal.
  * Sur un écran debout : « dessous », on garde RESERVE_BAS sous l'image.
  */
@@ -48,6 +49,8 @@ export function choisirLeCadre(vw: number, vh: number, dpr: number, manette: boo
   if (vw > vh) {
     const bande = (vw - W * plein) / 2;
     if (bande >= BANDE_MIN) return { zoom: plein, place: 'bandes', hauteur: vh };
+    // Assez de place sous l'image sans la rapetisser (une tablette) : la manette dessous, rien ne couvre le jeu.
+    if (zoomDuJeu(vw, vh - RESERVE_BAS, dpr) >= plein) return { zoom: plein, place: 'dessous', hauteur: vh - RESERVE_BAS };
     return { zoom: plein, place: 'par-dessus', hauteur: vh };
   }
   return { zoom: zoomDuJeu(vw, vh - RESERVE_BAS, dpr), place: 'dessous', hauteur: vh - RESERVE_BAS };
