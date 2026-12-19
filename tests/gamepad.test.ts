@@ -69,4 +69,13 @@ describe('manettes', () => {
     expect(s.right).toBe(true);
     expect(s.r2).toBe(false);
   });
+
+  it('à six axes sous Linux, l’axe 5 est la croix, pas la gâchette', () => {
+    const repos = readPad(pad('0079-0011-Generic USB Joystick', '', [], [0, 0, 0, 0, 0, 0]));
+    expect(repos.up || repos.down || repos.r2).toBe(false);
+    expect(repos.y).toBe(0);
+    const bas = readPad(pad('0079-0011-Generic USB Joystick', '', [], [0, 0, 0, 0, 0, 1]));
+    expect(bas.down).toBe(true);
+    expect(bas.r2).toBe(false);
+  });
 });

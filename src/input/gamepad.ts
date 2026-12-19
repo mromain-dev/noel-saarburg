@@ -129,7 +129,8 @@ export function readPad(p: Gamepad): PadState {
     north: pressed(b[sony ? 2 : 3]),
     l1: pressed(b[4]),
     r1: pressed(b[5]),
-    r2: sony ? pressed(b[7]) : (ax[5] ?? -1) > 0.2,
+    // La gâchette droite analogique sur l'axe 5, seulement quand la croix est sur 6 et 7 : sinon l'axe 5 est la croix.
+    r2: sony ? pressed(b[7]) : ax.length > 7 && (ax[5] ?? -1) > 0.2,
     start: pressed(b[sony ? 9 : 7]),
     select: pressed(b[sony ? 8 : 6]),
   };

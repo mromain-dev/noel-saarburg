@@ -100,6 +100,18 @@ function branchesTenues(genre: GenreDeCroix): { haut: boolean; droite: boolean; 
 interface Commande {
   toile: HTMLCanvasElement;
   dessiner: () => void;
+  /** Oublie les doigts posés : un doigt dont le navigateur n'a jamais dit qu'il s'était levé ne la tient plus. */
+  oublier: () => void;
+}
+
+/** Tout lâcher, et oublier les doigts de chaque commande, puis redessiner. */
+function toutOublier(): void {
+  toutLacher();
+  pouce.pose = false;
+  for (const c of commandes) {
+    c.oublier();
+    c.dessiner();
+  }
 }
 
 let jeu: Phaser.Game | null = null;
@@ -131,7 +143,7 @@ function mettreAJour(): void {
   if (oui === montree) return;
   montree = oui;
   montrerLaManette(oui);
-  pouce.pose = false;
+  toutOublier();
   if (recadrer) recadrer();
   else placer(null);
 }
@@ -140,6 +152,7 @@ function mettreAJour(): void {
 function placer(_place: PlaceDeLaManette | null): void {
   if (!calque || !jeu) return;
   if (!montree || !disposition) {
+    if (calque.style.display !== 'none') toutOublier();
     calque.style.display = 'none';
     return;
   }
@@ -149,6 +162,8 @@ function placer(_place: PlaceDeLaManette | null): void {
   const r = jeu.canvas.getBoundingClientRect();
   const places = placerLesCommandes(vw, vh, window.devicePixelRatio || 1, { x: r.left, y: r.top, l: r.width, h: r.height }, disposition);
   if (!places) {
+    // Pas la place : la manette se cache, et rien ne reste tenu.
+    if (calque.style.display !== 'none') toutOublier();
     calque.style.display = 'none';
     return;
   }
@@ -370,8 +385,14 @@ function construire(d: Disposition): void {
   };
   zone.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    // Un seul pouce sur la croix : un second doigt n'y prend rien.
+    if (doigt !== null) return;
     doigt = e.pointerId;
-    zone.setPointerCapture?.(e.pointerId);
+    try {
+      zone.setPointerCapture?.(e.pointerId);
+    } catch {
+      /* le doigt est déjà parti */
+    }
     lire(e);
     vibrer();
   });
@@ -379,7 +400,13 @@ function construire(d: Disposition): void {
     if (e.pointerId === doigt) lire(e);
   });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) zone.addEventListener(ev, lever);
-  const laCroix = { toile: croix, dessiner: () => dessinerLaCroix(croix, d.croix) };
+  const laCroix: Commande = {
+    toile: croix,
+    dessiner: () => dessinerLaCroix(croix, d.croix),
+    oublier: () => {
+      doigt = null;
+    },
+  };
   commandes.push(laCroix);
 
   // Les boutons : tenus tant qu'un doigt est dessus.
@@ -390,7 +417,11 @@ function construire(d: Disposition): void {
     c.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       doigts.add(e.pointerId);
-      c.setPointerCapture?.(e.pointerId);
+      try {
+        c.setPointerCapture?.(e.pointerId);
+      } catch {
+        /* le doigt est déjà parti */
+      }
       tenirLeBouton(b.touche, true);
       dessiner();
       vibrer();
@@ -401,7 +432,7 @@ function construire(d: Disposition): void {
       dessiner();
     };
     for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) c.addEventListener(ev, lacher);
-    commandes.push({ toile: c, dessiner });
+    commandes.push({ toile: c, dessiner, oublier: () => doigts.clear() });
   });
   calque.appendChild(zone);
   for (const c of commandes) {
@@ -437,10 +468,43 @@ export function installerLaManetteAEcran(game: Phaser.Game): { montree: () => bo
   // Les doigts posés sur la manette ne regardent qu'elle : Phaser lit aussi les touchers hors de l'image
   // (il les verrait comme des doigts sur l'écran de jeu). On les arrête ici, après les commandes et après
   // les écouteurs de la page qui écoutent avant tout le monde (le son, le plein écran).
+  // Un doigt ou un clic qui finit sur la manette sans y avoir commencé (parti de l'image) doit arriver jusqu'à Phaser :
+  // sinon il le croirait toujours posé. Les fins (« up », « end », « cancel ») ne s'arrêtent donc que pour ce qui a
+  // commencé sur la manette ; on le note à la descente, avant tout le monde (phase de capture).
+  const pointeurs = new Set<number>();
+  const touchers = new Set<number>();
+  let souris = false;
+  calque.addEventListener('pointerdown', (e) => pointeurs.add(e.pointerId), { capture: true });
+  calque.addEventListener('touchstart', (e) => {
+    for (const t of e.changedTouches) touchers.add(t.identifier);
+  }, { capture: true });
+  calque.addEventListener('mousedown', () => {
+    souris = true;
+  }, { capture: true });
+  /** Cette fin appartient-elle à un geste commencé sur la manette ? On l'oublie au passage. */
+  const finDeLaManette = (e: Event): boolean => {
+    if (e.type === 'mouseup') {
+      const oui = souris;
+      souris = false;
+      return oui;
+    }
+    if (e.type.startsWith('touch')) {
+      let oui = true;
+      for (const t of (e as TouchEvent).changedTouches) oui = touchers.delete(t.identifier) && oui;
+      return oui;
+    }
+    return pointeurs.delete((e as PointerEvent).pointerId);
+  };
+  // Un clic commencé sur la manette et lâché ailleurs : la souris est libre.
+  window.addEventListener('mouseup', () => {
+    souris = false;
+  });
+  const fins = new Set(['touchend', 'touchcancel', 'mouseup', 'pointerup', 'pointercancel']);
   for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mousemove', 'mouseup', 'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'click']) {
     calque.addEventListener(
       ev,
       (e) => {
+        if (fins.has(ev) && !finDeLaManette(e)) return;
         e.stopPropagation();
         if (ev.startsWith('touch') && e.cancelable) e.preventDefault();
       },
@@ -477,10 +541,12 @@ export function installerLaManetteAEcran(game: Phaser.Game): { montree: () => bo
     { capture: true },
   );
   // La page perd la main (un appel, une autre appli) : on lâche tout.
+  // Le navigateur peut ne jamais dire qu'un doigt s'est levé : les doigts posés sont oubliés aussi.
   const toutLacherIci = () => {
-    toutLacher();
-    pouce.pose = false;
-    for (const c of commandes) c.dessiner();
+    toutOublier();
+    pointeurs.clear();
+    touchers.clear();
+    souris = false;
   };
   window.addEventListener('blur', toutLacherIci);
   document.addEventListener('visibilitychange', toutLacherIci);

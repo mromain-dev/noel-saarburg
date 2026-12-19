@@ -116,6 +116,26 @@ describe('la place des commandes', () => {
   it('pas de place du tout : rien', () => {
     expect(placerLesCommandes(320, 256, 1, { x: 0, y: 0, l: 320, h: 256 }, DISPOSITIONS.plaine)).toBeNull();
   });
+
+  it('les côtés trop serrés : la manette passe dessous, là où le cadre lui a gardé la place', () => {
+    const jeu = imageDuJeu(800, 670, 1.5);
+    expect(choisirLeCadre(800, 670, 1.5, true).place).toBe('bas');
+    for (const d of Object.values(DISPOSITIONS) as Disposition[]) {
+      const p = placerLesCommandes(800, 670, 1.5, jeu, d);
+      expect(p).not.toBeNull();
+      if (!p) continue;
+      for (const r of [p.croix, ...p.boutons]) {
+        expect(r.y).toBeGreaterThanOrEqual(jeu.y + jeu.h);
+        expect(r.y + r.h).toBeLessThanOrEqual(670 + 0.01);
+      }
+    }
+  });
+
+  it('trop peu de place : rien, plutôt qu’une manette qui déborde de la fenêtre', () => {
+    const p = placerLesCommandes(400, 140, 1, { x: 100, y: 0, l: 200, h: 70 }, DISPOSITIONS.plaine);
+    if (p) for (const r of [p.croix, ...p.boutons]) expect(r.y + r.h).toBeLessThanOrEqual(140);
+    expect(placerLesCommandes(400, 140, 1, { x: 100, y: 0, l: 200, h: 70 }, DISPOSITIONS.ville)).toBeNull();
+  });
 });
 
 describe('la croix', () => {

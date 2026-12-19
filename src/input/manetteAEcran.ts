@@ -104,7 +104,8 @@ const borne = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 /** Une échelle qui tombe sur des pixels réels entiers (des commandes nettes), au plus `s`. */
 function surDesPixelsEntiers(s: number, dpr: number): number {
-  return Math.max(1, Math.floor(s * dpr + 1e-6)) / dpr;
+  // Pas de remontée à 1 : une échelle trop petite reste trop petite, et l'appelant renonce (sinon la manette déborderait).
+  return Math.floor(s * dpr + 1e-6) / dpr;
 }
 
 /**
@@ -125,21 +126,23 @@ export function placerLesCommandes(vw: number, vh: number, dpr: number, jeu: Rec
     // Couché : chaque commande tient dans sa bande, et la colonne des boutons dans la hauteur.
     let s = Math.min((bande - 2 * MARGE) / Math.max(c.l, BOUTON.l), (vh - 2 * MARGE - (n - 1) * MARGE) / (n * BOUTON.h), (vh - 2 * MARGE) / c.h);
     s = surDesPixelsEntiers(Math.min(s, ECHELLE_MAX), dpr);
-    if (s < 1) return null;
-    const sc = Math.max(s, surDesPixelsEntiers(Math.min(ECHELLE_MAX_CROIX, (bande - 2 * MARGE) / c.l, (vh - 2 * MARGE) / c.h), dpr));
-    const cl = c.l * sc;
-    const ch = c.h * sc;
-    const bl = BOUTON.l * s;
-    const bh = BOUTON.h * s;
-    const croix = { x: (gauche - cl) / 2, y: borne(vh * 0.62 - ch / 2, MARGE, vh - MARGE - ch), l: cl, h: ch };
-    // Toute la bande de gauche, à hauteur de la croix et un peu au-delà.
-    const zy = Math.max(0, croix.y - ch * 0.35);
-    const zoneCroix = { x: 0, y: zy, l: gauche, h: Math.min(vh, croix.y + ch * 1.35) - zy };
-    const total = n * bh + (n - 1) * MARGE;
-    const haut = borne(vh * 0.62 - total / 2, MARGE, vh - MARGE - total);
-    const bx = jeu.x + jeu.l + (droite - bl) / 2;
-    const boutons = d.boutons.map((_, i) => ({ x: bx, y: haut + total - bh - i * (bh + MARGE), l: bl, h: bh }));
-    return { echelle: s, echelleCroix: sc, croix, zoneCroix, boutons };
+    // Trop serré sur les côtés : on essaie dessous (la place gardée par le cadre peut être en bas).
+    if (s >= 1) {
+      const sc = Math.max(s, surDesPixelsEntiers(Math.min(ECHELLE_MAX_CROIX, (bande - 2 * MARGE) / c.l, (vh - 2 * MARGE) / c.h), dpr));
+      const cl = c.l * sc;
+      const ch = c.h * sc;
+      const bl = BOUTON.l * s;
+      const bh = BOUTON.h * s;
+      const croix = { x: (gauche - cl) / 2, y: borne(vh * 0.62 - ch / 2, MARGE, vh - MARGE - ch), l: cl, h: ch };
+      // Toute la bande de gauche, à hauteur de la croix et un peu au-delà.
+      const zy = Math.max(0, croix.y - ch * 0.35);
+      const zoneCroix = { x: 0, y: zy, l: gauche, h: Math.min(vh, croix.y + ch * 1.35) - zy };
+      const total = n * bh + (n - 1) * MARGE;
+      const haut = borne(vh * 0.62 - total / 2, MARGE, vh - MARGE - total);
+      const bx = jeu.x + jeu.l + (droite - bl) / 2;
+      const boutons = d.boutons.map((_, i) => ({ x: bx, y: haut + total - bh - i * (bh + MARGE), l: bl, h: bh }));
+      return { echelle: s, echelleCroix: sc, croix, zoneCroix, boutons };
+    }
   }
 
   if (dessous >= 60) {
