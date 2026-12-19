@@ -125,6 +125,8 @@ function champ(graine: number): Float32Array {
       }
     }
   }
+  // Quelques graines au plus en mémoire (un quart de mégaoctet chacune) : la plus ancienne s'en va.
+  if (CHAMPS.size >= 8) CHAMPS.delete(CHAMPS.keys().next().value as number);
   CHAMPS.set(graine, c);
   return c;
 }

@@ -441,18 +441,23 @@ export function defineReplayer(): new (sampleRate: number) => ReplayerApi {
         this.fl += this.alpha * (l * 0.6 - this.fl);
         this.fr += this.alpha * (r * 0.6 - this.fr);
         if (this.led) {
-          const [b0, b1, b2] = this.ledB;
-          const [a1, a2] = this.ledA;
-          const passe = (x: number, e: [number, number, number, number]) => {
-            const y = b0 * x + b1 * e[0] + b2 * e[1] - a1 * e[2] - a2 * e[3];
-            e[1] = e[0];
-            e[0] = x;
-            e[3] = e[2];
-            e[2] = y;
-            return y;
-          };
-          left[i] = passe(this.fl, this.ledL);
-          right[i] = passe(this.fr, this.ledR);
+          // Le filtre LED, écrit en ligne : rien n'est créé à chaque échantillon (le fil du son n'a pas le temps de ramasser).
+          const b = this.ledB;
+          const a = this.ledA;
+          const eL = this.ledL;
+          const yL = b[0] * this.fl + b[1] * eL[0] + b[2] * eL[1] - a[0] * eL[2] - a[1] * eL[3];
+          eL[1] = eL[0];
+          eL[0] = this.fl;
+          eL[3] = eL[2];
+          eL[2] = yL;
+          left[i] = yL;
+          const eR = this.ledR;
+          const yR = b[0] * this.fr + b[1] * eR[0] + b[2] * eR[1] - a[0] * eR[2] - a[1] * eR[3];
+          eR[1] = eR[0];
+          eR[0] = this.fr;
+          eR[3] = eR[2];
+          eR[2] = yR;
+          right[i] = yR;
         } else {
           left[i] = this.fl;
           right[i] = this.fr;

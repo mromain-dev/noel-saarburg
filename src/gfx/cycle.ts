@@ -218,8 +218,14 @@ export class EcranAnime {
           const r = this.rampes[k];
           reg = r[modulo(this.phase[i] + pas[k], r.length)];
         }
-        const c = changes?.get(reg) ?? this.teintes[reg];
         const o = i * 4;
+        // Un pixel transparent n'a pas de teinte : il reste noir (l'écran est opaque).
+        if (reg === TRANSPARENT) {
+          sortie[o] = sortie[o + 1] = sortie[o + 2] = 0;
+          sortie[o + 3] = 255;
+          continue;
+        }
+        const c = changes?.get(reg) ?? this.teintes[reg];
         sortie[o] = c[0];
         sortie[o + 1] = c[1];
         sortie[o + 2] = c[2];

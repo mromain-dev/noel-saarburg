@@ -10,6 +10,11 @@ const BRUITAGES = { cloche } as const;
 export const DUREE_DU_LECTEUR = 3.2;
 export type NomDeBruitage = keyof typeof BRUITAGES;
 
+/** Une rampe exponentielle refuse 0 et le négatif (le navigateur lève une erreur) : un son muet vise un presque-rien. */
+function positif(v: number): number {
+  return v > 0.0001 ? v : 0.0001;
+}
+
 /**
  * Sortie audio commune à la musique et aux sons.
  * Les navigateurs bloquent le son tant que le joueur n'a pas fait un geste : `debloquer()` est
@@ -97,7 +102,7 @@ class Audio {
       osc.type = 'sine';
       osc.frequency.value = frequence * rapport;
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(volume * vol, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(positif(volume * vol), t + 0.01);
       g.gain.exponentialRampToValueAtTime(0.0001, t + duree);
       osc.connect(g).connect(lointain);
       osc.start(t);
@@ -162,7 +167,7 @@ class Audio {
     filtre.frequency.value = 2200;
     filtre.Q.value = 3;
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(volume, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(positif(volume), t + 0.02);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
     osc.connect(filtre).connect(g).connect(out);
     osc.start(t);
@@ -191,11 +196,11 @@ class Audio {
     const filtre = ctx.createBiquadFilter();
     filtre.type = type;
     filtre.frequency.setValueAtTime(freq, t);
-    filtre.frequency.exponentialRampToValueAtTime(freqFin, t + duree);
+    filtre.frequency.exponentialRampToValueAtTime(positif(freqFin), t + duree);
     filtre.Q.value = q;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(volume, t + attaque);
+    g.gain.exponentialRampToValueAtTime(positif(volume), t + attaque);
     g.gain.exponentialRampToValueAtTime(0.0001, t + duree);
     source.connect(filtre).connect(g).connect(out);
     source.start(t);
@@ -396,7 +401,7 @@ class Audio {
     osc.frequency.setValueAtTime(82, t);
     osc.frequency.exponentialRampToValueAtTime(34, t + 0.16);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.28 * f, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(positif(0.28 * f), t + 0.005);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
     osc.connect(g).connect(out);
     osc.start(t);
@@ -422,7 +427,7 @@ class Audio {
     osc.frequency.setValueAtTime(420, t);
     osc.frequency.exponentialRampToValueAtTime(140, t + 0.18);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(volume * 0.5, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(positif(volume * 0.5), t + 0.01);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
     osc.connect(g).connect(out);
     osc.start(t);
@@ -450,7 +455,7 @@ class Audio {
     coup.frequency.setValueAtTime(150, t);
     coup.frequency.exponentialRampToValueAtTime(45, t + 0.22);
     gc.gain.setValueAtTime(0.0001, t);
-    gc.gain.exponentialRampToValueAtTime(volume, t + 0.005);
+    gc.gain.exponentialRampToValueAtTime(positif(volume), t + 0.005);
     gc.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
     coup.connect(gc).connect(out);
     coup.start(t);
@@ -465,7 +470,7 @@ class Audio {
       tinte.type = 'triangle';
       tinte.frequency.value = f;
       gt.gain.setValueAtTime(0.0001, t);
-      gt.gain.exponentialRampToValueAtTime(volume * 0.12, t + 0.004);
+      gt.gain.exponentialRampToValueAtTime(positif(volume * 0.12), t + 0.004);
       gt.gain.exponentialRampToValueAtTime(0.0001, t + d);
       tinte.connect(gt).connect(out);
       tinte.start(t);
@@ -507,9 +512,9 @@ class Audio {
       osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(f, t);
       osc.frequency.setValueAtTime(f, t + 0.7);
-      osc.frequency.exponentialRampToValueAtTime(f * 0.94, t + 1.3);
+      osc.frequency.exponentialRampToValueAtTime(positif(f * 0.94), t + 1.3);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(volume * 0.5, t + 0.06);
+      g.gain.exponentialRampToValueAtTime(positif(volume * 0.5), t + 0.06);
       g.gain.setValueAtTime(volume * 0.5, t + 1.1);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
       osc.connect(g).connect(filtre);
@@ -541,7 +546,7 @@ class Audio {
     osc.frequency.setValueAtTime(110, t);
     osc.frequency.exponentialRampToValueAtTime(38, t + 0.16);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(volume, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(positif(volume), t + 0.004);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
     osc.connect(g).connect(out);
     osc.start(t);
@@ -559,9 +564,9 @@ class Audio {
     const g = ctx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(frequence, t);
-    if (frequenceFin !== frequence) osc.frequency.exponentialRampToValueAtTime(frequenceFin, t + duree);
+    if (frequenceFin !== frequence) osc.frequency.exponentialRampToValueAtTime(positif(frequenceFin), t + duree);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(volume, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(positif(volume), t + 0.005);
     g.gain.exponentialRampToValueAtTime(0.0001, t + duree);
     osc.connect(g).connect(out);
     osc.start(t);
@@ -700,7 +705,7 @@ class Audio {
     filtre.type = 'lowpass';
     filtre.frequency.value = 420;
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(volume, t + 0.15);
+    g.gain.exponentialRampToValueAtTime(positif(volume), t + 0.15);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
     osc.connect(filtre).connect(g).connect(out);
     osc.start(t);
