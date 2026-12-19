@@ -7,7 +7,7 @@
 
 import { possede, retirer } from '../jeu/inventaire';
 import { CASE_DU_CHIEN, type Direction, PAS_DE, caseEn, habitantEn } from './carte';
-import { CORBEAU, type Corbeau, type EvenementDesEnnemis, avancerLesEnnemis, nidGarde, positionDuCorbeau, remettreLesEnnemis } from './ennemis';
+import { CORBEAU, type Corbeau, type EvenementDesEnnemis, avancerLesEnnemis, enDanger, nidGarde, positionDuCorbeau, remettreLesEnnemis } from './ennemis';
 import { type EtatDeLaVille, VIE_MAX, ecrire } from './etat';
 import { REGLES } from './objets';
 
@@ -189,9 +189,13 @@ export function donnerLaSaucisse(etat: EtatDeLaVille): EvenementDuCombat[] {
 /** Un pas du combat, en mode « marche », après l'action de Peter : la boule, les ennemis, les coups reçus. */
 export function avancerLeCombat(etat: EtatDeLaVille): EvenementDuCombat[] {
   if (etat.eclair > 0) etat.eclair--;
+  const dangerAvant = enDanger(etat.ennemis);
   const ev: EvenementDuCombat[] = [...avancerLaBoule(etat)];
+  // Le dernier corbeau chassé en plein vol par la boule : le calme revient (et la musique de la nuit avec lui).
+  const calmeParLaBoule = dangerAvant && !enDanger(etat.ennemis);
   const suite = avancerLesEnnemis(etat.ennemis, { x: etat.x, y: etat.y }, etat);
   ev.push(...suite.evenements);
+  if (calmeParLaBoule && !ev.includes('calme') && !enDanger(etat.ennemis)) ev.push('calme');
   if (suite.evenements.includes('bec')) ecrire(etat, TEXTES_DU_COMBAT.bec);
   if (suite.evenements.includes('morsure')) ecrire(etat, TEXTES_DU_COMBAT.morsure);
   ev.push(...recevoir(etat, suite.coups));

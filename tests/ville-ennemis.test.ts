@@ -8,9 +8,9 @@ import { estCouleurAmiga } from '../src/gfx/palette';
 import type { Action } from '../src/input/actions';
 import { ajouter, possede, prendreEnMain } from '../src/jeu/inventaire';
 import { CASE_DU_CHIEN, DIRECTIONS, PAS_DE, franchissable, lieuEn } from '../src/ville/carte';
-import { REPRISE, TEXTES_DU_COMBAT, recevoir, reprendre } from '../src/ville/combat';
+import { REPRISE, TEXTES_DU_COMBAT, avancerLeCombat, recevoir, reprendre } from '../src/ville/combat';
 import { DUREE_DU_PAS, type Evenement, avancer } from '../src/ville/deplacement';
-import { CHIEN, CORBEAU, PERCHOIRS, avancerLesEnnemis, ennemisDeDepart } from '../src/ville/ennemis';
+import { CHIEN, CORBEAU, PERCHOIRS, avancerLesEnnemis, ennemisDeDepart, enDanger, positionDuCorbeau } from '../src/ville/ennemis';
 import { type EtatDeLaVille, VIE_MAX, etatDeDepart } from '../src/ville/etat';
 import { Facades, IMAGES_DE_LA_MARCHE, IMAGES_DE_LA_VILLE, type NomDImage } from '../src/ville/facades';
 import { POSES, type Pose } from '../src/ville/lutins';
@@ -93,6 +93,22 @@ describe('les corbeaux', () => {
     jouer(file, 'avancer'); // deux cases plus loin
     attendre(file, CORBEAU.plongee);
     expect(file.vie).toBe(VIE_MAX);
+  });
+
+  it('le dernier corbeau chassé en plein vol : le calme revient (la musique de la nuit aussi)', () => {
+    const etat = etatEn(10, 4, 'est');
+    etat.ennemis.corbeaux = [etat.ennemis.corbeaux[0]];
+    const c = etat.ennemis.corbeaux[0];
+    c.etat = 'remonte';
+    c.ecoule = 5;
+    c.touches = CORBEAU.boules - 1;
+    expect(enDanger(etat.ennemis)).toBe(true);
+    // Une boule qui arrive pile sur lui à ce pas.
+    const p = positionDuCorbeau(c);
+    etat.boule = { x: p.x, y: p.y, dx: 0, dy: 0, parcouru: 0, eclat: 0 };
+    const ev = avancerLeCombat(etat);
+    expect(c.etat).toBe('parti');
+    expect(ev).toContain('calme');
   });
 
   it('deux boules de neige le font partir pour de bon', () => {

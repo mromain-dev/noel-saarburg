@@ -136,16 +136,19 @@ class Musique {
    */
   sauterA(ordre: number, temps: number, fondu = 0.5): void {
     const s = audio.sortie;
-    const lecteur = this.lecteur;
+    const p = this.platines[this.active];
     const nom = this.courant;
-    if (!s || !lecteur || !nom) return;
+    if (!s || !p || !nom) return;
+    const lecteur = p.lecteur;
+    // Si la platine reçoit un autre ordre pendant le fondu (arrêt, autre départ), le saut n'a plus lieu.
+    const jeton = p.jeton;
     const g = lecteur.output.gain;
     const t = s.ctx.currentTime;
     g.cancelScheduledValues(t);
     g.setValueAtTime(g.value, t);
     g.linearRampToValueAtTime(0, t + fondu);
     window.setTimeout(() => {
-      if (this.courant !== nom) return;
+      if (p.jeton !== jeton || this.platines[this.active] !== p || this.courant !== nom) return;
       lecteur.send({ type: 'play', order: ordre });
       const t2 = s.ctx.currentTime;
       this.debut = t2 - temps;
