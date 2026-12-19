@@ -70,6 +70,8 @@ export type Mode =
   | 'defaite'
   /** Le dernier point de contrôle de la dernière étape est passé : la fin se joue. */
   | 'arrivee'
+  /** Une étape courue seule (`uneSeule`) : son dernier point de contrôle est passé, la route se fige dans l'éclat blanc. */
+  | 'bout'
   | 'fini';
 
 export interface EtatDeLaRoute {
@@ -83,6 +85,11 @@ export interface EtatDeLaRoute {
 
   /** L'étape, de 0 (2026) à 4 (1986). */
   etape: number;
+  /**
+   * L'étape est courue seule, lancée par le fil (src/scenes/fil.ts) : à son bout, la route s'arrête (`etape-finie`)
+   * au lieu d'enchaîner l'étape suivante. Faux : les cinq étapes d'affilée (l'adresse `#route`).
+   */
+  uneSeule: boolean;
   /** En mètres depuis le départ de l'étape. */
   z: number;
   /** De −1 à 1 : les deux bords de la route ; au-delà, la neige du bas-côté. */
@@ -186,8 +193,11 @@ export function heureDe(etape: number, part: number): number {
   return etape < 4 ? etape * 0.25 + 0.25 * p : 1 + 0.5 * p;
 }
 
-/** Le départ de la course. `etape` : pour commencer plus loin (les tests, l'adresse `#route-3`). */
-export function etatDeDepart(graine: number, etapeVoulue = 0): EtatDeLaRoute {
+/**
+ * Le départ de la course. `etape` : pour commencer plus loin (le fil, les tests, l'adresse `?etape=3`).
+ * `uneSeule` : l'étape s'arrête à son bout (le fil) ; sans lui, la course va jusqu'au bout de la cinquième.
+ */
+export function etatDeDepart(graine: number, etapeVoulue = 0, uneSeule = false): EtatDeLaRoute {
   // Une étape mal écrite (« ?etape=1.5 ») retombe sur une vraie étape.
   const etape = Math.max(0, Math.min(ETAPES.length - 1, Math.trunc(etapeVoulue) || 0));
   const r = ETAPES[etape];
@@ -198,6 +208,7 @@ export function etatDeDepart(graine: number, etapeVoulue = 0): EtatDeLaRoute {
     mode: 'depart',
     attente: COMPTE_A_REBOURS,
     etape,
+    uneSeule,
     z: 0,
     x: 0,
     vitesse: 0,

@@ -3,7 +3,8 @@
  *
  * - La boîte à cinq rapports, le turbo, l'inertie latérale, la dérive et les sauts sur crêtes sont calculés dans `physique.ts`.
  * - Un sapin, un tronc, une congère : arrêt net, deux secondes, puis on repart au milieu de la route.
- * - Les points de contrôle rendent du temps ; le dernier de l'étape fait reculer l'année (`controle.ts`).
+ * - Les points de contrôle rendent du temps ; le dernier de l'étape fait reculer l'année (`controle.ts`). Une étape
+ *   courue seule (`uneSeule`, le fil) s'arrête là : l'éclat blanc tenu, puis `etape-finie`.
  * - La météo : la neige au sol baisse l'adhérence et la pointe, le verglas fait glisser sur ses plaques, le vent pousse.
  * - La circulation (`circulation.ts`) : toucher une voiture coûte de la vitesse ; le passage à niveau (`dangers.ts`) :
  *   ses barrières baissées et son train arrêtent net, comme un sapin.
@@ -95,6 +96,9 @@ export type Evenement =
   | 'defaite'
   | 'arrivee'
   | 'fini'
+  /** Une étape courue seule : son dernier point de contrôle (l'éclat monte), puis, l'éclat tenu, son bout (le fil reprend la main). */
+  | 'bout'
+  | 'etape-finie'
   /** Le temps va changer dans cinq secondes (la voix, le ciel au loin). */
   | 'meteo-annoncee'
   /** Le temps change (trois secondes de fondu). */
@@ -188,7 +192,8 @@ export function avancer(e: EtatDeLaRoute, c: Conduite): Evenement[] {
 function unPas(e: EtatDeLaRoute, c: Conduite): Evenement[] {
   const ev: Evenement[] = [];
   e.pas++;
-  if (e.eclat > 0) e.eclat--;
+  // Au bout d'une étape courue seule, l'éclat blanc reste plein jusqu'à la fin.
+  if (e.eclat > 0 && e.mode !== 'bout') e.eclat--;
   if (c.radio && e.mode !== 'defaite' && e.mode !== 'fini') {
     e.station = (e.station + 1) % STATIONS;
     e.stationPas = e.pas;
@@ -227,6 +232,16 @@ function unPas(e: EtatDeLaRoute, c: Conduite): Evenement[] {
       meteo(e, ev);
       return ev;
     }
+    case 'bout':
+      // La route se fige dans le blanc : plus de chronomètre, le moteur retombe au ralenti ; puis le fil reprend la main.
+      e.regime += (RALENTI - e.regime) * 0.2;
+      e.freine = 0;
+      e.attente--;
+      if (e.attente <= 0) {
+        e.mode = 'fini';
+        ev.push('etape-finie');
+      }
+      return ev;
     case 'defaite':
     case 'fini':
       return ev;
@@ -289,7 +304,7 @@ function unPas(e: EtatDeLaRoute, c: Conduite): Evenement[] {
     e.hauteur = 0;
     e.vy = 0;
   }
-  if (controles.includes('arrivee')) return ev;
+  if (controles.includes('arrivee') || controles.includes('bout')) return ev;
   meteo(e, ev);
   tic(e, ev);
   return ev;
