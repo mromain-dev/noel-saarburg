@@ -1,5 +1,5 @@
-/** Résolution interne du jeu : la basse résolution PAL de l'Amiga. */
-export const W = 320;
+/** Résolution interne du jeu : 456 × 256 (format 16/9, élargi depuis le 320 × 256 PAL de l'Amiga). */
+export const W = 456;
 export const H = 256;
 
 /** La logique du jeu avance par pas fixes, au rythme d'un Amiga PAL. L'affichage, lui, suit l'écran. */

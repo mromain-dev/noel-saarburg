@@ -8,6 +8,8 @@ import { H, W } from '../config';
 
 /** La largeur gardée de chaque côté de l'image pour la manette à l'écran, en pixels CSS. */
 export const RESERVE_COTE = 104;
+/** La largeur minimale d'une bande laissée par l'image en plein écran pour y poser la manette sans chevaucher le jeu. */
+export const BANDE_MIN = 100;
 /** La hauteur gardée sous l'image, quand la manette se met dessous (un téléphone tenu debout). */
 export const RESERVE_BAS = 150;
 
@@ -22,8 +24,8 @@ export function zoomDuJeu(largeur: number, hauteur: number, dpr: number): number
   return entier >= 2 ? entier / dpr : Math.min(l / W, h / H);
 }
 
-/** Où se met la manette à l'écran : de part et d'autre de l'image, ou dessous. */
-export type PlaceDeLaManette = 'cotes' | 'bas';
+/** Où se met la manette à l'écran : dans les bandes latérales, par-dessus le jeu, ou dessous (écran debout). */
+export type PlaceDeLaManette = 'bandes' | 'par-dessus' | 'dessous';
 
 export interface Cadre {
   zoom: number;
@@ -34,13 +36,19 @@ export interface Cadre {
 }
 
 /**
- * Le cadre du jeu. Sans manette à l'écran, l'image prend toute la place. Avec, on garde à la manette une bande
- * de chaque côté ou dessous, celle qui laisse l'image la plus grande (les côtés si c'est égal : on tient le téléphone couché).
+ * Le cadre du jeu. Sans manette à l'écran, l'image prend toute la place.
+ * Avec, sur un écran couché, l'image ne rapetisse jamais :
+ * - si les bandes noires font au moins BANDE_MIN de chaque côté : « bandes » ;
+ * - sinon : « par-dessus », l'image garde son zoom maximal.
+ * Sur un écran debout : « dessous », on garde RESERVE_BAS sous l'image.
  */
 export function choisirLeCadre(vw: number, vh: number, dpr: number, manette: boolean): Cadre {
-  if (!manette) return { zoom: zoomDuJeu(vw, vh, dpr), place: null, hauteur: vh };
-  const cotes = zoomDuJeu(vw - 2 * RESERVE_COTE, vh, dpr);
-  const bas = zoomDuJeu(vw, vh - RESERVE_BAS, dpr);
-  if (cotes >= bas) return { zoom: cotes, place: 'cotes', hauteur: vh };
-  return { zoom: bas, place: 'bas', hauteur: vh - RESERVE_BAS };
+  const plein = zoomDuJeu(vw, vh, dpr);
+  if (!manette) return { zoom: plein, place: null, hauteur: vh };
+  if (vw > vh) {
+    const bande = (vw - W * plein) / 2;
+    if (bande >= BANDE_MIN) return { zoom: plein, place: 'bandes', hauteur: vh };
+    return { zoom: plein, place: 'par-dessus', hauteur: vh };
+  }
+  return { zoom: zoomDuJeu(vw, vh - RESERVE_BAS, dpr), place: 'dessous', hauteur: vh - RESERVE_BAS };
 }

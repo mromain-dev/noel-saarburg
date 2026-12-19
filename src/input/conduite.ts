@@ -11,6 +11,7 @@
  *   deux doigts freinent ; le poste, en haut de l'écran, change de station.
  */
 
+import { W } from '../config';
 import type { PadState } from './gamepad';
 
 export interface Conduite {
@@ -24,7 +25,7 @@ export interface Conduite {
   radio: boolean;
 }
 
-/** Un doigt posé, en pixels du jeu (320 × 256). */
+/** Un doigt posé, en pixels du jeu (`W` × `H`). */
 export interface Doigt {
   x: number;
   y: number;
@@ -49,7 +50,7 @@ export const AU_REPOS: Readonly<Conduite> = { volant: 0, gaz: 0, frein: 0, radio
 export const HAUT_DU_POSTE = 24;
 
 /** La largeur de l'écran, pour couper en deux moitiés. */
-const LARGEUR = 320;
+const LARGEUR = W;
 
 const GAUCHE = new Set(['ArrowLeft', 'KeyA']);
 const DROITE = new Set(['ArrowRight', 'KeyD']);

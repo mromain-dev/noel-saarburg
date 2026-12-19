@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { H, W } from '../src/config';
-import { RESERVE_BAS, RESERVE_COTE, choisirLeCadre, zoomDuJeu } from '../src/core/cadre';
+import { BANDE_MIN, RESERVE_BAS, choisirLeCadre, zoomDuJeu } from '../src/core/cadre';
 import { pollPads } from '../src/input/gamepad';
 import {
   DISPOSITIONS,
@@ -15,12 +15,14 @@ import {
   tenirLeBouton,
   toutLacher,
   uneVraieManetteSert,
+  zoneLibreAEcran,
 } from '../src/input/manetteAEcran';
 
 /** Des écrans qu'on rencontre : téléphones couchés et debout, tablettes, ordinateurs. */
 const ECRANS: readonly [string, number, number, number][] = [
+  ['Xiaomi 12 Pro couché', 915, 411, 3.5],
   ['téléphone couché', 800, 360, 3],
-  ['téléphone couché, étroit', 640, 360, 2],
+  ['téléphone couché, étroit', 640, 360, 3],
   ['grand téléphone couché', 915, 412, 2.625],
   ['téléphone debout', 360, 780, 3],
   ['petit téléphone debout', 320, 568, 2],
@@ -49,25 +51,35 @@ describe('le cadre', () => {
     }
   });
 
-  it('avec elle, l’image lui laisse une bande de chaque côté, ou dessous quand on tient l’écran debout', () => {
-    expect(choisirLeCadre(800, 360, 3, true).place).toBe('cotes');
-    expect(choisirLeCadre(1024, 768, 2, true).place).toBe('cotes');
-    expect(choisirLeCadre(360, 780, 3, true).place).toBe('bas');
+  it('choisit tout seul bandes, par-dessus ou dessous sans jamais rapetisser l’image couché', () => {
+    expect(choisirLeCadre(915, 411, 3.5, true).place).toBe('bandes');
+    expect(choisirLeCadre(800, 360, 3, true).place).toBe('par-dessus');
+    expect(choisirLeCadre(640, 360, 3, true).place).toBe('par-dessus');
+    expect(choisirLeCadre(1024, 768, 2, true).place).toBe('par-dessus');
+    expect(choisirLeCadre(360, 780, 3, true).place).toBe('dessous');
     for (const [nom, vw, vh, dpr] of ECRANS) {
       const c = choisirLeCadre(vw, vh, dpr, true);
       const j = imageDuJeu(vw, vh, dpr);
-      if (c.place === 'cotes') expect(j.x, nom).toBeGreaterThanOrEqual(RESERVE_COTE - 1);
-      else expect(vh - (j.y + j.h), nom).toBeGreaterThanOrEqual(RESERVE_BAS - 1);
+      if (vw > vh) expect(c.zoom, nom).toBe(choisirLeCadre(vw, vh, dpr, false).zoom);
+      if (c.place === 'bandes') expect(j.x, nom).toBeGreaterThanOrEqual(BANDE_MIN - 0.01);
+      else if (c.place === 'dessous') expect(vh - (j.y + j.h), nom).toBeGreaterThanOrEqual(RESERVE_BAS - 1);
     }
   });
 
-  it('sur un téléphone couché, l’image ne rapetisse pas : les bandes noires suffisent déjà', () => {
-    expect(choisirLeCadre(800, 360, 3, true).zoom).toBe(choisirLeCadre(800, 360, 3, false).zoom);
+  it('sur un téléphone couché, l’image ne rapetisse pas : bandes ou par-dessus', () => {
+    for (const [vw, vh, dpr] of [
+      [915, 411, 3.5],
+      [800, 360, 3],
+      [640, 360, 3],
+      [1024, 768, 2],
+    ] as const) {
+      expect(choisirLeCadre(vw, vh, dpr, true).zoom).toBe(choisirLeCadre(vw, vh, dpr, false).zoom);
+    }
   });
 });
 
 describe('la place des commandes', () => {
-  it('dans chaque épreuve et sur chaque écran : dans la fenêtre, hors de l’image, sans se chevaucher', () => {
+  it('dans chaque épreuve et sur chaque écran : dans la fenêtre, hors de la zone libre, sans se chevaucher', () => {
     for (const [nom, vw, vh, dpr] of ECRANS) {
       const jeu = imageDuJeu(vw, vh, dpr);
       for (const [epreuve, d] of Object.entries(DISPOSITIONS) as [string, Disposition][]) {
@@ -75,6 +87,7 @@ describe('la place des commandes', () => {
         expect(p, `${nom}, ${epreuve}`).not.toBeNull();
         if (!p) continue;
         const toutes = [p.croix, ...p.boutons];
+        const libre = p.place === 'par-dessus' ? zoneLibreAEcran(jeu, d) : null;
         expect(p.boutons).toHaveLength(d.boutons.length);
         for (const [i, r] of toutes.entries()) {
           const ici = `${nom}, ${epreuve}, commande ${i}`;
@@ -82,15 +95,16 @@ describe('la place des commandes', () => {
           expect(r.y, ici).toBeGreaterThanOrEqual(0);
           expect(r.x + r.l, ici).toBeLessThanOrEqual(vw + 0.01);
           expect(r.y + r.h, ici).toBeLessThanOrEqual(vh + 0.01);
-          expect(seCroisent(r, jeu), ici).toBe(false);
+          if (p.place !== 'par-dessus') expect(seCroisent(r, jeu), ici).toBe(false);
+          if (libre) expect(seCroisent(r, libre), `${ici} (zone libre)`).toBe(false);
           for (const autre of toutes.slice(i + 1)) expect(seCroisent(r, autre), ici).toBe(false);
         }
-        // La zone du pouce : autour de la croix, hors de l'image et des boutons, dans la fenêtre.
+        // La zone du pouce : autour de la croix, hors des boutons, dans la fenêtre.
         const z = p.zoneCroix;
         const ici = `${nom}, ${epreuve}, zone de la croix`;
-        expect(z.x <= p.croix.x && z.y <= p.croix.y + 0.01 && z.x + z.l >= p.croix.x + p.croix.l - 0.01 && z.y + z.h >= p.croix.y + p.croix.h - 0.01, ici).toBe(true);
+        expect(z.x <= p.croix.x + 0.01 && z.y <= p.croix.y + 0.01 && z.x + z.l >= p.croix.x + p.croix.l - 0.01 && z.y + z.h >= p.croix.y + p.croix.h - 0.01, ici).toBe(true);
         expect(z.x >= 0 && z.y >= 0 && z.x + z.l <= vw + 0.01 && z.y + z.h <= vh + 0.01, ici).toBe(true);
-        expect(seCroisent(z, jeu), ici).toBe(false);
+        if (p.place !== 'par-dessus') expect(seCroisent(z, jeu), ici).toBe(false);
         for (const b of p.boutons) expect(seCroisent(z, b), ici).toBe(false);
         // La croix, au moins aussi agrandie que les boutons.
         expect(p.echelleCroix, ici).toBeGreaterThanOrEqual(p.echelle);
@@ -104,29 +118,32 @@ describe('la place des commandes', () => {
   });
 
   it('couché, la croix est à gauche de l’image et les boutons à droite, le principal en bas', () => {
-    const jeu = imageDuJeu(800, 360, 3);
-    const p = placerLesCommandes(800, 360, 3, jeu, DISPOSITIONS.ville);
+    const jeu = imageDuJeu(915, 411, 3.5);
+    const p = placerLesCommandes(915, 411, 3.5, jeu, DISPOSITIONS.route);
     expect(p).not.toBeNull();
     if (!p) return;
+    expect(p.place).toBe('bandes');
     expect(p.croix.x + p.croix.l).toBeLessThanOrEqual(jeu.x);
     for (const b of p.boutons) expect(b.x).toBeGreaterThanOrEqual(jeu.x + jeu.l);
     expect(p.boutons[0].y).toBeGreaterThan(p.boutons[1].y);
   });
 
   it('pas de place du tout : rien', () => {
-    expect(placerLesCommandes(320, 256, 1, { x: 0, y: 0, l: 320, h: 256 }, DISPOSITIONS.plaine)).toBeNull();
+    expect(placerLesCommandes(W, H, 1, { x: 0, y: 0, l: W, h: H }, DISPOSITIONS.plaine)).not.toBeNull();
+    expect(placerLesCommandes(100, 100, 1, { x: 0, y: 0, l: 100, h: 100 }, DISPOSITIONS.plaine)).toBeNull();
   });
 
-  it('les côtés trop serrés : la manette passe dessous, là où le cadre lui a gardé la place', () => {
-    const jeu = imageDuJeu(800, 670, 1.5);
-    expect(choisirLeCadre(800, 670, 1.5, true).place).toBe('bas');
+  it('debout, la manette passe dessous, là où le cadre lui a gardé la place', () => {
+    const jeu = imageDuJeu(360, 780, 3);
+    expect(choisirLeCadre(360, 780, 3, true).place).toBe('dessous');
     for (const d of Object.values(DISPOSITIONS) as Disposition[]) {
-      const p = placerLesCommandes(800, 670, 1.5, jeu, d);
+      const p = placerLesCommandes(360, 780, 3, jeu, d);
       expect(p).not.toBeNull();
       if (!p) continue;
+      expect(p.place).toBe('dessous');
       for (const r of [p.croix, ...p.boutons]) {
         expect(r.y).toBeGreaterThanOrEqual(jeu.y + jeu.h);
-        expect(r.y + r.h).toBeLessThanOrEqual(670 + 0.01);
+        expect(r.y + r.h).toBeLessThanOrEqual(780 + 0.01);
       }
     }
   });

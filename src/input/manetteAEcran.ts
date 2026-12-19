@@ -8,6 +8,8 @@
  * Elle se montre au doigt et se cache dès qu'on touche au clavier ou à une vraie manette.
  */
 
+import { H, W } from '../config';
+import { BANDE_MIN, type PlaceDeLaManette } from '../core/cadre';
 import type { PadState } from './gamepad';
 
 /**
@@ -25,10 +27,19 @@ export interface BoutonAEcran {
   texte: string;
 }
 
+export interface Rect {
+  x: number;
+  y: number;
+  l: number;
+  h: number;
+}
+
 export interface Disposition {
   croix: GenreDeCroix;
   /** Le premier est le bouton principal : le plus près du pouce. */
   boutons: readonly BoutonAEcran[];
+  /** Zone à ne pas couvrir quand la manette est posée par-dessus le jeu, en pixels du jeu (W × H). */
+  zoneLibre?: Rect;
 }
 
 /** Ce que chaque épreuve montre. Les boutons tiennent ce que la vraie manette tient déjà (voir le document de chaque épreuve). */
@@ -48,14 +59,23 @@ export const DISPOSITIONS = {
       { touche: 'west', texte: 'FREIN' },
       { touche: 'north', texte: 'RADIO' },
     ],
+    // La voiture et le milieu de la route.
+    zoneLibre: { x: Math.round(W * 0.28), y: 120, l: Math.round(W * 0.44), h: 112 },
   },
-  etangs: { croix: 'huit', boutons: [{ touche: 'south', texte: 'TOURNE' }] },
+  etangs: {
+    croix: 'huit',
+    boutons: [{ touche: 'south', texte: 'TOURNE' }],
+    // Le milieu de la glace.
+    zoneLibre: { x: Math.round(W * 0.28), y: 76, l: Math.round(W * 0.44), h: 120 },
+  },
   plaine: {
     croix: 'horizontale',
     boutons: [
       { touche: 'south', texte: 'LANCER' },
       { touche: 'down', texte: 'RAMASSER' },
     ],
+    // Peter et le dinosaure.
+    zoneLibre: { x: Math.round(W * 0.28), y: 112, l: Math.round(W * 0.44), h: 108 },
   },
 } as const satisfies Record<string, Disposition>;
 
@@ -81,14 +101,9 @@ const ECHELLE_MAX_CROIX = 4.5;
 /** Le bord laissé autour des commandes, et entre elles, en pixels CSS. */
 const MARGE = 8;
 
-export interface Rect {
-  x: number;
-  y: number;
-  l: number;
-  h: number;
-}
-
 export interface Places {
+  /** Façon retenue pour poser les commandes. */
+  place: PlaceDeLaManette;
   /** Pixels CSS par pixel du dessin. */
   echelle: number;
   /** Celui de la croix, plus grand. */
@@ -108,10 +123,24 @@ function surDesPixelsEntiers(s: number, dpr: number): number {
   return Math.floor(s * dpr + 1e-6) / dpr;
 }
 
+/** Convertit la zone libre (en pixels du jeu) en pixels CSS dans la fenêtre. */
+export function zoneLibreAEcran(jeu: Rect, d: Disposition): Rect | null {
+  if (!d.zoneLibre) return null;
+  const kx = jeu.l / W;
+  const ky = jeu.h / H;
+  return {
+    x: jeu.x + d.zoneLibre.x * kx,
+    y: jeu.y + d.zoneLibre.y * ky,
+    l: d.zoneLibre.l * kx,
+    h: d.zoneLibre.h * ky,
+  };
+}
+
 /**
  * Où se posent les commandes, en pixels CSS, dans une fenêtre de `vw` × `vh` où l'image du jeu occupe `jeu`.
- * Couché : la croix à gauche de l'image, les boutons à droite, en colonne, le principal en bas, sous le pouce.
- * Debout : la croix en bas à gauche, les boutons en bas à droite, le principal au bord. Rien ne touche l'image.
+ * - « bandes » : bandes noires >= BANDE_MIN de chaque côté ; rien ne touche l'image.
+ * - « par-dessus » : écran couché sans bandes assez larges ; la croix en bas à gauche, les boutons en bas à droite, hors de `zoneLibre`.
+ * - « dessous » : écran tenu debout ; sous l'image, rien ne touche l'image.
  * null : pas la place.
  */
 export function placerLesCommandes(vw: number, vh: number, dpr: number, jeu: Rect, d: Disposition): Places | null {
@@ -122,13 +151,13 @@ export function placerLesCommandes(vw: number, vh: number, dpr: number, jeu: Rec
   const dessous = vh - (jeu.y + jeu.h);
   const bande = Math.min(gauche, droite);
 
-  if (bande >= 80) {
-    // Couché : chaque commande tient dans sa bande, et la colonne des boutons dans la hauteur.
-    let s = Math.min((bande - 2 * MARGE) / Math.max(c.l, BOUTON.l), (vh - 2 * MARGE - (n - 1) * MARGE) / (n * BOUTON.h), (vh - 2 * MARGE) / c.h);
+  if (bande >= BANDE_MIN) {
+    // Bandes : chaque commande tient dans sa bande, et la colonne des boutons dans la hauteur.
+    const mh = bande < 120 ? 4 : MARGE;
+    let s = Math.min((bande - 2 * mh) / Math.max(c.l, BOUTON.l), (vh - 2 * MARGE - (n - 1) * MARGE) / (n * BOUTON.h), (vh - 2 * MARGE) / c.h);
     s = surDesPixelsEntiers(Math.min(s, ECHELLE_MAX), dpr);
-    // Trop serré sur les côtés : on essaie dessous (la place gardée par le cadre peut être en bas).
     if (s >= 1) {
-      const sc = Math.max(s, surDesPixelsEntiers(Math.min(ECHELLE_MAX_CROIX, (bande - 2 * MARGE) / c.l, (vh - 2 * MARGE) / c.h), dpr));
+      const sc = Math.max(s, surDesPixelsEntiers(Math.min(ECHELLE_MAX_CROIX, (bande - 2 * mh) / c.l, (vh - 2 * MARGE) / c.h), dpr));
       const cl = c.l * sc;
       const ch = c.h * sc;
       const bl = BOUTON.l * s;
@@ -141,8 +170,34 @@ export function placerLesCommandes(vw: number, vh: number, dpr: number, jeu: Rec
       const haut = borne(vh * 0.62 - total / 2, MARGE, vh - MARGE - total);
       const bx = jeu.x + jeu.l + (droite - bl) / 2;
       const boutons = d.boutons.map((_, i) => ({ x: bx, y: haut + total - bh - i * (bh + MARGE), l: bl, h: bh }));
-      return { echelle: s, echelleCroix: sc, croix, zoneCroix, boutons };
+      return { place: 'bandes', echelle: s, echelleCroix: sc, croix, zoneCroix, boutons };
     }
+  }
+
+  if (vw > vh) {
+    // Par-dessus : croix en bas à gauche, boutons en bas à droite, en évitant la zone libre au milieu.
+    const libre = zoneLibreAEcran(jeu, d);
+    const dispoGauche = libre ? Math.max(0, libre.x - 3 * MARGE) : vw * 0.32 - 3 * MARGE;
+    const dispoDroite = libre ? Math.max(0, vw - (libre.x + libre.l) - 3 * MARGE) : vw * 0.32 - 3 * MARGE;
+    const dispo = Math.min(dispoGauche, dispoDroite);
+    let s = Math.min(dispo / Math.max(c.l, BOUTON.l), (vh - 2 * MARGE - (n - 1) * MARGE) / (n * BOUTON.h), (vh - 2 * MARGE) / c.h);
+    s = surDesPixelsEntiers(Math.min(s, ECHELLE_MAX), dpr);
+    if (s < 1) return null;
+    const sc = Math.max(s, surDesPixelsEntiers(Math.min(ECHELLE_MAX_CROIX, dispo / c.l, (vh - 2 * MARGE) / c.h), dpr));
+    const cl = c.l * sc;
+    const ch = c.h * sc;
+    const bl = BOUTON.l * s;
+    const bh = BOUTON.h * s;
+    const croix = { x: MARGE * 2, y: vh - MARGE * 2 - ch, l: cl, h: ch };
+    // Zone tactile plus large autour de la croix, sans empiéter sur la zone libre ni sur les boutons.
+    const bordMaxX = libre ? libre.x : vw / 2;
+    const zTop = Math.max(0, croix.y - ch * 0.45);
+    const zoneCroix = { x: 0, y: zTop, l: Math.min(bordMaxX, croix.x + cl + MARGE * 2), h: vh - zTop };
+    const total = n * bh + (n - 1) * MARGE;
+    const bas = vh - MARGE * 2;
+    const bx = vw - MARGE * 2 - bl;
+    const boutons = d.boutons.map((_, i) => ({ x: bx, y: bas - bh - i * (bh + MARGE), l: bl, h: Math.min(bh, total) }));
+    return { place: 'par-dessus', echelle: s, echelleCroix: sc, croix, zoneCroix, boutons };
   }
 
   if (dessous >= 60) {
@@ -178,7 +233,7 @@ export function placerLesCommandes(vw: number, vh: number, dpr: number, jeu: Rec
     });
     const bord = Math.min(...boutons.map((b) => b.x));
     const zoneCroix = { x: 0, y: zy, l: (croix.x + cl + bord) / 2, h: vh - zy };
-    return { echelle: s, echelleCroix: sc, croix, zoneCroix, boutons };
+    return { place: 'dessous', echelle: s, echelleCroix: sc, croix, zoneCroix, boutons };
   }
   return null;
 }
