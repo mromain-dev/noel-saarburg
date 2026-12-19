@@ -123,7 +123,11 @@ export class PlaineScene extends Phaser.Scene {
 
     // Le clavier se lit par place de touche (AZERTY et QWERTY jouent pareil).
     const bas = (e: KeyboardEvent) => {
+      // Pendant l'écran « Guru Meditation », la plaine attend en pause : ses touches ne comptent pas.
+      if (this.guruLance) return;
       if (e.code === 'Escape') {
+        if (this.horloge.arretee) return;
+        this.horloge.arreter();
         musique.arreter(0.5);
         this.scene.start('menu');
         return;

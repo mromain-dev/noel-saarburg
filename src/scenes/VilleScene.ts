@@ -260,6 +260,8 @@ export class VilleScene extends Phaser.Scene {
     }
     // Le chat touché, le noir venu : la halte est finie, le fil mène à la suivante (src/scenes/fil.ts).
     if (this.etat.mode === 'fini') {
+      // Une seule fois : les pas qui restent dans cette image ne relancent pas la fin.
+      this.horloge.arreter();
       halteFinie(this, 'ville');
       return;
     }

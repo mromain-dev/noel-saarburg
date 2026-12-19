@@ -3,6 +3,7 @@ import { audio } from '../audio/audio';
 import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
+import { partir } from './partir';
 import { pollPads } from '../input/gamepad';
 import type { RenduDeLaFenetre } from '../ouverture/rendu';
 import { CLOCHES, DEBUTS, MORCEAU_DE_L_INTRO, tempsRecale } from '../ouverture/musique';
@@ -57,13 +58,15 @@ export class OuvertureScene extends Phaser.Scene {
     this.rendu = construireLaFenetre(this);
 
     this.input.on('pointerdown', () => this.geste());
-    this.input.keyboard?.on('keydown', () => this.geste());
+    this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => {
+      if (!ev.repeat) this.geste();
+    });
     this.dessiner();
   }
 
   /** Un appui passe l'intro. */
   private geste(): void {
-    this.scene.start('menu');
+    partir(this, this.horloge, 'menu');
   }
 
   update(_time: number, delta: number): void {
@@ -78,6 +81,7 @@ export class OuvertureScene extends Phaser.Scene {
     const appui = pad.south || pad.east || pad.start;
     if (appui && !this.padAvant) this.geste();
     this.padAvant = appui;
+    if (this.horloge.arretee) return;
     // Les douze coups de minuit, une vraie cloche d'église, une mesure de la musique entre deux ; le dernier plus fort.
     // La musique baisse sous les coups. Si l'image a sauté loin en avant, les coups passés ne sonnent plus.
     const c = CLOCHES.minuit;
@@ -94,7 +98,7 @@ export class OuvertureScene extends Phaser.Scene {
       if (ecrit - LETTRES[this.lettres - 1] < 0.1) audio.doigt();
     }
     // Le titre est écrit : l'écran titre garde cette image et y pose son menu.
-    if (this.t >= FIN_INTRO) this.scene.start('menu', { depuis: 'ouverture' });
+    if (this.t >= FIN_INTRO) partir(this, this.horloge, 'menu', { depuis: 'ouverture' });
   }
 
   private dessiner(): void {

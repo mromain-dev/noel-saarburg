@@ -150,6 +150,8 @@ export class GuruScene extends Phaser.Scene {
   }
 
   private suite(): void {
+    // Une seule fois : les pas qui restent dans cette image ne relancent pas la suite.
+    this.horloge.arreter();
     const { reprendre, suite } = this.donnees;
     if (reprendre) {
       this.scene.resume(reprendre, { apresLaDefaite: true });

@@ -91,7 +91,12 @@ export class PassageScene extends Phaser.Scene {
         audio.lecteurDeDisquette();
         rumble(0.2, 0.4, 120);
       }
-      else if (ev === 'fini') lancer(this, this.vers);
+      else if (ev === 'fini') {
+        // Une seule fois : les pas qui restent dans cette image ne relancent pas la halte.
+        this.horloge.arreter();
+        lancer(this, this.vers);
+        return;
+      }
     }
   }
 

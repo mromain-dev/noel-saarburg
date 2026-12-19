@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
+import { partir } from './partir';
 import { EcranAnime, indexer } from '../gfx/cycle';
 import { pollPads } from '../input/gamepad';
 import { musique } from '../audio/music';
@@ -50,17 +51,19 @@ export class MonteeScene extends Phaser.Scene {
     this.rendu = new RenduDeLaMontee(new EcranAnime(indexer(rgba, source.width, source.height, palette.palette, false), []));
 
     this.input.on('pointerdown', () => this.passer());
-    this.input.keyboard?.on('keydown', () => this.passer());
+    this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => {
+      if (!ev.repeat) this.passer();
+    });
     this.dessiner();
   }
 
   /** Un appui passe l'intro. */
   private passer(): void {
-    this.scene.start('menu');
+    partir(this, this.horloge, 'menu');
   }
 
   private suite(): void {
-    this.scene.start('ouverture');
+    partir(this, this.horloge, 'ouverture');
   }
 
   update(_time: number, delta: number): void {

@@ -81,7 +81,10 @@ export class BouteilleScene extends Phaser.Scene {
     this.rendu = new RenduDeLaBouteille(new EcranAnime(image, cyclesDeLaRiviere(image)), new RenduDeLaMarche(images, paletteMarche.palette), lutins);
 
     this.input.on('pointerdown', () => this.appui());
-    this.input.keyboard?.on('keydown', () => this.appui());
+    // Une touche tenue ne compte qu'une fois : sinon elle ferait défiler toute la lettre.
+    this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => {
+      if (!ev.repeat) this.appui();
+    });
     this.dessiner();
   }
 
@@ -92,8 +95,9 @@ export class BouteilleScene extends Phaser.Scene {
   }
 
   private appui(): void {
+    if (this.horloge.arretee) return;
     if (this.t >= DUREE_BOUTEILLE - 0.05) {
-      this.scene.start('ville');
+      this.versLaVille();
       return;
     }
     this.t = apresUnAppui(this.t);
@@ -116,11 +120,18 @@ export class BouteilleScene extends Phaser.Scene {
     const appui = pad.south || pad.east || pad.start;
     if (appui && !this.padAvant) this.appui();
     this.padAvant = appui;
+    if (this.horloge.arretee) return;
     if (this.t >= DUREE_BOUTEILLE) {
-      this.scene.start('ville');
+      this.versLaVille();
       return;
     }
     this.bruitages();
+  }
+
+  /** La séquence finie : la ville commence, une seule fois. */
+  private versLaVille(): void {
+    this.horloge.arreter();
+    this.scene.start('ville');
   }
 
   /** Les bruitages, calés sur l'image : l'eau des gros plans, le plouf de la main, le papier, le crayon des dessins. */

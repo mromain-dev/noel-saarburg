@@ -25,4 +25,19 @@ describe('pas fixes à 50 par seconde', () => {
     expect(h.avancer(0, () => undefined)).toBe(0);
     expect(h.avancer(-1, () => undefined)).toBe(0);
   });
+
+  it('arrêtée, ne joue plus un seul pas, pas même ceux qui restaient dans l’image', () => {
+    const h = new PasFixe(PAS);
+    let departs = 0;
+    // Cinq pas dans une seule image ; au premier, l'écran passe la main.
+    const n = h.avancer(5 * PAS, () => {
+      departs++;
+      h.arreter();
+    });
+    expect(n).toBe(1);
+    expect(departs).toBe(1);
+    expect(h.arretee).toBe(true);
+    expect(h.avancer(1, () => departs++)).toBe(0);
+    expect(departs).toBe(1);
+  });
 });

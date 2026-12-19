@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { H, PAS, W } from '../config';
 import { generateur } from '../core/hasard';
 import { PasFixe } from '../core/pasFixe';
+import { partir } from './partir';
 import { glyphPixels } from '../gfx/glyphs';
 import { pollPads } from '../input/gamepad';
 
@@ -44,12 +45,14 @@ export class HubScene extends Phaser.Scene {
     if (this.textures.exists('hub')) this.textures.remove('hub');
     this.surcouche = this.textures.addCanvas('hub', canvas)!;
     this.add.image(0, 0, 'hub').setOrigin(0);
-    this.input.keyboard?.on('keydown', () => this.appui());
+    this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => {
+      if (!ev.repeat) this.appui();
+    });
     this.input.on('pointerdown', () => this.appui());
   }
 
   private appui(): void {
-    if (this.pas >= ATTENTE) this.scene.start('menu');
+    if (this.pas >= ATTENTE) partir(this, this.horloge, 'menu');
   }
 
   update(_time: number, delta: number): void {

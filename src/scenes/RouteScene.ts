@@ -14,7 +14,7 @@ import { type EtatDeLaRoute, etatDeDepart } from '../route/etat';
 import { METEOS, type Meteo, effetsDuMoment, souffle } from '../route/meteo';
 import { type Dessins, PALETTE, dessins } from '../route/dessins';
 import { type ImageDeLaRoute, dessinsAvecImages } from '../route/images';
-import { MOTEUR, MOTEUR_SEUL, type Radio, avancerLaRadio, hauteurDuMoteur, radioEteinte, tempsDeLOrdre } from '../route/musique';
+import { FONDUS, MOTEUR, MOTEUR_SEUL, type Radio, avancerLaRadio, hauteurDuMoteur, ordreA, radioEteinte, tempsDeLOrdre } from '../route/musique';
 import { partDuNoir } from '../route/poursuite';
 import { RenduDeLaRoute } from '../route/rendu';
 import type { DonneesDuGuru } from './GuruScene';
@@ -105,7 +105,7 @@ export class RouteScene extends Phaser.Scene {
     montrerLaManetteAEcran(this, DISPOSITIONS.route);
     const params = new URLSearchParams(window.location.search);
     const graine = graineDuCode(params.get('code') ?? '') ?? GRAINE_DU_JEU;
-    const etape = Math.max(0, Math.min(4, this.etapeDuFil ?? (Number(params.get('etape') ?? 0) || 0)));
+    const etape = Math.max(0, Math.min(4, Math.trunc(this.etapeDuFil ?? (Number(params.get('etape') ?? 0) || 0))));
     this.horloge = new PasFixe(PAS);
     this.etat = etatDeDepart(graine, etape);
     const meteo = params.get('meteo') as Meteo | null;
@@ -192,6 +192,8 @@ export class RouteScene extends Phaser.Scene {
       audio.arreterLeMoteur();
       audio.arreterLeDerapage();
       musique.arreter(0.5);
+      // Une seule fois : les pas qui restent dans cette image ne relancent pas la fin.
+      this.horloge.arreter();
       halteFinie(this, 'route-5');
       return;
     }
@@ -274,7 +276,15 @@ export class RouteScene extends Phaser.Scene {
   /** Demande à la radio ce qu'elle doit jouer, et le fait. */
   private suivreLaRadio(silence: boolean): void {
     const c = avancerLaRadio(this.radio, { station: this.etat.station, epoque: this.etat.etape, silence }, musique.position());
-    if (!c) return;
+    if (!c) {
+      // Le son n'a été débloqué qu'après le départ (adresse directe) : la station voulue part maintenant.
+      const voulu = this.radio.morceau;
+      if (voulu && musique.courant !== voulu && audio.sortie) {
+        const ordre = ordreA(musique.position());
+        musique.enchainer(voulu, FONDUS.entree, ordre, tempsDeLOrdre(ordre));
+      }
+      return;
+    }
     if ('arreter' in c) musique.arreter(c.arreter);
     else musique.enchainer(c.jouer, c.fondu, c.ordre, tempsDeLOrdre(c.ordre));
   }

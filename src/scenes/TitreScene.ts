@@ -4,6 +4,7 @@ import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
 import { bayer, rgb } from '../gfx/palette';
 import { PasFixe } from '../core/pasFixe';
+import { partir } from './partir';
 import { indexer } from '../gfx/cycle';
 import { pollPads } from '../input/gamepad';
 import { tempsDImpact } from '../titre/lettres';
@@ -110,7 +111,10 @@ export class TitreScene extends Phaser.Scene {
     this.rendu = new RenduDuTitre(lire('titre-nebuleuse', paletteNebuleuse.palette), logo);
 
     this.input.on('pointerdown', () => this.appui());
-    this.input.keyboard?.on('keydown', () => this.appui());
+    // Une touche tenue ne compte qu'une fois : elle relancerait le logo en boucle.
+    this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => {
+      if (!ev.repeat) this.appui();
+    });
     // Dans un jeu : si le son tourne déjà (l'intro qui repasse), ou pour les essais automatiques, on part tout de suite.
     const essai = new URLSearchParams(window.location.search).has('test');
     if (this.suite && (essai || audio.sortie?.ctx.state === 'running')) this.lancer();
@@ -119,7 +123,8 @@ export class TitreScene extends Phaser.Scene {
 
   /** Un appui : sur la page à part, il lance ou relance la séquence ; dans un jeu, il passe à la suite. */
   private appui(): void {
-    if (this.suite && !this.attente) this.scene.start(this.suite);
+    if (this.horloge.arretee) return;
+    if (this.suite && !this.attente) partir(this, this.horloge, this.suite);
     else this.lancer();
   }
 
@@ -160,6 +165,7 @@ export class TitreScene extends Phaser.Scene {
     const appui = pad.south || pad.east || pad.start;
     if (appui && !this.padAvant) this.appui();
     this.padAvant = appui;
+    if (this.horloge.arretee) return;
     if (this.attente) {
       this.tAttente += PAS;
       return;
@@ -169,12 +175,12 @@ export class TitreScene extends Phaser.Scene {
     const position = musique.position();
     if (position !== null && Math.abs(position - this.t) > 0.06) this.t = position;
     if (this.t >= DEBUT_DE_LA_NEIGE) this.neiger();
-    // Le bruit de chaque choc sur la barrière.
+    // Le bruit de chaque choc sur la barrière. Si l'image a sauté loin en avant (onglet caché), les chocs passés ne sonnent plus.
     while (this.impactsJoues < IMPACTS.length && this.t >= tempsDImpact(this.impactsJoues)) {
-      audio.barriere(this.impactsJoues === IMPACTS.length - 1 ? 1 : this.impactsJoues >= 8 ? 0.35 : 0.5);
+      if (this.t - tempsDImpact(this.impactsJoues) <= 0.5) audio.barriere(this.impactsJoues === IMPACTS.length - 1 ? 1 : this.impactsJoues >= 8 ? 0.35 : 0.5);
       this.impactsJoues++;
     }
-    if (this.suite && this.t >= this.fin) this.scene.start(this.suite);
+    if (this.suite && this.t >= this.fin) partir(this, this.horloge, this.suite);
   }
 
   private dessiner(): void {

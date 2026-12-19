@@ -73,6 +73,8 @@ export class EtangsScene extends Phaser.Scene {
     const bas = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement) return;
       if (e.code === 'Escape') {
+        if (this.horloge.arretee) return;
+        this.horloge.arreter();
         this.scene.start('menu');
         return;
       }

@@ -3,6 +3,7 @@ import { audio } from '../audio/audio';
 import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
+import { partir } from './partir';
 import { EcranAnime, indexer } from '../gfx/cycle';
 import { pollPads } from '../input/gamepad';
 import { CYCLES_DES_IMAGES } from '../marche/decor';
@@ -67,17 +68,19 @@ export class MarcheScene extends Phaser.Scene {
     this.rendu = new RenduDeLaMarche(images, palette.palette);
 
     this.input.on('pointerdown', () => this.passer());
-    this.input.keyboard?.on('keydown', () => this.passer());
+    this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => {
+      if (!ev.repeat) this.passer();
+    });
     this.dessiner();
   }
 
   /** Un appui passe l'intro. */
   private passer(): void {
-    this.scene.start('menu');
+    partir(this, this.horloge, 'menu');
   }
 
   private suite(): void {
-    this.scene.start('montee');
+    partir(this, this.horloge, 'montee');
   }
 
   update(_time: number, delta: number): void {
@@ -91,6 +94,7 @@ export class MarcheScene extends Phaser.Scene {
     const appui = pad.south || pad.east || pad.start;
     if (appui && !this.padAvant) this.passer();
     this.padAvant = appui;
+    if (this.horloge.arretee) return;
     // Devant la fonderie, une cloche grave sonne une fois, sur un temps fort : elle annonce celle de minuit.
     // (Si l'image a sauté loin en avant, la cloche passée ne sonne plus.)
     if (!this.clocheSonnee && this.t >= TEMPS_MARCHE.cloche) {

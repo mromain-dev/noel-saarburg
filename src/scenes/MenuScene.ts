@@ -158,11 +158,15 @@ export class MenuScene extends Phaser.Scene {
     if (this.sortie >= 0) {
       this.sortie += PAS;
       if (this.sortie >= DUREES.sortie) {
+        // Une seule fois : les pas qui restent dans cette image ne relancent pas l'écran suivant.
+        this.horloge.arreter();
         if (this.suite === 'continuer') continuer(this);
         else this.scene.start(this.suite, this.suite === 'titre' ? STUDIO : undefined);
       }
       return;
     }
+    // Arrivé sans son (adresse directe) : la musique part dès que le son est débloqué.
+    if (musique.courant === null && audio.sortie) musique.jouer(MORCEAU_DE_L_INTRO, 1.5, true, ORDRE_DU_MENU, DEBUT_DU_MENU);
     const pad = pollPads();
     const maintenant = { haut: pad.up || pad.y < -0.5, bas: pad.down || pad.y > 0.5, valider: pad.south || pad.start };
     const avant = this.padAvant;
