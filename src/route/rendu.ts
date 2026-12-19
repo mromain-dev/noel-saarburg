@@ -901,9 +901,11 @@ export class RenduDeLaRoute {
     const d = r.d[k] + (r.d[k + 1] - r.d[k]) * f;
     const y0 = Math.max(0, Math.round(y - POUTRE[1] * e));
     const y1 = Math.min(VUE_H, Math.round(y - POUTRE[0] * e));
+    // La poutre sortie de l'image (par le haut, juste avant de passer dessous) : rien à tracer, pas même une ligne.
+    if (y1 <= 0 || y0 >= VUE_H) return;
     const x0 = Math.max(0, Math.round(cx - 1.25 * dm));
     const x1 = Math.min(W, Math.round(cx + 1.25 * dm));
-    for (let yy = y0; yy < Math.max(y1, y0 + 1); yy++)
+    for (let yy = y0; yy < Math.min(VUE_H, Math.max(y1, y0 + 1)); yy++)
       for (let x = x0; x < x1; x++) {
         const case_ = Math.floor((x - cx) / Math.max(1, dm * 0.12)) + (yy - y0 > (y1 - y0) / 2 ? 1 : 0);
         const i = yy * W + x;
@@ -947,7 +949,9 @@ export class RenduDeLaRoute {
     for (const v of e.vehicules) {
       const vz = this.zVu(v);
       if (vz < zA || vz >= zA + TRONCON) continue;
-      poser(vz, v.x, v.sorte === 'chasse-neige' ? this.d.chasseNeige : autres[sensDe(v) > 0 ? 'dos' : 'face'][v.couleur % autres.dos.length]);
+      // De dos et de face n'ont pas toujours autant de modèles (une image en remplace cinq) : chacun compte les siens.
+      const modeles = autres[sensDe(v) > 0 ? 'dos' : 'face'];
+      poser(vz, v.x, v.sorte === 'chasse-neige' ? this.d.chasseNeige : modeles[v.couleur % modeles.length]);
     }
     // La voiture noire, et, au bout de la dernière étape, la grande maison.
     const n = e.noire;

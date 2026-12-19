@@ -4,7 +4,7 @@ import type { Conduite } from '../src/input/conduite';
 import { GRAINE_DU_JEU } from '../src/route/code';
 import { LONGUEUR_VOITURE, NAISSANCE, avancerLaCirculation, sensDe } from '../src/route/circulation';
 import { avancer, reprendre, traceEnCours } from '../src/route/conduite';
-import { CHASSE_NEIGE, PASSAGE, barrieresBaissees, entreLesBarrieres, passageANiveau, railsDe } from '../src/route/dangers';
+import { CHASSE_NEIGE, PASSAGE, arriveSousLaBarriere, barrieresBaissees, entreLesBarrieres, feuxDuPassage, passageANiveau, railsDe } from '../src/route/dangers';
 import { C } from '../src/route/dessins';
 import { type EtatDeLaRoute, PAS_PAR_SECONDE, type Vehicule, etatDeDepart } from '../src/route/etat';
 import { RenduDeLaRoute, allumeesSurLaRoute } from '../src/route/rendu';
@@ -295,5 +295,39 @@ describe('l’image de la circulation (src/route/rendu.ts)', () => {
     expect(m[C.signalA]).toBe(C.signalA);
     expect(m[C.signalB]).toBe(C.signalB);
     expect(sensDe(voiture(e, 10, -0.4, -15))).toBe(-1);
+  });
+});
+
+describe('le passage à niveau, ses bords (src/route/dangers.ts)', () => {
+  it('pas de trou entre « dessous » et « sur le point d’arriver » : la barrière attend un nez arrêté juste sous elle', () => {
+    const e = enCourse(2);
+    const rails = 500;
+    const avant = rails - PASSAGE.barriere;
+    for (const dz of [-0.3, 0, 0.02, 0.05, 0.3]) {
+      e.z = avant + dz - LONGUEUR_VOITURE;
+      e.vitesse = 0;
+      expect(entreLesBarrieres(e.z, rails) || arriveSousLaBarriere(e, rails), `nez à ${dz} m`).toBe(true);
+    }
+  });
+
+  it('tant que les barrières barrent la route, les feux clignotent', () => {
+    const e = enCourse(2);
+    e.passage = 'rouvre';
+    for (let p = 0; p <= PASSAGE.baisse + PASSAGE.rouvre; p++) {
+      e.passagePas = p;
+      for (const pas of [0, 20]) {
+        e.pas = pas;
+        if (barrieresBaissees(e)) expect(feuxDuPassage(e), `pas ${p}`).not.toBe(0);
+      }
+    }
+  });
+});
+
+describe('le départ (src/route/etat.ts)', () => {
+  it('une étape mal écrite (« ?etape=1.5 ») retombe sur une vraie étape', () => {
+    for (const [voulue, etape] of [[1.5, 1], [-2, 0], [Number.NaN, 0], [9, 4]] as const) {
+      expect(() => etatDeDepart(GRAINE_DU_JEU, voulue)).not.toThrow();
+      expect(etatDeDepart(GRAINE_DU_JEU, voulue).etape).toBe(etape);
+    }
   });
 });

@@ -171,8 +171,11 @@ export function avancerLaMeteo(e: EtatDeLaRoute, part: number, abrite: boolean):
   } else {
     // La fin de l'étape 5 : la neige, annoncée comme les autres.
     if (derniere && part >= FIN_EN_NEIGE && e.suivante !== 'neige') {
-      if (e.meteo === 'neige') e.avantChangement = JAMAIS;
-      else {
+      if (e.meteo === 'neige') {
+        // Il neige déjà : il neigera jusqu'au bout, et le temps annoncé avant n'arrivera plus.
+        e.avantChangement = JAMAIS;
+        e.suivante = null;
+      } else {
         e.suivante = 'neige';
         e.avantChangement = Math.min(e.avantChangement, ANNONCE);
         ev = 'meteo-annoncee';

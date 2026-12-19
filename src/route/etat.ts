@@ -187,7 +187,9 @@ export function heureDe(etape: number, part: number): number {
 }
 
 /** Le départ de la course. `etape` : pour commencer plus loin (les tests, l'adresse `#route-3`). */
-export function etatDeDepart(graine: number, etape = 0): EtatDeLaRoute {
+export function etatDeDepart(graine: number, etapeVoulue = 0): EtatDeLaRoute {
+  // Une étape mal écrite (« ?etape=1.5 ») retombe sur une vraie étape.
+  const etape = Math.max(0, Math.min(ETAPES.length - 1, Math.trunc(etapeVoulue) || 0));
   const r = ETAPES[etape];
   const e: EtatDeLaRoute = {
     graine,

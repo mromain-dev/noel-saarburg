@@ -37,6 +37,18 @@ function etat(etape: number, z: number): EtatDeLaRoute {
 }
 
 describe('les images à la place des dessins (src/route/images.ts)', () => {
+  it('une voiture de face sans voiture de dos : les voitures croisées de toutes les couleurs se dessinent', () => {
+    const { dessins: d, palette } = dessinsAvecImages({ 'face-2026': image(40, 30, '#808080') }, PALETTE_D_ESSAI);
+    expect(d.autres[0].face).toHaveLength(1);
+    expect(d.autres[0].dos.length).toBeGreaterThan(1);
+    const rendu = new RenduDeLaRoute(d, palette);
+    const e = etat(0, 300);
+    for (let couleur = 0; couleur < 5; couleur++) {
+      e.vehicules.push({ sorte: 'voiture', z: e.z + 15 + couleur * 6, x: -0.45, v: -15, croisiere: -15, couleur, annee: e.annee, contact: 0, suivi: 0, range: false });
+    }
+    expect(() => rendu.dessiner(e, 0, new Uint8ClampedArray(W * H * 4))).not.toThrow();
+  });
+
   it('sans image, garde les dessins, et la palette des dessins vient d’abord', () => {
     const { dessins: d, palette } = dessinsAvecImages({}, PALETTE_D_ESSAI);
     const ref = dessins();

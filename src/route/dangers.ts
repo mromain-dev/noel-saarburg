@@ -110,7 +110,8 @@ export function sensDuTrain(graine: number): 1 | -1 {
 
 /** La voiture (son arrière en z) est entre les barrières, ou dessous : son nez a passé la première, son arrière pas la seconde. */
 export function entreLesBarrieres(z: number, rails: number): boolean {
-  return z + LONGUEUR_VOITURE > rails - PASSAGE.barriere + 0.05 && z < rails + PASSAGE.barriere + 0.5;
+  // Sans trou entre « dessous » et « sur le point d'arriver » (arriveSousLaBarriere) : la barrière ne tombe jamais sur un nez.
+  return z + LONGUEUR_VOITURE > rails - PASSAGE.barriere && z < rails + PASSAGE.barriere + 0.5;
 }
 
 /**
@@ -186,7 +187,8 @@ export function barrieresBaissees(e: EtatDeLaRoute): boolean {
 /** Les feux clignotent : 0, éteints ; 1 ou 2, celui qui est allumé. */
 export function feuxDuPassage(e: EtatDeLaRoute): 0 | 1 | 2 {
   if (e.passage === 'loin' || e.passage === 'fini') return 0;
-  if (e.passage === 'rouvre' && e.passagePas >= PASSAGE.baisse) return 0;
+  // Ils clignotent tant que les barrières barrent la route : on ne bute pas sur une barrière aux feux éteints.
+  if (e.passage === 'rouvre' && !barrieresBaissees(e)) return 0;
   return Math.floor(e.pas / 20) % 2 === 0 ? 1 : 2;
 }
 
