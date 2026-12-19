@@ -450,6 +450,63 @@ describe('La plaine : la neige qui tombe', () => {
     new RenduDeLaPlaine(b).dessiner(imgB);
     expect(imgA).toEqual(imgB);
   });
+
+  it('suit la fraction entre deux pas pour la neige et les nuages', () => {
+    // Vérifie la neige à pas fixe (dino.avance = 0) : fraction 0 vs fraction 0.85 dans la zone du ciel libre.
+    const e = etatDeDepart(12);
+    e.pas = 500;
+    e.moment = 1;
+    e.dansLeMoment = 400;
+    e.dino.x = 100;
+    e.dino.avance = 0;
+    const rendu = new RenduDeLaPlaine(e);
+    const f0 = image().mots;
+    const f1 = image().mots;
+    rendu.dessiner(f0, 0);
+    rendu.dessiner(f1, 0.85);
+    const couleursNeige = new Set(RAMPE_DE_NEIGE.map((hex) => mot(hex) | 0));
+    let diffNeige = 0;
+    for (let y = 70; y < 140; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        if (f0[i] !== f1[i] && (couleursNeige.has(f0[i] | 0) || couleursNeige.has(f1[i] | 0))) diffNeige++;
+      }
+    }
+    expect(diffNeige).toBeGreaterThan(0);
+
+    // Vérifie les nuages quand la neige est éteinte (calme-1 après la transition) et que dino.avance = 0.
+    const ec = etatDeDepart(12);
+    ec.pas = 5000;
+    ec.moment = 2;
+    ec.dansLeMoment = TRANSITION_NEIGE;
+    ec.dino.x = 400;
+    ec.dino.avance = 0;
+    const renduNuages = new RenduDeLaPlaine(ec);
+    const n0 = image().mots;
+    const n1 = image().mots;
+    renduNuages.dessiner(n0, 0);
+    renduNuages.dessiner(n1, 0.85);
+    let diffNuages = 0;
+    for (let y = 0; y < 65; y++) {
+      for (let x = 0; x < W; x++) {
+        if (n0[y * W + x] !== n1[y * W + x]) diffNuages++;
+      }
+    }
+    // Vérifie à plusieurs pas consécutifs pour être sûr de tomber sur un franchissement de pixel de nuage.
+    if (diffNuages === 0) {
+      for (let p = 5001; p < 5025 && diffNuages === 0; p++) {
+        ec.pas = p;
+        renduNuages.dessiner(n0, 0);
+        renduNuages.dessiner(n1, 0.85);
+        for (let y = 0; y < 65; y++) {
+          for (let x = 0; x < W; x++) {
+            if (n0[y * W + x] !== n1[y * W + x]) diffNuages++;
+          }
+        }
+      }
+    }
+    expect(diffNuages).toBeGreaterThan(0);
+  });
 });
 
 describe('La plaine : la fin mise en scène (étape 6)', () => {

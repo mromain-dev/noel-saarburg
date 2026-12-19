@@ -223,7 +223,7 @@ export function cameraFine(camera: number): number {
 
 /** Le décalage d'un plan (en pixels entiers) pour la caméra fine `c` et la vitesse `vitesse`. */
 export function decalage(c: number, vitesse: number): number {
-  return Math.floor((c * vitesse) / 256);
+  return Math.floor((c * vitesse + 0.5) / 256);
 }
 
 /** Le sol : ses lanières d'herbe, du lointain jusqu'à nous, chacune à sa vitesse. `c` : la caméra fine (cameraFine). */
@@ -495,10 +495,12 @@ export class RenduDeLaPlaine {
       Math.round((ca.lune + (cm.lune - ca.lune) * q) * DOSE),
     );
     // Les nuages, du plus bas au plus haut : ils suivent à peine la caméra, et dérivent tout seuls.
+    const pasFin = e.pas + fraction;
+    const pas256 = Math.round(pasFin * 256);
     const tn = this.teintes.nuages.teinter(heure);
     for (let i = this.nuages.length - 1; i >= 0; i--) {
       const n = this.nuages[i];
-      poserUneBande(pixels, n, decalage(c, n.parallaxe) + ((e.pas * n.derive) >> 8), tn);
+      poserUneBande(pixels, n, Math.floor((c * n.parallaxe + pasFin * n.derive) / 256), tn);
     }
     const oc = decalage(c, PARALLAXE.collines);
     const os = decalage(c, PARALLAXE.sapins);
@@ -577,7 +579,7 @@ export class RenduDeLaPlaine {
 
     // La neige qui tombe, couche du fond (plans 0 et 1), derrière le dinosaure et Peter.
     const neigePresence = this.presenceDeLaNeige();
-    if (neigePresence > 0) this.dessinerLaNeige(pixels, 0, neigePresence);
+    if (neigePresence > 0) this.dessinerLaNeige(pixels, 0, neigePresence, c, pas256);
 
     // Les ombres au sol, sous ce qui marche.
     const ombreAuSol = tsol[6];
@@ -635,7 +637,7 @@ export class RenduDeLaPlaine {
     } else poserUneBande(pixels, this.avant, decalage(c, PARALLAXE.avant), this.teintes.avant.teinter(heure));
 
     // La neige qui tombe, couche de devant (plan 2, cristaux), devant les personnages et le premier plan.
-    if (neigePresence > 0) this.dessinerLaNeige(pixels, 1, neigePresence);
+    if (neigePresence > 0) this.dessinerLaNeige(pixels, 1, neigePresence, c, pas256);
 
     // Les boules qui restent, en haut à gauche (cachées quand le dinosaure se repose à l'aube).
     const auRepos = e.moment === AUBE && e.dino.pose !== 'marche';
@@ -668,13 +670,12 @@ export class RenduDeLaPlaine {
 
   /**
    * Dessine la neige qui tombe (`couche` 0 : derrière les personnages, plans 0 et 1 ; 1 : devant, plan 2, cristaux).
-   * Tout en entiers, sans aucune allocation par image : même image pour le même pas.
+   * Tout en entiers, sans aucune allocation par image : suit la fraction entre deux pas.
    */
-  private dessinerLaNeige(pixels: Uint32Array, couche: number, presence: number): void {
+  private dessinerLaNeige(pixels: Uint32Array, couche: number, presence: number, c: number, pas256: number): void {
     const nf = this.neige;
     const pas = this.etat.pas;
-    const cp = this.cameraPixel;
-    const brise = (SIN_TABLE[(pas * 2) & 1023] * 12) >> 10;
+    const brise256 = (SIN_TABLE[(pas256 >> 7) & 1023] * 12) >> 2;
     const finFond = LIGNES.horizon + 12;
     const finMilieu = LIGNES.dino + 18;
     const c0 = COULEURS_NEIGE[0];
@@ -687,12 +688,12 @@ export class RenduDeLaPlaine {
       if (nf.seuil[i] >= presence) continue;
       const cfg = NEIGE_PLANS[plan];
       const yMax = plan === 0 ? finFond : plan === 1 ? finMilieu : H;
-      const y = (nf.y0[i] + ((pas * nf.vy[i]) >> 8)) % yMax;
+      const y = (nf.y0[i] + ((pas256 * nf.vy[i]) >> 16)) % yMax;
       if (y < 0) continue;
-      const par = (cp * cfg.parallaxe) >> 10;
-      const bal = (SIN_TABLE[(pas * nf.freq[i] + nf.phase[i]) & 1023] * nf.amp[i]) >> 10;
-      const drift = ((pas * cfg.derive) >> 8) + brise;
-      let x = (nf.x0[i] + drift + bal - par) % W;
+      const par256 = (c * cfg.parallaxe) >> 10;
+      const bal256 = (SIN_TABLE[(((pas256 * nf.freq[i]) >> 8) + nf.phase[i]) & 1023] * nf.amp[i]) >> 2;
+      const drift256 = (pas256 * cfg.derive) >> 8;
+      let x = (nf.x0[i] + ((drift256 + brise256 + bal256 - par256) >> 8)) % W;
       if (x < 0) x += W;
       if (plan === 0) {
         // Les flocons du fond s'effacent près de l'horizon.

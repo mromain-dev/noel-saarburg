@@ -226,7 +226,7 @@ export interface Bande {
 }
 
 /** Les vitesses des plans, du fond vers l'avant. Le ciel ne bouge pas. */
-export const PARALLAXE = { ciel: 0, montagnes: 0.06, collines: 0.18, sapins: 0.42, sol: 1, avant: 1.6 } as const;
+export const PARALLAXE = { ciel: 0, montagnes: 0.06, collines: 0.18, sapins: 0.42, sol: 1, avant: 2.5 } as const;
 
 /** La ligne du sol de chaque plan, à l'écran. */
 export const LIGNES = {
@@ -420,15 +420,15 @@ export const SOL = { haut: LIGNES.horizon, l: 512 } as const;
  * Le sol est fait de lanières d'herbe, comme sur l'Amiga : chacune défile d'un bloc, à sa vitesse, plus vite vers le bas.
  * `haut` : sa première ligne à l'écran ; `brins` : de combien ses brins dépassent sur la lanière du dessus ;
  * `fond` : sa teinte d'herbe. On marche sur la troisième, à la vitesse 1.
- * Les vitesses sont des seizièmes : le calcul en entiers tombe juste.
+ * Les vitesses sont calées sur des cadences régulières à 60 Hz (7, 6, 5, 4, 3 et 2,5 images par pixel à 12 px/s).
  */
 export const LANIERES = [
-  { haut: 190, vitesse: 0.6875, brins: 2, fond: 8 },
-  { haut: 194, vitesse: 0.8125, brins: 2, fond: 9 },
+  { haut: 190, vitesse: 5 / 7, brins: 2, fond: 8 },
+  { haut: 194, vitesse: 5 / 6, brins: 2, fond: 9 },
   { haut: 199, vitesse: 1, brins: 3, fond: 9 },
-  { haut: 213, vitesse: 1.1875, brins: 5, fond: 10 },
-  { haut: 225, vitesse: 1.375, brins: 7, fond: 10 },
-  { haut: 239, vitesse: 1.5, brins: 9, fond: 11 },
+  { haut: 213, vitesse: 5 / 4, brins: 5, fond: 10 },
+  { haut: 225, vitesse: 5 / 3, brins: 7, fond: 10 },
+  { haut: 239, vitesse: 2, brins: 9, fond: 11 },
 ] as const;
 
 /**
