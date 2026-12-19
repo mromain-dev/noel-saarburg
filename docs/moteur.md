@@ -108,6 +108,7 @@ Le reste imite l'Amiga sans s'y enfermer.
 - **Ne pas utiliser les outils de Phaser** pour ce que le moteur fait déjà : pas de physique Phaser, pas de caméras, pas d'animations (tweens), pas de son Phaser. On dessine les pixels nous-mêmes.
 - **Ne pas utiliser `Math.random`** dans la logique : passer par `src/core/hasard.ts`.
 - **Ne pas lire l'heure** (`Date.now`, `performance.now`) dans la logique : compter les pas.
+- **Ne rien jeter dans ce qui tourne à chaque image.** Le ramasse-miettes du navigateur fait de petits gels. Ce qui jette de la mémoire : une fonction créée dans une boucle (`(x) => …`, `.find`, `.filter`, `.map`, `for … of` sur une liste), un tableau ou un objet rendu (`[x, y]`, `{ … }`), une chaîne (`${…}`, `String(n)`), `Math.hypot`. Et un nombre à virgule passé à une fonction, ou rendu par elle, quand le moteur JavaScript ne la recopie pas dans celle qui l'appelle (une longue fonction, ou une boucle qui en appelle beaucoup) : il est alors emballé, donc jeté. Pour chaque pixel, écrire le calcul sur place ; sinon, passer par un tableau typé gardé (`Float64Array`). Le rendu de la route le fait partout ([PLAN_ROUTE.md](../PLAN_ROUTE.md), « Mémoire de la route »).
 - **Vérifier après chaque changement** : `npm run typecheck`, `npm test`, `npm run build`. Tout changement visible se vérifie aussi à l'œil, par une capture (adresse terminée par `?test`).
 
 ## Pourquoi on garde Phaser, et pourquoi on ne passe pas à Godot

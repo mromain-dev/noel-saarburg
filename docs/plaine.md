@@ -235,4 +235,10 @@ La mesure (navigateur sans fenêtre, version compilée, 10 décembre) : **0,4 à
 
 `PlaineScene` lance `plaine-nuit.mod` à l'entrée, enchaîne `plaine-aube.mod` au lever du jour (fondu de 3,5 s), coupe en fondu au réveil (avant « Méditation ») et reprend la nuit au motif où elle s'était tue après la défaite. `?aube#plaine` place la partie cinq secondes avant l'aube pour l'écouter aussitôt.
 
-Prochaine étape : **B3** (lumière et neige) et la mise en scène de la fin (étape 6).
+**Session N2, la plaine finie : faite** (19 décembre 2026).
+
+- **La fin mise en scène (étape 6)** : à l'aube, les deux fenêtres dorées du chalet luisent doucement, la bulle de l'enfant respire avec une douce lueur bleue, les icônes de boules s'effacent dès que le dinosaure bâille, deux petits « z » crème montent de son museau lorsqu'il dort en rond, un tout petit ronflement doux (`audio.ronflement()`) se fait entendre dans le poste sur `ronfle`, et les deux dernières secondes fondent vers le noir (`FONDU_FIN`) avant `halteFinie(this, 'plaine')`.
+- **La neige qui tombe** (`src/plaine/rendu.ts`) : trois plans de flocons (même rampe `RAMPE_DE_NEIGE` et mêmes cristaux que `src/gfx/neige.ts`, calculés en entiers sans allocation par image, déterministes), qui s'éclaircissent doucement sur cinq secondes (`TRANSITION_NEIGE`) au début du premier calme puis cessent jusqu'à l'aube.
+- **La lueur de la lanterne** : ajoutée aussi pour Peter dessiné par code (`?dessins#plaine`), en plus des images ; la méthode `lueur` a été accélérée (sans division par pixel).
+- **Pilote de test et branchement dans le fil** : un pilote termine la plaine du début à la fin sans réveiller l'enfant au clavier, à la manette et au doigt (`tests/plaine-rendu.test.ts`), et `SCENES.plaine` vaut désormais `'plaine'` (`src/scenes/fil.ts`), qui mène à l'étape 5 de la route (`route-5`).
+- **Mesure (navigateur sans fenêtre Chromium, version compilée, 19 décembre 2026)** : **1,17 à 1,26 ms par image** en moyenne, **1,90 ms au pire** (bien sous le plafond de 6 ms), 256 couleurs par ligne respectées (dessins et images), vérifié à l'œil sur PC et sur téléphone (`390 × 844`).

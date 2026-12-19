@@ -174,6 +174,25 @@ class Audio {
     osc.stop(t + 0.2);
   }
 
+  /** Les tampons de bruit déjà faits, par longueur : toujours le même bruit, fait une fois, rejoué autant qu'on veut. */
+  private readonly bruits = new Map<number, AudioBuffer>();
+
+  /** Un tampon de `longueur` échantillons de bruit en 8 bits, fait une fois pour cette sortie, puis gardé. */
+  private bruitDe(ctx: BaseAudioContext, longueur: number): AudioBuffer {
+    let tampon = this.bruits.get(longueur);
+    if (tampon && tampon.sampleRate === ctx.sampleRate) return tampon;
+    tampon = ctx.createBuffer(1, longueur, ctx.sampleRate);
+    const d = tampon.getChannelData(0);
+    // Du bruit en 8 bits, comme un échantillon de l'Amiga (générateur à graine : pas de Math.random dans le jeu).
+    let graine = 0x2545f491;
+    for (let i = 0; i < d.length; i++) {
+      graine = (Math.imul(graine, 1664525) + 1013904223) >>> 0;
+      d[i] = ((graine >>> 24) - 128) / 128;
+    }
+    this.bruits.set(longueur, tampon);
+    return tampon;
+  }
+
   /**
    * Un souffle de bruit blanc passé dans un filtre : la base des bruitages d'eau et de papier.
    * `freq` et `q` règlent le filtre ; le volume monte en `attaque` secondes et s'éteint en `duree`.
@@ -183,14 +202,7 @@ class Audio {
     if (!s) return;
     const { ctx, out } = s;
     const t = ctx.currentTime;
-    const tampon = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duree), ctx.sampleRate);
-    const d = tampon.getChannelData(0);
-    // Du bruit en 8 bits, comme un échantillon de l'Amiga (générateur à graine : pas de Math.random dans le jeu).
-    let graine = 0x2545f491;
-    for (let i = 0; i < d.length; i++) {
-      graine = (Math.imul(graine, 1664525) + 1013904223) >>> 0;
-      d[i] = ((graine >>> 24) - 128) / 128;
-    }
+    const tampon = this.bruitDe(ctx, Math.ceil(ctx.sampleRate * duree));
     const source = ctx.createBufferSource();
     source.buffer = tampon;
     const filtre = ctx.createBiquadFilter();
@@ -742,6 +754,12 @@ class Audio {
   /** La pointe d'un crayon de couleur sur le papier : un grattement très court. */
   crayon(volume = 0.04): void {
     this.souffle(0.09, 4200, 2.5, volume, 'bandpass', 0.01, 3000);
+  }
+
+  /** Un tout petit ronflement de dinosaure endormi : un souffle grave et doux qui monte puis s'éteint. */
+  ronflement(volume = 0.08): void {
+    this.souffle(0.85, 240, 1.4, volume, 'lowpass', 0.25, 160);
+    this.note('sine', 96, 0.75, volume * 0.45, 0.05, 72);
   }
 }
 

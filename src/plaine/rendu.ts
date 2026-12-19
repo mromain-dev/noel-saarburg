@@ -17,6 +17,7 @@ import { BULLE, type BonhommeEnImages, type DecorEnImages, type PeterEnImages, t
 import { H, W } from '../config';
 import { melange, pasDuHasard } from '../core/hasard';
 import { type ImageIndexee, TRANSPARENT } from '../gfx/cycle';
+import { RAMPE_DE_NEIGE } from '../gfx/neige';
 import { iconeDessinee } from '../ville/objets';
 import palette from '../../assets/marche/marche.palette.json';
 import {
@@ -58,13 +59,58 @@ import {
   tasDeNeige,
 } from './dessins';
 import { BOULE, DEFAIRE, DINO, type EtatDeLaPlaine, type Ombre, SOMMEIL, periodeDuSouffle } from './etat';
-import { type Ciel, DEROULE_DE_L_AUBE, MOMENTS } from './veilles';
+import { AUBE, type Ciel, DEROULE_DE_L_AUBE, MOMENTS } from './veilles';
 
 /** Le milieu de l'écran : le dinosaure y reste. */
 export const CENTRE = W / 2;
 
 /** Le passage d'un ciel au suivant, au début de chaque moment : huit secondes. */
 export const TRANSITION = 400;
+
+/** Le fondu vers le noir à la toute fin de l'aube : deux secondes. */
+export const FONDU_FIN = 100;
+
+/** Les deux fenêtres dorées du chalet (image et dessin par code). */
+const FENETRES_CHALET_IMAGE: readonly (readonly [number, number])[] = [
+  [33, 43],
+  [90, 46],
+];
+const FENETRES_CHALET_DESSIN: readonly (readonly [number, number])[] = [
+  [23, 38],
+  [49, 38],
+];
+
+/** Le museau du dinosaure couché (d'où montent les petits « z » du ronflement). */
+const MUSEAU_COUCHE_IMAGE = { x: 85, y: 37 } as const;
+const MUSEAU_COUCHE_DESSIN = { x: 84, y: 58 } as const;
+
+/** Les petits « z » en pixels (3 × 4 et 4 × 5) qui s'élèvent doucement quand le dinosaure dort. */
+const PETIT_Z = ['###', '..#', '.#.', '###'] as const;
+const GRAND_Z = ['####', '..#.', '.#..', '#...', '####'] as const;
+
+/** La neige s'arrête doucement au début du premier calme : cinq secondes. */
+export const TRANSITION_NEIGE = 250;
+
+/** Les quatre teintes de la neige (les mêmes que src/gfx/neige.ts). */
+const COULEURS_NEIGE = new Int32Array(RAMPE_DE_NEIGE.map(mot));
+
+/** Les gros cristaux du premier plan (même dessin que src/gfx/neige.ts). */
+const CRISTAUX_NEIGE = [
+  ['..1..', '.121.', '12321', '.121.', '..1..'],
+  ['1...1', '.121.', '.232.', '.121.', '1...1'],
+  ['.2.', '232', '.2.'],
+] as const;
+
+/** Table de sinus entière (1024 pas, valeur de −1024 à 1024) : la neige et le vent sans aucune allocation. */
+const SIN_TABLE = new Int16Array(1024);
+for (let i = 0; i < 1024; i++) SIN_TABLE[i] = Math.round(Math.sin((i / 1024) * Math.PI * 2) * 1024);
+
+/** Nombre de flocons par plan (proportionnel à W / 320), et parallaxe en 1024es de la caméra. */
+const NEIGE_PLANS = [
+  { nombre: Math.round((80 * W) / 320), vyMin: 58, vyMax: 84, amp: 5, derive: 22, parallaxe: 154 },
+  { nombre: Math.round((42 * W) / 320), vyMin: 112, vyMax: 164, amp: 9, derive: 38, parallaxe: 460 },
+  { nombre: Math.round((10 * W) / 320), vyMin: 194, vyMax: 256, amp: 14, derive: 56, parallaxe: 870 },
+] as const;
 
 /** Chaque ciel : ses trois teintes (le haut, le milieu, l'horizon), l'heure (0 : la nuit, 1 : l'aube), les étoiles et la lune. */
 export const CIELS: Readonly<Record<Ciel, { haut: string; milieu: string; bas: string; jour: number; etoiles: number; lune: number }>> = {
@@ -205,6 +251,8 @@ const FIXES = {
   halo: mot('#a8b4ff'),
   lanterne: mot('#ffb040'),
   etoile: mot('#ffffff'),
+  creme: mot('#fff4dc'),
+  noir: mot('#000000'),
 };
 
 /** Un nombre de 0 à 255 tiré d'un entier, sans rien créer (pour la neige qui se défait). */
@@ -283,6 +331,20 @@ export class RenduDeLaPlaine {
   private readonly etoiles: { x: Int16Array; y: Int16Array; eclat: Float32Array; phase: Float32Array };
   /** La lune : un grand disque (1 : clair, 2 : les mers, 3 : le bord, plus doux). */
   private readonly lune = new Uint8Array(LUNE.cote * LUNE.cote);
+  /** Les flocons de la neige qui tombe (trois plans, tableaux fixes : aucune allocation par image). */
+  private readonly neige: {
+    n: number;
+    x0: Int16Array;
+    y0: Int16Array;
+    vy: Int16Array;
+    amp: Int8Array;
+    freq: Uint8Array;
+    phase: Uint16Array;
+    plan: Uint8Array;
+    teinte: Uint8Array;
+    seuil: Uint16Array;
+    sorte: Uint8Array;
+  };
 
   /** Le pied des ruines, posées sur les collines. */
   private readonly piedDesRuines = Math.round(hauteurDesCollines(LOINTAIN.ruines + 48)) + 8;
@@ -345,6 +407,40 @@ export class RenduDeLaPlaine {
       this.etoiles.eclat[i] = 0.35 + t() * 0.65;
       this.etoiles.phase[i] = t() * Math.PI * 2;
     }
+    // La neige qui tombe, tirée de la graine de l'état (trois plans, comme src/gfx/neige.ts).
+    const total = NEIGE_PLANS[0].nombre + NEIGE_PLANS[1].nombre + NEIGE_PLANS[2].nombre;
+    const neigeData = {
+      n: total,
+      x0: new Int16Array(total),
+      y0: new Int16Array(total),
+      vy: new Int16Array(total),
+      amp: new Int8Array(total),
+      freq: new Uint8Array(total),
+      phase: new Uint16Array(total),
+      plan: new Uint8Array(total),
+      teinte: new Uint8Array(total),
+      seuil: new Uint16Array(total),
+      sorte: new Uint8Array(total),
+    };
+    let gn = melange(etat.graine, 1225);
+    const tn = () => (gn = pasDuHasard(gn)) / 4294967296;
+    let idx = 0;
+    for (let plan = 0; plan < 3; plan++) {
+      const cfg = NEIGE_PLANS[plan];
+      for (let k = 0; k < cfg.nombre; k++, idx++) {
+        neigeData.x0[idx] = Math.floor(tn() * W);
+        neigeData.y0[idx] = Math.floor(tn() * H);
+        neigeData.vy[idx] = Math.round(cfg.vyMin + tn() * (cfg.vyMax - cfg.vyMin));
+        neigeData.amp[idx] = Math.max(1, Math.round(cfg.amp * (0.6 + tn() * 0.6)));
+        neigeData.freq[idx] = 2 + Math.floor(tn() * 5);
+        neigeData.phase[idx] = Math.floor(tn() * 1024);
+        neigeData.plan[idx] = plan;
+        neigeData.teinte[idx] = plan === 0 ? (tn() < 0.5 ? 0 : 1) : plan === 1 ? 3 : 2;
+        neigeData.seuil[idx] = Math.floor(tn() * DOSE);
+        neigeData.sorte[idx] = Math.floor(tn() * 3);
+      }
+    }
+    this.neige = neigeData;
     const r = (LUNE.cote - 1) / 2;
     const mers = [
       [-7, -5, 6],
@@ -416,7 +512,16 @@ export class RenduDeLaPlaine {
       this.poserEnCouleurs(pixels, d.ruines, teinter(d.ruines, heure), LOINTAIN.ruines - oc, IMAGES.ruines - d.ruines.h, false);
       this.poserEnBande(pixels, d.sapins, heure, IMAGES.sapins - d.sapins.h, os);
       this.poserEnCouleurs(pixels, d.foret, teinter(d.foret, heure), LOINTAIN.foret - os, IMAGES.sapins - d.foret.h, false);
-      this.poserEnCouleurs(pixels, d.chalet, teinter(d.chalet, heure), LOINTAIN.chalet - os, IMAGES.sapins + 2 - d.chalet.h, false);
+      const chaletX = LOINTAIN.chalet - os;
+      const chaletY = IMAGES.sapins + 2 - d.chalet.h;
+      this.poserEnCouleurs(pixels, d.chalet, teinter(d.chalet, heure), chaletX, chaletY, false);
+      if (chaletX < W + 24 && chaletX + d.chalet.l > -24) {
+        const lueurChalet = 210 + Math.round(35 * Math.sin(e.pas * 0.06));
+        for (let i = 0; i < FENETRES_CHALET_IMAGE.length; i++) {
+          const f = FENETRES_CHALET_IMAGE[i];
+          this.lueur(pixels, chaletX + f[0], chaletY + f[1], 20, FIXES.lanterne, lueurChalet);
+        }
+      }
       // Un fond d'herbe sombre sous les lanières : entre deux franges, on ne voit jamais le vide.
       pixels.fill(tsol[9], (LIGNES.horizon + 4) * W, H * W);
       for (let i = 0; i < d.herbe.length; i++) this.poserEnBande(pixels, d.herbe[i], heure, IMAGES.herbe[i], decalage(c, LANIERES[i].vitesse));
@@ -428,7 +533,16 @@ export class RenduDeLaPlaine {
       const ts = this.teintes.sapins.teinter(heure);
       poserUneBande(pixels, this.sapins, os, ts);
       this.poser(pixels, this.foret, ts, LOINTAIN.foret - os, LIGNES.sapins - this.foret.h, false);
-      this.poser(pixels, this.chalet, ts, LOINTAIN.chalet - os, LIGNES.sapins + 2 - this.chalet.h, false);
+      const chaletX = LOINTAIN.chalet - os;
+      const chaletY = LIGNES.sapins + 2 - this.chalet.h;
+      this.poser(pixels, this.chalet, ts, chaletX, chaletY, false);
+      if (chaletX < W + 24 && chaletX + this.chalet.l > -24) {
+        const lueurChalet = 210 + Math.round(35 * Math.sin(e.pas * 0.06));
+        for (let i = 0; i < FENETRES_CHALET_DESSIN.length; i++) {
+          const f = FENETRES_CHALET_DESSIN[i];
+          this.lueur(pixels, chaletX + f[0], chaletY + f[1], 18, FIXES.lanterne, lueurChalet);
+        }
+      }
       poserLeSol(pixels, this.sol, c, tsol);
     }
 
@@ -460,6 +574,10 @@ export class RenduDeLaPlaine {
         // La flamme reste claire au milieu de sa lueur.
         for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) this.point(pixels, px + PUITS_TOILE.lx + x, py + PUITS_TOILE.ly + y, tp[9]);
       }
+
+    // La neige qui tombe, couche du fond (plans 0 et 1), derrière le dinosaure et Peter.
+    const neigePresence = this.presenceDeLaNeige();
+    if (neigePresence > 0) this.dessinerLaNeige(pixels, 0, neigePresence);
 
     // Les ombres au sol, sous ce qui marche.
     const ombreAuSol = tsol[6];
@@ -516,9 +634,91 @@ export class RenduDeLaPlaine {
       for (let i = 0; i < a.herbes.length; i++) this.poserAuPremierPlan(pixels, d.herbes, th, a.herbes[i] - oa, a.pied - d.herbes.h);
     } else poserUneBande(pixels, this.avant, decalage(c, PARALLAXE.avant), this.teintes.avant.teinter(heure));
 
-    // Les boules qui restent, en haut à gauche.
-    const ic = this.icone;
-    for (let n = 0; n < p.boules; n++) this.poserIcone(pixels, ic, 4 + n * (ic.l + 1), 4);
+    // La neige qui tombe, couche de devant (plan 2, cristaux), devant les personnages et le premier plan.
+    if (neigePresence > 0) this.dessinerLaNeige(pixels, 1, neigePresence);
+
+    // Les boules qui restent, en haut à gauche (cachées quand le dinosaure se repose à l'aube).
+    const auRepos = e.moment === AUBE && e.dino.pose !== 'marche';
+    if (!auRepos) {
+      const ic = this.icone;
+      for (let n = 0; n < p.boules; n++) this.poserIcone(pixels, ic, 4 + n * (ic.l + 1), 4);
+    }
+
+    // Le fondu doux vers le noir pendant les deux dernières secondes de l'aube.
+    if (e.moment === AUBE) {
+      const passe = e.mode === 'fini' ? FONDU_FIN : e.dansLeMoment - (MOMENTS[AUBE].duree - FONDU_FIN);
+      if (passe > 0) {
+        const fondu = Math.min(DOSE, ((passe * DOSE) / FONDU_FIN) | 0);
+        for (let i = 0; i < pixels.length; i++) pixels[i] = entreDose(pixels[i], FIXES.noir, fondu);
+      }
+    }
+  }
+
+  // ---------- La neige ----------
+
+  /** La force de la neige (de 0 à DOSE) : pleine au départ et à la première veille, elle cesse doucement au premier calme. */
+  private presenceDeLaNeige(): number {
+    const e = this.etat;
+    if (MOMENTS[e.moment].neige) return DOSE;
+    if (e.moment === 2 && e.dansLeMoment < TRANSITION_NEIGE) {
+      return (((TRANSITION_NEIGE - e.dansLeMoment) * DOSE) / TRANSITION_NEIGE) | 0;
+    }
+    return 0;
+  }
+
+  /**
+   * Dessine la neige qui tombe (`couche` 0 : derrière les personnages, plans 0 et 1 ; 1 : devant, plan 2, cristaux).
+   * Tout en entiers, sans aucune allocation par image : même image pour le même pas.
+   */
+  private dessinerLaNeige(pixels: Uint32Array, couche: number, presence: number): void {
+    const nf = this.neige;
+    const pas = this.etat.pas;
+    const cp = this.cameraPixel;
+    const brise = (SIN_TABLE[(pas * 2) & 1023] * 12) >> 10;
+    const finFond = LIGNES.horizon + 12;
+    const finMilieu = LIGNES.dino + 18;
+    const c0 = COULEURS_NEIGE[0];
+    const c1 = COULEURS_NEIGE[1];
+    const c2 = COULEURS_NEIGE[2];
+    const c3 = COULEURS_NEIGE[3];
+    for (let i = 0; i < nf.n; i++) {
+      const plan = nf.plan[i];
+      if ((couche === 0) !== (plan < 2)) continue;
+      if (nf.seuil[i] >= presence) continue;
+      const cfg = NEIGE_PLANS[plan];
+      const yMax = plan === 0 ? finFond : plan === 1 ? finMilieu : H;
+      const y = (nf.y0[i] + ((pas * nf.vy[i]) >> 8)) % yMax;
+      if (y < 0) continue;
+      const par = (cp * cfg.parallaxe) >> 10;
+      const bal = (SIN_TABLE[(pas * nf.freq[i] + nf.phase[i]) & 1023] * nf.amp[i]) >> 10;
+      const drift = ((pas * cfg.derive) >> 8) + brise;
+      let x = (nf.x0[i] + drift + bal - par) % W;
+      if (x < 0) x += W;
+      if (plan === 0) {
+        // Les flocons du fond s'effacent près de l'horizon.
+        if (y > finFond - 12 && (nf.phase[i] & 1) === 0) continue;
+        pixels[y * W + x] = nf.teinte[i] === 0 ? c0 : c1;
+      } else if (plan === 1) {
+        pixels[y * W + x] = c3;
+        if (y + 1 < H) pixels[(y + 1) * W + x] = c1;
+      } else {
+        const sorte = nf.sorte[i];
+        const pose = sorte === 2 ? 2 : (((pas >> 4) + nf.phase[i]) & 1);
+        const motif = CRISTAUX_NEIGE[pose];
+        const demi = (motif.length - 1) >> 1;
+        for (let ly = 0; ly < motif.length; ly++) {
+          const yy = y + ly - demi;
+          if (yy < 0 || yy >= H) continue;
+          const ligne = motif[ly];
+          for (let lx = 0; lx < ligne.length; lx++) {
+            const ch = ligne.charCodeAt(lx);
+            if (ch === 46) continue;
+            const xx = x + lx - demi;
+            if (xx >= 0 && xx < W) pixels[yy * W + xx] = ch === 49 ? c1 : ch === 50 ? c2 : c3;
+          }
+        }
+      }
+    }
   }
 
   // ---------- Le fond ----------
@@ -556,19 +756,35 @@ export class RenduDeLaPlaine {
     }
   }
 
-  /** Une lueur ronde, forte au milieu, qui s'éteint au bord. `force` : de 0 à DOSE. Tout en entiers. */
+  /** Une lueur ronde, forte au milieu, qui s'éteint au bord. `force` : de 0 à DOSE. Tout en entiers, sans division par pixel. */
   private lueur(pixels: Uint32Array, cx: number, cy: number, rayon: number, couleur: number, force: number): void {
+    if (force <= 0 || rayon <= 0) return;
     const r2 = rayon * rayon;
-    for (let y = -rayon; y <= rayon; y++) {
-      const yy = cy + y;
-      if (yy < 0 || yy >= H) continue;
-      for (let x = -rayon; x <= rayon; x++) {
-        const xx = cx + x;
-        const d2 = x * x + y * y;
-        if (xx < 0 || xx >= W || d2 >= r2) continue;
-        const a = (((r2 - d2) << 10) / r2) | 0;
-        const i = yy * W + xx;
-        pixels[i] = entreDose(pixels[i], couleur, (((a * a) >> 10) * force) >> 10);
+    const invR2 = ((1 << 20) / r2) | 0;
+    const cr = couleur & 255;
+    const cg = (couleur >>> 8) & 255;
+    const cb = (couleur >>> 16) & 255;
+    const y0 = Math.max(-rayon, -cy);
+    const y1 = Math.min(rayon, H - 1 - cy);
+    for (let y = y0; y <= y1; y++) {
+      const rem = r2 - y * y;
+      if (rem <= 0) continue;
+      const dxMax = Math.floor(Math.sqrt(rem));
+      const x0 = Math.max(-dxMax, -cx);
+      const x1 = Math.min(dxMax, W - 1 - cx);
+      const base = (cy + y) * W + cx;
+      for (let x = x0; x <= x1; x++) {
+        const d2 = rem - x * x;
+        if (d2 <= 0) continue;
+        const a = (d2 * invR2) >> 10;
+        const n = (((a * a) >> 10) * force) >> 10;
+        if (n <= 0) continue;
+        const i = base + x;
+        const p = pixels[i];
+        const r = (p & 255) + (((cr - (p & 255)) * n) >> 10);
+        const g = ((p >>> 8) & 255) + (((cg - ((p >>> 8) & 255)) * n) >> 10);
+        const b = ((p >>> 16) & 255) + (((cb - ((p >>> 16) & 255)) * n) >> 10);
+        pixels[i] = (255 << 24) | (b << 16) | (g << 8) | r;
       }
     }
   }
@@ -745,22 +961,34 @@ export class RenduDeLaPlaine {
     const dedans = entreDose(FIXES.verre, bord, 307);
     let cx: number;
     let cy: number;
+    let mx = 0;
+    let my = 0;
+    const reveille = e.mode === 'reveil' || e.mode === 'defaite';
+    const periode = periodeDuSouffle(en);
+    const souffleSin = SIN_TABLE[(((en.souffle % periode) << 10) / periode) & 1023];
+    const forceBulle = reveille ? 0 : 120 + (((souffleSin + 1024) * 40) >> 10);
     if (this.dinoEnImages) {
       // L'image : la bulle au milieu de l'écran, les pieds sur la ligne du sol.
       const pose = this.poseDuDino<PoseEnImage>(this.dinoEnImages);
       const x0 = CENTRE - pose.bulleX;
       const y0 = LIGNES.dino - (pose.h - 1);
-      this.poserEnCouleurs(pixels, pose, teinter(pose, heure), x0, y0, false);
-      this.poserLaBulle(pixels, pose, x0 + tremble, y0, bord, dedans);
       cx = x0 + pose.bulleX + tremble;
       cy = y0 + pose.bulleY;
+      mx = x0 + MUSEAU_COUCHE_IMAGE.x;
+      my = y0 + MUSEAU_COUCHE_IMAGE.y;
+      if (forceBulle > 0) this.lueur(pixels, cx, cy - 10, 26, bord, forceBulle);
+      this.poserEnCouleurs(pixels, pose, teinter(pose, heure), x0, y0, false);
+      this.poserLaBulle(pixels, pose, x0 + tremble, y0, bord, dedans);
     } else {
       const pose = this.poseDuDino<PoseDuDinoDessinee>(this.dino);
       const x0 = CENTRE - DINO_TOILE.x;
       const y0 = LIGNES.dino - (DINO_TOILE.h - 1);
-      this.poser(pixels, pose.toile, this.teintes.dino.teinter(heure), x0, y0, false);
       cx = x0 + pose.bulleX + tremble;
       cy = y0 + pose.bulleY;
+      mx = x0 + MUSEAU_COUCHE_DESSIN.x;
+      my = y0 + MUSEAU_COUCHE_DESSIN.y;
+      if (forceBulle > 0) this.lueur(pixels, cx, cy - 10, 26, bord, forceBulle);
+      this.poser(pixels, pose.toile, this.teintes.dino.teinter(heure), x0, y0, false);
       const r = RAYON_DE_LA_BULLE;
       for (let y = -r; y <= 0; y++)
         for (let x = -r; x <= r; x++) {
@@ -776,9 +1004,7 @@ export class RenduDeLaPlaine {
         }
     }
     // L'enfant : l'oreiller, la tête, la couverture qui se soulève avec son souffle. Réveillé, il s'assoit.
-    const reveille = e.mode === 'reveil' || e.mode === 'defaite';
-    const periode = periodeDuSouffle(en);
-    const souffle = Math.sin(((en.souffle % periode) / periode) * Math.PI * 2) > 0.3 ? 1 : 0;
+    const souffle = souffleSin > 307 ? 1 : 0;
     const assis = reveille ? 3 : 0;
     this.rect(pixels, cx - 7, cy - 4, 4, 3, FIXES.oreiller);
     this.rect(pixels, cx - 5, cy - 6 - assis, 4, 4, FIXES.peau);
@@ -790,6 +1016,32 @@ export class RenduDeLaPlaine {
     } else this.rect(pixels, cx - 3, cy - 4, 2, 1, FIXES.cheveux);
     this.rect(pixels, cx - 2, cy - 3 - souffle - assis, 9, 2 + souffle, FIXES.couverture);
     this.rect(pixels, cx - 2, cy - 1, 9, 1, FIXES.couvertureOmbre);
+    // À l'aube, quand le dinosaure dort en rond : deux petits « z » montent de son museau à chaque ronflement.
+    if (e.dino.pose === 'couche' && e.moment === AUBE && e.dansLeMoment >= DEROULE_DE_L_AUBE.ronfle) {
+      const cycle = DEROULE_DE_L_AUBE.entreDeuxRonflements;
+      const t = (e.dansLeMoment - DEROULE_DE_L_AUBE.ronfle) % cycle;
+      this.dessinerZ(pixels, mx + 2, my - 8, PETIT_Z, t, 140);
+      this.dessinerZ(pixels, mx + 9, my - 12, GRAND_Z, t - 32, 140);
+    }
+  }
+
+  /** Un petit « z » qui monte doucement et se fond dans le ciel. */
+  private dessinerZ(pixels: Uint32Array, x0: number, y0: number, motif: readonly string[], t: number, duree: number): void {
+    if (t < 0 || t >= duree) return;
+    const dx = Math.round(Math.sin(t * 0.08) * 2 + (t * 6) / duree);
+    const dy = Math.round((t * 18) / duree);
+    const force = t < 20 ? ((t * DOSE) / 20) | 0 : t > duree - 35 ? (((duree - t) * DOSE) / 35) | 0 : DOSE;
+    if (force <= 32) return;
+    for (let r = 0; r < motif.length; r++) {
+      const ligne = motif[r];
+      const yy = y0 - dy + r;
+      if (yy < 0 || yy >= H) continue;
+      for (let col = 0; col < ligne.length; col++) {
+        if (ligne.charCodeAt(col) !== 35) continue;
+        const xx = x0 + dx + col;
+        if (xx >= 0 && xx < W) pixels[yy * W + xx] = entreDose(pixels[yy * W + xx], FIXES.creme, force);
+      }
+    }
   }
 
   private rect(pixels: Uint32Array, x: number, y: number, l: number, h: number, c: number): void {
@@ -860,7 +1112,11 @@ export class RenduDeLaPlaine {
     }
     const x0 = xEcran - PETER_TOILE.x;
     const y0 = LIGNES.peter - (PETER_TOILE.h - 1);
-    this.poser(pixels, t, this.teintes.peter.teinter(heure), x0, y0, p.regard === -1);
+    const miroir = p.regard === -1;
+    const lx = x0 + (miroir ? PETER_TOILE.l - 1 - 8 : 8);
+    const ly = y0 + (p.pose === 'baisse' ? 34 : 29);
+    this.lueur(pixels, lx, ly, 20, FIXES.lanterne, (force * 3) >> 2);
+    this.poser(pixels, t, this.teintes.peter.teinter(heure), x0, y0, miroir);
   }
 
   private dessinerLesBoules(pixels: Uint32Array, teintes: Int32Array): void {

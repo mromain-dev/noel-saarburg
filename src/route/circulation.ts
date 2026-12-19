@@ -18,7 +18,7 @@ import { CHASSE_NEIGE, LONGUEUR_VOITURE, conduireLeChasseNeige, ligneDArret } fr
 import type { EtatDeLaRoute, Vehicule } from './etat';
 import { PARAMETRES_CONDUITE } from './physique';
 import { PROFONDEUR } from './projection';
-import { ETAPES, TRONCON, type Trace } from './trace';
+import { type Danger, ETAPES, TRONCON, type Trace } from './trace';
 
 const DT = 1 / PAS_PAR_SECONDE;
 
@@ -82,8 +82,23 @@ export function sensDe(v: Vehicule): 1 | -1 {
 }
 
 /** La largeur (en demi-largeurs de route) et la longueur (en mètres) d'un véhicule. */
-export function tailleDe(v: Vehicule): { largeur: number; longueur: number } {
-  return v.sorte === 'chasse-neige' ? { largeur: CHASSE_NEIGE.largeur, longueur: CHASSE_NEIGE.longueur } : { largeur: LARGEUR_VOITURE, longueur: LONGUEUR_VOITURE };
+export function tailleDe(v: Vehicule): { readonly largeur: number; readonly longueur: number } {
+  return v.sorte === 'chasse-neige' ? TAILLE_DU_CHASSE_NEIGE : TAILLE_D_UNE_VOITURE;
+}
+
+/** Les deux tailles, faites une fois : `tailleDe` sert plusieurs fois par véhicule à chaque pas. */
+const TAILLE_DU_CHASSE_NEIGE = { largeur: CHASSE_NEIGE.largeur, longueur: CHASSE_NEIGE.longueur } as const;
+const TAILLE_D_UNE_VOITURE = { largeur: LARGEUR_VOITURE, longueur: LONGUEUR_VOITURE } as const;
+
+/** Les chasse-neige du tracé, dans l'ordre, cherchés une fois par tracé (pas à chaque pas). */
+const charruesDuTrace = new WeakMap<Trace, readonly Danger[]>();
+function charruesDe(t: Trace): readonly Danger[] {
+  let c = charruesDuTrace.get(t);
+  if (!c) {
+    c = t.dangers.filter((d) => d.type === 'chasse-neige');
+    charruesDuTrace.set(t, c);
+  }
+  return c;
 }
 
 /** Le début d'une étape : la route est vide, la circulation reprend sa suite. */
@@ -150,7 +165,7 @@ export function avancerLaCirculation(e: EtatDeLaRoute, t: Trace, dz: number): vo
   if (e.avantMeme <= 0) e.avantMeme = !e.noire && naitre(e, t, 1) ? intervalle(e, r.circulation.meme) : 10;
   if (e.avantFace <= 0) e.avantFace = naitre(e, t, -1) ? intervalle(e, r.circulation.face) : 10;
   // Le chasse-neige sort de sa place quand Peter approche, jamais dans la vue.
-  const charrues = t.dangers.filter((d) => d.type === 'chasse-neige');
+  const charrues = charruesDe(t);
   while (e.chasseNeige < charrues.length && e.z >= charrues[e.chasseNeige].z - NAISSANCE) {
     const d = charrues[e.chasseNeige++];
     e.vehicules.push({
@@ -222,8 +237,14 @@ export function avancerLaCirculation(e: EtatDeLaRoute, t: Trace, dz: number): vo
     if (ligne !== null && sens * (v.z - ligne) > 0) v.z = ligne;
     if (v.contact > 0) v.contact--;
   }
-  // Ceux qui sont loin s'en vont.
-  e.vehicules = e.vehicules.filter((v) => v.z > e.z - ADIEU_DERRIERE && v.z < e.z + ADIEU_DEVANT && v.z < t.longueur + 60);
+  // Ceux qui sont loin s'en vont : la liste se resserre sur place, dans le même ordre.
+  const vs = e.vehicules;
+  let garde = 0;
+  for (let i = 0; i < vs.length; i++) {
+    const v = vs[i];
+    if (v.z > e.z - ADIEU_DERRIERE && v.z < e.z + ADIEU_DEVANT && v.z < t.longueur + 60) vs[garde++] = v;
+  }
+  vs.length = garde;
 }
 
 /**

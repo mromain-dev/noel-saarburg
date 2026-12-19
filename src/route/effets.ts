@@ -66,10 +66,23 @@ export interface CielDesFlocons {
  */
 export type PoserEnProfondeur = (x: number, y: number, profondeur: number, presence: number, X: number, Y: number) => void;
 
+/**
+ * Les points d'une image de neige (`poserLesPoints`), gardés d'une image à l'autre : rien de jeté. Le point k est le
+ * pixel (x[k], y[k]), de présence presence[k] (de 0 à 1), posé par le flocon flocon[k] (sa place : `X`, `Y`, `Z`).
+ */
+export interface PointsDesFlocons {
+  n: number;
+  readonly x: Int16Array;
+  readonly y: Int16Array;
+  readonly presence: Float64Array;
+  readonly flocon: Int16Array;
+}
+
 export class NeigeQuiFile implements Effet {
-  private readonly X = new Float32Array(FLOCONS_MAX);
-  private readonly Y = new Float32Array(FLOCONS_MAX);
-  private readonly Z = new Float32Array(FLOCONS_MAX);
+  /** La place de chaque flocon, en mètres : de côté, en hauteur depuis la route, devant la caméra. */
+  readonly X = new Float32Array(FLOCONS_MAX);
+  readonly Y = new Float32Array(FLOCONS_MAX);
+  readonly Z = new Float32Array(FLOCONS_MAX);
   /** Chaque flocon a sa façon de danser. */
   private readonly phase = new Float32Array(FLOCONS_MAX);
   /** Le flocon est en l'air. */
@@ -80,6 +93,7 @@ export class NeigeQuiFile implements Effet {
   private arrete = false;
   private temps = 0;
   private readonly facon: FaconDesFlocons;
+  private lesPoints: PointsDesFlocons | null = null;
 
   constructor(graine: number, facon: Partial<FaconDesFlocons> = {}) {
     this.facon = { ...FLOCONS_DU_JEU, ...facon };
@@ -137,18 +151,20 @@ export class NeigeQuiFile implements Effet {
     }
   }
 
-  /** Le pixel d'un point du monde, ou null hors de la vue. */
-  private static projeter(X: number, Y: number, Z: number): [number, number] {
-    return [W / 2 + (X * FOCALE) / Z, HORIZON + ((CAMERA_H - Y) * FOCALE) / Z];
-  }
-
   /**
-   * Dessine les flocons en profondeur. Chacun est un point (plus gros tout près), ou un trait : le chemin qu'il vient
-   * de faire, d'autant plus long qu'on va vite et que la neige est grosse.
+   * Les points des flocons de cette image : chacun est un point (plus gros tout près), ou un trait, le chemin qu'il
+   * vient de faire, d'autant plus long qu'on va vite et que la neige est grosse. Ils s'écrivent dans des tableaux
+   * gardés, sans tableau ni fonction créés en route : la neige se dessine cinquante fois par seconde.
    */
-  dessinerEnProfondeur(poser: PoserEnProfondeur): void {
+  poserLesPoints(): PointsDesFlocons {
     const { vitesse, traits, vent } = this.ciel;
     const { chute: c, duree: dd, traitMax: TRAIT_MAX, gros: GROS } = this.facon;
+    // Un flocon pose au plus son trait, et trois points de plus tout près.
+    const place = FLOCONS_MAX * (Math.ceil(TRAIT_MAX) + 3);
+    if (!this.lesPoints) this.lesPoints = { n: 0, x: new Int16Array(place), y: new Int16Array(place), presence: new Float64Array(place), flocon: new Int16Array(place) };
+    const pts = this.lesPoints;
+    const { x: px, y: py, presence: pp, flocon: pf } = pts;
+    let n = 0;
     const chute = c[0] + (c[1] - c[0]) * traits;
     // Le trait : le chemin des `duree` dernières secondes.
     const duree = dd[0] + dd[1] * traits;
@@ -157,33 +173,64 @@ export class NeigeQuiFile implements Effet {
       const X = this.X[i];
       const Y = this.Y[i];
       const Z = this.Z[i];
-      const [x1, y1] = NeigeQuiFile.projeter(X, Y, Z);
+      // Le pixel du flocon, et celui d'où il vient (la projection de la caméra, écrite sur place).
+      const x1 = W / 2 + (X * FOCALE) / Z;
+      const y1 = HORIZON + ((CAMERA_H - Y) * FOCALE) / Z;
       if (y1 < -2 || y1 >= VUE_H + 2 || x1 < -2 || x1 >= W + 2) continue;
       // Au loin, un flocon se fond ; tout près, il est plein.
       const presence = Math.min(1, 1.25 - Z / LOIN) * 0.9;
-      const [x0, y0] = NeigeQuiFile.projeter(X - vent * DE_TRAVERS * duree, Y + chute * duree, Z + vitesse * duree);
+      const Zd = Z + vitesse * duree;
+      const x0 = W / 2 + ((X - vent * DE_TRAVERS * duree) * FOCALE) / Zd;
+      const y0 = HORIZON + ((CAMERA_H - (Y + chute * duree)) * FOCALE) / Zd;
       let dx = x1 - x0;
       let dy = y1 - y0;
-      const long = Math.hypot(dx, dy);
+      // La longueur du trait (Math.hypot ferait un tableau à chaque appel).
+      const long = Math.sqrt(dx * dx + dy * dy);
       if (long > TRAIT_MAX) {
         dx *= TRAIT_MAX / long;
         dy *= TRAIT_MAX / long;
       }
       const pas = Math.max(1, Math.ceil(Math.min(TRAIT_MAX, long)));
-      const gros = Z < GROS ? 2 : 1;
+      const gros = Z < GROS;
       for (let k = 0; k < pas; k++) {
         const u = pas === 1 ? 1 : k / (pas - 1);
-        const px = Math.floor(x1 - dx * (1 - u));
-        const py = Math.floor(y1 - dy * (1 - u));
+        const x = Math.floor(x1 - dx * (1 - u));
+        const y = Math.floor(y1 - dy * (1 - u));
         // La queue du trait s'efface.
         const p = presence * (0.35 + 0.65 * u);
-        poser(px, py, Z, p, X, Y);
-        if (gros === 2 && u === 1) {
-          poser(px + 1, py, Z, p, X, Y);
-          poser(px, py + 1, Z, p, X, Y);
-          poser(px + 1, py + 1, Z, p * 0.7, X, Y);
+        px[n] = x;
+        py[n] = y;
+        pp[n] = p;
+        pf[n++] = i;
+        if (gros && u === 1) {
+          px[n] = x + 1;
+          py[n] = y;
+          pp[n] = p;
+          pf[n++] = i;
+          px[n] = x;
+          py[n] = y + 1;
+          pp[n] = p;
+          pf[n++] = i;
+          px[n] = x + 1;
+          py[n] = y + 1;
+          pp[n] = p * 0.7;
+          pf[n++] = i;
         }
       }
+    }
+    pts.n = n;
+    return pts;
+  }
+
+  /**
+   * Dessine les flocons en profondeur, point par point (ceux de `poserLesPoints`) : le pixel, la profondeur du flocon,
+   * la présence, et sa place dans le monde.
+   */
+  dessinerEnProfondeur(poser: PoserEnProfondeur): void {
+    const { n, x, y, presence, flocon } = this.poserLesPoints();
+    for (let k = 0; k < n; k++) {
+      const i = flocon[k];
+      poser(x[k], y[k], this.Z[i], presence[k], this.X[i], this.Y[i]);
     }
   }
 
