@@ -38,7 +38,7 @@ Ce qu'il ne faut pas faire : ajouter une dépendance ; dessiner avec les objets 
 | --- | --- | --- | --- | --- | --- |
 | 0 | **Le socle** : le fil et la partie gardée, sans Phaser | ce plan, partie « Le socle » | | **fait** (6 décembre 2026) | fait |
 | 1 | **Le passage** : la disquette, la cloche, le fil branché sur la ville, la route et l'écran titre | ce plan, partie « Lot 1 » | 0 ; la route fusionnée dans `main` | **fait** (10 décembre 2026) | fait (A1) |
-| 2 | **La route dans le fil** : s'arrêter au bout de chaque étape, la voix qui change | [PLAN_ROUTE.md](PLAN_ROUTE.md), étape 11 | 1 | à faire | oui (A2) |
+| 2 | **La route dans le fil** : s'arrêter au bout de chaque étape, la voix qui change | [PLAN_ROUTE.md](PLAN_ROUTE.md), étape 11 | 1 | **fait** (19 décembre 2026) | fait (N1) |
 | 3 | **La chambre** | [docs/hub.md](docs/hub.md), [PLAN_HUB.md](PLAN_HUB.md) | 0 (1 pour son étape 5) | à faire | oui, simplifiée (A3 à A6) |
 | 4 | **La plaine** | [docs/plaine.md](docs/plaine.md) | 0 | en cours : étapes 1 et 2 faites (10 décembre 2026) | oui (B1 à B4) |
 | 5 | **L'évasion, le vol** | [docs/evasion.md](docs/evasion.md), partie B | 0 | à faire | oui (C1 à C4) |
@@ -128,6 +128,8 @@ Le détail est l'étape 11 de [PLAN_ROUTE.md](PLAN_ROUTE.md). En bref :
 - Sans `uneSeule` (l'adresse `#route`, ou le poste une fois le jeu fini) : les cinq étapes d'affilée, comme aujourd'hui.
 - La voix prend le ton de l'étape ; à l'étape 1, elle est hachée (des points à la place de mots). Tant que le relais n'existe pas, elle est nette dès l'étape 2 ([PLAN_NOEL.md](PLAN_NOEL.md), partie 2).
 - En bonus : une station de plus sur le poste, l'air de la dernière épreuve finie.
+
+**Fait le 19 décembre 2026 (session N1 de [PLAN_NOEL.md](PLAN_NOEL.md)).** Le détail : [PLAN_ROUTE.md](PLAN_ROUTE.md), partie 9, « Étape 11 ». La station de plus attend après Noël.
 
 ## La musique des épreuves
 

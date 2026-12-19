@@ -61,6 +61,7 @@ On ne reprend pas : la course contre vingt adversaires (ici, c'est contre la mon
 ## La route dans le fil
 
 Décidé par Mathieu le 6 décembre 2026. Le fil : [progression.md](progression.md). Le travail : étape 11 de [PLAN_ROUTE.md](../PLAN_ROUTE.md).
+**Programmé le 19 décembre 2026** : l'arrêt au bout de chaque étape, la voix hachée à l'étape 1 et nette dès l'étape 2. Les tons des étapes 3 à 5 et la station de l'épreuve finie attendent après Noël.
 
 - **Une étape, puis une épreuve.** Au dernier point de contrôle d'une étape, l'éclat blanc ; la route se fige ; le poste grésille ; l'enfant dit une ligne ; la cloche ; la disquette ; l'épreuve. Au retour, le compte à rebours de l'étape suivante, dans la voiture de la nouvelle époque.
 
