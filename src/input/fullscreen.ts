@@ -47,15 +47,17 @@ export function needsHomeScreen(): boolean {
   return !fullscreenSupported() && /iPhone|iPod/.test(navigator.userAgent) && !isStandalone();
 }
 
-let pending = false;
+/** Ce qu'une demande refusée voulait : on le retente au prochain geste, seulement si ce n'est pas déjà fait. */
+let pending: 'entrer' | 'sortir' | null = null;
 
-async function apply(): Promise<boolean> {
+async function apply(but: 'entrer' | 'sortir'): Promise<boolean> {
   const d = doc();
   try {
-    if (isFullscreen()) {
-      await (d.exitFullscreen ? d.exitFullscreen() : d.webkitExitFullscreen?.());
+    if (but === 'sortir') {
+      if (isFullscreen()) await (d.exitFullscreen ? d.exitFullscreen() : d.webkitExitFullscreen?.());
       return true;
     }
+    if (isFullscreen()) return true;
     const root = document.documentElement as FsElement;
     // La version moderne rend une promesse, refusée hors d'un geste ; l'ancienne version de Safari n'en rend pas.
     if (root.requestFullscreen) await root.requestFullscreen({ navigationUI: 'hide' });
@@ -72,8 +74,11 @@ async function apply(): Promise<boolean> {
 /** Passe en plein écran, ou en sort. Si le navigateur refuse maintenant, réessaie au prochain geste. */
 export function toggleFullscreen(): void {
   if (!fullscreenSupported()) return;
-  void apply().then((ok) => {
-    if (!ok) pending = true;
+  const but = isFullscreen() ? 'sortir' : 'entrer';
+  // Une nouvelle demande remplace l'ancienne.
+  pending = null;
+  void apply(but).then((ok) => {
+    if (!ok) pending = but;
   });
 }
 
@@ -83,8 +88,11 @@ if (typeof window !== 'undefined') {
       ev,
       () => {
         if (!pending) return;
-        pending = false;
-        void apply();
+        const but = pending;
+        pending = null;
+        // Déjà fait entre-temps (par la touche F, par exemple) : rien à retenter.
+        if ((but === 'entrer') === isFullscreen()) return;
+        void apply(but);
       },
       { capture: true },
     );
