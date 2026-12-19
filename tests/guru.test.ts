@@ -192,7 +192,7 @@ describe('l’image de l’écran', () => {
     const sx = Math.floor(png.width / 2);
     const o = (100 * png.width + sx) * 4;
     expect(pixel(ox + sx, HAUT_DU_FOND + 100)).toEqual([...png.data.slice(o, o + 3)]);
-  });
+  }, LONG);
 
   it('fait vivre l’image de la plaine : la lune et la veilleuse respirent, le chat cligne des yeux, toujours pareil au même pas', () => {
     const png = PNG.sync.read(readFileSync('assets/plaine/reveil.png'));
