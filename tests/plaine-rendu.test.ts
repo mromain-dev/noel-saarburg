@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { H, W } from '../src/config';
-import { DOSE, FAMILLES, LIGNES, PARALLAXE, PETER_TOILE, Teintes, collines, montagnes, posesDePeter, premierPlan, sapinsLointains, sol } from '../src/plaine/dessins';
+import { DOSE, FAMILLES, LANIERES, LIGNES, PARALLAXE, PETER_TOILE, Teintes, collines, montagnes, posesDePeter, premierPlan, sapinsLointains, sol } from '../src/plaine/dessins';
 import { GLISSER, ZONE_DU_LANCER, commandesVides, lireLesCommandes, memoireDesCommandes } from '../src/plaine/commandes';
-import { type EtatDeLaPlaine, type EvenementDeLaPlaine, PETER, SOMMEIL, etatDeDepart } from '../src/plaine/etat';
+import { type EtatDeLaPlaine, type EvenementDeLaPlaine, DINO, PETER, SOMMEIL, etatDeDepart } from '../src/plaine/etat';
 import { menace } from '../src/plaine/ombres';
 import { AU_REPOS, type CommandesDeLaPlaine, avancer } from '../src/plaine/plaine';
+import { PasFixe } from '../src/core/pasFixe';
 import { CENTRE, FONDU_FIN, LOINTAIN, PUITS, RenduDeLaPlaine, TRANSITION, TRANSITION_NEIGE, cameraFine, decalage, parallaxeDuSol, poserLeSol, poserUneBande, xDuDinoAuDebut } from '../src/plaine/rendu';
 import { RECIT_DE_LA_DEFAITE } from '../src/plaine/textes';
 import { AUBE, DEROULE_DE_L_AUBE, DUREE_TOTALE, MOMENTS } from '../src/plaine/veilles';
@@ -172,10 +173,44 @@ describe('La plaine : l’écran dessiné par code', () => {
       for (let y = 199; y <= 206; y++) for (let x = sx - 24; x < sx + 28; x++) pixels.push(mots[y * W + x]);
       return pixels;
     };
-    const debut = zone(n + 0.1);
-    for (const f of [0.3, 0.5, 0.7, 0.9]) expect(zone(n + f)).toEqual(debut);
+    // La caméra va par crans (le plus proche) : le sol montre le pixel n de n − 0,1 à n + 0,9.
+    const debut = zone(n);
+    for (const f of [-0.08, 0.1, 0.3, 0.5, 0.7, 0.85]) expect(zone(n + f)).toEqual(debut);
     // Un pixel plus loin, tout a bougé : la zone n'est pas un aplat.
-    expect(zone(n + 1.1)).not.toEqual(debut);
+    expect(zone(n + 1)).not.toEqual(debut);
+  });
+
+  it('tous les plans défilent sur la même horloge : à 60 Hz, chacun à cadence régulière, ensemble aux mêmes images', () => {
+    const vitesses = [PARALLAXE.montagnes, PARALLAXE.collines, PARALLAXE.sapins, ...LANIERES.map((l) => l.vitesse), PARALLAXE.avant];
+    const horloge = new PasFixe(1 / 50);
+    let x = 0;
+    let avance = 0;
+    const avant: number[] = [];
+    const derniers: number[] = [];
+    const cadences = vitesses.map(() => new Set<number>());
+    let crans = -1;
+    for (let image = 0; image < 600; image++) {
+      horloge.avancer(1 / 60, () => {
+        x += DINO.vitesse;
+        avance = DINO.vitesse;
+      });
+      const c = cameraFine(x + avance * horloge.fraction);
+      const camBouge = c !== crans;
+      crans = c;
+      vitesses.forEach((v, i) => {
+        const o = decalage(c, v);
+        if (image > 0 && o !== avant[i]) {
+          // Un plan ne bouge que quand la caméra passe un cran, d'un pixel à la fois.
+          expect(camBouge).toBe(true);
+          expect(o - avant[i]).toBe(1);
+          if (derniers[i] !== undefined) cadences[i].add(image - derniers[i]);
+          derniers[i] = image;
+        }
+        avant[i] = o;
+      });
+    }
+    // Un pixel tous les n crans, un cran par image : une seule cadence par plan.
+    expect(cadences.map((c) => [...c])).toEqual([[80], [28], [12], [7], [6], [5], [4], [3], [2], [2]]);
   });
 
   it('les ombres, les boules et Peter se placent entre deux pas, comme le dinosaure', () => {

@@ -24,6 +24,7 @@ import {
   type Bande,
   DINO_TOILE,
   LANIERES,
+  CRANS,
   type Nuages,
   PUITS_TOILE,
   FAMILLES,
@@ -216,17 +217,23 @@ export function poserUneBande(pixels: Uint32Array, b: Bande, o: number, teintes:
   }
 }
 
-/** La caméra en 256es de pixel : un entier, que les fonctions se passent sans l'emballer. */
+/**
+ * La caméra en crans (CRANS par pixel du sol) : un entier, l'horloge commune de tous les plans.
+ * Chaque plan tire son décalage de ce seul compte : quand plusieurs plans bougent, ils bougent à la même image.
+ */
 export function cameraFine(camera: number): number {
-  return Math.round(camera * 256);
+  return Math.round(camera * CRANS);
 }
 
-/** Le décalage d'un plan (en pixels entiers) pour la caméra fine `c` et la vitesse `vitesse`. */
+/**
+ * Le décalage d'un plan (en pixels entiers) pour la caméra en crans `c` et la vitesse `vitesse`.
+ * Pour une vitesse CRANS / n, c'est c / n arrondi en dessous : un pixel tous les n crans, exactement.
+ */
 export function decalage(c: number, vitesse: number): number {
-  return Math.floor((c * vitesse + 0.5) / 256);
+  return Math.floor((c * vitesse) / CRANS + 1e-7);
 }
 
-/** Le sol : ses lanières d'herbe, du lointain jusqu'à nous, chacune à sa vitesse. `c` : la caméra fine (cameraFine). */
+/** Le sol : ses lanières d'herbe, du lointain jusqu'à nous, chacune à sa vitesse. `c` : la caméra en crans (cameraFine). */
 export function poserLeSol(pixels: Uint32Array, lanieres: readonly Bande[], c: number, teintes: Int32Array): void {
   for (let i = 0; i < lanieres.length; i++) poserUneBande(pixels, lanieres[i], decalage(c, lanieres[i].parallaxe), teintes);
 }
@@ -500,7 +507,7 @@ export class RenduDeLaPlaine {
     const tn = this.teintes.nuages.teinter(heure);
     for (let i = this.nuages.length - 1; i >= 0; i--) {
       const n = this.nuages[i];
-      poserUneBande(pixels, n, Math.floor((c * n.parallaxe + pasFin * n.derive) / 256), tn);
+      poserUneBande(pixels, n, Math.floor((c * n.parallaxe) / CRANS + (pasFin * n.derive) / 256), tn);
     }
     const oc = decalage(c, PARALLAXE.collines);
     const os = decalage(c, PARALLAXE.sapins);
@@ -690,7 +697,8 @@ export class RenduDeLaPlaine {
       const yMax = plan === 0 ? finFond : plan === 1 ? finMilieu : H;
       const y = (nf.y0[i] + ((pas256 * nf.vy[i]) >> 16)) % yMax;
       if (y < 0) continue;
-      const par256 = (c * cfg.parallaxe) >> 10;
+      // La caméra en crans, ramenée en 256es de pixel (parallaxe en 1024es) : les flocons glissent avec le reste.
+      const par256 = ((c * cfg.parallaxe) / (4 * CRANS)) | 0;
       const bal256 = (SIN_TABLE[(((pas256 * nf.freq[i]) >> 8) + nf.phase[i]) & 1023] * nf.amp[i]) >> 2;
       const drift256 = (pas256 * cfg.derive) >> 8;
       let x = (nf.x0[i] + ((drift256 + brise256 + bal256 - par256) >> 8)) % W;

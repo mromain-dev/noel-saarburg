@@ -225,8 +225,18 @@ export interface Bande {
   parallaxe: number;
 }
 
-/** Les vitesses des plans, du fond vers l'avant. Le ciel ne bouge pas. */
-export const PARALLAXE = { ciel: 0, montagnes: 0.06, collines: 0.18, sapins: 0.42, sol: 1, avant: 2.5 } as const;
+/**
+ * Le cran : la caméra avance par crans, un cinquième de pixel du sol (à 12 pixels par seconde, soixante crans par seconde,
+ * un par image à 60 Hz). Tous les plans se calent sur ce même compte : chacun avance d'un pixel tous les n crans,
+ * n entier. Ils bougent donc tous aux mêmes images, chacun à une cadence régulière, comme sur l'Amiga.
+ */
+export const CRANS = 5;
+
+/** La vitesse d'un plan qui avance d'un pixel tous les `n` crans. */
+const tousLes = (n: number): number => CRANS / n;
+
+/** Les vitesses des plans, du fond vers l'avant (un pixel tous les 80, 28, 12, 5 et 2 crans). Le ciel ne bouge pas. */
+export const PARALLAXE = { ciel: 0, montagnes: tousLes(80), collines: tousLes(28), sapins: tousLes(12), sol: 1, avant: tousLes(2) } as const;
 
 /** La ligne du sol de chaque plan, à l'écran. */
 export const LIGNES = {
@@ -420,15 +430,16 @@ export const SOL = { haut: LIGNES.horizon, l: 512 } as const;
  * Le sol est fait de lanières d'herbe, comme sur l'Amiga : chacune défile d'un bloc, à sa vitesse, plus vite vers le bas.
  * `haut` : sa première ligne à l'écran ; `brins` : de combien ses brins dépassent sur la lanière du dessus ;
  * `fond` : sa teinte d'herbe. On marche sur la troisième, à la vitesse 1.
- * Les vitesses sont calées sur des cadences régulières à 60 Hz (7, 6, 5, 4, 3 et 2,5 images par pixel à 12 px/s).
+ * Chacune avance d'un pixel tous les 7, 6, 5, 4, 3 et 2 crans (CRANS) : des cadences régulières, sur l'horloge commune.
+ * La dernière va du même pas que le premier plan, dont les herbes et les crayons ont le pied en bas de l'écran.
  */
 export const LANIERES = [
-  { haut: 190, vitesse: 5 / 7, brins: 2, fond: 8 },
-  { haut: 194, vitesse: 5 / 6, brins: 2, fond: 9 },
+  { haut: 190, vitesse: tousLes(7), brins: 2, fond: 8 },
+  { haut: 194, vitesse: tousLes(6), brins: 2, fond: 9 },
   { haut: 199, vitesse: 1, brins: 3, fond: 9 },
-  { haut: 213, vitesse: 5 / 4, brins: 5, fond: 10 },
-  { haut: 225, vitesse: 5 / 3, brins: 7, fond: 10 },
-  { haut: 239, vitesse: 2, brins: 9, fond: 11 },
+  { haut: 213, vitesse: tousLes(4), brins: 5, fond: 10 },
+  { haut: 225, vitesse: tousLes(3), brins: 7, fond: 10 },
+  { haut: 239, vitesse: tousLes(2), brins: 9, fond: 11 },
 ] as const;
 
 /**
