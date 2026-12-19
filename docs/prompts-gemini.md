@@ -1641,3 +1641,42 @@ Relevé sur les premières images (essai de conversion du 28 novembre 2026) :
 - **Rue** : le sol où l'on marche n'est pas tout à fait à la même hauteur d'une image à l'autre : relevé à 152 pixels pour B3 (en 192 de haut), 138 pour B4, 108 pour B5 (en 154 de haut). Chaque image se place à part pour aligner les sols (`PLACEMENTS`, `src/marche/decor.ts`). B5 est réduit d'environ un cinquième, pour que ses maisons aient la taille de celles de B4. B1 à B5 sont dans le jeu depuis le 28 novembre 2026.
 - **Façade** : C1 se convertit bien ; sa fenêtre a aussi deux colonnes et quatre rangées de chaque côté.
 - **Porteur** : c'est Peter, l'adulte. Dessiné en grand pour la marche, il laisse voir des mèches très brunes et raides sous le bonnet (voir « Peter et l'enfant » dans [conception.md](conception.md)).
+
+## W. Le jeu en 16/9 (19 décembre 2026)
+
+Pour le passage de `320 × 256` à `456 × 256` ([PLAN_16_9.md](../PLAN_16_9.md), Lot 3). Toutes les images sources d'origine sont conservées intactes dans `assets/sources/` ; les nouvelles portent le suffixe `-16x9`. Générées avec Gemini (Nano Banana 3), en joignant l'image source correspondante et la palette de l'écran.
+
+| Fichier (dans `assets/sources/`) | Image de départ jointe | Format | État |
+| --- | --- | --- | --- |
+| `fenetre-vue-canva-16x9.jpg` | `fenetre-vue-canva.jpg` | 16:9 | reçue, convertie (`saarburg-vide.png`, 456 × 256) |
+| `riviere-canva-16x9.jpg` | `riviere-canva.jpg` | 16:9 | reçue, convertie (`riviere.png`, 456 × 256) |
+| `ville-piece-gemini-16x9.jpg` | `ville-piece-gemini.jpg` | 16:9 | reçue, convertie (`piece.png`, 456 × 224) |
+| `plaine-reveil-gemini-16x9.jpg` | `plaine-reveil-gemini.jpg` | 16:9 | reçue, convertie (`reveil.png`, 456 × 240) |
+| `plaine-reveil-chat-2-gemini-16x9.jpg` | `plaine-reveil-gemini-16x9.jpg` | 16:9 | reçue, convertie (`reveil-chat-2.png`, 456 × 240) |
+| `plaine-reveil-chat-3-gemini-16x9.jpg` | `plaine-reveil-chat-2-gemini-16x9.jpg` | 16:9 | reçue au 2e essai (`-essai1` gardé), convertie (`reveil-chat-3.png`, 456 × 240) |
+| `facade-canva-16x9.jpg` | `facade-canva.jpg` | 1:1 (rognée en 456 × 553) | reçue, convertie (`facade.png`, 456 × 553) |
+| `ville-marchande-canva-16x9.jpg` | `ville-marchande-canva.png` | 16:9 | reçue, convertie (`gros-plan-marchande.png`, 456 × 160) |
+| `ville-marchande-yeux-fermes-gemini-16x9.jpg` | `ville-marchande-canva-16x9.jpg` | 16:9 | reçue, convertie (`yeux-fermes-marchande.png`, 456 × 160) |
+| `ville-veilleur-gemini-16x9.jpg` | `ville-veilleur-gemini.jpg` | 16:9 | reçue, convertie (`gros-plan-veilleur.png`, 456 × 160) |
+| `ville-veilleur-yeux-fermes-gemini-16x9.jpg` | `ville-veilleur-gemini-16x9.jpg` | 16:9 | reçue, convertie (`yeux-fermes-veilleur.png`, 456 × 160) |
+| `ville-fondeur-gemini-16x9.jpg` | `ville-fondeur-gemini.jpg` | 16:9 | reçue, en attente de sa version yeux fermés |
+| `ville-fondeur-yeux-fermes-gemini-16x9.jpg` | `ville-fondeur-gemini-16x9.jpg` | 16:9 | à faire (quota images Gemini épuisé après 12 générations) |
+
+Modèle de prompt utilisé (avec les couleurs échantillonnées dans le `.palette.json` de chaque écran) :
+
+```text
+Pixel art 16 bits, comme un jeu d'aventure Amiga 1200 de 1993, façon Monkey Island 2 et Day of the Tentacle. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné pour les transitions. Couleurs vives et saturées. Nuit d'hiver, veille de Noël, dans une vieille ville d'Allemagne. Palette de l'écran : [codes hex du .palette.json]. Aucun texte, aucune lettre, aucun logo, aucune signature.
+
+Format paysage 16:9.
+
+Élargis l'image jointe au format 16:9. La partie centrale reste exactement la même : même cadrage, mêmes personnages, même taille, même lumière, aucun élément déplacé ni redessiné. Ajoute seulement une bande à gauche et une bande à droite, de même largeur, qui prolongent la scène sans couture : mêmes lignes d'horizon, même perspective, même taille de pixels, mêmes couleurs, même tramage. Dans ces bandes, mets [prolongement de la scène]. Rien d'important dans les bandes : le regard reste au centre. Aucun personnage nouveau. Aucun texte, aucun logo.
+```
+
+Notes par image :
+- **La fenêtre** (`fenetre-vue-canva-16x9.jpg`) : autres maisons à colombages enneigées aux fenêtres allumées, toits qui fument, suite de l'éperon rocheux du château ; sans montant de fenêtre en bois (le jeu dessine le bois par-dessus).
+- **La rivière** (`riviere-canva-16x9.jpg`) : suite du quai de pierre enneigé et de la Sarre la nuit avec ses reflets dorés et de guirlandes ; rien ne flotte sur l'eau.
+- **La chambre** (`ville-piece-gemini-16x9.jpg`) : suite de la pièce dans la pénombre, coffre à gauche, étagère en bois avec cheval à bascule et cubes à droite, parquet sombre.
+- **Le réveil de la plaine** (`plaine-reveil-gemini-16x9.jpg`, `-chat-2-`, `-chat-3-`) : bibliothèque et rideau à gauche, cadre, manteau et armoire à droite ; mur bleu nuit vide en haut. Les poses 2 et 3 repartent de la version 16/9 (`-essai1` gardé pour la pose 3, dont les yeux étaient encore trop ouverts).
+- **La façade** (`facade-canva-16x9.jpg`, format 1:1) : maisons voisines à colombages et en pierre, collées à la maison centrale, ciel magenta `#ff00ff` uni. Rognée à `[158, 48, 707, 857]` pour obtenir `456 × 553` sans sol.
+- **Les gros plans** (`marchande`, `veilleur`, `fondeur`) : prolongation du chalet de marché, de la rue/parapet enneigé et de l'atelier de fonderie ; versions yeux fermés générées à partir des versions 16/9 ouvertes (prompt J5 adapté au 16:9).
+- **`assets/ville/interface-cadre.png`** : redessiné en `456 × 256` avec `npm run interface` (sans IA).

@@ -14,6 +14,8 @@ Claude écrit les commandes ici. L'agent les fait, dépose les images, coche. Ma
 
 Ce que l'agent ne fait pas : la conversion (`npm run images`, `npm run couches`), le code, le choix final. Claude convertit, Mathieu choisit.
 
+> **Exception (chantier 16/9, [PLAN_16_9.md](PLAN_16_9.md)) :** pour ce chantier seulement (branche `16-9`), l'agent génère les versions `-16x9`, les convertit en gardant les palettes existantes (`--palette` / `reprendre`), redessine `interface-cadre.png` via `npm run interface`, et adapte le code. Les images d'origine dans `assets/sources/` ne sont jamais modifiées.
+
 Les règles de [CLAUDE.md](CLAUDE.md) valent ici. Deux comptent plus que tout : aucune marque, aucun personnage d'un jeu ou d'un jouet existant ; rien qui fasse peur à un enfant.
 
 ## Les commandes
@@ -44,6 +46,27 @@ Dans l'ordre de [PLAN_NOEL.md](PLAN_NOEL.md), partie 8.
 Les commandes 14 à 16 refont les 9 à 11 en plus étrange (Mathieu, 13 décembre : « jouons avec l'étrangeté »). Les premières images sont bonnes et restent en place : ne pas les écraser. Joindre la première image pour garder le même style, la même taille et la même disposition, et relire le prompt, qui a changé. L'herbe (8) ne se refait pas : ses lucioles seront faites par le jeu.
 
 Les commandes 8 à 13 n'attendent pas les 6 et 7 (qui demandent une photo de Mathieu) : elles peuvent se faire tout de suite. Leurs prompts sont complets, à copier tels quels. Pour la plaine, relire d'abord « L'ambiance » dans [docs/plaine.md](docs/plaine.md) : un monde étrange, mais qui réconforte. **La peur, non ; l'étrangeté, oui.** Une image qui fait peur est ratée, même belle. Une image trop sage, sans rien d'étrange, est ratée aussi.
+
+## Chantier 16/9 (Lot 3, 19 décembre 2026)
+
+Prompts complets dans [docs/prompts-gemini.md](docs/prompts-gemini.md), partie « 16/9 ».
+
+| Fichier (dans `assets/sources/`) | Image du jeu | Taille | État |
+| --- | --- | --- | --- |
+| `fenetre-vue-canva-16x9.jpg` | `assets/ouverture/saarburg-vide.png` | 456 × 256 | reçue (19 décembre 2026) ; convertie (`saarburg.palette.json`) ; dans le jeu (branche `16-9`) |
+| `riviere-canva-16x9.jpg` | `assets/bouteille/riviere.png` | 456 × 256 | reçue (19 décembre 2026) ; convertie (`riviere.palette.json`) ; dans le jeu (branche `16-9`) |
+| `ville-piece-gemini-16x9.jpg` | `assets/ville/piece.png` | 456 × 224 | reçue (19 décembre 2026) ; convertie (`piece.palette.json`) ; dans le jeu (branche `16-9`) |
+| `plaine-reveil-gemini-16x9.jpg` | `assets/plaine/reveil.png` | 456 × 240 | reçue (19 décembre 2026) ; convertie (`reveil.palette.json`) ; dans le jeu (branche `16-9`) |
+| `plaine-reveil-chat-2-gemini-16x9.jpg` | `assets/plaine/reveil-chat-2.png` | 456 × 240 | reçue (19 décembre 2026) ; convertie (`reveil.palette.json`) ; dans le jeu (branche `16-9`) |
+| `plaine-reveil-chat-3-gemini-16x9.jpg` | `assets/plaine/reveil-chat-3.png` | 456 × 240 | reçue au 2e essai (`-essai1` gardé) (19 décembre 2026) ; convertie (`reveil.palette.json`) ; dans le jeu (branche `16-9`) |
+| `facade-canva-16x9.jpg` | `assets/montee/facade.png` | 456 × 553 | reçue (19 décembre 2026) ; convertie (`montee.palette.json`, sky magenta coupé) ; dans le jeu (branche `16-9`) |
+| `ville-marchande-canva-16x9.jpg` | `assets/ville/gros-plan-marchande.png` | 456 × 160 | reçue (19 décembre 2026) ; convertie (`gros-plan-marchande.palette.json`) ; dans le jeu (branche `16-9`) |
+| `ville-marchande-yeux-fermes-gemini-16x9.jpg` | `assets/ville/yeux-fermes-marchande.png` | 456 × 160 | reçue (19 décembre 2026) ; convertie (`gros-plan-marchande.palette.json`) ; dans le jeu (branche `16-9`) |
+| `ville-veilleur-gemini-16x9.jpg` | `assets/ville/gros-plan-veilleur.png` | 456 × 160 | reçue (19 décembre 2026) ; convertie (`gros-plan-veilleur.palette.json`) ; dans le jeu (branche `16-9`) |
+| `ville-veilleur-yeux-fermes-gemini-16x9.jpg` | `assets/ville/yeux-fermes-veilleur.png` | 456 × 160 | reçue (19 décembre 2026) ; convertie (`gros-plan-veilleur.palette.json`) ; dans le jeu (branche `16-9`) |
+| `ville-fondeur-gemini-16x9.jpg` | `assets/ville/gros-plan-fondeur.png` | 456 × 160 | reçue (19 décembre 2026) ; **en attente** de sa version yeux fermés : le jeu garde le 320 × 160 pour ne pas casser le clignement |
+| `ville-fondeur-yeux-fermes-gemini-16x9.jpg` | `assets/ville/yeux-fermes-fondeur.png` | 456 × 160 | **à faire** : quota du modèle d'images Gemini épuisé (reprise possible après ~5 h) ; joindre `ville-fondeur-gemini-16x9.jpg` |
+| *(mise en page, sans IA)* | `assets/ville/interface-cadre.png` | 456 × 256 | redessinée avec `npm run interface` (19 décembre 2026) ; dans le jeu (branche `16-9`) |
 
 ## À venir
 
