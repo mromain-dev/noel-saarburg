@@ -316,11 +316,11 @@ describe('l’image des habitants', () => {
     }
   });
 
-  it('les gros plans font 456 × 160 (ou 320 × 160 en attente) avec 200 couleurs au plus ; ils clignent des yeux, et seulement des yeux', () => {
+  it('les gros plans font 456 × 160 avec 200 couleurs au plus ; ils clignent des yeux, et seulement des yeux', () => {
     for (const h of HABITANTS) {
       const image = grosPlans[h];
       expect(image, `gros plan de ${h}`).toBeDefined();
-      expect([320, W]).toContain(image!.largeur);
+      expect(image!.largeur).toBe(W);
       expect(image!.hauteur).toBe(160);
       expect(image!.palette.length).toBeLessThanOrEqual(200);
       expect(yeuxFermes(h, 10)).toBe(false);

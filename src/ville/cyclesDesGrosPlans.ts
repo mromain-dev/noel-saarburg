@@ -16,7 +16,7 @@ import { rgb } from '../gfx/palette';
 import { bruit } from '../ouverture/givre';
 import type { Habitant } from './carte';
 
-/** Un rectangle de l'image du gros plan (320 × 160). */
+/** Un rectangle de l'image du gros plan (456 × 160). */
 export interface Zone {
   x: number;
   y: number;
@@ -27,10 +27,10 @@ export interface Zone {
 /** Les zones animées, relevées sur les gros plans (assets/ville/gros-plan-*.png). */
 export const ZONES = {
   fondeur: {
-    /** L'intérieur du foyer de la forge, à droite (image encore en 320 × 160). */
-    flammes: { x: 289, y: 72, w: 31, h: 49 },
+    /** L'intérieur du foyer de la forge, à droite (456 × 160). */
+    flammes: { x: 373, y: 66, w: 44, h: 56 },
     /** Les briques et le rebord éclairés autour du foyer. */
-    lueur: { x: 279, y: 70, w: 41, h: 66 },
+    lueur: { x: 356, y: 62, w: 72, h: 76 },
   },
   veilleur: {
     /** Le cœur de la flamme, dans la lanterne (456 × 160). */

@@ -64,8 +64,8 @@ Prompts complets dans [docs/prompts-gemini.md](docs/prompts-gemini.md), partie �
 | `ville-marchande-yeux-fermes-gemini-16x9.jpg` | `assets/ville/yeux-fermes-marchande.png` | 456 × 160 | reçue (19 décembre 2026) ; convertie (`gros-plan-marchande.palette.json`) ; dans le jeu (branche `16-9`) |
 | `ville-veilleur-gemini-16x9.jpg` | `assets/ville/gros-plan-veilleur.png` | 456 × 160 | reçue (19 décembre 2026) ; convertie (`gros-plan-veilleur.palette.json`) ; dans le jeu (branche `16-9`) |
 | `ville-veilleur-yeux-fermes-gemini-16x9.jpg` | `assets/ville/yeux-fermes-veilleur.png` | 456 × 160 | reçue (19 décembre 2026) ; convertie (`gros-plan-veilleur.palette.json`) ; dans le jeu (branche `16-9`) |
-| `ville-fondeur-gemini-16x9.jpg` | `assets/ville/gros-plan-fondeur.png` | 456 × 160 | reçue (19 décembre 2026) ; **en attente** de sa version yeux fermés : le jeu garde le 320 × 160 pour ne pas casser le clignement |
-| `ville-fondeur-yeux-fermes-gemini-16x9.jpg` | `assets/ville/yeux-fermes-fondeur.png` | 456 × 160 | **à faire** : quota du modèle d'images Gemini épuisé (reprise possible après ~5 h) ; joindre `ville-fondeur-gemini-16x9.jpg` |
+| `ville-fondeur-gemini-16x9.jpg` | `assets/ville/gros-plan-fondeur.png` | 456 × 160 | reçue (19 décembre 2026) ; convertie (`gros-plan-fondeur.palette.json`) ; dans le jeu (branche `16-9`) |
+| `ville-fondeur-yeux-fermes-gemini-16x9.jpg` | `assets/ville/yeux-fermes-fondeur.png` | 456 × 160 | reçue (19 décembre 2026, faite par Mathieu dans Gemini) ; convertie (`gros-plan-fondeur.palette.json`) ; dans le jeu (branche `16-9`) |
 | *(mise en page, sans IA)* | `assets/ville/interface-cadre.png` | 456 × 256 | redessinée avec `npm run interface` (19 décembre 2026) ; dans le jeu (branche `16-9`) |
 
 ## À venir

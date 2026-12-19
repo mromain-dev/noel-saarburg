@@ -1659,8 +1659,8 @@ Pour le passage de `320 × 256` à `456 × 256` ([PLAN_16_9.md](../PLAN_16_9.md)
 | `ville-marchande-yeux-fermes-gemini-16x9.jpg` | `ville-marchande-canva-16x9.jpg` | 16:9 | reçue, convertie (`yeux-fermes-marchande.png`, 456 × 160) |
 | `ville-veilleur-gemini-16x9.jpg` | `ville-veilleur-gemini.jpg` | 16:9 | reçue, convertie (`gros-plan-veilleur.png`, 456 × 160) |
 | `ville-veilleur-yeux-fermes-gemini-16x9.jpg` | `ville-veilleur-gemini-16x9.jpg` | 16:9 | reçue, convertie (`yeux-fermes-veilleur.png`, 456 × 160) |
-| `ville-fondeur-gemini-16x9.jpg` | `ville-fondeur-gemini.jpg` | 16:9 | reçue, en attente de sa version yeux fermés |
-| `ville-fondeur-yeux-fermes-gemini-16x9.jpg` | `ville-fondeur-gemini-16x9.jpg` | 16:9 | à faire (quota images Gemini épuisé après 12 générations) |
+| `ville-fondeur-gemini-16x9.jpg` | `ville-fondeur-gemini.jpg` | 16:9 | reçue, convertie (`gros-plan-fondeur.png`, 456 × 160) |
+| `ville-fondeur-yeux-fermes-gemini-16x9.jpg` | `ville-fondeur-gemini-16x9.jpg` | 16:9 | reçue (faite par Mathieu dans Gemini, 2000 × 1125), convertie (`yeux-fermes-fondeur.png`, 456 × 160) |
 
 Modèle de prompt utilisé (avec les couleurs échantillonnées dans le `.palette.json` de chaque écran) :
 
