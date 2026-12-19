@@ -42,9 +42,16 @@ export interface CommandesDuVol {
 /** Les mains lâchées. */
 export const LACHE: Readonly<CommandesDuVol> = { x: 0, y: 0, tir: false, doigt: null };
 
-/** La vitesse de la navette, en pixels par pas, et ce qu'elle gagne ou perd à chaque pas. */
-export const VITESSE = 2.4;
-export const ELAN = 0.35;
+/**
+ * La vitesse de la navette, en pixels par pas, et ce qu'elle gagne ou perd à chaque pas : vive, comme dans les jeux
+ * de tir de l'époque (deux pas pour partir, deux pour s'arrêter).
+ */
+export const VITESSE = 3;
+export const ELAN = 1.5;
+/** Le roulis gagné ou perdu à chaque pas : un dixième de seconde d'une pose à l'autre. */
+export const ROULIS_PAR_PAS = 0.2;
+/** Le doigt : la part du chemin faite à chaque pas. */
+const SUIVI_DU_DOIGT = 0.4;
 /** Le doigt : la navette se tient devant lui (à droite) et un peu au-dessus, pour qu'il ne la cache pas. */
 export const DEVANT_LE_DOIGT_X = 28;
 export const DEVANT_LE_DOIGT_Y = -6;
@@ -157,14 +164,20 @@ export function reprendre(e: EtatDuVol): void {
   n.immobile = 0;
   n.looping = -1;
   n.angle = 0;
+  n.roulis = 0;
+  n.avantX = n.x;
+  n.avantY = n.y;
   entrerDansLeTemps(e, e.temps);
 }
 
 function piloter(e: EtatDuVol, c: CommandesDuVol): void {
   const n = e.navette;
+  n.avantX = n.x;
+  n.avantY = n.y;
   if (n.panne > 0) n.panne--;
   if (n.garde > 0) n.garde--;
 
+  if (n.looping >= 0) n.roulis = 0;
   if (touchees(c)) {
     n.immobile = 0;
     if (n.looping >= 0) {
@@ -185,8 +198,8 @@ function piloter(e: EtatDuVol, c: CommandesDuVol): void {
   if (c.doigt) {
     const cx = Math.max(NAVETTE_X_MIN, Math.min(NAVETTE_X_MAX, c.doigt.x + DEVANT_LE_DOIGT_X));
     const cy = Math.max(NAVETTE_Y_MIN, Math.min(NAVETTE_Y_MAX, c.doigt.y + DEVANT_LE_DOIGT_Y));
-    const dx = (cx - n.x) * 0.25;
-    const dy = (cy - n.y) * 0.25;
+    const dx = (cx - n.x) * SUIVI_DU_DOIGT;
+    const dy = (cy - n.y) * SUIVI_DU_DOIGT;
     const d = Math.sqrt(dx * dx + dy * dy);
     // Sans `? :` qui mêlerait un entier et un nombre à virgule : le moteur mettrait le résultat en boîte.
     const k = Math.min(1, VITESSE / (d || 1));
@@ -227,6 +240,9 @@ function piloter(e: EtatDuVol, c: CommandesDuVol): void {
   n.vy += Math.max(-ELAN, Math.min(ELAN, vouluY - n.vy));
   n.x += n.vx;
   n.y += n.vy;
+  // Le roulis suit le geste (et non la vitesse) : elle roule dès qu'on pousse, et revient quand on lâche.
+  const vise = Math.max(-2, Math.min(2, (-2 * vouluY) / VITESSE));
+  n.roulis += Math.max(-ROULIS_PAR_PAS, Math.min(ROULIS_PAR_PAS, vise - n.roulis));
   if (n.x < NAVETTE_X_MIN || n.x > NAVETTE_X_MAX) {
     n.x = Math.max(NAVETTE_X_MIN, Math.min(NAVETTE_X_MAX, n.x));
     n.vx = 0;

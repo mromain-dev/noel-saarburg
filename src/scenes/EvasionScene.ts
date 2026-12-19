@@ -20,7 +20,8 @@ import type { DonneesDuGuru } from './GuruScene';
  * il sort par la fenêtre aux barreaux, survole la Sarre et les toits de Saarburg, puis la forêt, jusqu'au ciel du matin.
  * Toute la logique et toute l'image viennent de src/evasion/vol/ (testé) ; cet écran lit les commandes et avance par pas fixes.
  * On y entre par l'adresse terminée par « #evasion » (ou « #vol ») ; « ?graine=42 » donne un autre vol ;
- * « ?temps=sarre » (sapins, ciel) commence plus loin ; « ?dessins » garde la navette dessinée par code. Échap ramène à l'écran titre.
+ * « ?temps=sarre » (sapins, ciel) commence plus loin ; « ?dessins » garde la navette calculée même si sa planche est là.
+ * Échap ramène à l'écran titre.
  * La défaite : l'écran « Guru Meditation » passe devant, puis le temps en cours reprend.
  * La fin : pour l'instant, l'écran « À suivre » (le fil, la musique et la fin viennent à l'étape 5).
  */
@@ -109,7 +110,7 @@ export class EvasionScene extends Phaser.Scene {
     this.dessiner();
   }
 
-  /** Les douze poses de la navette, si elles sont chargées (sinon le rendu la dessine). */
+  /** Les quatorze poses de la navette, si sa planche est convertie (sinon le rendu prend la navette calculée). */
   private navetteEnImages(): NavetteEnImages | null {
     const images: Partial<Record<NomDeLaNavette, ImageEnCouleurs>> = {};
     for (const nom of NOMS_DE_LA_NAVETTE) {

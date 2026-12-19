@@ -1,12 +1,11 @@
-import { readFileSync } from 'node:fs';
-import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import { H, W } from '../src/config';
 import { premierEcran } from '../src/core/depart';
 import { commandesVides, lireLesCommandes } from '../src/evasion/vol/commandes';
 import { decorDuVol } from '../src/evasion/vol/dessins';
-import { type EtatDuVol, entrerDansLeTemps, volNeuf } from '../src/evasion/vol/etat';
+import { type EtatDuVol, entrerDansLeTemps, rangDuRoulis, volNeuf } from '../src/evasion/vol/etat';
 import { type ImageEnCouleurs, NOMS_DE_LA_NAVETTE, type NomDeLaNavette, imageDeLaPose, navetteEnImages, rangDuLooping } from '../src/evasion/vol/images';
+import { POSES_DU_LOOPING, calculerLaNavette } from '../src/evasion/vol/navette3d';
 import { ATTENTE_DE_LA_SORTIE, RenduDuVol, poserUneBande } from '../src/evasion/vol/rendu';
 import { RECIT_DE_LA_DEFAITE } from '../src/evasion/vol/textes';
 import { DUREE, LES_TEMPS, type Temps } from '../src/evasion/vol/vagues';
@@ -23,14 +22,23 @@ function image(): { mots: Uint32Array; octets: Uint8Array } {
   return { mots, octets: new Uint8Array(mots.buffer) };
 }
 
-/** Les douze poses de la navette, lues dans assets/evasion/. */
-function navette(): ReturnType<typeof navetteEnImages> {
+/**
+ * Les quatorze images d'une planche de navette, telles que l'écran les lirait (en attendant la planche de Gemini,
+ * on les prend à la navette calculée : le looping en garde une sur deux).
+ */
+function imagesDeLaNavette(): Partial<Record<NomDeLaNavette, ImageEnCouleurs>> {
+  const c = calculerLaNavette();
   const images: Partial<Record<NomDeLaNavette, ImageEnCouleurs>> = {};
+  const vers = (p: { l: number; h: number; px: Int32Array }): ImageEnCouleurs => ({ l: p.l, h: p.h, px: new Uint32Array(p.px.buffer) });
   for (const nom of NOMS_DE_LA_NAVETTE) {
-    const p = PNG.sync.read(readFileSync(`assets/evasion/navette-${nom}.png`));
-    images[nom] = { l: p.width, h: p.height, px: new Uint32Array(p.data.buffer, p.data.byteOffset, p.width * p.height) };
+    const [sorte, rang] = nom.split('-');
+    const i = Number(rang) - 1;
+    images[nom] = vers(sorte === 'roulis' ? c.roulis[i] : sorte === 'looping' ? c.looping[i * 2] : c.penche);
   }
-  return navetteEnImages(images);
+  return images;
+}
+function navette(): ReturnType<typeof navetteEnImages> {
+  return navetteEnImages(imagesDeLaNavette());
 }
 
 /** Remplit l'écran : un jouet de chaque sorte, une ombre qui guette, une ombre défaite, un jouet en pièces, des tirs. */
@@ -145,18 +153,73 @@ describe('Le vol : l’écran dessiné par code', () => {
     expect((fin >>> 16) & 255).toBeGreaterThan(fin & 255);
   });
 
-  it('la navette en images : ses poses suivent le vol, et le looping tourne d’un huitième par image', () => {
+  it('la navette en images : ses poses suivent le roulis, et le looping tourne d’un huitième par image', () => {
     const n = navette()!;
-    expect(imageDeLaPose(n, 'droite', 0)).toBe(n.droite);
-    expect(imageDeLaPose(n, 'penche', 0)).toBe(n.penche);
+    expect(n.roulis).toHaveLength(5);
+    expect(imageDeLaPose(n, 'droite', 0, 0)).toBe(n.roulis[2]);
+    expect(imageDeLaPose(n, 'monte', 2, 0)).toBe(n.roulis[4]);
+    expect(imageDeLaPose(n, 'descend', -2, 0)).toBe(n.roulis[0]);
+    expect(imageDeLaPose(n, 'penche', 0, 0)).toBe(n.penche);
     expect(rangDuLooping(0)).toBe(0);
     expect(rangDuLooping(-Math.PI / 2)).toBe(2);
     expect(rangDuLooping(-Math.PI)).toBe(4);
     expect(rangDuLooping(-Math.PI * 2 + 0.1)).toBe(0);
-    // Le nez en haut : la pose 3 est plus haute que large.
-    expect(n.looping[2].h).toBeGreaterThan(n.looping[2].l);
-    // Une pose manque : on dessine la navette par code.
+    expect(rangDuLooping(-Math.PI / 2, 16)).toBe(4);
+    // Une pose manque (l'ancienne planche, sans roulis) : on prend la navette calculée.
+    const sansRoulis = imagesDeLaNavette();
+    delete sansRoulis['roulis-3'];
+    expect(navetteEnImages(sansRoulis)).toBeNull();
     expect(navetteEnImages({})).toBeNull();
+  });
+
+  it('la navette calculée : cinq poses de roulis de même taille, cernées, et seize poses de looping', () => {
+    const c = calculerLaNavette();
+    expect(c.looping).toHaveLength(POSES_DU_LOOPING);
+    for (const p of c.roulis) {
+      expect([p.l, p.h]).toEqual([c.roulis[0].l, c.roulis[0].h]);
+      // Elle tient dans son image, avec un pixel de marge (le cerne ne touche pas le bord).
+      for (let x = 0; x < p.l; x++) expect(p.px[x]).toBe(0);
+      for (let x = 0; x < p.l; x++) expect(p.px[(p.h - 1) * p.l + x]).toBe(0);
+      // Une quarantaine de pixels de long, comme avant.
+      let g = p.l;
+      let d = 0;
+      for (let i = 0; i < p.px.length; i++) if (p.px[i] !== 0) {
+        g = Math.min(g, i % p.l);
+        d = Math.max(d, i % p.l);
+      }
+      expect(d - g).toBeGreaterThan(46);
+      expect(d - g).toBeLessThan(54);
+    }
+    // En montant, on voit le dessus des ailes : la pose s'étend plus bas que la pose à plat.
+    const basDe = (p: { l: number; h: number; px: Int32Array }) => {
+      for (let y = p.h - 1; y >= 0; y--) for (let x = 0; x < p.l; x++) if (p.px[y * p.l + x] !== 0) return y;
+      return 0;
+    };
+    expect(basDe(c.roulis[4])).toBeGreaterThan(basDe(c.roulis[2]));
+    // Le nez en haut, au quart du looping : la pose est plus haute que large.
+    const quart = c.looping[POSES_DU_LOOPING / 4];
+    let haut = quart.h;
+    let bas = 0;
+    let gauche = quart.l;
+    let droite = 0;
+    for (let i = 0; i < quart.px.length; i++) if (quart.px[i] !== 0) {
+      haut = Math.min(haut, Math.floor(i / quart.l));
+      bas = Math.max(bas, Math.floor(i / quart.l));
+      gauche = Math.min(gauche, i % quart.l);
+      droite = Math.max(droite, i % quart.l);
+    }
+    expect(bas - haut).toBeGreaterThan(droite - gauche);
+  });
+
+  it('la navette roule quand on monte ou descend, et revient à plat quand on lâche', () => {
+    const e = auTemps('sarre', 0);
+    const monter = { ...LACHE, y: -1 };
+    for (let i = 0; i < 10; i++) avancer(e, monter);
+    expect(rangDuRoulis(e.navette)).toBe(2);
+    for (let i = 0; i < 10; i++) avancer(e, LACHE);
+    expect(rangDuRoulis(e.navette)).toBe(0);
+    for (let i = 0; i < 10; i++) avancer(e, { ...LACHE, y: 1 });
+    expect(rangDuRoulis(e.navette)).toBe(-2);
   });
 
   it('au début, la navette est dans la fenêtre, derrière les barreaux ; le décor attend qu’ils sautent', () => {

@@ -5,7 +5,7 @@
  * - le décor, en bandes qui se répètent : les nuages, les collines et le château, les toits de Saarburg, la Sarre,
  *   les montagnes, la forêt, les grands sapins, la mer de nuages du matin ;
  * - la sortie, une seule fois : le mur de la grande maison et sa fenêtre, la cascade, le pont ;
- * - les lutins : la navette (si son image manque), les hélices à ressort, les ballons, les ombres à chapeau
+ * - les lutins (la navette est calculée à part, `navette3d.ts`) : les hélices à ressort, les ballons, les ombres à chapeau
  *   et leurs corbeaux, le chapeau qui tombe en tournant, les pièces de jouet, les barreaux, les ailes,
  *   la bouteille qui flotte, le sapin illuminé suspendu.
  *
@@ -574,8 +574,6 @@ export interface Lutin {
 }
 
 export interface LutinsDuVol {
-  /** La navette, si son image manque : droite, monte, descend, penche. */
-  navette: Lutin;
   /** L'hélice à ressort : deux poses (l'hélice tourne). */
   helice: Lutin[];
   /** Le ballon à boutons : deux poses (il se balance). */
@@ -604,20 +602,6 @@ export interface LutinsDuVol {
 /** Huit angles d'une toile (un huitième de tour chacun). */
 export function huitAngles(t: Toile, teintes: Famille): Lutin[] {
   return Array.from({ length: 8 }, (_, i) => ({ toile: i === 0 ? t : tourner(t, (i * Math.PI) / 4), teintes }));
-}
-
-function navetteDessinee(): Lutin {
-  const t = toile(48, 24);
-  // La coque blanche, le nez gris, la verrière sombre, l'aile en delta, la tuyère.
-  ellipse(t, 26, 13, 20, 5, (_u, v) => (v < -0.3 ? 2 : v > 0.5 ? 3 : 1));
-  triangle(t, 14, 15, 32, 15, 14, 22, 3);
-  triangle(t, 6, 13, 14, 13, 6, 3, 1);
-  rectangle(t, 3, 10, 5, 7, 6);
-  ellipse(t, 44, 13, 3, 3, 4);
-  rectangle(t, 34, 10, 5, 2, 5);
-  rectangle(t, 18, 8, 9, 2, 7);
-  contour(t, 8);
-  return { toile: t, teintes: famille(['#eeeeff', '#ffffff', '#8894bc', '#6a7098', '#1e2238', '#2a2e48', '#e0762a', '#14162a']) };
 }
 
 function helices(): Lutin[] {
@@ -798,7 +782,6 @@ function sapinSuspendu(): Lutin {
 export function lutinsDuVol(): LutinsDuVol {
   const [aile, ailePerdue] = ailes();
   return {
-    navette: navetteDessinee(),
     helice: helices(),
     ballon: ballons(),
     corbeau: corbeaux(),

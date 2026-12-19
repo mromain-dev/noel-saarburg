@@ -113,6 +113,14 @@ export interface Navette {
   boucleY: number;
   /** L'angle du nez, en radians (0 : vers la droite ; il tourne pendant le looping). */
   angle: number;
+  /**
+   * Le roulis, de −2 à 2 : la navette reste à plat et roule sur elle-même quand elle monte (vers 2, on voit le dessus
+   * de ses ailes) ou descend (vers −2, son ventre), puis revient doucement. L'image en tire sa pose.
+   */
+  roulis: number;
+  /** La place au pas d'avant, pour que l'image glisse entre deux pas (l'écran tourne plus vite que la logique). */
+  avantX: number;
+  avantY: number;
 }
 
 export type Evenement =
@@ -199,7 +207,7 @@ export function volNeuf(graine: number, temps: Temps = 'sortie'): EtatDuVol {
     distance: 0,
     vagues: [],
     prochaine: 0,
-    navette: { x: DEPART_X, y: DEPART_Y, vx: 0, vy: 0, ailes: AILES, panne: 0, garde: 0, cadence: 0, immobile: 0, looping: -1, boucleX: 0, boucleY: 0, angle: 0 },
+    navette: { x: DEPART_X, y: DEPART_Y, vx: 0, vy: 0, ailes: AILES, panne: 0, garde: 0, cadence: 0, immobile: 0, looping: -1, boucleX: 0, boucleY: 0, angle: 0, roulis: 0, avantX: DEPART_X, avantY: DEPART_Y },
     ennemis: Array.from({ length: PLACES_ENNEMIS }, ennemiVide),
     tirs: Array.from({ length: PLACES_TIRS }, () => ({ actif: false, x: 0, y: 0 })),
     evenements: new Array<Evenement>(PLACES_EVENEMENTS).fill('tir'),
@@ -251,6 +259,11 @@ export function copierLeVol(e: EtatDuVol): EtatDuVol {
  * La pose de la navette, pour l'image : le looping d'abord, puis la panne, puis le sens où elle monte ou descend.
  */
 export type Pose = 'droite' | 'monte' | 'descend' | 'penche' | 'looping';
+
+/** La pose de roulis à montrer, de −2 à 2. */
+export function rangDuRoulis(n: Navette): number {
+  return Math.max(-2, Math.min(2, Math.round(n.roulis)));
+}
 
 export function poseDe(n: Navette): Pose {
   if (n.looping >= 0) return 'looping';

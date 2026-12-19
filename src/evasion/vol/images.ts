@@ -1,10 +1,12 @@
 /**
- * La navette en images (docs/evasion.md, « Les images »), à la place du dessin fait par code.
- * Ses douze poses viennent des planches de Gemini (assets/evasion/, `npm run couches -- assets/evasion/couches.json`),
+ * La navette en images (docs/evasion.md, « Les images »), à la place de la navette calculée (`navette3d.ts`).
+ * Ses poses viennent d'une planche de Gemini (assets/evasion/, `npm run couches -- assets/evasion/couches.json`),
  * sur la palette de la marche. Sans Phaser : l'écran lit les images et les donne ici en mots de couleur.
  *
- * Le looping : huit poses, un huitième de tour chacune, du nez à droite (1) au nez en bas à droite (8),
- * en passant par le haut et sur le dos.
+ * Comme dans les jeux de tir de l'époque, la navette reste à plat et roule sur elle-même : cinq poses de roulis, de
+ * la première (elle descend : on voit son ventre) à la cinquième (elle monte : on voit le dessus de ses ailes).
+ * La panne : penchée, une aile vers nous. Le looping : huit poses, un huitième de tour chacune, du nez à droite (1)
+ * au nez en bas à droite (8), en passant par le haut et sur le dos.
  */
 
 import type { Pose } from './etat';
@@ -18,9 +20,11 @@ export interface ImageEnCouleurs {
 
 /** Les noms des images, tels que la conversion les écrit (assets/evasion/navette-<nom>.png). */
 export const NOMS_DE_LA_NAVETTE = [
-  'droite',
-  'monte',
-  'descend',
+  'roulis-1',
+  'roulis-2',
+  'roulis-3',
+  'roulis-4',
+  'roulis-5',
   'panne',
   'looping-1',
   'looping-2',
@@ -42,12 +46,12 @@ export interface PoseDeLaNavette {
   eclat: Int32Array;
 }
 
+/** Les poses de la navette, en images ou calculées. */
 export interface NavetteEnImages {
-  droite: PoseDeLaNavette;
-  monte: PoseDeLaNavette;
-  descend: PoseDeLaNavette;
+  /** Les cinq poses de roulis, de −2 (elle descend) à 2 (elle monte), rangées de 0 à 4. */
+  roulis: PoseDeLaNavette[];
   penche: PoseDeLaNavette;
-  /** Les huit poses du looping, du nez à droite au nez en bas à droite. */
+  /** Les poses du looping (huit ou plus), du nez à droite, en tournant vers le haut. */
   looping: PoseDeLaNavette[];
 }
 
@@ -68,34 +72,30 @@ export function poseDeLaNavette(img: ImageEnCouleurs): PoseDeLaNavette {
   return { l: img.l, h: img.h, px, eclat };
 }
 
-/** Les douze poses, ou rien si l'une manque (le rendu dessine alors la navette par code). */
+/** Les quatorze poses, ou rien si l'une manque (le rendu prend alors la navette calculée). */
 export function navetteEnImages(images: Partial<Record<NomDeLaNavette, ImageEnCouleurs>>): NavetteEnImages | null {
   for (const nom of NOMS_DE_LA_NAVETTE) if (!images[nom]) return null;
   const p = (nom: NomDeLaNavette) => poseDeLaNavette(images[nom]!);
   return {
-    droite: p('droite'),
-    monte: p('monte'),
-    descend: p('descend'),
+    roulis: [1, 2, 3, 4, 5].map((i) => p(`roulis-${i}` as NomDeLaNavette)),
     penche: p('panne'),
     looping: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => p(`looping-${i}` as NomDeLaNavette)),
   };
 }
 
 /**
- * La pose du looping pour l'angle du nez (0 : vers la droite ; négatif : vers le haut de l'écran).
- * Un huitième de tour par pose, arrondi au plus proche.
+ * La pose du looping pour l'angle du nez (0 : vers la droite ; négatif : vers le haut de l'écran), sur `poses` poses
+ * (huit par défaut) : un tour divisé en parts égales, arrondi au plus proche.
  */
-export function rangDuLooping(angle: number): number {
+export function rangDuLooping(angle: number, poses = 8): number {
   const a = -angle;
-  const huitiemes = Math.round(a / (Math.PI / 4));
-  return ((huitiemes % 8) + 8) % 8;
+  const parts = Math.round(a / ((Math.PI * 2) / poses));
+  return ((parts % poses) + poses) % poses;
 }
 
-/** L'image d'une pose, et du rang du looping. */
-export function imageDeLaPose(n: NavetteEnImages, pose: Pose, angle: number): PoseDeLaNavette {
-  if (pose === 'looping') return n.looping[rangDuLooping(angle)];
+/** L'image d'une pose : `roulis` de −2 à 2, `angle` pour le looping. */
+export function imageDeLaPose(n: NavetteEnImages, pose: Pose, roulis: number, angle: number): PoseDeLaNavette {
+  if (pose === 'looping') return n.looping[rangDuLooping(angle, n.looping.length)];
   if (pose === 'penche') return n.penche;
-  if (pose === 'monte') return n.monte;
-  if (pose === 'descend') return n.descend;
-  return n.droite;
+  return n.roulis[roulis + 2];
 }

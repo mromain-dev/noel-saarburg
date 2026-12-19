@@ -13,9 +13,10 @@
  */
 
 import { H, W } from '../../config';
-import { AILES, type Ennemi, type EtatDuVol, poseDe, rangDu } from './etat';
-import { type Bande, BARREAUX, type Cycle, type DecorDuVol, FENETRE, GUIRLANDES, H_RIVIERE, type Lutin, type LutinsDuVol, decorDuVol, entreDose, huitAngles, lutinsDuVol, mot, type Toile } from './dessins';
-import { type NavetteEnImages, type PoseDeLaNavette, imageDeLaPose, rangDuLooping } from './images';
+import { AILES, type Ennemi, type EtatDuVol, poseDe, rangDu, rangDuRoulis } from './etat';
+import { type Bande, BARREAUX, type Cycle, type DecorDuVol, FENETRE, GUIRLANDES, H_RIVIERE, type Lutin, type LutinsDuVol, decorDuVol, entreDose, lutinsDuVol, mot, type Toile } from './dessins';
+import { type NavetteEnImages, type PoseDeLaNavette, imageDeLaPose } from './images';
+import { calculerLaNavette } from './navette3d';
 import { DEFILEMENT } from './vol';
 import { DUREE, LES_TEMPS, type Temps } from './vagues';
 
@@ -167,8 +168,8 @@ const HALO = (() => {
 export class RenduDuVol {
   readonly decor: DecorDuVol;
   readonly lutins: LutinsDuVol;
-  /** La navette dessinée par code, en huit angles (si ses images manquent). */
-  private readonly navetteDessinee: Lutin[];
+  /** Les poses de la navette : ses images, ou sinon la navette calculée. */
+  readonly navette: NavetteEnImages;
   /** Les lignes du ciel, refaites à chaque image. */
   private readonly lignes = new Int32Array(H);
   private readonly etoiles = new Int32Array(ETOILES * 2);
@@ -184,11 +185,11 @@ export class RenduDuVol {
 
   constructor(
     private readonly etat: EtatDuVol,
-    readonly navette: NavetteEnImages | null = null,
+    images: NavetteEnImages | null = null,
   ) {
     this.decor = decorDuVol();
     this.lutins = lutinsDuVol();
-    this.navetteDessinee = huitAngles(this.lutins.navette.toile, this.lutins.navette.teintes);
+    this.navette = images ?? calculerLaNavette();
     for (let i = 0; i < ETOILES; i++) {
       this.etoiles[i * 2] = hache(i * 2 + 1) % W;
       this.etoiles[i * 2 + 1] = hache(i * 2 + 2) % 120;
@@ -228,7 +229,7 @@ export class RenduDuVol {
     this.dessinerLeDecor(pixels, fraction);
     for (const t of e.tirs) if (t.actif) this.dessinerUnTir(pixels, t.x | 0, t.y | 0);
     for (let i = 0; i < e.ennemis.length; i++) if (e.ennemis[i].actif) this.dessinerUnEnnemi(pixels, e.ennemis[i], i);
-    this.dessinerLaNavette(pixels);
+    this.dessinerLaNavette(pixels, fraction);
     if (e.temps === 'sortie') this.dessinerLesBarreaux(pixels);
     this.dessinerLesAiles(pixels);
   }
@@ -403,30 +404,27 @@ export class RenduDuVol {
     }
   }
 
-  private dessinerLaNavette(pixels: Uint32Array): void {
+  private dessinerLaNavette(pixels: Uint32Array, fraction: number): void {
     const e = this.etat;
     const n = e.navette;
     // Après un choc, elle clignote : rien ne peut la toucher.
     if (n.garde > 0 && n.panne === 0 && ((e.pas >> 2) & 1) === 1) return;
-    const x = n.x | 0;
-    const y = n.y | 0;
+    // Entre deux pas, elle glisse : l'écran tourne plus vite que la logique.
+    const x = (n.avantX + (n.x - n.avantX) * fraction) | 0;
+    const y = (n.avantY + (n.y - n.avantY) * fraction) | 0;
     const pose = poseDe(n);
-    // La tuyère : une petite lueur qui tremble, derrière.
+    // La tuyère : une flamme qui tremble, derrière, plus longue quand elle file.
     if (pose !== 'looping') {
-      const v = 120 + (hache(e.pas) & 63);
+      const v = 140 + (hache(e.pas) & 63);
+      const long = 4 + (hache(e.pas + 7) & 1) + (n.vx > 0.5 ? 2 : 0);
       for (let j = -1; j <= 1; j++)
-        for (let i = 0; i < 4; i++) {
-          const xx = x - 25 - i;
-          const yy = y + j;
-          if (xx >= 0 && yy >= 0 && yy < H) eclairer(pixels, yy * W + xx, 255, 170, 80, (v * (4 - i)) >> (j === 0 ? 2 : 3));
+        for (let i = 0; i < long; i++) {
+          const xx = x - 24 - i;
+          const yy = y - 1 + j;
+          if (xx >= 0 && yy >= 0 && yy < H) eclairer(pixels, yy * W + xx, 255, 170, 80, ((v * (long - i)) / long) >> (j === 0 ? 0 : 2));
         }
     }
-    if (this.navette) {
-      this.poserLaPose(pixels, imageDeLaPose(this.navette, pose, n.angle), x, y);
-      return;
-    }
-    const l = this.navetteDessinee[pose === 'looping' ? (8 - rangDuLooping(n.angle)) & 7 : 0];
-    poserLaToile(pixels, l.toile, l.teintes, x, y, false, false);
+    this.poserLaPose(pixels, imageDeLaPose(this.navette, pose, rangDuRoulis(n), n.angle), x, y);
   }
 
   private poserLaPose(pixels: Uint32Array, p: PoseDeLaNavette, cx: number, cy: number): void {
