@@ -1,3 +1,4 @@
+import { valables } from './memoireDuBanc';
 import { METEOS, type Meteo } from '../route/meteo';
 import { REGLAGES_DU_JEU, type ReglagesDuRendu } from '../route/rendu';
 
@@ -63,7 +64,7 @@ export function nomDeLHeure(heure: number): string {
   const q = heure * 4;
   const i = Math.round(q);
   if (Math.abs(q - i) < 0.13) return MOMENTS[Math.max(0, Math.min(MOMENTS.length - 1, i))];
-  const a = Math.floor(q);
+  const a = Math.max(0, Math.min(MOMENTS.length - 1, Math.floor(q)));
   return `entre ${MOMENTS[a]} et ${MOMENTS[Math.min(MOMENTS.length - 1, a + 1)]}`;
 }
 
@@ -80,8 +81,12 @@ export function ouvrirLeBancDeLaRoute(
 ): () => void {
   // Les réglages gardés, puis ceux de l'adresse.
   try {
-    const lu = JSON.parse(localStorage.getItem(MEMOIRE) ?? 'null') as Partial<ReglagesDuRendu> | null;
-    if (lu) Object.assign(reglages, { ...REGLAGES_DU_JEU, ...lu });
+    const lu = JSON.parse(localStorage.getItem(MEMOIRE) ?? 'null') as Record<string, unknown> | null;
+    // Seules les valeurs du bon genre comptent : une mémoire abîmée ne casse pas le banc.
+    if (lu && typeof lu === 'object') Object.assign(reglages, REGLAGES_DU_JEU, valables(lu, REGLAGES_DU_JEU));
+    // L'heure : rien (celle de la course) ou un nombre, borné.
+    const h = lu?.heure;
+    if (typeof h === 'number' && Number.isFinite(h)) reglages.heure = Math.max(0, Math.min(1.5, h));
   } catch {
     // Sans mémoire, le banc marche quand même.
   }

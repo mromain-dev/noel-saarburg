@@ -1,3 +1,4 @@
+import { valables } from './memoireDuBanc';
 import { RELIEF_DU_JEU, type ReglagesDuRelief } from '../gfx/relief';
 
 /**
@@ -39,8 +40,9 @@ const STYLE = `
 export function ouvrirLeBancDuRelief(reglages: ReglagesDuRelief, mesure: () => number, adresse: string): () => void {
   // Les réglages gardés, puis ceux de l'adresse.
   try {
-    const lu = JSON.parse(localStorage.getItem(MEMOIRE) ?? 'null') as Partial<ReglagesDuRelief> | null;
-    if (lu) Object.assign(reglages, { ...RELIEF_DU_JEU, ...lu });
+    const lu = JSON.parse(localStorage.getItem(MEMOIRE) ?? 'null') as Record<string, unknown> | null;
+    // Seules les valeurs du bon genre comptent : une mémoire abîmée ne casse pas le banc.
+    if (lu && typeof lu === 'object') Object.assign(reglages, RELIEF_DU_JEU, valables(lu, RELIEF_DU_JEU));
   } catch {
     // Sans mémoire, le banc marche quand même.
   }
