@@ -14,17 +14,17 @@
 
 import { H, W } from '../config';
 import type { Rgb } from '../gfx/copper';
-import { glyphPixels } from '../gfx/glyphs';
-import { enPaliers } from '../gfx/lumiere';
+import { pointsDuGlyphe } from '../gfx/glyphs';
+import { LUMIERE_MAX, PALIERS as PALIERS_DE_LUMIERE } from '../gfx/lumiere';
 import { bayer, rgb } from '../gfx/palette';
-import { ETOILES, ambiance, couleurDuCiel, nuit, plier, soleil } from './ciel';
+import { ETOILES, type Reperes, ambiance, ambianceDans, auPalier, couleurDuCielDans, nuit, plier, reperesDans, soleil } from './ciel';
 import { sensDe } from './circulation';
 import { ligneDuCode } from './code';
 import { EPOQUES, MOTEUR_SEUL } from './musique';
 import { traceEnCours } from './conduite';
-import { PASSAGE, TRAIN, barrieresBaissees, feuxDuPassage, passageANiveau, railsDe, sensDuTrain, teteDuTrain } from './dangers';
+import { PASSAGE, TRAIN, barrieresBaissees, feuxDuPassage, railsDe, sensDuTrain, teteDuTrain } from './dangers';
 import { C, type Dessin, type Dessins, GRANDE_MAISON, LARGEUR_DU_LOINTAIN, PALETTE, VIDE, cretes, dessins } from './dessins';
-import { NeigeQuiFile } from './effets';
+import { type CielDesFlocons, NeigeQuiFile } from './effets';
 import { PREMIERE_ETAPE_D_AUTREFOIS, virerLaPose } from './images';
 import { PAS_PAR_SECONDE, type EtatDeLaRoute } from './etat';
 import {
@@ -34,17 +34,16 @@ import {
   GYROPHARE,
   LAMPADAIRE,
   LAMPE_DU_TUNNEL,
-  assombrissementDistanceNuit,
   couleurDesPhares,
-  eclairageDistanceNuit,
   phares,
+  pharesDans,
 } from './lumiere';
 import { EFFETS, type EffetsDuTemps, effetsDuMoment, partDeLAnnonce, souffle } from './meteo';
 import { FIN, LA_GRANDE_MAISON, etapeDeLaNoire, fenetreAllumee, maisonDe, partDuNoir } from './poursuite';
 import { CAMERA_H, type Camera, FOCALE, HORIZON, RECUL, RouteProjetee, VUE_H, cameraDerriere, ligneAPlat } from './projection';
 import { PARAMETRES_CONDUITE } from './physique';
 import { DEMI_ROUTE, ETAPES, type PassagePose, TRONCON, type Trace, courbureA, premierApres } from './trace';
-import { texteEcrit } from './voix';
+import { lettresEcrites, texteDeLaVoix } from './voix';
 
 /** Les paliers du brouillard : l'air au loin se fond dans le ciel par marches, comme dans la ville. */
 export const PALIERS = 8;
@@ -62,6 +61,8 @@ const LOIN = 5000;
 export const PORTEE_DES_LUMIERES = 160;
 /** Le plus grand rayon d'une lampe, en mètres. */
 const RAYON_MAX = Math.max(LAMPE_DU_TUNNEL.rayon, LAMPADAIRE.rayon, GYROPHARE.rayon);
+/** Les couleurs des trois sortes de lampes, dans l'ordre où leur lumière s'ajoute : le gyrophare, le tunnel, le lampadaire. */
+const COULEURS_DES_LAMPES: readonly Rgb[] = [GYROPHARE.couleur, LAMPE_DU_TUNNEL.couleur, LAMPADAIRE.couleur];
 /** Les lueurs (phares, feux, gyrophare) se voient jusqu'à tant de mètres. */
 const PORTEE_DES_LUEURS = 420;
 /** Les barrières levées se dressent au bord, à tant de demi-largeurs du milieu ; baissées, elles couvrent une moitié. */
@@ -150,6 +151,9 @@ export const REGLAGES_DU_JEU: Readonly<ReglagesDuRendu> = { brouillard: true, so
 const GRIS: Rgb = [196, 202, 218];
 /** La teinte d'un flocon. */
 const FLOCON: Rgb = [238, 238, 255];
+
+/** Le seuil de `enPaliers` (src/gfx/lumiere.ts) sur chaque case de la trame de Bayer : la case (x & 3, y & 3) est à 4 × (y & 3) + (x & 3). */
+const SEUILS_DE_BAYER = Float64Array.from({ length: 16 }, (_, k) => 0.38 + bayer(k & 3, k >> 2) * 0.24);
 /** Les faisceaux se voient dans l'air quand le voile dépasse ce seuil (le brouillard, la grosse neige). */
 const VOILE_DES_FAISCEAUX = 0.7;
 /** Les distances (en mètres) où l'on prend la lumière des phares, le long du regard de chaque pixel. */
@@ -193,10 +197,9 @@ export const BRILLE: ReadonlySet<number> = new Set([C.fenetre, C.feu, C.lampe, C
 
 /**
  * Ce qui s'allume : la nuit, les vitres des maisons deviennent des fenêtres allumées ; la nuit ou dans le tunnel,
- * les feux de la voiture s'allument. Rend, pour chaque indice, celui qui le remplace.
+ * les feux de la voiture s'allument. Rend, pour chaque indice, celui qui le remplace (dans `r`, s'il est donné).
  */
-export function allumees(n: number, voitureAuTunnel: boolean): Uint8Array {
-  const r = new Uint8Array(256);
+export function allumees(n: number, voitureAuTunnel: boolean, r: Uint8Array = new Uint8Array(256)): Uint8Array {
   for (let i = 0; i < 256; i++) r[i] = i;
   if (n > 0.4) r[C.vitre] = C.fenetre;
   if (n > 0.4 || voitureAuTunnel) r[C.feuEteint] = C.feu;
@@ -217,8 +220,8 @@ export function pharesDesAutres(n: number, voitureAuTunnel: boolean, voile: numb
  * Tout ce qui s'allume sur la route : les fenêtres et les feux (`allumees`), les phares des autres (jaunes avant 1993),
  * le gyrophare qui tourne, les deux feux du passage à niveau qui clignotent chacun leur tour.
  */
-export function allumeesSurLaRoute(e: EtatDeLaRoute, n: number, voitureAuTunnel: boolean, voile: number): Uint8Array {
-  const r = allumees(n, voitureAuTunnel);
+export function allumeesSurLaRoute(e: EtatDeLaRoute, n: number, voitureAuTunnel: boolean, voile: number, r: Uint8Array = new Uint8Array(256)): Uint8Array {
+  allumees(n, voitureAuTunnel, r);
   if (pharesDesAutres(n, voitureAuTunnel, voile)) {
     r[C.phareEteint] = e.annee < 1993 ? C.phareJaune : C.phare;
     r[C.feuEteint] = C.feu;
@@ -234,10 +237,36 @@ export function allumeesSurLaRoute(e: EtatDeLaRoute, n: number, voitureAuTunnel:
 /** Le nom de la station s'affiche deux secondes après chaque appui sur le bouton de la radio, sous le temps. */
 export const NOM_DE_LA_STATION = { duree: 100, x: 76, y: 14 } as const;
 
+/** Les noms des stations de musique, faits une fois (l'image les écrit sans faire de chaîne). */
+const NOMS_DES_RADIOS = EPOQUES.map((annee) => `RADIO ${annee}`);
+
+/** Les codes du losange (un point de contrôle passé) et du point (un à passer), en haut de l'écran. */
+const LOSANGE = '♦'.charCodeAt(0);
+const POINT_MEDIAN = '·'.charCodeAt(0);
+
+/** Le tunnel du tracé, s'il en a un (sans fonction jetée à chaque image). */
+function tunnelDe(t: Trace): PassagePose | undefined {
+  for (let i = 0; i < t.passages.length; i++) if (t.passages[i].type === 'tunnel') return t.passages[i];
+  return undefined;
+}
+
+/** Le passage à niveau du tracé, s'il y en a un (comme `passageANiveau`, sans fonction créée à chaque appel). */
+function passageANiveauDe(t: Trace): PassagePose | undefined {
+  for (let i = 0; i < t.passages.length; i++) if (t.passages[i].type === 'passage-a-niveau') return t.passages[i];
+  return undefined;
+}
+
+/** Le nombre de chiffres d'un entier positif (0 en a un). */
+function chiffresDe(n: number): number {
+  let c = 1;
+  for (let v = Math.abs(Math.trunc(n)); v >= 10; v = Math.floor(v / 10)) c++;
+  return c;
+}
+
 /** Le nom de la station : l'année de sa musique, ou le moteur seul ; rien s'il ne s'affiche pas. */
 export function nomDeLaStation(e: EtatDeLaRoute): string | null {
   if (e.pas - e.stationPas >= NOM_DE_LA_STATION.duree) return null;
-  return e.station === MOTEUR_SEUL ? 'MOTEUR SEUL' : `RADIO ${EPOQUES[(e.etape + e.station) % EPOQUES.length]}`;
+  return e.station === MOTEUR_SEUL ? 'MOTEUR SEUL' : NOMS_DES_RADIOS[(e.etape + e.station) % EPOQUES.length];
 }
 
 /** La hauteur, dans le noir de la fin, de la ligne du code de la course. */
@@ -334,7 +363,7 @@ export class RenduDeLaRoute {
   private readonly teintesDuTunnel: Uint32Array[] = Array.from({ length: PALIERS }, () => new Uint32Array(256));
   private readonly estBrille = new Uint8Array(256);
   private readonly estFeu = new Uint8Array(256);
-  private remap = allumees(0, false);
+  private readonly remap = allumees(0, false);
   private readonly cretes = new Map<string, ReturnType<typeof cretes>>();
   private readonly cumuls = new WeakMap<Trace, Float32Array>();
   private camera: Camera = { z: 0, x: 0, y: CAMERA_H };
@@ -347,7 +376,30 @@ export class RenduDeLaRoute {
   private effets: EffetsDuTemps = EFFETS.eclaircie;
   private blanc = 0;
   /** La teinte du brouillard, et la part de ciel couvert. */
-  private brume: Rgb = [0, 0, 0];
+  private readonly brume: [number, number, number] = [0, 0, 0];
+  /** L'ombre sous la voiture : le bas de sa silhouette, le sol sous elle, l'enveloppe de ses roues (gardés d'une image à l'autre). */
+  private pied = new Int16Array(W);
+  private solSousLaVoiture = new Float32Array(W);
+  private coque = new Int16Array(W);
+  /** L'ombre des lettres. */
+  private readonly ombreDuTexte: number;
+  /** Le tronçon où `lutins` pose ses dessins : son rang, son début, le palier de brouillard. */
+  private tronconK = 0;
+  private tronconZ = 0;
+  private tronconPalier = 0;
+  /**
+   * La place du dessin à poser (`dessin`) : x, y (le bas), la hauteur en pixels, la profondeur en mètres. Passées par
+   * ce tableau gardé plutôt qu'en arguments : un nombre à virgule passé à une fonction est emballé, donc jeté.
+   */
+  private readonly place = new Float64Array(4);
+  /** Ce qui a fait les teintes de la dernière image (l'heure au palier, le ciel couvert, l'annonce, le voile) : elles ne se refont que s'il change. */
+  private readonly cleDesTeintes = new Float64Array(5).fill(Number.NaN);
+  /** De quoi faire les teintes sans rien jeter : les repères de l'heure, l'ambiance du jour et du tunnel, le gris des nuages, une teinte. */
+  private readonly reperesDuCiel: Reperes = { a: 'jour', b: 'soir', f: 0 };
+  private readonly ambianceDuJour = new Float64Array(3);
+  private readonly ambianceDuTunnel = new Float64Array([plier(AMBIANCE_DU_TUNNEL[0]), plier(AMBIANCE_DU_TUNNEL[1]), plier(AMBIANCE_DU_TUNNEL[2])]);
+  private readonly gris = new Float64Array(3);
+  private readonly teinte = new Float64Array(3);
   private pas = 0;
   /** Les flocons : nés de la graine de la course. */
   private neige: NeigeQuiFile | null = null;
@@ -356,11 +408,23 @@ export class RenduDeLaRoute {
   /** L'éblouissement de l'image, de 0 à 1 : la sortie du tunnel, les phares d'en face. */
   private eblouir = 0;
   private graineDeLaNeige = -1;
+  /** La lumière reçue des trois sortes de lampes, sur le pixel en cours (gyrophare, tunnel, lampadaire). */
+  private readonly recuDesLampes = new Float64Array(3);
+  /** La lumière reçue par le pixel en cours, avant d'être pliée (voir `couleurs`). */
+  private readonly lumiereDuPixel = new Float64Array(3);
+  /** La couleur du flocon en cours (voir `lesFlocons`). */
+  private readonly teinteDuFlocon = new Float64Array(3);
+  /** La ligne de sol en cours : son milieu, sa demi-largeur, sa place sur la route, sa profondeur (voir `sol`). */
+  private readonly ligne = new Float64Array(4);
+  /** Le point où l'on demande la lumière des phares, et sa réponse (`pharesDans`). */
+  private readonly pointDesPhares = new Float64Array(9);
+  private readonly cielDesFlocons: CielDesFlocons = { vitesse: 0, densite: 0, traits: 0, vent: 0 };
   reglages: ReglagesDuRendu = { ...REGLAGES_DU_JEU };
 
   constructor(d: Dessins = dessins(), palette: readonly string[] = PALETTE) {
     this.d = d;
     this.palette = palette.map(rgb);
+    this.ombreDuTexte = emballer(this.palette[C.noir]);
     for (const i of BRILLE) this.estBrille[i] = 1;
     this.estFeu[C.feuEteint] = 1;
     for (const i of d.feux) this.estFeu[i] = 1;
@@ -430,11 +494,12 @@ export class RenduDeLaRoute {
     this.camera = cameraDerriere(t, z, xVisuel - decVisuel);
     this.route.projeter(t, this.camera);
     const heure = this.heureDe(e);
-    const tunnel = t.passages.find((p) => p.type === 'tunnel');
+    const tunnel = tunnelDe(t);
     const voitureAuTunnel = !!tunnel && e.z >= tunnel.debut && e.z < tunnel.fin;
     this.etat = e;
     this.effets = this.reglages.meteo ? effetsDuMoment(e) : EFFETS.eclaircie;
-    this.remap = allumeesSurLaRoute(e, nuit(heure), voitureAuTunnel, this.effets.voile);
+    // La même table d'une image à l'autre, refaite en place : rien de jeté.
+    allumeesSurLaRoute(e, nuit(heure), voitureAuTunnel, this.effets.voile, this.remap);
     // Les feux arrière des images de voitures et les vitres des images de maisons s'allument avec ceux des dessins.
     if (this.remap[C.feuEteint] === C.feu) for (const i of this.d.feux) this.remap[i] = C.feu;
     if (this.remap[C.vitre] === C.fenetre) for (const i of this.d.vitres) this.remap[i] = C.fenetre;
@@ -474,55 +539,109 @@ export class RenduDeLaRoute {
   /** Un pas des effets de la météo (les flocons bougent par pas fixes, comme la course). */
   pasDesEffets(e: EtatDeLaRoute): void {
     const t = traceEnCours(e);
-    const tunnel = t.passages.find((p) => p.type === 'tunnel');
+    const tunnel = tunnelDe(t);
     const effets = effetsDuMoment(e);
     const roule = e.mode === 'course' || e.mode === 'arrivee';
     // Dans le tunnel, il ne neige pas : les flocons qui restent finissent leur course, aucun ne naît.
     const abrite = !!tunnel && e.z >= tunnel.debut && e.z < tunnel.fin;
-    this.flocons(e).regler({ vitesse: roule ? e.vitesse : 0, densite: abrite ? 0 : effets.flocons, traits: effets.traits, vent: souffle(e) });
+    // Le temps des flocons, réglé en place : le même objet d'un pas à l'autre.
+    const c = this.cielDesFlocons;
+    c.vitesse = roule ? e.vitesse : 0;
+    c.densite = abrite ? 0 : effets.flocons;
+    c.traits = effets.traits;
+    c.vent = souffle(e);
+    this.flocons(e).regler(c);
     this.flocons(e).pas();
   }
 
   /** Le ciel, ligne par ligne, et les teintes de chaque palier de brouillard, sous l'ambiance de l'heure et sous celle du tunnel. */
   private preparerLesTeintes(heure: number, e: EtatDeLaRoute): void {
-    const amb = ambiance(heure);
     const ef = this.effets;
-    // Le ciel couvert : la brume prend le gris des nuages (assombri la nuit) ; pendant l'annonce, le ciel change d'abord au loin.
-    const gris: Rgb = [GRIS[0] * plier(amb[0]), GRIS[1] * plier(amb[1]), GRIS[2] * plier(amb[2])];
-    const horizon = couleurDuCiel(heure, HORIZON);
     const couvert = ef.couvert;
-    const brume: Rgb = [horizon[0] + (gris[0] - horizon[0]) * couvert, horizon[1] + (gris[1] - horizon[1]) * couvert, horizon[2] + (gris[2] - horizon[2]) * couvert];
-    this.brume = brume;
     const annonce = this.reglages.meteo ? partDeLAnnonce(e) : 0;
     const couvertQuiVient = e.suivante ? EFFETS[e.suivante].couvert : couvert;
+    const force = this.reglages.brouillard ? ef.voile : 0;
+    // L'heure avance par paliers (les repères ne voient qu'eux), le temps change rarement : le plus souvent, les teintes
+    // de l'image d'avant valent encore. Pendant l'annonce d'un temps, seul le ciel change : les tables de la palette restent.
+    const cle = this.cleDesTeintes;
+    const palierDeLHeure = auPalier(heure);
+    const tablesAJour = cle[0] === palierDeLHeure && cle[1] === couvert && cle[4] === force;
+    if (tablesAJour && cle[2] === couvertQuiVient && cle[3] === annonce) return;
+    cle[0] = palierDeLHeure;
+    cle[1] = couvert;
+    cle[2] = couvertQuiVient;
+    cle[3] = annonce;
+    cle[4] = force;
+    const rep = reperesDans(heure, this.reperesDuCiel);
+    const amb = this.ambianceDuJour;
+    ambianceDans(rep, amb);
+    // Le ciel couvert : la brume prend le gris des nuages (assombri la nuit) ; pendant l'annonce, le ciel change d'abord au loin.
+    const gris = this.gris;
+    for (let k = 0; k < 3; k++) gris[k] = GRIS[k] * plier(amb[k]);
+    const horizon = this.teinte;
+    couleurDuCielDans(rep, HORIZON, horizon);
+    const brume = this.brume;
+    for (let k = 0; k < 3; k++) brume[k] = horizon[k] + (gris[k] - horizon[k]) * couvert;
+    this.cielDesLignes();
+    if (!tablesAJour) this.tablesDesPaliers();
+  }
+
+  /**
+   * La couleur du ciel sur chaque ligne de l'écran, d'après la clé des teintes (le ciel couvert, celui qui vient,
+   * l'annonce) et les repères de l'heure. Les couleurs sont arrondies et emballées sur place : rien de jeté.
+   */
+  private cielDesLignes(): void {
+    const cle = this.cleDesTeintes;
+    const couvert = cle[1];
+    const couvertQuiVient = cle[2];
+    const annonce = cle[3];
+    const rep = this.reperesDuCiel;
+    const gris = this.gris;
+    const c = this.teinte;
     for (let y = 0; y < H; y++) {
-      const c = couleurDuCiel(heure, y);
+      couleurDuCielDans(rep, y, c);
       const v = Math.min(1, y / HORIZON);
       const k = (couvert + (couvertQuiVient - couvert) * annonce * v * v) * (0.35 + 0.65 * v);
-      this.ciel[y] = emballer3(c[0] + (gris[0] - c[0]) * k, c[1] + (gris[1] - c[1]) * k, c[2] + (gris[2] - c[2]) * k);
+      const r = Math.min(255, Math.max(0, Math.round(c[0] + (gris[0] - c[0]) * k)));
+      const g = Math.min(255, Math.max(0, Math.round(c[1] + (gris[1] - c[1]) * k)));
+      const b = Math.min(255, Math.max(0, Math.round(c[2] + (gris[2] - c[2]) * k)));
+      this.ciel[y] = (255 << 24) | (b << 16) | (g << 8) | r;
     }
-    const force = this.reglages.brouillard ? ef.voile : 0;
-    const ambiances = [amb, AMBIANCE_DU_TUNNEL].map((a) => [plier(a[0]), plier(a[1]), plier(a[2])]);
+  }
+
+  /** Les teintes de la palette à chaque palier de brouillard, de jour et dans le tunnel, d'après l'ambiance et la brume. */
+  private tablesDesPaliers(): void {
+    const force = this.cleDesTeintes[4];
+    const amb = this.ambianceDuJour;
+    const brume = this.brume;
+    // L'ambiance pliée, du jour et du tunnel.
+    for (let k = 0; k < 3; k++) amb[k] = plier(amb[k]);
     for (let p = 0; p < PALIERS; p++) {
       const k = (force * p) / (PALIERS - 1);
       for (let s = 0; s < 2; s++) {
         const tbl = (s === 0 ? this.teintes : this.teintesDuTunnel)[p];
-        const l = ambiances[s];
+        const l = s === 0 ? amb : this.ambianceDuTunnel;
         for (let i = 0; i < this.palette.length; i++) {
           const c = this.palette[i];
+          // Ce qui brille seul garde sa couleur (multipliée par 1 : les trois restent des nombres à virgule, rien d'emballé).
           const b = this.estBrille[i];
-          let r = b ? c[0] : Math.round(c[0] * l[0]);
-          let g = b ? c[1] : Math.round(c[1] * l[1]);
-          let bl = b ? c[2] : Math.round(c[2] * l[2]);
+          let r = Math.round(c[0] * (b ? 1 : l[0]));
+          let g = Math.round(c[1] * (b ? 1 : l[1]));
+          let bl = Math.round(c[2] * (b ? 1 : l[2]));
           if (k > 0) {
             r += (brume[0] - r) * k;
             g += (brume[1] - g) * k;
             bl += (brume[2] - bl) * k;
           }
-          tbl[i] = emballer3(r, g, bl);
+          tbl[i] = (255 << 24) | (Math.min(255, Math.max(0, Math.round(bl))) << 16) | (Math.min(255, Math.max(0, Math.round(g))) << 8) | Math.min(255, Math.max(0, Math.round(r)));
         }
       }
     }
+  }
+
+  /** Le palier de brouillard au bord proche du tronçon k (sa profondeur lue sur place : rien à passer, rien de jeté). */
+  private palierDuTroncon(k: number): number {
+    return this.palierA(this.route.d[k]);
   }
 
   /** Le palier de brouillard à la profondeur d (en mètres) : la météo dit où l'air commence à voiler, et où il voile tout. */
@@ -615,21 +734,24 @@ export class RenduDeLaRoute {
   private laRoute(t: Trace, zCamera: number): void {
     const r = this.route;
     const n = r.combien;
-    const tunnel = t.passages.find((p) => p.type === 'tunnel');
+    const tunnel = tunnelDe(t);
     for (let k = n - 2; k >= 0; k--) {
       const j = r.troncon[k];
       const zA = j * TRONCON;
       const passage = this.passageDe(t, zA);
       // Dans le tunnel, pas d'air au loin : rien ne se fond dans le ciel.
-      const p = this.reglages.brouillard && passage?.type !== 'tunnel' ? this.palierA(r.d[k]) : 0;
+      const p = this.reglages.brouillard && passage?.type !== 'tunnel' ? this.palierDuTroncon(k) : 0;
       // L'entrée du tunnel vue du dehors : la montagne, percée.
       if (tunnel && zCamera < tunnel.debut && Math.abs(zA + TRONCON - tunnel.debut) < 0.01) this.montagneDuTunnel(k + 1, p);
       this.sol(k, j, passage, p);
       this.plaques(t, k, zA);
       if (passage?.type === 'tunnel') this.voute(k, j, p);
       // Les points de contrôle : la poutre du portique, en travers.
-      for (const c of t.controles) if (c >= zA && c < zA + TRONCON) this.poutre(k, (c - zA) / TRONCON, p);
-      this.lutins(t, k, zA, zCamera, p);
+      for (let i = 0; i < t.controles.length; i++) {
+        const c = t.controles[i];
+        if (c >= zA && c < zA + TRONCON) this.poutre(k, (c - zA) / TRONCON, p);
+      }
+      this.lutins(t, k, zA, p);
     }
   }
 
@@ -659,11 +781,10 @@ export class RenduDeLaRoute {
       const dm = r.demi[k] + (r.demi[k + 1] - r.demi[k]) * f;
       const d = RenduDeLaRoute.entre(r.d[k], r.d[k + 1], f);
       const o = y * W;
-      const remplir = (a: number, b: number, c: number) => {
-        const x0 = Math.max(0, Math.round(cx + a * dm));
-        const x1 = Math.min(W, Math.round(cx + b * dm));
-        if (x1 > x0) ib.fill(c, o + x0, o + x1);
-      };
+      // La ligne en cours, pour `remplir` et `blanchir` : lue sur place plutôt que passée (rien d'emballé).
+      const ligne = this.ligne;
+      ligne[0] = cx;
+      ligne[1] = dm;
       // Dehors : la neige ; sous le pont, la rivière. Dans le tunnel, seulement entre les parois (dehors, c'est la montagne).
       if (passage?.type === 'tunnel') {
         const x0 = Math.max(0, Math.round(cx - TUNNEL_L * dm));
@@ -671,41 +792,59 @@ export class RenduDeLaRoute {
         if (x1 > x0) {
           palier.fill(p, o + x0, o + x1);
           genre.fill(GENRE.sol, o + x0, o + x1);
-          prof.fill(d, o + x0, o + x1);
+          for (let i = o + x0; i < o + x1; i++) prof[i] = d;
         }
       } else {
         ib.fill(passage?.type === 'pont' ? C.eau : C.neige, o, o + W);
         palier.fill(p, o, o + W);
         genre.fill(GENRE.sol, o, o + W);
-        prof.fill(d, o, o + W);
+        for (let i = o; i < o + W; i++) prof[i] = d;
       }
       // Le bourrelet de neige chassée, au bord : ses bandes alternent, c'est lui qui fait la vitesse sur les côtés.
       if (!passage || (passage.type !== 'tunnel' && passage.type !== 'pont')) {
-        remplir(-1.35, -1, pair ? C.neigeOmbre : C.neigeCreux);
-        remplir(1, 1.35, pair ? C.neigeOmbre : C.neigeCreux);
+        this.remplir(o, -1.35, -1, pair ? C.neigeOmbre : C.neigeCreux);
+        this.remplir(o, 1, 1.35, pair ? C.neigeOmbre : C.neigeCreux);
       } else {
-        remplir(-TUNNEL_L, -1, passage.type === 'pont' ? C.metal : C.paroi);
-        remplir(1, TUNNEL_L, passage.type === 'pont' ? C.metal : C.paroi);
+        this.remplir(o, -TUNNEL_L, -1, passage.type === 'pont' ? C.metal : C.paroi);
+        this.remplir(o, 1, TUNNEL_L, passage.type === 'pont' ? C.metal : C.paroi);
       }
-      remplir(-1, 1, pair ? C.route : C.route2);
+      this.remplir(o, -1, 1, pair ? C.route : C.route2);
       if (dm > 6) {
-        remplir(-0.93, -0.88, C.ligne);
-        remplir(0.88, 0.93, C.ligne);
-        if (tiret) remplir(-0.025, 0.025, C.ligne);
+        this.remplir(o, -0.93, -0.88, C.ligne);
+        this.remplir(o, 0.88, 0.93, C.ligne);
+        if (tiret) this.remplir(o, -0.025, 0.025, C.ligne);
       }
       // La neige sur la route (dans le tunnel, la route est sèche).
-      if (this.blanc > 0 && passage?.type !== 'tunnel') this.blanchir(o, cx, dm, (j - 1 + f) * TRONCON, d);
+      if (this.blanc > 0 && passage?.type !== 'tunnel') {
+        ligne[2] = (j - 1 + f) * TRONCON;
+        ligne[3] = d;
+        this.blanchir(o);
+      }
       // Le passage à niveau : deux rails en travers.
       if (passage?.type === 'passage-a-niveau' && (j * TRONCON - passage.debut) % 30 < TRONCON && (j * TRONCON - passage.debut) >= 27 && f > 0.3 && f < 0.6)
-        remplir(-1.6, 1.6, C.metalSombre);
+        this.remplir(o, -1.6, 1.6, C.metalSombre);
     }
+  }
+
+  /** Remplit la ligne o de l'image entre cx + a·dm et cx + b·dm avec la couleur c : une bande du sol (cx et dm : `ligne`). */
+  private remplir(o: number, a: number, b: number, c: number): void {
+    const cx = this.ligne[0];
+    const dm = this.ligne[1];
+    const x0 = Math.max(0, Math.round(cx + a * dm));
+    const x1 = Math.min(W, Math.round(cx + b * dm));
+    if (x1 > x0) this.ib.fill(c, o + x0, o + x1);
   }
 
   /**
    * La neige sur une ligne de chaussée : elle la blanchit par taches posées sur la route (elles défilent avec elle),
    * d'autant plus que la neige au sol monte ; les ornières des voitures passées restent plus sombres.
+   * La ligne (son milieu, sa demi-largeur, sa place sur la route et sa profondeur) est dans `ligne`.
    */
-  private blanchir(o: number, cx: number, dm: number, z: number, d: number): void {
+  private blanchir(o: number): void {
+    const cx = this.ligne[0];
+    const dm = this.ligne[1];
+    const z = this.ligne[2];
+    const d = this.ligne[3];
     const s = this.blanc;
     const x0 = Math.max(0, Math.round(cx - dm));
     const x1 = Math.min(W, Math.round(cx + dm));
@@ -917,22 +1056,17 @@ export class RenduDeLaRoute {
   }
 
   /** Les lutins d'un tronçon : les objets du bord, les troncs, les congères, les véhicules, le passage à niveau. */
-  private lutins(t: Trace, k: number, zA: number, zCamera: number, p: number): void {
+  private lutins(t: Trace, k: number, zA: number, p: number): void {
     const r = this.route;
     if (k + 1 >= r.combien) return;
-    const poser = (z: number, x: number, d: Dessin) => {
-      const f = (z - zA) / TRONCON;
-      const cx = r.x[k] + (r.x[k + 1] - r.x[k]) * f;
-      const dm = r.demi[k] + (r.demi[k + 1] - r.demi[k]) * f;
-      const y = r.y[k] + (r.y[k + 1] - r.y[k]) * f;
-      const e = r.echelle[k] + (r.echelle[k + 1] - r.echelle[k]) * f;
-      this.dessin(d, cx + x * dm, y, d.metres * e, p, z - zCamera);
-    };
+    this.tronconK = k;
+    this.tronconZ = zA;
+    this.tronconPalier = p;
     for (let i = premierApres(t.dangers, zA - 4); i < t.dangers.length && t.dangers[i].z < zA + TRONCON; i++) {
       const g = t.dangers[i];
       if (g.z < zA) continue;
-      if (g.type === 'tronc') poser(g.z, g.x, this.d.tronc);
-      else if (g.type === 'congere') poser(g.z, g.x, this.d.congere);
+      if (g.type === 'tronc') this.poserSurLeTroncon(g.z, g.x, this.d.tronc);
+      else if (g.type === 'congere') this.poserSurLeTroncon(g.z, g.x, this.d.congere);
     }
     const fin = premierApres(t.bord, zA + TRONCON);
     const autrefois = (this.etat?.etape ?? 0) >= PREMIERE_ETAPE_D_AUTREFOIS;
@@ -940,45 +1074,65 @@ export class RenduDeLaRoute {
     for (let i = premierApres(t.bord, zA); i < fin; i++) {
       const o = t.bord[i];
       const d = o.type === 'panneau-virage' && o.x > 0 ? this.d.panneauGauche : (autrefois && this.d.bordAutrefois[o.type]) || this.d.bord[o.type];
-      poser(o.z, o.x, d);
+      this.poserSurLeTroncon(o.z, o.x, d);
     }
     const e = this.etat;
     if (!e) return;
     // Les véhicules : de dos ceux qu'on suit, de face ceux qu'on croise, au modèle de l'année.
     const autres = this.d.autres[e.etape] ?? this.d.autres[0];
-    for (const v of e.vehicules) {
+    for (let iv = 0; iv < e.vehicules.length; iv++) {
+      const v = e.vehicules[iv];
       const vz = this.zVu(v);
       if (vz < zA || vz >= zA + TRONCON) continue;
       // De dos et de face n'ont pas toujours autant de modèles (une image en remplace cinq) : chacun compte les siens.
       const modeles = autres[sensDe(v) > 0 ? 'dos' : 'face'];
-      poser(vz, v.x, v.sorte === 'chasse-neige' ? this.d.chasseNeige : modeles[v.couleur % modeles.length]);
+      this.poserSurLeTroncon(vz, v.x, v.sorte === 'chasse-neige' ? this.d.chasseNeige : modeles[v.couleur % modeles.length]);
     }
     // La voiture noire, et, au bout de la dernière étape, la grande maison.
     const n = e.noire;
     const nz = n ? this.zVu(n) : 0;
-    if (n && nz >= zA && nz < zA + TRONCON) poser(nz, n.x, this.d.noire);
+    if (n && nz >= zA && nz < zA + TRONCON) this.poserSurLeTroncon(nz, n.x, this.d.noire);
     if (etapeDeLaNoire(e.etape)) {
       const zm = maisonDe(t);
-      if (zm >= zA && zm < zA + TRONCON) poser(zm, LA_GRANDE_MAISON.x, this.d.grandeMaison);
+      if (zm >= zA && zm < zA + TRONCON) this.poserSurLeTroncon(zm, LA_GRANDE_MAISON.x, this.d.grandeMaison);
     }
-    this.lePassage(t, e, zA, poser);
+    this.lePassage(t, e, zA);
+  }
+
+  /** Pose un dessin à la place (z, x) du tronçon en cours (`tronconK`, `tronconZ`, `tronconPalier`). */
+  private poserSurLeTroncon(z: number, x: number, d: Dessin): void {
+    const r = this.route;
+    const k = this.tronconK;
+    const f = (z - this.tronconZ) / TRONCON;
+    const cx = r.x[k] + (r.x[k + 1] - r.x[k]) * f;
+    const dm = r.demi[k] + (r.demi[k + 1] - r.demi[k]) * f;
+    const y = r.y[k] + (r.y[k + 1] - r.y[k]) * f;
+    const e = r.echelle[k] + (r.echelle[k + 1] - r.echelle[k]) * f;
+    const place = this.place;
+    place[0] = cx + x * dm;
+    place[1] = y;
+    place[2] = d.metres * e;
+    place[3] = z - this.camera.z;
+    this.dessin(d, this.tronconPalier);
   }
 
   /** Le passage à niveau dans ce tronçon : la barrière d'en face, le train sur les rails, la barrière de notre côté. */
-  private lePassage(t: Trace, e: EtatDeLaRoute, zA: number, poser: (z: number, x: number, d: Dessin) => void): void {
-    const p = passageANiveau(t);
+  private lePassage(t: Trace, e: EtatDeLaRoute, zA: number): void {
+    const p = passageANiveauDe(t);
     if (!p) return;
     const rails = railsDe(p);
-    const dans = (z: number) => z >= zA && z < zA + TRONCON;
-    const baissees = barrieresBaissees(e);
+    const zB = zA + TRONCON;
     const loin = rails + PASSAGE.barriere;
     const pres = rails - PASSAGE.barriere;
-    if (dans(loin)) {
+    // Le plus souvent, le passage n'est pas dans ce tronçon : rien d'autre à calculer.
+    if (pres >= zB || loin + 0.5 < zA) return;
+    const baissees = barrieresBaissees(e);
+    if (loin >= zA && loin < zB) {
       const b = this.d.barrieres.gauche;
-      poser(loin, baissees ? -MILIEU_DES_BARRIERES : -BORD_DES_BARRIERES, baissees ? b.baissee : b.levee);
+      this.poserSurLeTroncon(loin, baissees ? -MILIEU_DES_BARRIERES : -BORD_DES_BARRIERES, baissees ? b.baissee : b.levee);
     }
     const tete = teteDuTrain(e);
-    if (tete !== null && dans(rails)) {
+    if (tete !== null && rails >= zA && rails < zB) {
       const sens = sensDuTrain(e.graine);
       // La locomotive devant, les wagons derrière elle ; chacun à sa place le long des rails, en travers de la route.
       let avant = tete;
@@ -987,27 +1141,31 @@ export class RenduDeLaRoute {
         // Chaque pièce garde sa longueur dessinée ; celle du jeu (`TRAIN`) la suit.
         const longueur = (piece.metres * piece.largeur) / piece.hauteur;
         const x = (sens * (avant - longueur / 2)) / DEMI_ROUTE;
-        if (Math.abs(x) < 40) poser(rails, x, piece);
+        if (Math.abs(x) < 40) this.poserSurLeTroncon(rails, x, piece);
         avant -= longueur;
       }
     }
     // La croix, plantée derrière le boîtier de chaque barrière, au bord de la route.
     const croix = this.d.croix;
     if (croix) {
-      if (dans(loin + 0.5)) poser(loin + 0.5, -BORD_DES_BARRIERES - 0.25, croix);
-      if (dans(pres + 0.5)) poser(pres + 0.5, BORD_DES_BARRIERES + 0.25, croix);
+      if (loin + 0.5 >= zA && loin + 0.5 < zB) this.poserSurLeTroncon(loin + 0.5, -BORD_DES_BARRIERES - 0.25, croix);
+      if (pres + 0.5 >= zA && pres + 0.5 < zB) this.poserSurLeTroncon(pres + 0.5, BORD_DES_BARRIERES + 0.25, croix);
     }
-    if (dans(pres)) {
+    if (pres >= zA && pres < zB) {
       const b = this.d.barrieres.droite;
-      poser(pres, baissees ? MILIEU_DES_BARRIERES : BORD_DES_BARRIERES, baissees ? b.baissee : b.levee);
+      this.poserSurLeTroncon(pres, baissees ? MILIEU_DES_BARRIERES : BORD_DES_BARRIERES, baissees ? b.baissee : b.levee);
     }
   }
 
   /**
-   * Pose un dessin, réduit au plus proche pixel : centré en x, posé sur la ligne y, haut de `hauteur` pixels,
-   * à la profondeur `profondeur` (en mètres), avec sa forme pour la lumière.
+   * Pose un dessin, réduit au plus proche pixel, à sa `place` : centré en x, posé sur la ligne y, haut de `hauteur`
+   * pixels, à la profondeur `profondeur` (en mètres), avec sa forme pour la lumière ; `p` : son palier de brouillard.
    */
-  private dessin(d: Dessin, x: number, y: number, hauteur: number, p: number, profondeur: number, feuxAllumes = false): void {
+  private dessin(d: Dessin, p: number, feuxAllumes = false): void {
+    const x = this.place[0];
+    const y = this.place[1];
+    const hauteur = this.place[2];
+    const profondeur = this.place[3];
     if (hauteur < 1) return;
     const largeur = (hauteur * d.largeur) / d.hauteur;
     const x0 = Math.round(x - largeur / 2);
@@ -1020,7 +1178,6 @@ export class RenduDeLaRoute {
     // Une image a son relief : il se pose sur sa forme, et ce qui est plat regarde alors de côté par endroits.
     const N = d.normales;
     const g = rond || N ? GENRE.rond : GENRE.plat;
-    const colonne = (i: number) => Math.min(d.largeur - 1, Math.floor((i * d.largeur) / lp));
     for (let j = Math.max(0, -y0); j < hp && y0 + j < VUE_H; j++) {
       const sy = Math.min(d.hauteur - 1, Math.floor((j * d.hauteur) / hp));
       const ligne = sy * d.largeur;
@@ -1029,11 +1186,11 @@ export class RenduDeLaRoute {
       let a = 0;
       let b = lp - 1;
       if (rond) {
-        while (a < b && d.px[ligne + colonne(a)] === VIDE) a++;
-        while (b > a && d.px[ligne + colonne(b)] === VIDE) b--;
+        while (a < b && d.px[ligne + Math.min(d.largeur - 1, Math.floor((a * d.largeur) / lp))] === VIDE) a++;
+        while (b > a && d.px[ligne + Math.min(d.largeur - 1, Math.floor((b * d.largeur) / lp))] === VIDE) b--;
       }
       for (let i = Math.max(0, -x0); i < lp && x0 + i < W; i++) {
-        const raw = d.px[ligne + colonne(i)];
+        const raw = d.px[ligne + Math.min(d.largeur - 1, Math.floor((i * d.largeur) / lp))];
         if (raw === VIDE) continue;
         const c = feuxAllumes && estFeu[raw] ? C.feu : raw;
         const q = o + x0 + i;
@@ -1045,7 +1202,7 @@ export class RenduDeLaRoute {
         const bx = rond ? ((i - a + 0.5) / (b - a + 1)) * 2 - 1 : 0;
         if (N) {
           // La normale de l'image (x à droite, y en bas, z vers nous), tournée comme la forme à cet endroit (autour de l'axe vertical).
-          const s = ligne + colonne(i);
+          const s = ligne + Math.min(d.largeur - 1, Math.floor((i * d.largeur) / lp));
           const cz = Math.sqrt(1 - bx * bx);
           cote[q] = Math.round(Math.max(-1, Math.min(1, N.nx[s] * cz + N.nz[s] * bx)) * 127);
           pente[q] = Math.round(-N.ny[s] * 127);
@@ -1094,7 +1251,12 @@ export class RenduDeLaRoute {
     // L'ombre reste au sol, sous les roues : en saut, la voiture s'en détache.
     if (this.reglages.ombre) this.ombreSous(pose, x, bas, hauteur);
     const freine = (e.mode === 'course' || e.mode === 'arrivee') && e.freine > 0.05;
-    this.dessin(pose, x, y, hauteur, 0, RECUL, freine);
+    const place = this.place;
+    place[0] = x;
+    place[1] = y;
+    place[2] = hauteur;
+    place[3] = RECUL;
+    this.dessin(pose, 0, freine);
   }
 
   /** La pose droite tournée de `cran` crans (faite une fois). */
@@ -1117,8 +1279,14 @@ export class RenduDeLaRoute {
     const hp = Math.max(1, Math.round(hauteur));
     const x0 = Math.round(x - (hauteur * d.largeur) / d.hauteur / 2);
     const y0 = Math.round(y - hauteur);
-    // Le bas de la silhouette, colonne par colonne (-1 : colonne vide).
-    const pied = new Int16Array(lp).fill(-1);
+    // Le bas de la silhouette, colonne par colonne (-1 : colonne vide). Les tableaux servent d'une image à l'autre.
+    if (this.pied.length < lp) {
+      this.pied = new Int16Array(lp);
+      this.solSousLaVoiture = new Float32Array(lp);
+      this.coque = new Int16Array(lp);
+    }
+    const pied = this.pied;
+    pied.fill(-1, 0, lp);
     for (let i = 0; i < lp; i++) {
       const sx = Math.min(d.largeur - 1, Math.floor((i * d.largeur) / lp));
       for (let j = hp - 1; j >= 0; j--) {
@@ -1129,32 +1297,35 @@ export class RenduDeLaRoute {
         }
       }
     }
-    const premier = pied.findIndex((v) => v >= 0);
-    if (premier < 0) return;
+    let premier = 0;
+    while (premier < lp && pied[premier] < 0) premier++;
+    if (premier >= lp) return;
     let dernier = lp - 1;
     while (pied[dernier] < 0) dernier--;
     // Pour les colonnes vides au milieu, le bas d'une voisine.
     for (let i = premier; i <= dernier; i++) if (pied[i] < 0) pied[i] = pied[i - 1];
     // Le sol sous la voiture : l'enveloppe des points les plus bas (les roues), d'une roue à l'autre. L'ombre remplit le creux
     // entre elles : sous le flanc, la route ne se voit plus entre les roues, la voiture ne décolle pas.
-    const sol = new Float32Array(lp);
-    const coque: number[] = [];
+    const sol = this.solSousLaVoiture;
+    sol.fill(0, 0, lp);
+    const coque = this.coque;
+    let nc = 0;
     for (let i = premier; i <= dernier; i++) {
-      while (coque.length >= 2) {
-        const a = coque[coque.length - 2];
-        const b = coque[coque.length - 1];
+      while (nc >= 2) {
+        const a = coque[nc - 2];
+        const b = coque[nc - 1];
         // b est sous la droite de a à i (en y vers le bas : plus grand) ? Sinon, il sort de l'enveloppe.
-        if ((pied[b] - pied[a]) * (i - a) < (pied[i] - pied[a]) * (b - a)) coque.pop();
+        if ((pied[b] - pied[a]) * (i - a) < (pied[i] - pied[a]) * (b - a)) nc--;
         else break;
       }
-      coque.push(i);
+      coque[nc++] = i;
     }
-    for (let n = 0; n < coque.length - 1; n++) {
+    for (let n = 0; n < nc - 1; n++) {
       const a = coque[n];
       const b = coque[n + 1];
       for (let i = a; i <= b; i++) sol[i] = pied[a] + ((pied[b] - pied[a]) * (i - a)) / Math.max(1, b - a);
     }
-    if (coque.length === 1) sol[coque[0]] = pied[coque[0]];
+    if (nc === 1) sol[coque[0]] = pied[coque[0]];
     // Une ombre large et douce d'abord, une ellipse couchée sur ce sol, de la largeur de la voiture : la voiture pèse sur la route.
     const cx = x0 + (premier + dernier + 1) / 2;
     const rx = (dernier - premier + 1) / 2 + o.debord;
@@ -1163,7 +1334,8 @@ export class RenduDeLaRoute {
       if (sx < 0 || sx >= W) continue;
       const k = Math.max(premier, Math.min(dernier, i));
       const dx = (sx + 0.5 - cx) / rx;
-      for (let sy = Math.round(sol[k]) - o.large; sy <= sol[k] + o.large / 2; sy++) {
+      // Des lignes comptées en entiers (`| 0`) : un compteur à virgule serait emballé à chaque tour.
+      for (let sy = (Math.round(sol[k]) - o.large) | 0; sy <= sol[k] + o.large / 2; sy++) {
         if (sy < 0 || sy >= VUE_H) continue;
         const dy = (sy - sol[k]) / (sy < sol[k] ? o.large : o.large / 2);
         const t = (1 - dx * dx - dy * dy) * o.douce;
@@ -1178,7 +1350,7 @@ export class RenduDeLaRoute {
       // Hors de la silhouette, l'ombre reprend le sol du bord le plus proche et s'efface.
       const k = Math.max(premier, Math.min(dernier, i));
       const bord = i < premier ? (premier - i) / (o.debord + 1) : i > dernier ? (i - dernier) / (o.debord + 1) : 0;
-      const haut = i === k ? pied[k] + 1 : Math.round(sol[k]) - 1;
+      const haut = (i === k ? pied[k] + 1 : Math.round(sol[k]) - 1) | 0;
       const fond = sol[k] + o.dessous;
       for (let sy = haut; sy <= fond; sy++) {
         if (sy < 0 || sy >= VUE_H) continue;
@@ -1217,7 +1389,7 @@ export class RenduDeLaRoute {
     if (!this.reglages.lampes) return;
     const camZ = this.camera.z;
     const fin = camZ + PORTEE_DES_LUMIERES + RAYON_MAX;
-    const tunnel = t.passages.find((p) => p.type === 'tunnel');
+    const tunnel = tunnelDe(t);
     if (tunnel) {
       // Une lampe tous les cinq tronçons, comme sous la voûte dessinée (aux deux tiers du tronçon).
       let j = Math.ceil(Math.max(tunnel.debut, camZ - RAYON_MAX - TRONCON) / TRONCON / 5) * 5;
@@ -1268,7 +1440,7 @@ export class RenduDeLaRoute {
     const [vx, vy, vz] = astre.vers;
     const sc = astre.couleur;
     const sf = astre.force * SOLEIL.force;
-    const tunnel = t.passages.find((p) => p.type === 'tunnel');
+    const tunnel = tunnelDe(t);
     const tDebut = tunnel ? tunnel.debut : Number.POSITIVE_INFINITY;
     const tFin = tunnel ? tunnel.fin : Number.NEGATIVE_INFINITY;
     const camZ = this.camera.z;
@@ -1282,6 +1454,7 @@ export class RenduDeLaRoute {
     const brume = this.brume;
     const force = reg.brouillard ? this.effets.voile : 0;
     const forceNuit = voitureAuTunnel ? 1 : n <= 0.25 ? 0 : Math.min(1, (n - 0.25) / 0.75);
+    const intensiteDeLaNuit = Math.min(1, (n - 0.25) / 0.75);
     void decVisuel;
     for (let y = 0; y < VUE_H; y++) {
       const o = y * W;
@@ -1343,7 +1516,15 @@ export class RenduDeLaRoute {
         // les segments proches gardent leur clarté devant le véhicule, puis s'assombrissent vers la nuit à l'horizon.
         if (allumerPhares) {
           if (g === GENRE.sol && d < FALLOFF_NUIT.fin) {
-            const proche = eclairageDistanceNuit(d) * FALLOFF_NUIT.chaleur * forceNuit;
+            // `eclairageDistanceNuit` (src/route/lumiere.ts), écrite ici comme les autres calculs de ce pixel : appelée pour
+            // chaque pixel, une fonction que le moteur ne recopie pas dans `couleurs` emballerait ses nombres, donc les jetterait.
+            let devant = 1;
+            if (d > FALLOFF_NUIT.debut) {
+              const u = (d - FALLOFF_NUIT.debut) / (FALLOFF_NUIT.fin - FALLOFF_NUIT.debut);
+              const q = (d - FALLOFF_NUIT.debut) / FALLOFF_NUIT.portee;
+              devant = (1 - u * u * (3 - 2 * u)) / (1 + q * q);
+            }
+            const proche = devant * FALLOFF_NUIT.chaleur * forceNuit;
             if (proche > 0) {
               lr += pc[0] * proche;
               lg += pc[1] * proche;
@@ -1351,8 +1532,10 @@ export class RenduDeLaRoute {
               if (eclat) reflet = Math.max(reflet, proche);
             }
           }
-          if (!dansLeTunnel && d > 16) {
-            ombre *= assombrissementDistanceNuit(d, n);
+          // `assombrissementDistanceNuit` (src/route/lumiere.ts), écrite ici.
+          if (!dansLeTunnel && d > 16 && n > 0.25) {
+            const u = Math.min(1, (d - 16) / 95);
+            ombre *= 1 - FALLOFF_NUIT.ombreLoin * intensiteDeLaNuit * u * u * (3 - 2 * u);
           }
         }
         if (d < PORTEE_DES_LUMIERES) {
@@ -1378,23 +1561,23 @@ export class RenduDeLaRoute {
               else if (l.sorte === 1) vl += ll.force * a * a * cos;
               else vg += gy.force * a * a * cos;
             }
-            if (vg > 0) {
-              const q = enPaliers(vg, x, y);
-              lr += gy.couleur[0] * q;
-              lg += gy.couleur[1] * q;
-              lb += gy.couleur[2] * q;
-            }
-            if (vt > 0) {
-              const q = enPaliers(vt, x, y);
-              lr += lt.couleur[0] * q;
-              lg += lt.couleur[1] * q;
-              lb += lt.couleur[2] * q;
-            }
-            if (vl > 0) {
-              const q = enPaliers(vl, x, y);
-              lr += ll.couleur[0] * q;
-              lg += ll.couleur[1] * q;
-              lb += ll.couleur[2] * q;
+            // Le gyrophare, les lampes du tunnel, les lampadaires, dans cet ordre, chacun ramené à ses paliers : le calcul
+            // d'`enPaliers` (src/gfx/lumiere.ts), écrit ici. Appelée pour chaque pixel, la fonction emballerait ses nombres.
+            const recu = this.recuDesLampes;
+            recu[0] = vg;
+            recu[1] = vt;
+            recu[2] = vl;
+            for (let s = 0; s < 3; s++) {
+              if (recu[s] <= 0) continue;
+              const v = Math.min(1, Math.max(0, recu[s] / LUMIERE_MAX)) * PALIERS_DE_LUMIERE;
+              const bas = Math.floor(v);
+              const reste = v - bas;
+              const haut = reste > 0.62 ? 1 : reste < 0.38 ? 0 : reste > SEUILS_DE_BAYER[((y & 3) << 2) | (x & 3)] ? 1 : 0;
+              const q = (Math.min(PALIERS_DE_LUMIERE, bas + haut) / PALIERS_DE_LUMIERE) * LUMIERE_MAX;
+              const c = COULEURS_DES_LAMPES[s];
+              lr += c[0] * q;
+              lg += c[1] * q;
+              lb += c[2] * q;
             }
           }
         }
@@ -1416,18 +1599,29 @@ export class RenduDeLaRoute {
           sortie[j] = (dansLeTunnel ? teintesDuTunnel : teintes)[p][i];
           continue;
         }
+        // La lumière reçue, pliée (`plier`, src/route/ciel.ts), voilée de brume, puis la couleur arrondie et emballée
+        // (`emballer3`) : écrits ici, une composante après l'autre, pour ne rien emballer ni jeter à chaque pixel.
         const base = dansLeTunnel ? AMBIANCE_DU_TUNNEL : amb;
         const c = palette[i];
-        let r = c[0] * plier(base[0] * ombre + lr);
-        let v = c[1] * plier(base[1] * ombre + lg);
-        let b = c[2] * plier(base[2] * ombre + lb);
-        if (p > 0 && force > 0) {
-          const k = (force * p) / (PALIERS - 1);
-          r += (brume[0] - r) * k;
-          v += (brume[1] - v) * k;
-          b += (brume[2] - b) * k;
+        const recue = this.lumiereDuPixel;
+        recue[0] = base[0] * ombre + lr;
+        recue[1] = base[1] * ombre + lg;
+        recue[2] = base[2] * ombre + lb;
+        const kb = p > 0 && force > 0 ? (force * p) / (PALIERS - 1) : 0;
+        let couleur = 255 << 24;
+        for (let q = 0; q < 3; q++) {
+          const l = recue[q];
+          let pliee: number;
+          if (l <= 0.8) pliee = Math.max(0, l);
+          else {
+            const u = Math.min(1, (l - 0.8) / 0.6);
+            pliee = 0.8 + 0.2 * (1 - (1 - u) * (1 - u));
+          }
+          let v = c[q] * pliee;
+          if (kb > 0) v += (brume[q] - v) * kb;
+          couleur |= Math.min(255, Math.max(0, Math.round(v))) << (8 * q);
         }
-        sortie[j] = emballer3(r, v, b);
+        sortie[j] = couleur;
       }
     }
     // Dans le brouillard et la grosse neige, les faisceaux se voient dans l'air.
@@ -1473,37 +1667,56 @@ export class RenduDeLaRoute {
     const n = nuit(heure);
     const allumerPhares = reg.phares && (n > 0.25 || voitureAuTunnel);
     const pc = couleurDesPhares(e.annee);
-    const tunnel = t.passages.find((p) => p.type === 'tunnel');
+    const tunnel = tunnelDe(t);
     const tDebut = tunnel ? tunnel.debut : Number.POSITIVE_INFINITY;
     const tFin = tunnel ? tunnel.fin : Number.NEGATIVE_INFINITY;
     const camZ = this.camera.z;
     const brume = this.brume;
     const voile = reg.brouillard ? this.effets.voile : 0;
-    let dernierX = Number.NaN;
-    let dernierY = Number.NaN;
-    let cr = 0;
-    let cg = 0;
-    let cb = 0;
-    neige.dessinerEnProfondeur((x, y, Z, presence, X, Y) => {
-      if (x < 0 || x >= W || y < 0 || y >= VUE_H) return;
+    // Les points de l'image, lus sur place : ni fonction ni nombre emballé pour chacun d'eux.
+    const { n: combien, x: px, y: py, presence: pp, flocon: pf } = neige.poserLesPoints();
+    const { X: fx, Y: fy, Z: fz } = neige;
+    let dernier = -1;
+    const teinte = this.teinteDuFlocon;
+    const vueDebut = this.effets.vueDebut;
+    const vueFin = this.effets.vueFin;
+    for (let k = 0; k < combien; k++) {
+      const x = px[k];
+      const y = py[k];
+      if (x < 0 || x >= W || y < 0 || y >= VUE_H) continue;
+      const f = pf[k];
+      const Z = fz[f];
       const j = y * W + x;
-      if (prof[j] <= Z) return;
+      if (prof[j] <= Z) continue;
       const zAbs = camZ + Z;
-      if (zAbs >= tDebut && zAbs < tFin) return;
-      if (X !== dernierX || Y !== dernierY) {
-        dernierX = X;
-        dernierY = Y;
+      if (zAbs >= tDebut && zAbs < tFin) continue;
+      if (f !== dernier) {
+        dernier = f;
+        const X = fx[f];
+        const Y = fy[f];
         // La lumière du flocon : l'ambiance, les phares (il brille dans le faisceau), les lampadaires.
         let lr = amb[0];
         let lg = amb[1];
         let lb = amb[2];
         if (allumerPhares) {
-          const v = phares(X, Y, Z, 0, 0, -1);
+          // Les phares, par leur tableau : rien d'emballé (voir `pharesDans`).
+          const pt = this.pointDesPhares;
+          pt[0] = X;
+          pt[1] = Y;
+          pt[2] = Z;
+          pt[3] = 0;
+          pt[4] = 0;
+          pt[5] = -1;
+          pt[6] = 0;
+          pt[7] = 0;
+          pharesDans(pt);
+          const v = pt[8];
           lr += pc[0] * v;
           lg += pc[1] * v;
           lb += pc[2] * v;
         }
-        for (const l of lampes) {
+        for (let il = 0; il < lampes.length; il++) {
+          const l = lampes[il];
           if (l.sorte !== 1) continue;
           const d2 = (l.X - X) ** 2 + (l.Y - Y) ** 2 + (l.Z - Z) ** 2;
           const r2 = LAMPADAIRE.rayon * LAMPADAIRE.rayon;
@@ -1513,21 +1726,36 @@ export class RenduDeLaRoute {
           lg += LAMPADAIRE.couleur[1] * a;
           lb += LAMPADAIRE.couleur[2] * a;
         }
-        cr = FLOCON[0] * plier(lr);
-        cg = FLOCON[1] * plier(lg);
-        cb = FLOCON[2] * plier(lb);
-        // Au loin, le flocon se perd dans le brouillard comme le reste.
-        const k = (voile * this.palierA(Z)) / (PALIERS - 1);
-        cr += (brume[0] - cr) * k;
-        cg += (brume[1] - cg) * k;
-        cb += (brume[2] - cb) * k;
+        // Au loin, le flocon se perd dans le brouillard comme le reste (le palier : `palierA`, écrite ici).
+        const palier = Z <= vueDebut ? 0 : Math.min(PALIERS - 1, Math.floor(((Z - vueDebut) / (vueFin - vueDebut)) * PALIERS));
+        const kb = (voile * palier) / (PALIERS - 1);
+        // Sa couleur : la lumière pliée (`plier`, écrite ici), puis la brume ; gardée dans un tableau, rien d'emballé.
+        const recue = this.lumiereDuPixel;
+        recue[0] = lr;
+        recue[1] = lg;
+        recue[2] = lb;
+        for (let q = 0; q < 3; q++) {
+          const l = recue[q];
+          let pliee: number;
+          if (l <= 0.8) pliee = Math.max(0, l);
+          else {
+            const u = Math.min(1, (l - 0.8) / 0.6);
+            pliee = 0.8 + 0.2 * (1 - (1 - u) * (1 - u));
+          }
+          const v = FLOCON[q] * pliee;
+          teinte[q] = v + (brume[q] - v) * kb;
+        }
       }
+      // Le flocon posé sur l'image, à sa présence (`emballer3`, écrite ici).
+      const presence = pp[k];
       const s = sortie[j];
-      const r = s & 255;
-      const g = (s >> 8) & 255;
-      const b = (s >> 16) & 255;
-      sortie[j] = emballer3(r + (cr - r) * presence, g + (cg - g) * presence, b + (cb - b) * presence);
-    });
+      let couleur = 255 << 24;
+      for (let q = 0; q < 3; q++) {
+        const avant = (s >> (8 * q)) & 255;
+        couleur |= Math.min(255, Math.max(0, Math.round(avant + (teinte[q] - avant) * presence))) << (8 * q);
+      }
+      sortie[j] = couleur;
+    }
   }
 
   /** La nuit : les étoiles et la lune, dans le ciel seulement (devant, les montagnes les cachent). */
@@ -1707,7 +1935,7 @@ export class RenduDeLaRoute {
     }
     // Les feux du passage à niveau, sur le poteau de chaque barrière, chacun son tour.
     const f = feuxDuPassage(e);
-    const p = passageANiveau(t);
+    const p = passageANiveauDe(t);
     if (f && p) {
       const rails = railsDe(p);
       const baissees = barrieresBaissees(e);
@@ -1782,7 +2010,8 @@ export class RenduDeLaRoute {
         const f1 = traineeProjF[i + 1];
         const dx = x1 - x0;
         const dy = y1 - y0;
-        const dist = Math.hypot(dx, dy);
+        // Math.hypot ferait un tableau à chaque appel.
+        const dist = Math.sqrt(dx * dx + dy * dy);
         if (dist < 0.05) continue;
         const steps = Math.max(1, Math.ceil(dist));
         for (let s = 0; s <= steps; s++) {
@@ -1907,8 +2136,8 @@ export class RenduDeLaRoute {
     sortie.fill(bande, (VUE_H + 1) * W, H * W);
     // La voix : la ligne s'écrit lettre à lettre, au milieu de la bande (posée d'après sa longueur entière : elle ne bouge pas).
     if (e.voix) {
-      const x = Math.round((W - [...e.voix.texte].length * 6) / 2);
-      this.texte(sortie, texteEcrit(e), x, VUE_H + 6, emballer(this.palette[C.neige]));
+      const x = Math.round((W - e.voix.texte.length * 6) / 2);
+      this.texte(sortie, texteDeLaVoix(e), x, VUE_H + 6, emballer(this.palette[C.neige]), 1, lettresEcrites(e));
     }
     // L'éclat blanc du changement d'année, ou l'éblouissement (la sortie du tunnel, les phares d'en face) : le plus fort.
     const k = Math.min(1, Math.max(e.eclat / 25, this.eblouir));
@@ -1940,21 +2169,46 @@ export class RenduDeLaRoute {
     }
   }
 
-  /** Écrit un texte en pixels, avec une ombre, à l'échelle `e`. */
-  private texte(sortie: Uint32Array, texte: string, x: number, y: number, couleur: number, e = 1): void {
-    const ombre = emballer(this.palette[C.noir]);
-    [...texte.toUpperCase()].forEach((ch, i) => {
-      for (const [gx, gy] of glyphPixels(ch))
-        for (let a = 0; a < e; a++)
-          for (let b = 0; b < e; b++) {
-            const px = x + (i * 6 + gx) * e + a;
-            const py = y + gy * e + b;
-            if (px + 1 < W && py + 1 < H && px >= 0 && py >= 0) {
-              sortie[(py + 1) * W + px + 1] = ombre;
-              sortie[py * W + px] = couleur;
-            }
+  /**
+   * Écrit un texte en pixels, avec une ombre, à l'échelle `e` ; seulement ses `lettres` premières lettres, s'il est donné.
+   * Les lettres viennent de `pointsDuGlyphe` (faites une fois) : rien n'est jeté.
+   */
+  private texte(sortie: Uint32Array, texte: string, x: number, y: number, couleur: number, e = 1, lettres = texte.length): void {
+    const n = Math.min(lettres, texte.length);
+    for (let i = 0; i < n; i++) this.lettre(sortie, texte.charCodeAt(i), x + i * 6 * e, y, couleur, e);
+  }
+
+  /** Écrit un nombre entier, chiffre à chiffre, sans en faire une chaîne ; rend la largeur écrite, en pixels. */
+  private nombre(sortie: Uint32Array, n: number, x: number, y: number, couleur: number, e = 1): number {
+    let v = Math.trunc(n);
+    let i = 0;
+    if (v < 0) {
+      this.lettre(sortie, 45, x, y, couleur, e);
+      v = -v;
+      i++;
+    }
+    const chiffres = chiffresDe(v);
+    for (let k = chiffres - 1, p = 10 ** k; k >= 0; k--, p /= 10) this.lettre(sortie, 48 + (Math.floor(v / p) % 10), x + (i++ * 6) * e, y, couleur, e);
+    return i * 6 * e;
+  }
+
+  /** Une lettre (son code), son coin en (x, y), avec son ombre, à l'échelle `e`. */
+  private lettre(sortie: Uint32Array, code: number, x: number, y: number, couleur: number, e: number): void {
+    const ombre = this.ombreDuTexte;
+    const g = pointsDuGlyphe(code);
+    for (let k = 0; k < g.length; k += 2) {
+      const gx = g[k];
+      const gy = g[k + 1];
+      for (let a = 0; a < e; a++)
+        for (let b = 0; b < e; b++) {
+          const px = x + gx * e + a;
+          const py = y + gy * e + b;
+          if (px + 1 < W && py + 1 < H && px >= 0 && py >= 0) {
+            sortie[(py + 1) * W + px + 1] = ombre;
+            sortie[py * W + px] = couleur;
           }
-    });
+        }
+    }
   }
 
   /** Le haut de l'écran : l'année en grand, le temps, les points de contrôle, la vitesse, le rapport et le compte-tours ; le compte à rebours. */
@@ -1964,20 +2218,21 @@ export class RenduDeLaRoute {
     const rouge = emballer(this.palette[C.rouge]);
     const ombre = emballer(this.palette[C.noir]);
     const eteint = emballer(this.palette[C.metalSombre]);
-    this.texte(sortie, String(e.annee), 6, -2, or, 2);
+    this.nombre(sortie, e.annee, 6, -2, or, 2);
     const secondes = Math.ceil(e.temps / PAS_PAR_SECONDE);
-    const tempsTexte = `TEMPS ${secondes}`;
     const milieu = Math.round(W / 2);
-    this.texte(sortie, tempsTexte, milieu - 68, 2, secondes <= 5 && e.pas % 50 < 25 ? rouge : blanc);
+    // « TEMPS 47 », « ♦♦♦···», « 86 KM/H » : écrits morceau par morceau, sans faire de chaîne à chaque image.
+    const couleurDuTemps = secondes <= 5 && e.pas % 50 < 25 ? rouge : blanc;
+    this.texte(sortie, 'TEMPS ', milieu - 68, 2, couleurDuTemps);
+    this.nombre(sortie, secondes, milieu - 68 + 36, 2, couleurDuTemps);
     const total = ETAPES[e.etape].controles;
-    const points = '♦'.repeat(e.controles) + '·'.repeat(total - e.controles);
-    this.texte(sortie, points, milieu + 12, 2, or);
+    for (let i = 0; i < total; i++) this.lettre(sortie, i < e.controles ? LOSANGE : POINT_MEDIAN, milieu + 12 + i * 6, 2, or, 1);
     const kmh = Math.round(e.vitesse * 3.6);
-    const v = `${kmh} KM/H`;
-    this.texte(sortie, v, W - 6 - v.length * 6, 2, blanc);
+    const xv = W - 6 - (chiffresDe(kmh) + (kmh < 0 ? 1 : 0) + 5) * 6;
+    this.texte(sortie, ' KM/H', xv + this.nombre(sortie, kmh, xv, 2, blanc), 2, blanc);
     // Rapport engagé et compte-tours en haut à droite, strictement au-dessus de y = 20 (SOUS_LE_HAUT).
     const tx = W - 6 - 49;
-    this.texte(sortie, String(e.rapport), tx - 8, 9, or);
+    this.nombre(sortie, e.rapport, tx - 8, 9, or);
     const crans = Math.max(1, Math.min(10, Math.round(e.regime * 10)));
     for (let k = 0; k < 10; k++) {
       const bx = tx + k * 5;
@@ -1993,8 +2248,7 @@ export class RenduDeLaRoute {
     const station = nomDeLaStation(e);
     if (station) this.texte(sortie, station, NOM_DE_LA_STATION.x, NOM_DE_LA_STATION.y, or);
     if (e.mode === 'depart') {
-      const n = String(Math.ceil(e.attente / PAS_PAR_SECONDE));
-      this.texte(sortie, n, W / 2 - 12, 70, or, 4);
+      this.nombre(sortie, Math.ceil(e.attente / PAS_PAR_SECONDE), W / 2 - 12, 70, or, 4);
     }
   }
 }

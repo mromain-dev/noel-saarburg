@@ -71,6 +71,9 @@ export function assombrissementDistanceNuit(d: number, n: number): number {
   return 1 - FALLOFF_NUIT.ombreLoin * intensite * u * u * (3 - 2 * u);
 }
 
+/** Le tableau de `phares` : ce qu'elle passe à `pharesDans`. */
+const POINT_DES_PHARES = new Float64Array(9);
+
 /**
  * La lumière des deux phares au point (X, Y, Z), pour une surface de normale n.
  * Deux cônes distincts (gauche et droit) à bords très doux, qui pivotent selon `cap`.
@@ -85,20 +88,56 @@ export function phares(
   cap = 0,
   hauteur = 0,
 ): number {
+  const p = POINT_DES_PHARES;
+  p[0] = X;
+  p[1] = Y;
+  p[2] = Z;
+  p[3] = nx;
+  p[4] = ny;
+  p[5] = nz;
+  p[6] = cap;
+  p[7] = hauteur;
+  pharesDans(p);
+  return p[8];
+}
+
+/**
+ * `phares`, lue et écrite dans un tableau gardé : X, Y, Z, nx, ny, nz, cap et hauteur dans p[0] à p[7], la lumière
+ * dans p[8]. Trop longue pour que le moteur JavaScript la recopie dans qui l'appelle, la fonction emballerait sinon
+ * chaque nombre qu'on lui passe et celui qu'elle rend : de la mémoire jetée, pour chaque flocon de chaque image.
+ */
+export function pharesDans(p: Float64Array): void {
+  const X = p[0];
+  const Y = p[1];
+  const Z = p[2];
+  const nx = p[3];
+  const ny = p[4];
+  const nz = p[5];
+  const cap = p[6];
+  const hauteur = p[7];
   const rz = Z - PHARES.z;
   const sinCap = cap === 0 ? 0 : Math.sin(cap);
   const cosCap = cap === 0 ? 1 : Math.cos(cap);
   const dz = X * sinCap + rz * cosCap;
-  if (dz <= 0) return 0;
+  if (dz <= 0) {
+    p[8] = 0;
+    return;
+  }
   const xLoc = X * cosCap - rz * sinCap;
   const yPhare = PHARES.hauteur + hauteur;
   // Ce qui est haut n'est pas dans le faisceau.
   const yRel = Y - hauteur;
   const haut = yRel <= 1.2 ? 1 : yRel >= 3.2 ? 0 : 1 - (yRel - 1.2) / 2;
-  if (haut <= 0) return 0;
+  if (haut <= 0) {
+    p[8] = 0;
+    return;
+  }
   // La surface doit regarder vers les phares (le sol, oui ; le dos d'un objet, non).
   const versPhares = ny * (yPhare - Y) - nz * rz - nx * X;
-  if (versPhares <= 0) return 0;
+  if (versPhares <= 0) {
+    p[8] = 0;
+    return;
+  }
   // Deux faisceaux coniques distincts : gauche (-axe) et droit (+axe).
   const axe = PHARES.ecart + dz * FAISCEAU.divergence;
   const rayon = 0.42 + FAISCEAU.angle * dz;
@@ -116,14 +155,20 @@ export function phares(
     fd = b * b * b;
   }
   const travers = fg + fd;
-  if (travers <= 0) return 0;
+  if (travers <= 0) {
+    p[8] = 0;
+    return;
+  }
   const pied = Math.min(1, dz / FAISCEAU.pied);
   // Extinction très douce vers l'horizon, sans coupure nette.
   const c = (dz - FAISCEAU.coupure) / FAISCEAU.fondu;
   const coupe = c <= 0 ? 1 : c >= 1 ? 0 : 1 - c * c * (3 - 2 * c);
-  if (coupe <= 0) return 0;
+  if (coupe <= 0) {
+    p[8] = 0;
+    return;
+  }
   const loin = 1 / (1 + (dz / FAISCEAU.portee) * (dz / FAISCEAU.portee));
-  return Math.min(1.5, 1.45 * FAISCEAU.force * travers * pied * loin * haut * coupe);
+  p[8] = Math.min(1.5, 1.45 * FAISCEAU.force * travers * pied * loin * haut * coupe);
 }
 
 /** Une lampe posée dans le monde, vue de la caméra. */

@@ -121,3 +121,24 @@ export function glyphPixels(ch: string): [number, number][] {
   }
   return out;
 }
+
+/** Les points des lettres déjà demandées, par code de caractère (`pointsDuGlyphe`). */
+const POINTS = new Map<number, Int8Array>();
+
+/**
+ * Les pixels allumés du caractère de code `code`, mis en capitale, à plat : x, y, x, y… dans l'ordre de `glyphPixels`.
+ * Faits une fois par caractère, puis gardés : un écran qui écrit à chaque image ne jette rien.
+ */
+export function pointsDuGlyphe(code: number): Int8Array {
+  let p = POINTS.get(code);
+  if (!p) {
+    const points = glyphPixels(String.fromCharCode(code).toUpperCase());
+    p = new Int8Array(points.length * 2);
+    points.forEach(([x, y], i) => {
+      p![2 * i] = x;
+      p![2 * i + 1] = y;
+    });
+    POINTS.set(code, p);
+  }
+  return p;
+}

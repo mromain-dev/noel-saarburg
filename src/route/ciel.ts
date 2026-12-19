@@ -7,7 +7,7 @@
 
 import { W } from '../config';
 import { generateur } from '../core/hasard';
-import { type Rgb, melanger } from '../gfx/copper';
+import type { Rgb } from '../gfx/copper';
 import { rgb } from '../gfx/palette';
 import { HORIZON } from './projection';
 
@@ -51,12 +51,26 @@ export function auPalier(heure: number): number {
   return Math.round(heure * 4 * PALIERS_DE_L_HEURE) / (4 * PALIERS_DE_L_HEURE);
 }
 
+/** Les deux repères qui encadrent une heure, et la part du second. */
+export interface Reperes {
+  a: Moment;
+  b: Moment;
+  f: number;
+}
+
 /** Les deux repères qui encadrent l'heure, et la part du second. */
-export function reperes(heure: number): { a: Moment; b: Moment; f: number } {
+export function reperes(heure: number): Reperes {
+  return reperesDans(heure, { a: 'jour', b: 'soir', f: 0 });
+}
+
+/** Comme `reperes`, écrit dans `r` : l'image, qui le demande à chaque fois, ne jette rien. */
+export function reperesDans(heure: number, r: Reperes): Reperes {
   const h = Math.max(0, auPalier(heure)) * 4;
   const i = Math.floor(h);
-  const f = h - i;
-  return { a: MOMENTS[i % 4], b: MOMENTS[(i + 1) % 4], f };
+  r.a = MOMENTS[i % 4];
+  r.b = MOMENTS[(i + 1) % 4];
+  r.f = h - i;
+  return r;
 }
 
 const mele3 = (a: Rgb, b: Rgb, f: number): Rgb => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
@@ -65,20 +79,44 @@ const CIELS_RGB: Record<Moment, Rgb[]> = { jour: CIELS.jour.map(rgb), soir: CIEL
 
 /** La teinte du ciel sur la ligne y, à cette heure : une teinte par ligne, mêlée entre les deux ciels voisins. */
 export function couleurDuCiel(heure: number, y: number): Rgb {
-  const { a, b, f } = reperes(heure);
-  const ligne = (m: Moment): Rgb => {
-    const c = CIELS_RGB[m];
-    const u = (Math.min(HORIZON, Math.max(0, y)) / HORIZON) * (c.length - 1);
-    const i = Math.min(c.length - 2, Math.floor(u));
-    return mele3(c[i], c[i + 1], u - i);
-  };
-  return melanger(ligne(a), ligne(b), f);
+  const s: [number, number, number] = [0, 0, 0];
+  couleurDuCielDans(reperes(heure), y, s);
+  return s;
+}
+
+/**
+ * Comme `couleurDuCiel`, pour des repères déjà calculés, écrite dans `sortie` : l'image en demande une par ligne,
+ * à chaque fois, sans rien jeter. Les mêmes calculs, dans le même ordre (le mélange de `melanger`, src/gfx/copper.ts).
+ */
+export function couleurDuCielDans(r: Reperes, y: number, sortie: number[] | Float64Array): void {
+  const ca = CIELS_RGB[r.a];
+  const cb = CIELS_RGB[r.b];
+  const v = Math.min(HORIZON, Math.max(0, y)) / HORIZON;
+  const ua = v * (ca.length - 1);
+  const ia = Math.min(ca.length - 2, Math.floor(ua));
+  const fa = ua - ia;
+  const ub = v * (cb.length - 1);
+  const ib = Math.min(cb.length - 2, Math.floor(ub));
+  const fb = ub - ib;
+  for (let k = 0; k < 3; k++) {
+    const la = ca[ia][k] + (ca[ia + 1][k] - ca[ia][k]) * fa;
+    const lb = cb[ib][k] + (cb[ib + 1][k] - cb[ib][k]) * fb;
+    // `amiga`, écrit ici : un nombre à virgule passé à une fonction serait emballé, donc jeté.
+    sortie[k] = Math.min(255, Math.max(0, Math.round(la + (lb - la) * r.f)));
+  }
 }
 
 /** L'ambiance à cette heure. */
 export function ambiance(heure: number): Rgb {
   const { a, b, f } = reperes(heure);
   return mele3(AMBIANCES[a], AMBIANCES[b], f);
+}
+
+/** Comme `ambiance`, pour des repères déjà calculés, écrite dans `sortie` (rien de jeté). */
+export function ambianceDans(r: Reperes, sortie: number[] | Float64Array): void {
+  const A = AMBIANCES[r.a];
+  const B = AMBIANCES[r.b];
+  for (let k = 0; k < 3; k++) sortie[k] = A[k] + (B[k] - A[k]) * r.f;
 }
 
 /** Le soleil, ou la lune, à cette heure : direction (unitaire), couleur, force. */

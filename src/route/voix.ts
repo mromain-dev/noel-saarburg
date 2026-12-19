@@ -255,8 +255,17 @@ export function texteDeLaVoix(e: EtatDeLaRoute): string {
   return derniere.hachee;
 }
 
+/**
+ * Combien de lettres de la ligne en cours sont déjà écrites (lettre à lettre), ou 0. Les lignes n'ont que des lettres
+ * de la police (un test le vérifie), une unité de texte chacune : `length` les compte sans rien jeter.
+ */
+export function lettresEcrites(e: EtatDeLaRoute): number {
+  if (!e.voix) return 0;
+  return Math.min(e.voix.texte.length, Math.floor(e.voix.pas / VOIX.lettre) + 1);
+}
+
 /** Ce qui est déjà écrit de la ligne en cours (lettre à lettre), ou une chaîne vide. */
 export function texteEcrit(e: EtatDeLaRoute): string {
   if (!e.voix) return '';
-  return [...texteDeLaVoix(e)].slice(0, Math.floor(e.voix.pas / VOIX.lettre) + 1).join('');
+  return [...texteDeLaVoix(e)].slice(0, lettresEcrites(e)).join('');
 }
