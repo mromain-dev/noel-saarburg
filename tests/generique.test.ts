@@ -1,13 +1,13 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import { COULEURS_MAX, H, W } from '../src/config';
 import { premierEcran } from '../src/core/depart';
 import { BLOCS, EN_TETE, STUDIO } from '../src/generique/credits';
 import {
+  DEBUT_DE_LA_MUSIQUE_DU_MUR,
   DEBUT_DU_DEFILEMENT,
-  DEBUT_DU_NOIR,
-  FIN,
+  ECLAT,
   FIN_DU_DEFILEMENT,
   GARDE,
   appuyer,
@@ -16,13 +16,32 @@ import {
   fini,
   hautDeLaBande,
   lumiere,
+  positionDuGenerique,
   recaler,
   vitesse,
 } from '../src/generique/generique';
-import { CADRE, COLONNES, type Element, miseEnPage } from '../src/generique/mise';
-import { type ImageDuGenerique, RenduDuGenerique, bandeDuGenerique } from '../src/generique/rendu';
+import { DUREE_DE_L_ENTREE } from '../src/generique/musique';
+import { CADRE, COLONNES, COLONNES_DE_LA_LISTE, type Element, miseEnPage } from '../src/generique/mise';
+import {
+  AVANT_LA_LISTE,
+  COLONNES_DU_MUR,
+  DEBUT_DU_MUR,
+  JEUX_DU_MUR,
+  NOTRE_JEU,
+  PLANCHE,
+  RANGEES_DU_MUR,
+  VIGNETTE,
+  VIGNETTES_DU_MUR,
+  VOL,
+  departEnLignes,
+  enVol,
+  finDuMur,
+  lumiereDuMur,
+  placesDuMur,
+} from '../src/generique/mur';
+import { type ImageDuGenerique, RenduDuGenerique, bandeDuGenerique, dessinerLeMur } from '../src/generique/rendu';
 import { CASE_H, CASE_L, LIGNE_PETITE, fitText, inconnues, largeurGrande, largeurPetite } from '../src/generique/lettres';
-import { DEBUT_DU_MENU, RENDEZ_VOUS, tempsDeLaMesure } from '../src/ouverture/musique';
+import { LIGNE, RENDEZ_VOUS, tempsDeLaMesure } from '../src/ouverture/musique';
 import { SCENES } from '../src/scenes/fil';
 import { LONG, maxCouleursParLigne } from './couleurs';
 
@@ -78,7 +97,7 @@ describe('le générique : les lignes', () => {
   });
 
   it('s’écrit tout entier avec les lettres de la police', () => {
-    const textes = [STUDIO, EN_TETE.titre, EN_TETE.aveu, ...BLOCS.flatMap((b) => [b.titre, b.studio, b.creditPhoto, ...b.roles.flatMap((r) => [r.role, r.precision ?? '', r.nom])])];
+    const textes = [STUDIO, EN_TETE.titre, EN_TETE.aveu, AVANT_LA_LISTE.titre, AVANT_LA_LISTE.precision, ...JEUX_DU_MUR.flatMap((j) => [j.titre, j.studio]), ...BLOCS.flatMap((b) => [b.titre, b.studio, b.creditPhoto, ...b.roles.flatMap((r) => [r.role, r.precision ?? '', r.nom])])];
     for (const t of textes) expect(inconnues(t), t).toEqual([]);
     // Les guillemets français mangent leurs espaces.
     expect(fitText('ligne « maison »')).toBe('LIGNE "MAISON"');
@@ -94,7 +113,8 @@ describe('le générique : la mise en page', () => {
       expect(b.y).toBeGreaterThanOrEqual(0);
       expect(b.y + b.h).toBeLessThanOrEqual(MISE.hauteur);
       // Les rôles et les noms des blocs restent dans la colonne du milieu (case des grandes lettres comprise).
-      if ((el.sorte === 'grand' && el.texte !== STUDIO && el.texte !== EN_TETE.titre) || (el.sorte === 'petit' && (el.ton === 'role' || (el.ton === 'precision' && el.texte !== EN_TETE.aveu)))) {
+      const pleineLargeur: readonly string[] = [EN_TETE.aveu, AVANT_LA_LISTE.titre, AVANT_LA_LISTE.precision];
+      if ((el.sorte === 'grand' && el.texte !== STUDIO && el.texte !== EN_TETE.titre) || (el.sorte === 'petit' && (el.ton === 'role' || el.ton === 'precision') && !pleineLargeur.includes(el.texte))) {
         const marge = el.sorte === 'grand' ? CASE_L - 11 : 0;
         {
           expect(b.x, el.texte).toBeGreaterThanOrEqual(COLONNES.centre.x - marge);
@@ -151,12 +171,12 @@ describe('le générique : la mise en page', () => {
 });
 
 describe('le générique : le temps', () => {
-  it('suit la musique de l’intro : le studio s’arrête sur l’accord du calme, le jeu repart à l’entrée de la boucle du menu', () => {
+  it('suit la musique de l’intro : le studio s’arrête sur l’accord du calme, la musique du mur prend le relais, et l’air éclate huit secondes après', () => {
     expect(FIN_DU_DEFILEMENT).toBe(Math.round(tempsDeLaMesure(RENDEZ_VOUS.calme) * 50));
-    expect(FIN).toBe(Math.round(DEBUT_DU_MENU * 50));
     expect(DEBUT_DU_DEFILEMENT).toBeLessThan(FIN_DU_DEFILEMENT);
-    expect(FIN_DU_DEFILEMENT).toBeLessThan(DEBUT_DU_NOIR);
-    expect(DEBUT_DU_NOIR).toBeLessThan(FIN);
+    expect(DEBUT_DE_LA_MUSIQUE_DU_MUR).toBe(FIN_DU_DEFILEMENT);
+    expect(DUREE_DE_L_ENTREE).toBe(8);
+    expect(ECLAT).toBe(FIN_DU_DEFILEMENT + 400);
   });
 
   it('fait monter la bande à vitesse lisible, jusqu’au studio au milieu de l’écran', () => {
@@ -164,21 +184,23 @@ describe('le générique : le temps', () => {
     expect(hautDeLaBande(e, MISE.milieuDuStudio)).toBe(-H);
     e.pas = FIN_DU_DEFILEMENT;
     expect(hautDeLaBande(e, MISE.milieuDuStudio)).toBe(MISE.milieuDuStudio - H / 2);
-    e.pas = FIN;
+    e.pas = ECLAT + 5000;
     expect(hautDeLaBande(e, MISE.milieuDuStudio)).toBe(MISE.milieuDuStudio - H / 2);
     // Entre 15 et 40 pixels par seconde : on lit les rôles, on voit les images.
     expect(vitesse(MISE.milieuDuStudio)).toBeGreaterThan(15);
     expect(vitesse(MISE.milieuDuStudio)).toBeLessThan(40);
   });
 
-  it('s’éteint à la fin, puis rend la main', () => {
+  it('ne finit jamais de lui-même : le mur et la musique tournent tant que le joueur veut', () => {
     const e = etatDuGenerique();
-    while (!fini(e)) {
+    // Une heure.
+    while (e.pas < 50 * 3600) {
       avancerLeGenerique(e);
-      if (e.pas < DEBUT_DU_NOIR) expect(lumiere(e)).toBe(1);
+      if (e.pas % 1000 === 0) {
+        expect(fini(e)).toBe(false);
+        expect(lumiere(e)).toBe(1);
+      }
     }
-    expect(e.pas).toBe(FIN);
-    expect(lumiere(e)).toBe(0);
   });
 
   it('ne compte un appui qu’après la garde ; il éteint l’image en une seconde', () => {
@@ -196,7 +218,7 @@ describe('le générique : le temps', () => {
     expect(lumiere(e)).toBe(0);
   });
 
-  it('se recale sur la musique quand elle s’écarte', () => {
+  it('se recale sur la musique quand elle s’écarte : celle de l’intro, puis celle du mur, comptée depuis son entrée', () => {
     const e = etatDuGenerique();
     e.pas = 1000;
     recaler(e, null);
@@ -205,6 +227,12 @@ describe('le générique : le temps', () => {
     expect(e.pas).toBe(1000);
     recaler(e, 30);
     expect(e.pas).toBe(1500);
+    expect(positionDuGenerique(12, null)).toBe(12);
+    expect(positionDuGenerique(null, null)).toBeNull();
+    expect(positionDuGenerique(null, 8)).toBe(ECLAT / 50);
+    e.pas = ECLAT + 20;
+    recaler(e, positionDuGenerique(null, 8));
+    expect(e.pas).toBe(ECLAT);
   });
 });
 
@@ -219,20 +247,26 @@ describe('le générique : l’image', () => {
   );
 
   it(
-    'dessine sans faute du début à la fin, avec ou sans images, et s’éteint dans le noir',
+    'dessine sans faute du début au défilé, avec ou sans images, et s’éteint dans le noir sur un appui',
     () => {
       for (const lecture of [lire, () => null]) {
         const mise = miseEnPage(lecture);
-        const rendu = new RenduDuGenerique(bandeDuGenerique(mise, lecture), mise.milieuDuStudio);
+        const rendu = new RenduDuGenerique(bandeDuGenerique(mise, lecture), mise.milieuDuStudio, lecture('mur'), lecture);
         const e = etatDuGenerique();
         const sortie = new Uint8ClampedArray(W * H * 4);
-        for (const pas of [0, 500, 2500, FIN_DU_DEFILEMENT, FIN]) {
+        for (const pas of [0, 500, 2500, FIN_DU_DEFILEMENT, ECLAT + 500]) {
           while (e.pas < pas) {
             avancerLeGenerique(e);
             rendu.pas();
           }
           rendu.dessiner(e, sortie);
         }
+        expect(appuyer(e)).toBe(true);
+        while (!fini(e)) {
+          avancerLeGenerique(e);
+          rendu.pas();
+        }
+        rendu.dessiner(e, sortie);
         let somme = 0;
         for (let i = 0; i < sortie.length; i += 4) somme += sortie[i] + sortie[i + 1] + sortie[i + 2];
         expect(somme).toBe(0);
@@ -255,6 +289,137 @@ describe('le générique : l’image', () => {
         if (sortie[o] + sortie[o + 1] + sortie[o + 2] > 400) claires++;
       }
     expect(claires).toBeGreaterThan(100);
+  });
+});
+
+describe('le générique : le mur des jeux', () => {
+  const PLANCHE_LUE = IMAGES.get('mur')!;
+  const PLACES = placesDuMur();
+
+  it('a les 45 jeux de la liste, puis ce jeu-ci, sur une planche à leur taille', () => {
+    // 46 lignes : X-Out et Z-Out partagent une vignette.
+    expect(JEUX_DU_MUR).toHaveLength(45);
+    expect(VIGNETTES_DU_MUR).toHaveLength(COLONNES_DU_MUR * RANGEES_DU_MUR);
+    expect(VIGNETTES_DU_MUR.slice(-NOTRE_JEU.length)).toEqual(NOTRE_JEU);
+    expect(new Set(VIGNETTES_DU_MUR).size).toBe(VIGNETTES_DU_MUR.length);
+    for (const j of JEUX_DU_MUR) expect(j.annee).toMatch(/^19\d\d$/);
+    expect(PLANCHE_LUE).toBeDefined();
+    expect(PLANCHE_LUE.l).toBe(PLANCHE.l);
+    expect(PLANCHE_LUE.h).toBe(PLANCHE.h);
+    // Les captures de départ sont dans le dépôt.
+    for (const cle of VIGNETTES_DU_MUR) expect(['png', 'jpg'].some((x) => existsSync(`assets/sources/generique/mur/${cle}.${x}`)), cle).toBe(true);
+  });
+
+  it('crédite chaque jeu du mur : dans un bloc, ou dans la liste qui monte avant lui', () => {
+    const titresDesBlocs = new Set(BLOCS.map((b) => b.titre));
+    const textes = new Set(MISE.elements.filter((el) => el.sorte === 'petit').map((el) => (el.sorte === 'petit' ? el.texte : '')));
+    for (const j of JEUX_DU_MUR) {
+      if (j.dejaCredite) expect(titresDesBlocs.has(j.titre), j.titre).toBe(true);
+      else expect(textes.has(j.titre), j.titre).toBe(true);
+    }
+    // La liste tient dans ses deux colonnes.
+    for (const el of MISE.elements) {
+      if (el.sorte !== 'petit' || (el.ton !== 'titre' && el.ton !== 'credit') || el.y < MISE.elements.find((e) => e.sorte === 'petit' && e.texte === AVANT_LA_LISTE.titre)!.y) continue;
+      const c = COLONNES_DE_LA_LISTE.find((c) => el.x >= c.x && el.x < c.x + c.l)!;
+      expect(c, el.texte).toBeDefined();
+      expect(el.x + largeurPetite(el.texte), el.texte).toBeLessThanOrEqual(c.x + c.l);
+    }
+  });
+
+  it('se monte sur la musique : à la noire, à la croche, puis à la double croche, et finit avant l’accord du calme', () => {
+    expect(departEnLignes(1) - departEnLignes(0)).toBe(4);
+    expect(departEnLignes(4) - departEnLignes(3)).toBe(2);
+    expect(departEnLignes(20) - departEnLignes(19)).toBe(1);
+    expect(VOL).toBe(Math.round(4 * LIGNE * 50));
+    expect(DEBUT_DU_MUR).toBeGreaterThan(Math.round(tempsDeLaMesure(39) * 50));
+    expect(finDuMur()).toBeLessThanOrEqual(FIN_DU_DEFILEMENT);
+    expect(finDuMur()).toBeGreaterThan(FIN_DU_DEFILEMENT - 50);
+    // Plein, puis assombri sous le nom du studio.
+    expect(lumiereDuMur(DEBUT_DU_MUR)).toBe(1);
+    expect(lumiereDuMur(ECLAT)).toBeLessThan(0.6);
+  });
+
+  it('laisse l’écran vide pendant qu’il se monte : la liste est partie, le studio n’est pas encore là', () => {
+    const e = etatDuGenerique();
+    e.pas = DEBUT_DU_MUR;
+    const haut = hautDeLaBande(e, MISE.milieuDuStudio);
+    for (const el of MISE.elements) {
+      const b = boite(el);
+      if (el.sorte === 'grand' && el.texte === STUDIO) expect(b.y, 'le studio').toBeGreaterThan(haut + H);
+      else expect(b.y + b.h + 2, JSON.stringify(el)).toBeLessThanOrEqual(haut);
+    }
+  });
+
+  it('pose chaque vignette dans sa case, à sa profondeur, sans sortir de l’écran ; deux vignettes qui se suivent ne sont pas à la même profondeur', () => {
+    expect(PLACES).toHaveLength(VIGNETTES_DU_MUR.length);
+    expect(new Set(PLACES.map((p) => `${Math.round(p.cx / 50)},${Math.round(p.cy / 40)}`)).size).toBe(PLACES.length);
+    for (let k = 0; k < PLACES.length; k++) {
+      const p = PLACES[k];
+      expect(p.echelle).toBeLessThanOrEqual(1);
+      expect(p.echelle).toBeGreaterThan(0.8);
+      expect(p.cx - (VIGNETTE.l * p.echelle) / 2).toBeGreaterThanOrEqual(-1);
+      expect(p.cx + (VIGNETTE.l * p.echelle) / 2).toBeLessThanOrEqual(W + 1);
+      expect(p.cy - (VIGNETTE.h * p.echelle) / 2).toBeGreaterThanOrEqual(0);
+      expect(p.cy + (VIGNETTE.h * p.echelle) / 2).toBeLessThanOrEqual(H);
+      if (k > 0) expect(Math.abs(p.echelle - PLACES[k - 1].echelle)).toBeGreaterThan(0.05);
+    }
+    // Toujours le même mur : le hasard est à graine.
+    expect(placesDuMur()).toEqual(PLACES);
+  });
+
+  it('fait arriver chaque vignette du fond : petite au milieu, puis grandissant jusqu’à sa place', () => {
+    const p = PLACES[0];
+    expect(enVol(p, p.depart - 1)).toBeNull();
+    const debut = enVol(p, p.depart)!;
+    expect(debut.echelle).toBeLessThan(p.echelle / 5);
+    expect(Math.hypot(debut.cx - W / 2, debut.cy - H / 2)).toBeLessThan(Math.hypot(p.cx - W / 2, p.cy - H / 2) / 5);
+    let avant = debut.echelle;
+    for (let pas = p.depart + 1; pas <= p.depart + VOL; pas++) {
+      const v = enVol(p, pas)!;
+      expect(v.echelle).toBeGreaterThanOrEqual(avant);
+      avant = v.echelle;
+    }
+    expect(enVol(p, p.depart + VOL)).toEqual({ cx: p.cx, cy: p.cy, echelle: p.echelle, posee: true });
+  });
+
+  it(
+    'garde le pixel art sous 256 couleurs par ligne, le mur entier derrière le nom du studio',
+    () => {
+      const sortie = new Uint8ClampedArray(W * H * 4);
+      // Le mur fini, à pleine lumière, avec quelques vignettes encore en vol, puis le nom du studio par-dessus.
+      for (const pas of [finDuMur() - 10, finDuMur()]) {
+        sortie.fill(0);
+        dessinerLeMur(sortie, PLANCHE_LUE, PLACES, pas);
+        const b = bandeDuGenerique(MISE, lire);
+        const e = etatDuGenerique();
+        e.pas = FIN_DU_DEFILEMENT;
+        const haut = hautDeLaBande(e, MISE.milieuDuStudio);
+        for (let y = 0; y < H; y++)
+          for (let x = 0; x < W; x++) {
+            const s = ((haut + y) * W + x) * 4;
+            if (b.rgba[s + 3]) sortie.set([b.rgba[s], b.rgba[s + 1], b.rgba[s + 2], 255], (y * W + x) * 4);
+          }
+        expect(maxCouleursParLigne(sortie, W, H)).toBeLessThanOrEqual(COULEURS_MAX);
+      }
+    },
+    LONG,
+  );
+
+  it('dessine le mur dans le générique : vide avant, plein à la fin', () => {
+    const rendu = new RenduDuGenerique(bandeDuGenerique(MISE, lire), MISE.milieuDuStudio, PLANCHE_LUE);
+    const e = etatDuGenerique();
+    const sortie = new Uint8ClampedArray(W * H * 4);
+    const clairs = () => {
+      let n = 0;
+      for (let i = 0; i < sortie.length; i += 4) if (sortie[i] + sortie[i + 1] + sortie[i + 2] > 120) n++;
+      return n;
+    };
+    e.pas = DEBUT_DU_MUR - 1;
+    rendu.dessiner(e, sortie);
+    const avant = clairs();
+    e.pas = finDuMur();
+    rendu.dessiner(e, sortie);
+    expect(clairs()).toBeGreaterThan(avant + W * H * 0.3);
   });
 });
 
