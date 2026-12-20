@@ -54,13 +54,13 @@ Une ligne par bloc, dans l'ordre où ils passeront. Elles sont écrites dans `sr
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `jeu-lotus-elan` | Lotus Turbo Challenge 2 | Magnetic Fields / Gremlin | 1991 | la route | `dev-david-braben` |
 | 2 | `jeu-voyageurs-du-temps` | Les Voyageurs du Temps | Delphine Software | 1989 | le relais | `dev-eric-chahi` (il en a peint les décors) |
-| 3 | `jeu-dune` (**à trouver**) | Dune | Cryo / Virgin Games | 1992 | le chalet | `dev-philippe-ulrich` (Cryo) |
+| 3 | `jeu-dune` | Dune | Cryo / Virgin Games | 1992 | le chalet | `dev-philippe-ulrich` (Cryo) |
 | 4 | `jeu-spindizzy-worlds` | Spindizzy Worlds | Activision | 1990 | les étangs gelés | `dev-peter-molyneux` |
 | 5 | `jeu-shadow-of-the-beast` | Shadow of the Beast | Reflections / Psygnosis | 1989 | la plaine | `dev-frederick-raynal` |
 | 6 | `jeu-turrican-2` | Turrican 2 | Factor 5 / Rainbow Arts | 1991 | l'évasion | `dev-chris-huelsbeck` (il en a fait la musique) |
 | 7 | `jeu-dyna-blaster` | Dyna Blaster | Hudson Soft / Ubi Soft | 1991 | le parc | `dev-jon-hare` |
-| 8 | `jeu-pick-n-pile` (**à trouver**) | Pick 'n Pile | Ubi Soft | 1990 (à vérifier) | | `dev-michel-ancel` (graphiste du jeu, à vérifier) |
-| 9 | `jeu-llamatron` (**à trouver**) | Llamatron | Llamasoft | 1991 | | `dev-jeff-minter` (il l'a écrit) |
+| 8 | `jeu-pick-n-pile` | Pick 'n Pile | Ubi Soft | 1990 | | `dev-michel-ancel` (son écran titre dit : « Written by Nicolas Choukroun and Michel Ancel, © Ubi Soft 1990 ») |
+| 9 | `jeu-llamatron` | Llamatron | Llamasoft | 1991 | | `dev-jeff-minter` (il l'a écrit) |
 
 ### Les rôles
 
@@ -117,7 +117,15 @@ Six captures envoyées par Mathieu le 20 décembre 2026, rangées telles quelles
 | `jeu-turrican-2` | 152 × 113 | le héros sur les rochers orange, sous l'arche | `--entiere 1 --largeur 152 --hauteur 113` (la capture était doublée) |
 | `jeu-voyageurs-du-temps` | 160 × 100 | le laveur de vitres en haut de la tour, la ville au soleil couchant | `--entiere 1 --largeur 160 --hauteur 100` |
 
-**Trois captures à trouver** : `jeu-dune` (Dune, bloc 3), `jeu-pick-n-pile` (Pick 'n Pile, bloc 8), `jeu-llamatron` (Llamatron, bloc 9). En attendant, leur cadre est vide.
+Trois captures trouvées par Claude le 20 décembre 2026, à la demande de Mathieu. Lemon Amiga, Hall of Light et MobyGames refusent les robots : elles viennent d'ailleurs. Converties comme les autres (`--eclat 0 --fixes "" --total 160`) ; la réduction par la moyenne a été comparée au vote, et gardée : le texte des écrans se lit mieux.
+
+| Fichier | Taille | Ce qu'on voit | Source | Conversion |
+| --- | --- | --- | --- | --- |
+| `jeu-dune` | 160 × 100 | l'ornithoptère posé devant le palais, sous le ciel bleu, l'interface en bas (version Amiga) | [Generation Amiga](https://www.generationamiga.com/2026/05/14/dune-1992-amiga-retrospective-the-cult-classic-that-blended-strategy-story-and-spice/) (une capture en 850 × 500, un peu étirée) | `--entiere 1 --largeur 160 --hauteur 100` : remise aux proportions de l'écran (320 × 200) |
+| `jeu-pick-n-pile` | 160 × 99 | l'écran titre, ses bulles et ses bombes, « Written by Nicolas Choukroun and Michel Ancel » | [Atarimania](https://www.atarimania.com/game-atari-st-pick-n-pile_10222.html), version Atari ST (aucune capture Amiga n'était accessible), en GIF de 320 × 200, passé en PNG sans perte | `--largeur 160 --hauteur 99 --cadre "1,1,318"` : sans le liseré clair ajouté par le site |
+| `jeu-llamatron` | 160 × 100 | l'écran titre, « LLAMATRON: 2112 », les deux lamas à crête et le troupeau dessous | [Atarimania](https://www.atarimania.com/game-atari-st-llamatron_9851.html), version Atari ST (le jeu est né sur ST, puis passé sur Amiga ; aucune capture Amiga n'était accessible), en GIF de 320 × 200, passé en PNG sans perte | `--entiere 1 --largeur 160 --hauteur 100` (le cadre bleu est celui du jeu) |
+
+Une autre capture de Dune existe sans le texte de l'interface, l'écran titre (le mot DUNE au-dessus de la planète), sur [gamesdatabase.org](https://gamesdatabase.org/game/commodore-amiga/dune), mais le nom du site y est écrit en filigrane.
 
 ## Les photos
 
