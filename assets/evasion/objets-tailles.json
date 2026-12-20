@@ -1,0 +1,98 @@
+{
+  "devant-lampadaire": [
+    44,
+    90
+  ],
+  "devant-lampions": [
+    130,
+    56
+  ],
+  "devant-branche": [
+    106,
+    92
+  ],
+  "devant-toit": [
+    108,
+    80
+  ],
+  "devant-rameau": [
+    94,
+    88
+  ],
+  "devant-cime": [
+    86,
+    100
+  ],
+  "devant-lanterne": [
+    93,
+    96
+  ],
+  "devant-cerf-volant": [
+    110,
+    96
+  ],
+  "devant-glacons": [
+    86,
+    84
+  ],
+  "devant-enseigne": [
+    76,
+    88
+  ],
+  "devant-linge": [
+    108,
+    58
+  ],
+  "devant-nuage": [
+    119,
+    40
+  ],
+  "etrange-lune": [
+    64,
+    64
+  ],
+  "etrange-grande-roue": [
+    76,
+    80
+  ],
+  "etrange-barque": [
+    54,
+    22
+  ],
+  "etrange-manege": [
+    50,
+    46
+  ],
+  "etrange-roulotte": [
+    46,
+    42
+  ],
+  "etrange-porte": [
+    39,
+    36
+  ],
+  "etrange-cheval": [
+    38,
+    32
+  ],
+  "etrange-bonhomme": [
+    37,
+    36
+  ],
+  "etrange-clocher": [
+    65,
+    64
+  ],
+  "etrange-phare": [
+    73,
+    70
+  ],
+  "etrange-escalier": [
+    83,
+    80
+  ],
+  "etrange-montgolfiere": [
+    60,
+    56
+  ]
+}

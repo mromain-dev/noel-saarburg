@@ -1,0 +1,108 @@
+{
+  "palette": "assets/evasion/objets.palette.json",
+  "tailles": "assets/evasion/objets-tailles.json",
+  "total": 72,
+  "chaudes": 24,
+  "fixes": [
+    "#eeeeff"
+  ],
+  "fondLarge": true,
+  "planches": [
+    {
+      "source": "assets/sources/vol-premier-plan-gemini.jpg",
+      "rangees": [
+        {
+          "noms": [
+            "devant-lampadaire",
+            "devant-lampions",
+            "devant-branche",
+            "devant-toit"
+          ],
+          "hauteurs": {
+            "devant-lampadaire": 90,
+            "devant-lampions": 56,
+            "devant-branche": 92,
+            "devant-toit": 80
+          }
+        },
+        {
+          "noms": [
+            "devant-rameau",
+            "devant-cime",
+            "devant-lanterne",
+            "devant-cerf-volant"
+          ],
+          "hauteurs": {
+            "devant-rameau": 88,
+            "devant-cime": 100,
+            "devant-lanterne": 96,
+            "devant-cerf-volant": 96
+          }
+        },
+        {
+          "noms": [
+            "devant-glacons",
+            "devant-enseigne",
+            "devant-linge",
+            "devant-nuage"
+          ],
+          "hauteurs": {
+            "devant-glacons": 84,
+            "devant-enseigne": 88,
+            "devant-linge": 58,
+            "devant-nuage": 40
+          }
+        }
+      ],
+      "rattacher": 0.5
+    },
+    {
+      "source": "assets/sources/vol-etranges-gemini.jpg",
+      "rangees": [
+        {
+          "noms": [
+            "etrange-lune",
+            "etrange-grande-roue",
+            "etrange-barque",
+            "etrange-manege"
+          ],
+          "hauteurs": {
+            "etrange-lune": 64,
+            "etrange-grande-roue": 80,
+            "etrange-barque": 22,
+            "etrange-manege": 46
+          }
+        },
+        {
+          "noms": [
+            "etrange-roulotte",
+            "etrange-porte",
+            "etrange-cheval",
+            "etrange-bonhomme"
+          ],
+          "hauteurs": {
+            "etrange-roulotte": 42,
+            "etrange-porte": 36,
+            "etrange-cheval": 32,
+            "etrange-bonhomme": 36
+          }
+        },
+        {
+          "noms": [
+            "etrange-clocher",
+            "etrange-phare",
+            "etrange-escalier",
+            "etrange-montgolfiere"
+          ],
+          "hauteurs": {
+            "etrange-clocher": 64,
+            "etrange-phare": 70,
+            "etrange-escalier": 80,
+            "etrange-montgolfiere": 56
+          }
+        }
+      ],
+      "rattacher": 0.5
+    }
+  ]
+}

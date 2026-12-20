@@ -144,7 +144,8 @@ function deplierLesPlanches(planches) {
     }
     const fond = p.reglages?.fondSombre ? estMagentaSombre : estMagenta;
     const img = lire(p.source);
-    const rangees = decouperLaPlanche(img, { fond });
+    // `rattacher` : une petite tache près d'une grande s'y rattache (la girouette sur son toit, un lampion au bout du fil).
+    const rangees = decouperLaPlanche(img, { fond, ...(p.rattacher ? { rattacher: p.rattacher } : {}) });
     console.log(`${p.source} : ${rangees.length} rangées de ${rangees.map((r) => r.length).join(', ')} images.`);
     const taches = nommerLaPlanche(rangees, noms, p.source);
     let reliefs = null;
