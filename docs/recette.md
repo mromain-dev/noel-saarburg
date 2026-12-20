@@ -40,7 +40,7 @@ Temps de calcul d'une image, en millisecondes (la logique et le dessin). Le budg
 | La marche | 4 | 18 | 43 | 106 |
 | L'écran titre | 7 | 35 | 25 | 60 |
 | La bouteille | 5 | 31 | 28 | 97 |
-| **La ville** | **15** | **72** | **13** | 244 |
+| **La ville** | **15**, puis **10** | **72**, puis **41** | **13**, puis **21** | 244 |
 | La route, étapes 1 à 3 | 5 | 19 à 21 | 39 à 43 | 58 à 94 |
 | La route, étape 4 | 6 | 23 | 37 | 101 |
 | La route, étape 5 | 3 | 11 | 59 | 100 |
@@ -55,7 +55,9 @@ Le jeu publié donne les mêmes chiffres, à une ou deux millisecondes près. Au
 
 ## Ce que la recette a trouvé
 
-1. **La ville en téléphone : 13 images par seconde.** Elle recalcule, à chaque image, la lumière de la nuit et le relief, pixel par pixel (`dessinerLaVue`, `eclairer`, `poserImage`, les ombres du relief). La logique n'en souffre pas : `PasFixe` joue jusqu'à cinq pas par image et garde le rythme. Si Mathieu sent la saccade sur son Android : calculer la lumière une image sur deux, ou éteindre le relief sur téléphone. C'est pour N12.
+1. **La ville en téléphone : 13 images par seconde.** Elle recalcule, à chaque image, la lumière de la nuit et le relief, pixel par pixel (`dessinerLaVue`, `eclairer`, `poserImage`, les ombres du relief). La logique n'en souffre pas : `PasFixe` joue jusqu'à cinq pas par image et garde le rythme.
+
+   **Allégée le même jour** ([ville.md](ville.md), « La ville allégée ») : des gains exacts, qui ne changent aucun pixel, et les ombres du relief retirées, invisibles à l'œil. La ville passe à **21 images par seconde** en téléphone (41 ms par image, contre 72) et à 10 ms sur PC (contre 15). Elle rejoint l'écran titre et la bouteille (25 à 28). Si Mathieu sent encore la saccade sur son Android : calculer la lumière une image sur deux. C'est pour N12.
 2. **L'écran titre et la bouteille en téléphone : 25 à 28 images par seconde.** Ce sont des écrans lents et doux : la saccade se voit peu.
 3. **La route en téléphone : 37 à 43 images par seconde.** C'est jouable. L'étape 5 est la plus légère.
 4. **Après le vol, pas de regard sur la chambre.** Le fil mène du vol à la fin, pas à la route : la navette ne reprend pas ses couleurs dans le jeu de Noël. C'est prévu : la chambre de la fin vient en janvier.

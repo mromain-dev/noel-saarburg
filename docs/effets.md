@@ -70,6 +70,8 @@ Depuis le 4 décembre 2026, une lumière calculée n'a plus de limite de couleur
 
    Pour juger : le banc du relief, dans le vrai jeu, à l'adresse terminée par `?banc#ville`. Un panneau allume chaque effet, règle la profondeur, la force des creux et la neige tombée, affiche le temps de l'image et copie les réglages pour les renvoyer. Coût mesuré (Chromium sans fenêtre, la moyenne de quatre places) : 9,2 ms sans rien, 9,3 avec les creux, 10,7 avec la parallaxe, 9,4 avec la neige, 11,3 avec les ombres, 13,4 avec les quatre. Mathieu trouve 13,4 ms acceptable et garde les quatre. Le banc reste là pour régler la profondeur, la force des creux ou éteindre un effet, pour comparer.
 
+   **Les ombres du relief quittent la ville (20 décembre 2026)**, à la demande de Mathieu (épurer la lumière et le relief de la ville, trop lente en téléphone). Mesurées sur six places : elles changeaient 1 à 4 % des pixels, d'un écart moyen de 0,4 à 1,6 sur 255, des points isolés au bord des pierres ; côte à côte, les deux images sont pareilles. Elles coûtaient jusqu'à 5 ms par image, plus que tout autre effet du relief. Leur fonction (`ombreDuRelief`) reste dans `src/gfx/relief.ts`, testée, pour une lampe rasante, comme celles du tunnel de la route. Les autres effets ont été mesurés de même et gardés, car ils se voient : les reflets (les pavés mouillés sous la lanterne), le halo, les paliers, les creux, la parallaxe, la neige des rebords. Le banc n'a plus que trois interrupteurs.
+
 ## Le contrat d'un effet
 
 Tous les effets ont la même forme (`src/gfx/effets.ts`) :

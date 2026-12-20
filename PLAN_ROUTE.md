@@ -39,7 +39,7 @@ Ce qu'il ne faut pas faire : ajouter une dépendance ; dessiner avec les objets 
 | La cloche | `assets/bruitages/` | Le point de contrôle. |
 | La manette | `pollPads()` (`src/input/gamepad.ts`) | Stick, gâchettes, boutons. |
 | La lumière | `src/ville/lumiere.ts` (`TamponDeLumiere`, `eclairer`), `src/gfx/lumiere.ts` | Le tampon, les normales, les paliers, la lumière pliée, le halo, les reflets. Le tampon est à sortir de la ville vers `src/gfx/` quand la route s'en sert (le même code pour les deux niveaux). |
-| Le relief au-delà de la lumière | `src/gfx/relief.ts` | Les creux, la neige qui tient (pilotée par la neige au sol), les ombres du relief. |
+| Le relief au-delà de la lumière | `src/gfx/relief.ts` | Les creux, la neige qui tient (pilotée par la neige au sol), les ombres du relief (retirées de la ville le 20 décembre 2026 : invisibles sous une lampe de face ; à garder pour une lampe rasante). |
 | Le banc dans le vrai jeu | `src/scenes/bancDuRelief.ts` | Le modèle du banc de la route (`?banc#route`) : chaque effet à allumer, le temps de l'image. |
 | Les cartes de relief | `scripts/couches.mjs` (réglage `relief`) | Une carte par lutin, calée sur son image. |
 

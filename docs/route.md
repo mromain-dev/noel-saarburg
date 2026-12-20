@@ -131,7 +131,7 @@ Le ciel est une liste copper, une teinte par ligne, mêlée entre quatre ciels. 
 
 ## La lumière
 
-La lumière de la ville, reprise et poussée. Le moteur existe et tient le budget : le tampon de lumière (`src/ville/lumiere.ts`), les normales tirées des cartes de relief, les paliers, la lumière pliée qui ne brûle jamais le dessin, le halo, les reflets, et les quatre effets du relief (`src/gfx/relief.ts`). Voir [effets.md](effets.md), partie « La lumière ».
+La lumière de la ville, reprise et poussée. Le moteur existe et tient le budget : le tampon de lumière (`src/ville/lumiere.ts`), les normales tirées des cartes de relief, les paliers, la lumière pliée qui ne brûle jamais le dessin, le halo, les reflets, et les effets du relief (`src/gfx/relief.ts` : les creux, la parallaxe, la neige qui tient ; les ombres du relief, retirées de la ville le 20 décembre 2026, y restent pour une lampe rasante). Voir [effets.md](effets.md), partie « La lumière ».
 
 **Ce qui éclaire :**
 
@@ -152,7 +152,7 @@ La lumière de la ville, reprise et poussée. Le moteur existe et tient le budge
 - une lampe près de l'œil ne montre pas d'ombres : elles tombent derrière ce qui les fait. Les phares de Peter feront peu d'ombres ; le soleil, le tunnel, les lampadaires et les voitures d'en face, si ;
 - la lumière se plie et ne dépasse jamais la couleur du dessin ; ce qui brille seul garde sa couleur ;
 - chaque effet s'essaie sur un banc, dans le vrai jeu, avec le temps de l'image affiché. Mathieu choisit à l'œil ;
-- le budget : la ville tient en environ 13 ms par image avec la lumière et les quatre effets du relief.
+- le budget : la ville tenait en environ 13 ms par image avec la lumière et les quatre effets du relief (5 décembre 2026) ; elle a été allégée le 20 décembre 2026 ([ville.md](ville.md), « La ville allégée »).
 
 **Dans le brouillard**, les faisceaux deviennent visibles : deux cônes de lumière devant la voiture, et un grand halo autour des phares d'en face. Permis depuis que les effets calculés n'ont plus de limite de couleurs.
 

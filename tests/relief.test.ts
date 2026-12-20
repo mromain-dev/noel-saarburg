@@ -11,7 +11,7 @@ function carte(L: number, H: number, h: (x: number, y: number) => number): Carte
 
 describe('le relief au-delà de la lumière (src/gfx/relief.ts)', () => {
   it('a un repère tout éteint', () => {
-    expect(RELIEF_ETEINT).toMatchObject({ creux: false, parallaxe: false, neige: false, ombres: false });
+    expect(RELIEF_ETEINT).toMatchObject({ creux: false, parallaxe: false, neige: false });
   });
 
   it('prend la médiane des pixels pleins pour le niveau du mur', () => {
@@ -60,7 +60,7 @@ describe('le relief au-delà de la lumière (src/gfx/relief.ts)', () => {
     expect(parallaxe(c, 15.5, 5.5, -1, 0, 8) % 40).toBe(11);
   });
 
-  it('cache la lampe à ce qui est derrière une bosse, pas à ce qui est devant', () => {
+  it('cache la lampe à ce qui est derrière une bosse, pas à ce qui est devant (gardé pour la route)', () => {
     // Un mur à 0,3 ; une bosse haute (1) de x = 20 à 23.
     const c = carte(40, 10, (x) => (x >= 20 && x < 24 ? 1 : 0.3));
     // La lampe à droite, rasante : le pixel à gauche de la bosse est dans son ombre.

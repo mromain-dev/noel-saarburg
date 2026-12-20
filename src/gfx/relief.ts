@@ -3,12 +3,16 @@ import type { CarteDeRelief } from './lumiere.ts';
 
 /**
  * Le relief au-delà de la lumière : ce qu'une carte de relief dessinée (src/gfx/lumiere.ts, `CarteDeRelief`) permet encore.
- * Quatre effets, essayés sur le banc de la ville (adresse terminée par « ?banc#ville », docs/effets.md), tous gardés le 5 décembre 2026 :
+ * Quatre effets, essayés sur le banc de la ville (adresse terminée par « ?banc#ville », docs/effets.md), tous gardés le 5 décembre 2026 ;
+ * trois servent dans la ville :
  *
  * - **les creux** : ce qui est au fond d'un creux (un joint, l'intérieur d'une fenêtre) reçoit moins de lumière ;
  * - **la parallaxe** : quand on bouge, ce qui est en retrait glisse derrière ce qui avance ;
- * - **la neige qui tient** : sur les rebords (appuis, poutres, corniches), la neige s'entasse peu à peu ;
- * - **les ombres du relief** : ce qui avance (un appui, une enseigne) cache la lampe à ce qui est derrière.
+ * - **la neige qui tient** : sur les rebords (appuis, poutres, corniches), la neige s'entasse peu à peu.
+ *
+ * Le quatrième, **les ombres du relief** (ce qui avance cache la lampe à ce qui est derrière), a quitté la ville le 20 décembre 2026 :
+ * il y était invisible (des points isolés au bord des pierres) et c'était le plus cher, jusqu'à 5 ms par image.
+ * Sa fonction reste ici pour une lampe rasante, celles du tunnel de la route (docs/route.md).
  *
  * Tout se mesure en pixels de l'image : une hauteur de 0 à 1 sur la carte fait `profondeur` pixels de relief.
  * Ce qui ne dépend que de la carte (les creux, les rebords) se calcule une fois et se garde.
@@ -19,7 +23,6 @@ export interface ReglagesDuRelief {
   creux: boolean;
   parallaxe: boolean;
   neige: boolean;
-  ombres: boolean;
   /** La profondeur du relief, en pixels de l'image, pour une hauteur de 0 à 1. */
   profondeur: number;
   /** Combien les creux assombrissent, de 0 à 1. */
@@ -33,16 +36,15 @@ export const RELIEF_ETEINT: Readonly<ReglagesDuRelief> = {
   creux: false,
   parallaxe: false,
   neige: false,
-  ombres: false,
   profondeur: 8,
   forceDesCreux: 0.7,
   neigeTombee: null,
 };
 
-/** Le temps qu'il faut à la neige pour s'entasser tout à fait sur les rebords, en secondes. */
-/** Le choix de Mathieu (5 décembre 2026) : les quatre, allumés dans le jeu (environ 13 ms par image, contre 9 sans eux). */
-export const RELIEF_DU_JEU: Readonly<ReglagesDuRelief> = { ...RELIEF_ETEINT, creux: true, parallaxe: true, neige: true, ombres: true };
+/** Le choix de Mathieu (5 décembre 2026) : tout allumé dans le jeu ; sans les ombres du relief depuis le 20 décembre 2026. */
+export const RELIEF_DU_JEU: Readonly<ReglagesDuRelief> = { ...RELIEF_ETEINT, creux: true, parallaxe: true, neige: true };
 
+/** Le temps qu'il faut à la neige pour s'entasser tout à fait sur les rebords, en secondes. */
 export const DUREE_DE_LA_NEIGE = 120;
 
 /** La neige la plus haute sur un rebord, en pixels de l'image. */
@@ -154,24 +156,27 @@ export function neigeDesRebords(carte: CarteDeRelief, profondeur: number, graine
  * La parallaxe : le pixel de l'image que l'œil voit vraiment, quand il regarde le point (u, v) du plan du mur (en pixels de l'image)
  * dans la direction (vu, vv), en pixels par pixel d'enfoncement. Ce qui est en retrait du mur (sous `niveauDuMur`) glisse dans le sens
  * du regard, ce qui avance glisse à l'inverse. Trois pas suffisent pour un relief de quelques pixels. Rend l'indice du pixel.
+ * `reference` : le niveau du mur (`niveauDuMur`), à donner une fois par face plutôt qu'à chaque pixel.
  */
-export function parallaxe(carte: CarteDeRelief, u: number, v: number, vu: number, vv: number, profondeur: number): number {
+export function parallaxe(carte: CarteDeRelief, u: number, v: number, vu: number, vv: number, profondeur: number, reference = niveauDuMur(carte)): number {
   const { largeur: L, hauteur: H, hauteurs } = carte;
-  const reference = niveauDuMur(carte);
-  const lire = (x: number, y: number) => {
-    const sx = x < 0 ? 0 : x >= L ? L - 1 : x | 0;
-    const sy = y < 0 ? 0 : y >= H ? H - 1 : y | 0;
-    return sy * L + sx;
-  };
-  let d = (reference - hauteurs[lire(u, v)]) * profondeur;
-  for (let pas = 0; pas < 2; pas++) d = 0.5 * (d + (reference - hauteurs[lire(u + vu * d, v + vv * d)]) * profondeur);
-  return lire(u + vu * d, v + vv * d);
+  let d = (reference - hauteurs[pixelSur(L, H, u, v)]) * profondeur;
+  for (let pas = 0; pas < 2; pas++) d = 0.5 * (d + (reference - hauteurs[pixelSur(L, H, u + vu * d, v + vv * d)]) * profondeur);
+  return pixelSur(L, H, u + vu * d, v + vv * d);
+}
+
+/** L'indice du pixel (x, y) d'une image de L × H, ramené dans l'image. */
+function pixelSur(L: number, H: number, x: number, y: number): number {
+  const sx = x < 0 ? 0 : x >= L ? L - 1 : x | 0;
+  const sy = y < 0 ? 0 : y >= H ? H - 1 : y | 0;
+  return sy * L + sx;
 }
 
 /**
  * Les ombres du relief : la part de la lampe que le relief cache au pixel (x, y) de l'image, de 0 à 1.
  * (du, dv) : la direction de la lampe, en pixels de l'image par pixel de hauteur gagné. On remonte vers elle sur la carte :
  * si un pixel plus haut que le rayon se trouve sur le chemin, il fait de l'ombre (doucement, sur un demi-pixel de hauteur).
+ * Plus utilisée dans la ville (voir en tête) ; gardée pour la route.
  */
 export function ombreDuRelief(carte: CarteDeRelief, x: number, y: number, du: number, dv: number, profondeur: number): number {
   const { largeur: L, hauteur: H, hauteurs } = carte;

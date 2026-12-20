@@ -50,25 +50,25 @@ const differents = (a: Uint8Array, b: Uint8Array) => {
 };
 
 describe('le relief dans la ville', () => {
-  it('est allumé dans le jeu : les quatre', () => {
+  it('est allumé dans le jeu : les creux, la parallaxe, la neige qui tient (les ombres du relief, invisibles, retirées)', () => {
     expect(new RenduDeLaVille(facades, palette).reglagesDuRelief).toEqual(RELIEF_DU_JEU);
-    expect(RELIEF_DU_JEU).toMatchObject({ creux: true, parallaxe: true, neige: true, ombres: true });
+    expect(RELIEF_DU_JEU).toEqual({ ...RELIEF_ETEINT, creux: true, parallaxe: true, neige: true });
   });
 
   it('éteint, laisse l’écran tel quel, même après avoir été allumé', () => {
     for (const place of PLACES) {
       const rendu = new RenduDeLaVille(facades, palette);
       const etat = { ...etatDeDepart(), ...place };
-      Object.assign(rendu.reglagesDuRelief, { creux: true, parallaxe: true, neige: true, ombres: true, neigeTombee: 1 });
+      Object.assign(rendu.reglagesDuRelief, { creux: true, parallaxe: true, neige: true, neigeTombee: 1 });
       rendu.dessiner(etat, 3, new Uint8Array(W * H * 4));
-      Object.assign(rendu.reglagesDuRelief, { creux: false, parallaxe: false, neige: false, ombres: false, profondeur: 14, forceDesCreux: 1 });
+      Object.assign(rendu.reglagesDuRelief, { creux: false, parallaxe: false, neige: false, profondeur: 14, forceDesCreux: 1 });
       const apres = new Uint8Array(W * H * 4);
       rendu.dessiner(etat, 3, apres);
       expect(differents(ecran({}, place), apres)).toBe(0);
     }
   }, LONG);
 
-  it.each(['creux', 'parallaxe', 'neige', 'ombres'] as const)('allumé, %s change l’écran', (cle) => {
+  it.each(['creux', 'parallaxe', 'neige'] as const)('allumé, %s change l’écran', (cle) => {
     let n = 0;
     for (const place of PLACES) n += differents(ecran({}, place), ecran({ [cle]: true, neigeTombee: 1 }, place));
     console.log(`${cle} : ${n} pixels changés sur quatre écrans.`);
