@@ -19,9 +19,9 @@ import { EcranAnime, TRANSPARENT } from '../gfx/cycle';
 import { glyphPixels } from '../gfx/glyphs';
 import { bayer, rgb } from '../gfx/palette';
 import { CYCLES_DES_IMAGES, couleurDuCiel } from '../marche/decor';
-import { DIRECTIONS, type Direction, PAS_DE, caseEn } from './carte';
+import { DIRECTIONS, type Direction, HAUTEUR, LARGEUR, PAS_DE, caseEn } from './carte';
 import { brilleSeul, normalesDe, normalesDuRelief, renvoieUnReflet } from '../gfx/lumiere';
-import { RELIEF_DU_JEU, type ReglagesDuRelief, creux, neigeDesRebords, neigeTombee, parallaxe } from '../gfx/relief';
+import { RELIEF_DU_JEU, type ReglagesDuRelief, creux, neigeDesRebords, neigeTombee, niveauDuMur, parallaxe } from '../gfx/relief';
 import { BRILLE, CartesDeLumiere, DEBOUT, FACE, LAMPES_FIXES, LUNE, NUIT, REFLET, SOL, TamponDeLumiere, eclairer } from './lumiere';
 import { avanceeDuPas } from './deplacement';
 import { type EtatDeLaVille, VIE_MAX } from './etat';
@@ -39,7 +39,7 @@ import { CASE_DU_CHIEN } from './carte';
 import { ECLAIR } from './combat';
 import { positionDuCorbeau } from './ennemis';
 import { LARGEURS, type Pose, poseDeLaBoule, poseDuChien, poseDuCorbeau, poses } from './lutins';
-import { type Camera, CENTRE_X, FOCALE, HORIZON, Z_LOIN, Z_PRES, cameraDe, ligneDeHauteur, casesVues, colonneAEcran, ligneDuSol, solSous, surLaFace, versCamera } from './vue';
+import { type Camera, CENTRE_X, FOCALE, HAUTEUR_OEIL, HORIZON, Z_LOIN, Z_PRES, cameraDe, ligneDeHauteur, casesVues, colonneAEcran, ligneDuSol, penteDeColonne, surLaFace, versCamera } from './vue';
 
 /**
  * Le brouillard gagne les faces et le sol à partir de `DEBUT_DU_LOINTAIN` ; à `FIN_DU_LOINTAIN`, il est au plus épais.
@@ -71,6 +71,15 @@ const RELIEF_DU_SOL = 2;
 
 /** La neige qui tient sur les rebords (banc du relief) : le blanc de la neige du jeu. */
 const NEIGE_DES_REBORDS: Rgb = rgb('#eeeeff');
+
+/** La pente de chaque colonne de la vue (`penteDeColonne`), calculée une fois. */
+const PENTES = Float64Array.from({ length: VUE.largeur }, (_, x) => penteDeColonne(x));
+
+/** Les cases d'eau de la carte, lues une fois : le sol demande à chaque pixel s'il est sur l'eau. */
+const EAU = Uint8Array.from({ length: LARGEUR * HAUTEUR }, (_, i) => (caseEn(i % LARGEUR, Math.floor(i / LARGEUR)) === 'eau' ? 1 : 0));
+function estDeLEau(x: number, y: number): boolean {
+  return x >= 0 && y >= 0 && x < LARGEUR && y < HAUTEUR && EAU[y * LARGEUR + x] === 1;
+}
 
 /** La part de brouillard, arrondie à son palier. */
 function auPalier(part: number): number {
@@ -334,6 +343,8 @@ export class RenduDeLaVille {
 
   /** Décalage horizontal pour centrer la mise en page 320px dans `W`. */
   readonly decalageX = Math.floor((W - 320) / 2);
+  private memoireDuFond: Uint8Array | null = null;
+  private memoireDuCadre: Uint8Array | null = null;
 
   /**
    * Dessine l'écran dans `sortie` (RGBA, `W` × `H`).
@@ -350,10 +361,8 @@ export class RenduDeLaVille {
       sortie[o + 3] = 255;
     };
     const poser = (x: number, y: number, c: Rgb) => poserEcran(ox + x, y, c);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) poserEcran(x, y, this.c.fond);
-    if (this.habillage && etat.mode !== 'lettre') {
-      this.poserImage(this.habillage.cadre.largeur === W ? poserEcran : poser, this.habillage.cadre, 0, 0);
-    }
+    // Le fond et le cadre de bois ne changent jamais : faits une fois, recopiés d'un coup à chaque image.
+    sortie.set(etat.mode === 'lettre' ? this.fondSeul() : this.fondEtCadre());
 
     const t = (etat.pas + fraction) / PAS_PAR_SECONDE;
     if (etat.mode === 'lettre') {
@@ -373,6 +382,42 @@ export class RenduDeLaVille {
       this.bord(poser, { x: VUE.x - 2, y: VUE.y - 2, largeur: VUE.largeur + 4, hauteur: VUE.hauteur + 4 }, this.c.vie);
       this.bord(poser, { x: VUE.x - 1, y: VUE.y - 1, largeur: VUE.largeur + 2, hauteur: VUE.hauteur + 2 }, this.c.vie);
     }
+  }
+
+  /** L'écran vide : le fond, partout. */
+  private fondSeul(): Uint8Array {
+    if (!this.memoireDuFond) {
+      const f = new Uint8Array(W * H * 4);
+      const [r, g, b] = this.c.fond;
+      for (let o = 0; o < f.length; o += 4) {
+        f[o] = r;
+        f[o + 1] = g;
+        f[o + 2] = b;
+        f[o + 3] = 255;
+      }
+      this.memoireDuFond = f;
+    }
+    return this.memoireDuFond;
+  }
+
+  /** L'écran vide, avec le cadre de bois de l'habillage s'il y en a un. */
+  private fondEtCadre(): Uint8Array {
+    if (!this.memoireDuCadre) {
+      const f = this.fondSeul().slice();
+      if (this.habillage) {
+        const poserEcran = (x: number, y: number, c: Rgb) => {
+          if (x < 0 || x >= W || y < 0 || y >= H) return;
+          const o = (y * W + x) * 4;
+          f[o] = c[0];
+          f[o + 1] = c[1];
+          f[o + 2] = c[2];
+        };
+        const ox = this.decalageX;
+        this.poserImage(this.habillage.cadre.largeur === W ? poserEcran : (x, y, c) => poserEcran(ox + x, y, c), this.habillage.cadre, 0, 0);
+      }
+      this.memoireDuCadre = f;
+    }
+    return this.memoireDuCadre;
   }
 
   /** La teinte d'un registre, voilée par le brouillard : `part` de 0 (nette) à 1 (tout brouillard), par paliers. */
@@ -441,39 +486,43 @@ export class RenduDeLaVille {
     // 2. Le sol : les pavés sous la neige, l'eau de la Sarre ; au fond, la nuit.
     // Les normales du sol ne changent pas : on les prend une fois, pas à chaque pixel.
     const normalesDuSol = tampon ? (texturesDuSol.relief ? normalesDuRelief(texturesDuSol.relief, RELIEF_DU_SOL) : normalesDe(sol, RELIEF_DU_SOL)) : null;
+    // Le point du sol sous chaque pixel (comme `solSous`, src/ville/vue.ts), calculé ici sans rien créer : c'est un pixel sur trois de la vue.
     for (let y = HORIZON; y < hauteur; y++) {
+      const zSol = (FOCALE * HAUTEUR_OEIL) / (y + 0.5 - HORIZON);
+      if (zSol >= Z_LOIN) {
+        for (let x = 0; x < largeur; x++) fini(x, y, this.brouillard);
+        continue;
+      }
+      // Le sol suit le voile des façades, puis se perd tout à fait dans le brouillard, au ras de l'horizon.
+      const l = lointain(zSol);
+      const voile = Math.max(PLEIN_BROUILLARD * l, (l - 0.8) * 5);
       for (let x = 0; x < largeur; x++) {
-        const p = solSous(cam, x, y);
-        if (!p || p.z >= Z_LOIN) {
-          fini(x, y, this.brouillard);
-          continue;
-        }
-        // Le sol suit le voile des façades, puis se perd tout à fait dans le brouillard, au ras de l'horizon.
-        const l = lointain(p.z);
-        const voile = Math.max(PLEIN_BROUILLARD * l, (l - 0.8) * 5);
-        const cx = Math.floor(p.wx);
-        const cy = Math.floor(p.wy);
-        if (caseEn(cx, cy) === 'eau') {
-          const vague = Math.sin(p.wx * 9 + t * 1.7 + Math.sin(p.wy * 5 + t)) + Math.sin(p.wy * 13 - t * 2.3);
+        const k = PENTES[x];
+        const wx = cam.ex + zSol * (cam.fx + k * cam.rx);
+        const wy = cam.ey + zSol * (cam.fy + k * cam.ry);
+        const cx = Math.floor(wx);
+        const cy = Math.floor(wy);
+        if (estDeLEau(cx, cy)) {
+          const vague = Math.sin(wx * 9 + t * 1.7 + Math.sin(wy * 5 + t)) + Math.sin(wy * 13 - t * 2.3);
           const eau = vague > 1.5 ? this.c.eauClaire : vague > 0.2 && bayer(x, y) < 0.5 ? this.c.eau : this.c.eauSombre;
           if (tampon) {
             // L'eau renvoie la lumière ; sa surface penche avec les vagues, et le reflet danse.
-            const ex = 0.25 * Math.cos(p.wx * 9 + t * 1.7);
-            const ey = 0.25 * Math.cos(p.wy * 13 - t * 2.3);
+            const ex = 0.25 * Math.cos(wx * 9 + t * 1.7);
+            const ey = 0.25 * Math.cos(wy * 13 - t * 2.3);
             const l = Math.hypot(ex, ey, 1);
-            tampon.surface(x, y, SOL, eau, p.z, ex / l, ey / l, 1 / l, auPalier(voile), REFLET);
+            tampon.surface(x, y, SOL, eau, zSol, ex / l, ey / l, 1 / l, auPalier(voile), REFLET);
           } else poser(x, y, this.voileSur(eau, voile));
           continue;
         }
-        // Bornés : juste sous zéro, p.wx − cx peut valoir 1 tout rond (l'arrondi des nombres à virgule).
-        const u = Math.min(sol.largeur - 1, Math.floor((p.wx - cx) * sol.largeur));
-        const v = Math.min(sol.hauteur - 1, Math.floor((p.wy - cy) * sol.hauteur));
+        // Bornés : juste sous zéro, wx − cx peut valoir 1 tout rond (l'arrondi des nombres à virgule).
+        const u = Math.min(sol.largeur - 1, Math.floor((wx - cx) * sol.largeur));
+        const v = Math.min(sol.hauteur - 1, Math.floor((wy - cy) * sol.hauteur));
         const reg = sol.registres[v * sol.largeur + u];
         if (tampon && normalesDuSol) {
           // Le sol : u vers l'est, v vers le sud, et sa flèche regarde le ciel.
           const n = normalesDuSol;
           const j = v * sol.largeur + u;
-          const i = tampon.surface(x, y, SOL, this.teintes[reg], p.z, n.nx[j], n.ny[j], n.nz[j], auPalier(voile), drapeaux[reg]);
+          const i = tampon.surface(x, y, SOL, this.teintes[reg], zSol, n.nx[j], n.ny[j], n.nz[j], auPalier(voile), drapeaux[reg]);
           if (creuxDuSol) tampon.creux[i] = creuxDuSol[j];
         } else poser(x, y, this.voile(this.teintes, reg, voile));
       }
@@ -502,6 +551,7 @@ export class RenduDeLaVille {
         const occ = carteVue && R.creux ? creux(carteVue, R.profondeur) : null;
         const seuils = carteVue && R.neige ? neigeDesRebords(carteVue, R.profondeur) : null;
         const avecParallaxe = carteVue !== null && R.parallaxe;
+        const niveau = avecParallaxe ? niveauDuMur(carteVue) : 0;
         const L = image.largeur;
         const indice = this.cartes ? this.cartes.indiceDeLaFace(face.x, face.y, face.cote) : -1;
         const debut = Math.max(0, Math.ceil(face.gauche - 0.5));
@@ -535,7 +585,7 @@ export class RenduDeLaVille {
               const vd = ((y + 0.5 - HORIZON) * p.z) / FOCALE;
               const au = Math.max(-3, Math.min(3, vt / vn));
               const av = Math.max(-3, Math.min(3, vd / vn));
-              j = parallaxe(carteVue!, p.u * L, fv, au, av, R.profondeur);
+              j = parallaxe(carteVue!, p.u * L, fv, au, av, R.profondeur, niveau);
             }
             let reg = image.registres[j];
             // Glissé hors du dessin (au-dessus d'un toit) : le pixel d'origine.

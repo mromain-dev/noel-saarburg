@@ -154,18 +154,20 @@ export function neigeDesRebords(carte: CarteDeRelief, profondeur: number, graine
  * La parallaxe : le pixel de l'image que l'œil voit vraiment, quand il regarde le point (u, v) du plan du mur (en pixels de l'image)
  * dans la direction (vu, vv), en pixels par pixel d'enfoncement. Ce qui est en retrait du mur (sous `niveauDuMur`) glisse dans le sens
  * du regard, ce qui avance glisse à l'inverse. Trois pas suffisent pour un relief de quelques pixels. Rend l'indice du pixel.
+ * `reference` : le niveau du mur (`niveauDuMur`), à donner une fois par face plutôt qu'à chaque pixel.
  */
-export function parallaxe(carte: CarteDeRelief, u: number, v: number, vu: number, vv: number, profondeur: number): number {
+export function parallaxe(carte: CarteDeRelief, u: number, v: number, vu: number, vv: number, profondeur: number, reference = niveauDuMur(carte)): number {
   const { largeur: L, hauteur: H, hauteurs } = carte;
-  const reference = niveauDuMur(carte);
-  const lire = (x: number, y: number) => {
-    const sx = x < 0 ? 0 : x >= L ? L - 1 : x | 0;
-    const sy = y < 0 ? 0 : y >= H ? H - 1 : y | 0;
-    return sy * L + sx;
-  };
-  let d = (reference - hauteurs[lire(u, v)]) * profondeur;
-  for (let pas = 0; pas < 2; pas++) d = 0.5 * (d + (reference - hauteurs[lire(u + vu * d, v + vv * d)]) * profondeur);
-  return lire(u + vu * d, v + vv * d);
+  let d = (reference - hauteurs[pixelSur(L, H, u, v)]) * profondeur;
+  for (let pas = 0; pas < 2; pas++) d = 0.5 * (d + (reference - hauteurs[pixelSur(L, H, u + vu * d, v + vv * d)]) * profondeur);
+  return pixelSur(L, H, u + vu * d, v + vv * d);
+}
+
+/** L'indice du pixel (x, y) d'une image de L × H, ramené dans l'image. */
+function pixelSur(L: number, H: number, x: number, y: number): number {
+  const sx = x < 0 ? 0 : x >= L ? L - 1 : x | 0;
+  const sy = y < 0 ? 0 : y >= H ? H - 1 : y | 0;
+  return sy * L + sx;
 }
 
 /**
