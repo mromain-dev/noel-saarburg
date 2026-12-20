@@ -26,7 +26,7 @@ Il écrit « Dune », pas « Dune II » : sans doute le premier, celui de Cryo. 
 
 - **Super Cars 2** est de Magnetic Fields, le studio des Lotus. La route s'inspire déjà de ce studio ([route.md](route.md)).
 - Quatre développeurs du générique ont fait des jeux de sa liste : Éric Chahi (**Another World**), Peter Molyneux (**Populous**, **Syndicate**, chez Bullfrog), Jon Hare (**Sensible Soccer**), Philippe Ulrich (**Dune**). Chris Hülsbeck a fait la musique de **Turrican 2** et, de mémoire, celle de **X-Out** (à vérifier).
-- Deux blocs du générique montrent des jeux **absents** de sa liste : Pick 'n Pile (bloc 8) et Llamatron (bloc 9). Voir « Questions pour Mathieu ».
+- Deux blocs du générique montraient des jeux **absents** de sa liste : Pick 'n Pile (bloc 8) et Llamatron (bloc 9). Remplacés par **Another World** et **Lemmings** (voir « Les réponses de Mathieu »).
 
 ## La liste rangée
 
@@ -73,7 +73,7 @@ Studios et années de mémoire, **à vérifier** avant d'écrire un crédit au g
 | Agony | Agony | Art & Magic / Psygnosis | 1992 | tir horizontal |
 | Pinball Dreams | Pinball Dreams | Digital Illusions / 21st Century | 1992 | flipper |
 | Another World | Another World | Éric Chahi / Delphine Software | 1991 | aventure, action |
-| Operation Jupiter | **à identifier** (demander à Pierre) | | | |
+| Operation Jupiter | Hostages (en France : Opération Jupiter) | Infogrames | 1988 | action, sauvetage d'otages |
 | Hero Quest | HeroQuest | Gremlin | 1991 | jeu de rôle |
 | Nord et Sud | North & South | Infogrames | 1989 | stratégie, action |
 | Sensible Soccer | Sensible Soccer | Sensible Software / Renegade | 1992 | football |
@@ -82,10 +82,10 @@ Studios et années de mémoire, **à vérifier** avant d'écrire un crédit au g
 
 Ce qui ressort, en gros : beaucoup de jeux **à deux** (Bomberman, Pang, Blues Brothers, Battle Squadron, Silkworm, Sensible Soccer, Super Cars 2), beaucoup de **plateformes** et beaucoup de jeux **français** (Titus, Delphine, Coktel, Lankhor, Silmarils, Cryo, Loriciel, Infogrames, Ubi Soft). Le parc, l'épreuve à deux, est à sa place à la fin.
 
-## Questions pour Mathieu
+## Les réponses de Mathieu
 
-Rien n'est changé dans le jeu tant qu'il n'a pas répondu.
+Les trois questions posées, et ses réponses, le 20 décembre 2026.
 
-1. **Le générique.** Pick 'n Pile (bloc 8) et Llamatron (bloc 9) ne sont pas dans la liste de Pierre. Les remplacer par deux de ses jeux ? Le temps du générique est calé sur la musique (neuf blocs, environ dix secondes chacun) : remplacer est simple, ajouter des blocs demande de revoir le minutage.
-2. **Un mur de jaquettes ?** Montrer toute sa liste, en petites captures, à la fin du générique avant le nom du studio. Plus long à faire : il faut les captures, et du temps dans la musique.
-3. **Operation Jupiter** : quel jeu est-ce ?
+1. **Le générique.** Pick 'n Pile (bloc 8) et Llamatron (bloc 9) n'étaient pas dans la liste de Pierre. Réponse : « oui on remplace ». Fait : **Another World** au bloc 8, **Lemmings** au bloc 9 ; les rôles et les photos restent ([assets/generique/README.md](../assets/generique/README.md)).
+2. **Un mur de jaquettes ?** Réponse : « allez chiche », des vignettes qui arrivent du fond de l'écran, de plus en plus vite, et font un mur, chacune à une profondeur un peu différente. Fait : le mur des 45 jeux (et trois écrans de ce jeu-ci), avant le nom du studio, avec sa musique et un défilé des personnages du jeu dessous ([assets/generique/README.md](../assets/generique/README.md), « Le mur »).
+3. **Operation Jupiter.** Réponse : « un jeu Infogrames d'avant les années 90 ». C'est **Hostages**, d'Infogrames, 1988, sorti en France sous le nom d'**Opération Jupiter** (aux États-Unis : Hostage: Rescue Mission) : des terroristes tiennent une ambassade à Paris, un commando libère les otages. Vérifié sur [dazeland.com](https://dazeland.com/en/Amiga/Operation_Jupiter.html) et [StrategyWiki](https://strategywiki.org/wiki/Operation_Jupiter).

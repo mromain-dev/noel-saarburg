@@ -1,12 +1,13 @@
 import { H, W } from '../config.ts';
 import { LIGNE, tempsDeLaMesure } from '../ouverture/musique.ts';
-import { FIN_DU_DEFILEMENT } from './generique.ts';
+import { ECLAT, FIN_DU_DEFILEMENT } from './generique.ts';
 
 /**
  * Le mur des jeux (assets/generique/README.md, « Le mur ») : à la fin du générique, avant le nom du studio,
  * les vignettes des jeux préférés de Pierre (docs/jeux-preferes.md) arrivent du fond de l'écran, une à une puis de plus en plus vite,
  * et se posent en mur, chacune à une profondeur un peu différente de la précédente. Demandé par Mathieu le 20 décembre 2026.
- * Le mur reste derrière le nom du studio, un peu assombri, jusqu'au noir. Sans Phaser, testé.
+ * Le mur reste derrière le nom du studio, un peu assombri. Quand l'air de la musique du mur éclate, la caméra recule un peu :
+ * le mur et le nom du studio montent et rapetissent, et laissent en bas la place du défilé (defile.ts). Sans Phaser, testé.
  *
  * Les noms des jeux ne s'écrivent qu'au générique (CLAUDE.md, « Droits ») : ils montent en liste juste avant le mur.
  */
@@ -205,3 +206,26 @@ export function lumiereDuMur(pas: number): number {
 export function finDuMur(): number {
   return depart(VIGNETTES_DU_MUR.length - 1) + VOL;
 }
+
+// ---------------------------------------------------------------- le recul
+
+/** Quand l'air éclate, la caméra recule : le mur passe à 80 % de sa taille, en deux secondes, accroché par son haut. */
+export const RECUL = 0.8;
+export const DUREE_DU_RECUL = 100;
+/** Le haut du mur, qui ne bouge pas pendant le recul. */
+export const ANCRE_DU_RECUL = Y0;
+
+/** La taille du mur au pas `pas` : 1, puis `RECUL` après l'éclat, en douceur. */
+export function reculDuMur(pas: number): number {
+  const u = Math.min(1, Math.max(0, (pas - ECLAT) / DUREE_DU_RECUL));
+  const doux = u * u * (3 - 2 * u);
+  return 1 - (1 - RECUL) * doux;
+}
+
+/** Un point de l'écran vu après le recul `g` : le mur rapetisse vers son haut, au milieu de l'écran. */
+export function recule(x: number, y: number, g: number): { x: number; y: number } {
+  return { x: W / 2 + (x - W / 2) * g, y: ANCRE_DU_RECUL + (y - ANCRE_DU_RECUL) * g };
+}
+
+/** Le bas du mur après le recul entier (son ombre et le léger désordre des cases compris) : le défilé passe en dessous. */
+export const BAS_DU_MUR_RECULE = Math.ceil(ANCRE_DU_RECUL + (Y0 + (RANGEES_DU_MUR - 1) * PAS_Y + VIGNETTE.h + 3 + 2 - ANCRE_DU_RECUL) * RECUL);

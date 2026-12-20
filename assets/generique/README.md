@@ -25,12 +25,14 @@ Le générique défile lentement de bas en haut, sur trois colonnes invisibles :
 - **Au centre** : des rôles imaginaires, comme un vrai générique. Le rôle en petites lettres d'or, sa précision en bleu pâle, puis **le nom en grandes lettres chromées**. Décidé par Mathieu le 20 décembre : les noms sont ceux des vrais développeurs en photo, mêlés à des personnages connus de la pop culture. Les photos sont de vraies personnes, avec l'accord de Mathieu, en sachant que le dépôt est public.
 - **À droite** : la photo d'un développeur, au même gabarit, et son photographe dessous. Elle commence **30 lignes plus bas** que la capture : les deux montent l'une après l'autre.
 - La neige tombe derrière, quelques flocons passent devant. Un reflet passe sur les noms toutes les cinq secondes.
-- À la fin, l'équipe du jeu (`EQUIPE`, à écrire par Mathieu), puis le nom du studio, seul, qui s'arrête au milieu de l'écran. Puis le noir, et l'écran titre.
-- La musique : celle de l'intro, « O Tannenbaum » (`music/sapin-de-saarburg.mod`), jouée depuis le début. Elle mène : la bande monte pendant 97 secondes (31 pixels par seconde, environ dix secondes par jeu) ; le nom du studio s'arrête sur l'accord du calme (mesure 45, 99 s) ; l'image s'éteint pendant qu'il sonne ; à 108 s, la musique entre dans la boucle de l'écran titre, et le jeu y revient. La boucle se ferme.
-- Un appui, après trois secondes, éteint l'image et la musique en une seconde, puis l'écran titre.
+- À la fin, l'équipe du jeu (`EQUIPE`, à écrire par Mathieu), puis une ligne d'or, « Et merci à tous ceux-là », et la liste des jeux de Pierre que les blocs n'ont pas crédités (titre, studio, année). Puis **le mur** : les vignettes des jeux arrivent du fond et se posent en mur (voir « Le mur »). Le nom du studio, seul, s'arrête au milieu de l'écran, devant le mur assombri.
+- La musique : celle de l'intro, « O Tannenbaum » (`music/sapin-de-saarburg.mod`), jouée depuis le début. Elle mène : la bande monte pendant 97 secondes (31 pixels par seconde, environ dix secondes par jeu) ; le mur se monte sur elle ; le nom du studio s'arrête sur l'accord du calme (mesure 45, 99 s). À cet instant, **la musique du mur** prend le relais, en fondu enchaîné de trois secondes (voir « La musique du mur »).
+- Huit secondes plus tard, l'air éclate : la caméra recule un peu. Le mur et le nom du studio montent et rapetissent, et laissent en bas une bande de neige où passent les personnages du jeu (voir « Le défilé »).
+- **Le générique ne finit plus de lui-même** (demandé par Mathieu le 20 décembre 2026) : la musique du mur boucle sans fin, le défilé aussi. Le joueur peut le laisser tourner.
+- Un appui, après trois secondes, éteint l'image et la musique en une seconde, puis l'écran titre, avec sa musique.
 - Une image manquante : un cadre vide à sa place. Le générique défile quand même.
 
-Dans le jeu : la halte « fin » du fil joue le générique (`src/scenes/fil.ts`), en attendant la fin entière dont il sera le dernier plan (PLAN_NOEL.md, N6). Seul : l'adresse terminée par `#generique` (ou `#fin`). Le code : `src/generique/` (sans Phaser, testé : `credits.ts` les lignes, `lettres.ts` les deux tailles de lettres, `mise.ts` la mise en page, `generique.ts` le temps, `rendu.ts` l'image), et l'écran `src/scenes/GeneriqueScene.ts`.
+Dans le jeu : la halte « fin » du fil joue le générique (`src/scenes/fil.ts`), en attendant la fin entière dont il sera le dernier plan (PLAN_NOEL.md, N6). Seul : l'adresse terminée par `#generique` (ou `#fin`). Le code : `src/generique/` (sans Phaser, testé : `credits.ts` les lignes, `lettres.ts` les deux tailles de lettres, `mise.ts` la mise en page, `generique.ts` le temps, `mur.ts` le mur et le recul, `defile.ts` le défilé, `musique.ts` le minutage de la musique du mur, `rendu.ts` l'image ; la musique du mur : `src/music/mur.ts`), et l'écran `src/scenes/GeneriqueScene.ts`.
 
 ## Où mettre les images
 
@@ -59,8 +61,10 @@ Une ligne par bloc, dans l'ordre où ils passeront. Elles sont écrites dans `sr
 | 5 | `jeu-shadow-of-the-beast` | Shadow of the Beast | Reflections / Psygnosis | 1989 | la plaine | `dev-frederick-raynal` |
 | 6 | `jeu-turrican-2` | Turrican 2 | Factor 5 / Rainbow Arts | 1991 | l'évasion | `dev-chris-huelsbeck` (il en a fait la musique) |
 | 7 | `jeu-dyna-blaster` | Dyna Blaster | Hudson Soft / Ubi Soft | 1991 | le parc | `dev-jon-hare` |
-| 8 | `jeu-pick-n-pile` | Pick 'n Pile | Ubi Soft | 1990 | | `dev-michel-ancel` (son écran titre dit : « Written by Nicolas Choukroun and Michel Ancel, © Ubi Soft 1990 ») |
-| 9 | `jeu-llamatron` | Llamatron | Llamasoft | 1991 | | `dev-jeff-minter` (il l'a écrit) |
+| 8 | `jeu-another-world` | Another World | Delphine Software | 1991 | | `dev-michel-ancel` |
+| 9 | `jeu-lemmings` | Lemmings | DMA Design / Psygnosis | 1991 | | `dev-jeff-minter` |
+
+Les blocs 8 et 9 montraient d'abord Pick 'n Pile (Ubi Soft, 1990 ; son écran titre nomme Michel Ancel) et Llamatron (Llamasoft, 1991, écrit par Jeff Minter). Mathieu les a fait remplacer le 20 décembre 2026 par deux jeux de la liste de Pierre ([docs/jeux-preferes.md](../../docs/jeux-preferes.md)). Les rôles et les photos restent.
 
 ### Les rôles
 
@@ -125,6 +129,15 @@ Trois captures trouvées par Claude le 20 décembre 2026, à la demande de Mathi
 | `jeu-pick-n-pile` | 160 × 99 | l'écran titre, ses bulles et ses bombes, « Written by Nicolas Choukroun and Michel Ancel » | [Atarimania](https://www.atarimania.com/game-atari-st-pick-n-pile_10222.html), version Atari ST (aucune capture Amiga n'était accessible), en GIF de 320 × 200, passé en PNG sans perte | `--largeur 160 --hauteur 99 --cadre "1,1,318"` : sans le liseré clair ajouté par le site |
 | `jeu-llamatron` | 160 × 100 | l'écran titre, « LLAMATRON: 2112 », les deux lamas à crête et le troupeau dessous | [Atarimania](https://www.atarimania.com/game-atari-st-llamatron_9851.html), version Atari ST (le jeu est né sur ST, puis passé sur Amiga ; aucune capture Amiga n'était accessible), en GIF de 320 × 200, passé en PNG sans perte | `--entiere 1 --largeur 160 --hauteur 100` (le cadre bleu est celui du jeu) |
 
+Pick 'n Pile et Llamatron ne sont plus montrés (voir « Les lignes du générique ») : leurs captures de départ restent dans `assets/sources/generique/`.
+
+Deux captures d'[OpenRetro](https://openretro.org/), version Amiga, prises le 20 décembre 2026 pour les blocs 8 et 9. En 320 × 200, converties comme les autres (`--eclat 0 --fixes "" --total 160 --entiere 1 --largeur 160 --hauteur 100`).
+
+| Fichier | Taille | Ce qu'on voit | Source |
+| --- | --- | --- | --- |
+| `jeu-another-world` | 160 × 100 | le héros sur la terrasse, la bête noire au loin, les deux lunes dans le ciel bleu | [OpenRetro, another-world](https://openretro.org/amiga/another-world), image 2 |
+| `jeu-lemmings` | 160 × 100 | les colonnes dorées, les lemmings qui descendent en parapluie, la barre d'outils en bas | [OpenRetro, lemmings](https://openretro.org/amiga/lemmings), image 3 |
+
 Une autre capture de Dune existe sans le texte de l'interface, l'écran titre (le mot DUNE au-dessus de la planète), sur [gamesdatabase.org](https://gamesdatabase.org/game/commodore-amiga/dune), mais le nom du site y est écrit en filigrane.
 
 ## Les photos
@@ -150,6 +163,116 @@ Rapatriées (les six dernières, téléchargées par Mathieu depuis Commons) :
 `--cadre "x,y,l"` : la zone de largeur l, coin haut gauche (x, y), aux proportions de la sortie (`scripts/convertir-image.mjs`).
 
 Pas de photo libre trouvée pour les autres auteurs des six jeux : Martin Edmondson et David Whittaker (Shadow of the Beast), Shaun Southern et Andrew Morris (Lotus), Paul Shirley (Spindizzy Worlds), Paul Cuisset (Les Voyageurs du Temps), Manfred Trenz (Turrican 2).
+
+## Le mur
+
+Demandé par Mathieu le 20 décembre 2026 : à la fin du générique, les jeux préférés de Pierre ([docs/jeux-preferes.md](../../docs/jeux-preferes.md)) arrivent du fond de l'écran, en vignettes, de plus en plus vite, et se posent en mur.
+
+- **48 vignettes** de 54 × 34 : les 45 jeux de la liste (X-Out et Z-Out en partagent une), puis trois écrans de ce jeu-ci (la route, la plaine, les étangs), qui prend sa place parmi eux. Huit colonnes, six rangées.
+- Chaque vignette part minuscule du centre et grossit jusqu'à sa case, avec son ombre, à une profondeur un peu différente de la précédente. Le rythme suit la musique de l'intro, dès la mesure 39 (86,25 s) : trois vignettes à la noire, six à la croche, puis toutes les autres à la double croche. La dernière se pose juste avant l'accord du calme (99 s).
+- Ensuite, le mur s'assombrit de moitié sous le nom du studio. Quand l'air de la musique du mur éclate, la caméra recule : le mur rapetisse d'un cinquième vers le haut, en deux secondes, et laisse le bas de l'écran au défilé.
+- Les noms des jeux s'écrivent juste avant, dans la liste « Et merci à tous ceux-là » (les jeux déjà crédités par un bloc n'y sont pas repris). Studios et années : de mémoire, à vérifier (`JEUX_DU_MUR`, `src/generique/mur.ts`). Opération Jupiter est « Hostages », d'Infogrames, 1988 (précisé par Mathieu).
+- Une seule planche pour toutes : `assets/generique/mur.png`, huit vignettes par rangée, dans l'ordre d'arrivée, et une palette de 200 couleurs (`mur.palette.json`). Une ligne de l'écran croise huit vignettes : elle reste ainsi sous 256 couleurs, avec le nom du studio et la nuit (un test le vérifie).
+- La refaire : `node --no-warnings scripts/mur-generique.ts`. Il lit les captures de départ, telles quelles, dans `assets/sources/generique/mur/<clé>.png` (ou `.jpg`), retire les bords noirs, recadre au centre, réduit par la moyenne, sans aviver les couleurs.
+
+Les captures de départ, version Amiga. Lemon Amiga, Hall of Light et MobyGames refusent les robots : elles viennent d'[OpenRetro](https://openretro.org/), qui montre plusieurs captures par jeu. « Image n » : la n-ième capture de la page du jeu ; entre parenthèses, le début de son nom sur OpenRetro (`https://openretro.org/image/<nom>`). La capture a été choisie à l'œil, la plus parlante en petit.
+
+| N° | Clé | Jeu | Source |
+| --- | --- | --- | --- |
+| 1 | `shadow-of-the-beast` | Shadow of the Beast | [OpenRetro, shadow-of-the-beast](https://openretro.org/amiga/shadow-of-the-beast), image 2 (`760c533b402b`) |
+| 2 | `james-pond-2` | James Pond 2 | [OpenRetro, james-pond-2-codename-robocod](https://openretro.org/amiga/james-pond-2-codename-robocod), image 4 (`79e09e682ec8`) |
+| 3 | `global-effect` | Global Effect | [gamesdatabase.org](https://gamesdatabase.org/game/commodore-amiga/global-effect), première capture |
+| 4 | `spindizzy-worlds` | Spindizzy Worlds | [OpenRetro, spindizzy-worlds](https://openretro.org/amiga/spindizzy-worlds), image 3 (`dbc484d3f471`) |
+| 5 | `moktar` | Moktar | [OpenRetro, les-aventures-de-moktar](https://openretro.org/amiga/les-aventures-de-moktar), image 3 (`766a50a74782`) |
+| 6 | `turrican-2` | Turrican 2 | [OpenRetro, turrican-ii-the-final-fight](https://openretro.org/amiga/turrican-ii-the-final-fight), image 2 (`b23a88b8df8a`) |
+| 7 | `lotus-2` | Lotus Turbo Challenge 2 | [OpenRetro, lotus-turbo-challenge-2](https://openretro.org/amiga/lotus-turbo-challenge-2), image 4 (`419b0f96bffb`) |
+| 8 | `great-courts-2` | Great Courts 2 | [OpenRetro, great-courts-2](https://openretro.org/amiga/great-courts-2), image 2 (`7fa8a2c2dfbe`) |
+| 9 | `gobliiins` | Gobliiins | [OpenRetro, gobliiins](https://openretro.org/amiga/gobliiins), image 7 (`b6d7f5df2fbe`) |
+| 10 | `prince-of-persia` | Prince of Persia | [OpenRetro, prince-of-persia](https://openretro.org/amiga/prince-of-persia), image 4 (`dc8826e69993`) |
+| 11 | `lemmings` | Lemmings | [OpenRetro, lemmings](https://openretro.org/amiga/lemmings), image 3 (`4b31ead20bf4`) |
+| 12 | `dune` | Dune | [OpenRetro, dune](https://openretro.org/amiga/dune), image 6 (`64e334a259e1`) |
+| 13 | `voyageurs-du-temps` | Les Voyageurs du Temps | la capture du bloc 2 (`assets/sources/generique/jeu-voyageurs-du-temps.png`) |
+| 14 | `prehistorik` | Prehistorik | [OpenRetro, prehistorik](https://openretro.org/amiga/prehistorik), image 3 (`982aad1cb46e`) |
+| 15 | `maupiti-island` | Maupiti Island | [OpenRetro, maupiti-island](https://openretro.org/amiga/maupiti-island), image 3 (`0afa4d9467c6`) |
+| 16 | `blues-brothers` | The Blues Brothers | [OpenRetro, the-blues-brothers](https://openretro.org/amiga/the-blues-brothers), image 6 (`fe5f5b0d1dd2`) |
+| 17 | `battle-squadron` | Battle Squadron | [OpenRetro, battle-squadron](https://openretro.org/amiga/battle-squadron), image 4 (`bbef281f52d8`) |
+| 18 | `syndicate` | Syndicate | [OpenRetro, syndicate](https://openretro.org/amiga/syndicate), image 5 (`fc9370672ba2`) |
+| 19 | `super-cars-2` | Super Cars II | [OpenRetro, super-cars-ii](https://openretro.org/amiga/super-cars-ii), image 2 (`cde3ff731e67`) |
+| 20 | `dyna-blaster` | Dyna Blaster | [OpenRetro, dyna-blaster](https://openretro.org/amiga/dyna-blaster), image 3 (`a5b7d32891eb`) |
+| 21 | `pang` | Pang | [OpenRetro, pang](https://openretro.org/amiga/pang), image 5 (`26dc31df09d3`) |
+| 22 | `gods` | Gods | [OpenRetro, gods](https://openretro.org/amiga/gods), image 3 (`1716f862c083`) |
+| 23 | `ishar-2` | Ishar 2 | [OpenRetro, ishar-2-messengers-of-doom](https://openretro.org/amiga/ishar-2-messengers-of-doom), image 3 (`ed6769c7b3fa`) |
+| 24 | `populous` | Populous | [OpenRetro, populous](https://openretro.org/amiga/populous), image 2 (`173243cd81f9`) |
+| 25 | `leander` | Leander | [OpenRetro, leander](https://openretro.org/amiga/leander), image 4 (`68cd803ebb0c`) |
+| 26 | `rick-dangerous-2` | Rick Dangerous 2 | [OpenRetro, rick-dangerous-ii](https://openretro.org/amiga/rick-dangerous-ii), image 3 (`85937e529acb`) |
+| 27 | `kick-boxing` | Panza Kick Boxing | [OpenRetro, panza-kick-boxing](https://openretro.org/amiga/panza-kick-boxing), image 4 (`a2ab8e8cf3ef`) |
+| 28 | `fire-and-ice` | Fire and Ice | [OpenRetro, fire-and-ice](https://openretro.org/amiga/fire-and-ice), image 3 (`caf6ef7f6a6b`) |
+| 29 | `xz-out` | X-Out et Z-Out | [OpenRetro, z-out](https://openretro.org/amiga/z-out), image 5 (`341832107cdd`) |
+| 30 | `toki` | Toki | [OpenRetro, toki](https://openretro.org/amiga/toki), image 6 (`56a0d1408d07`) |
+| 31 | `new-zealand-story` | The New Zealand Story | [OpenRetro, the-new-zealand-story](https://openretro.org/amiga/the-new-zealand-story), image 3 (`1948d8a6407f`) |
+| 32 | `defender-of-the-crown` | Defender of the Crown | [OpenRetro, defender-of-the-crown](https://openretro.org/amiga/defender-of-the-crown), image 5 (`ae76a9e6df87`) |
+| 33 | `silkworm` | Silkworm | [OpenRetro, silkworm](https://openretro.org/amiga/silkworm), image 2 (`2193f4d88b61`) |
+| 34 | `risky-woods` | Risky Woods | [OpenRetro, risky-woods](https://openretro.org/amiga/risky-woods), image 2 (`9175568b2bee`) |
+| 35 | `desert-strike` | Desert Strike | [OpenRetro, desert-strike](https://openretro.org/amiga/desert-strike), image 2 (`aa30608e5516`) |
+| 36 | `brutal-football` | Brutal Sports Football | [OpenRetro, brutal-football](https://openretro.org/amiga/brutal-football), image 3 (`765baac56b61`) |
+| 37 | `agony` | Agony | [OpenRetro, agony](https://openretro.org/amiga/agony), image 4 (`9ff18b10fd9d`) |
+| 38 | `pinball-dreams` | Pinball Dreams | [OpenRetro, pinball-dreams](https://openretro.org/amiga/pinball-dreams), image 4 (`327159f8262c`) |
+| 39 | `another-world` | Another World | [OpenRetro, another-world](https://openretro.org/amiga/another-world), image 2 (`bed7a0af70d0`) |
+| 40 | `hostages` | Opération Jupiter | [OpenRetro, hostages](https://openretro.org/amiga/hostages), image 2 (`509dfb97c8e6`) |
+| 41 | `heroquest` | HeroQuest | [OpenRetro, heroquest](https://openretro.org/amiga/heroquest), image 2 (`db57124b2151`) |
+| 42 | `north-and-south` | North and South | [OpenRetro, north-and-south](https://openretro.org/amiga/north-and-south), image 3 (`be24ee92908d`) |
+| 43 | `sensible-soccer` | Sensible Soccer | [OpenRetro, sensible-soccer](https://openretro.org/amiga/sensible-soccer), image 2 (`c6802506b201`) |
+| 44 | `wings-of-fury` | Wings of Fury | [OpenRetro, wings-of-fury](https://openretro.org/amiga/wings-of-fury), image 2 (`628ead5a3abc`) |
+| 45 | `vroom` | Vroom | [OpenRetro, vroom](https://openretro.org/amiga/vroom), image 3 (`3511fbc65a51`) |
+| 46 | `this-old-dream-route` | ce jeu-ci : la route | capturée dans le jeu |
+| 47 | `this-old-dream-plaine` | ce jeu-ci : la plaine | capturée dans le jeu |
+| 48 | `this-old-dream-etangs` | ce jeu-ci : les étangs gelés | capturée dans le jeu |
+
+## La musique du mur
+
+Demandé par Mathieu le 20 décembre 2026 : le thème du jeu en mode épique, puissant, avec une pointe de mélancolie douce, qui boucle sans fin. « Le mur », `music/le-mur.mod`, composé par code (`src/music/mur.ts`, écrit par `npm run musique`).
+
+- L'air de la route (le thème du jeu, celui de la radio, de la plaine, du vol et de la valse des étangs), en la mineur, 4/4, 120 à la noire : une mesure dure 2 s. Les sons : ceux du vol, la grande musique du jeu (cuivres adoucis, chœur, basse au galop, timbales, taikos, guitare en accords de puissance).
+- **L'entrée**, huit secondes, une seule fois : elle naît sur l'accord où la musique de l'intro vient de s'arrêter (sol majeur), le chœur enfle, les timbales montent, un appel de cor, puis un silence. C'est le fondu enchaîné.
+- **La boucle**, 96 secondes : l'appel (l'air éclate, au ralenti, sur un coup de cymbale : le défilé commence), l'air chanté en bas, comme un cor, puis sa deuxième phrase ; **le souvenir** (l'air en la majeur, à la boîte à musique, sur une harpe et une nappe en quinte, sans batterie : la musique de l'enfance, entendue de loin ; c'est la pointe de mélancolie) ; l'air repris en haut, aux cuivres, avec le chœur et les timbales ; sa deuxième phrase en bas ; et la fin qui suspend sur mi. Puis l'appel revient.
+- Le filtre de l'Amiga est allumé (un son rond, un peu feutré), sauf dans le souvenir, où la boîte à musique sonne clair.
+- Mesurée le 20 décembre 2026 (`npm run ecoute -- music/le-mur.mod`) : l'entrée à −16,8 dB ; la boucle de −15,5 à −16,4 dB, graves 15 à 26 %, corps 24 à 36 %, aigus 9 à 15 % ; le souvenir plus doux, exprès (−18,7 et −20,1 dB) ; crête 0,90 au plus. Pas encore écoutée.
+- Le minutage commun à la musique et à l'image : `src/generique/musique.ts`. L'image se recale sur l'horloge de la musique, comme pendant l'intro.
+
+**À faire écouter** (le MP3 : `npm run ecoute -- music/le-mur.mod`, puis `ecoute/le-mur.mp3`). Le prompt, à joindre au MP3 :
+
+```
+Tu es ingénieur du son et compositeur, spécialiste des musiques de jeux Amiga (Chris Hülsbeck, David Whittaker, Martin Walker). Je te fais écouter un MP3 rendu depuis un module ProTracker (.mod). J'ai besoin d'un retour technique précis et sans complaisance, avec des minutages. Si tu n'es pas sûr, dis-le.
+
+CE QUE LE COMPOSITEUR VEUT OBTENIR
+La musique de la fin du générique d'un jeu offert à un frère, hommage aux jeux Amiga de l'enfance. À l'écran : un mur de vignettes des jeux de l'époque, et des personnages du jeu qui passent dessous. Le thème du jeu en mode épique, puissant, avec une pointe de mélancolie douce et nostalgique. Elle boucle sans fin : le joueur peut la laisser tourner.
+
+CONTRAINTES : 4 voies, échantillons 8 bits, ProTracker ; 4/4, 120 noires par minute ; une mesure 2 s.
+CE QUE FAIT CHAQUE VOIE : 1. (gauche) la basse, au galop ou profonde ; 2. (droite) batterie, timbales, taikos, ou la harpe dans le souvenir ; 3. (droite) le chant, aux cuivres, ou la boîte à musique dans le souvenir ; 4. (gauche) guitare en accords de puissance, ou chœur, ou nappe en quinte.
+HARMONIE : la mineur. L'entrée : sol, sol, fa, mi. L'air : la m, fa, do, sol, la m, fa, sol, mi ; puis fa, sol, mi m, la m, fa, sol, la m, mi. Le souvenir : le même air en la majeur.
+PLAN ET MINUTAGES : 0 à 8 s l'entrée (une seule fois, elle sort d'un accord de sol majeur) ; 8 à 16 s l'appel ; 16 à 32 s l'air, chanté en bas, comme un cor ; 32 à 48 s sa deuxième phrase ; 48 à 64 s le souvenir (boîte à musique, harpe, nappe, sans batterie) ; 64 à 80 s l'air en haut, aux cuivres ; 80 à 96 s la deuxième phrase en bas ; 96 à 104 s la fin, qui suspend sur mi ; puis retour à 8 s.
+MESURES : la boucle de −15,5 à −16,4 dB, crête 0,90 ; sous 150 Hz 15 à 26 %, 150 à 500 Hz 24 à 36 %, au-dessus de 2 kHz 9 à 15 % ; le souvenir à −19 et −20 dB. Référence Shadow of the Beast : 10 à 27 %, 32 à 47 %, 5 à 12 % au-dessus de 2 kHz.
+LIMITE : pour toi, le fichier est mono à 16 kbps : ne juge pas la stéréo ; « incertain » pour les très hauts aigus et les clics.
+
+CE QUE JE VEUX SAVOIR
+1. Est-ce épique et puissant ? Où ça manque de souffle, avec minutage.
+2. La mélancolie douce : le souvenir (48 à 64 s) la porte-t-il ? Le passage vers lui et le retour sont-ils naturels ?
+3. Est-ce que ça sonne Amiga de 1990 ? Qu'est-ce qui trahit le « fait par ordinateur » ?
+4. La boucle : le retour de 104 s à 8 s s'entend-il comme une couture ? Peut-on la laisser tourner dix minutes sans lassitude ?
+5. Fausses notes, frottements, cuivres criards ou chœur sifflant, avec minutage.
+6. Les trois corrections les plus utiles, par ordre d'importance.
+```
+
+## Le défilé
+
+Demandé par Mathieu le 20 décembre 2026 : sous le mur, des personnages, des véhicules et des vaisseaux du jeu passent de droite à gauche, au hasard, sans fin. Puis, en voyant le chat (son idée) : d'autres apparaissent et s'effacent sur place, en fondu.
+
+- Ils marchent sur une bande de neige, au bas de l'écran, que la caméra découvre en reculant.
+- **Ceux qui passent** : l'enfant qui patine, suivi de Peter (toujours les premiers) ; le porteur du sapin ; le dinosaure, qui porte l'enfant endormi ; la navette du vol ; la montgolfière ; la roulotte tirée par le cheval de bois ; les bonbons du vol.
+- **Ceux qui apparaissent en fondu** (une seconde pour venir, une pour partir) : le chat en peluche, qui cligne des yeux ; le chien qui dort ; le bonhomme de neige ; le dinosaure qui bâille ; les trois habitants de la ville ; le manège.
+- Rien qui fasse peur : ni ombre, ni corbeau, ni chien qui grogne.
+- Le hasard est à graine, tiré une fois. Chacun passe une fois par tour, dans un ordre mélangé ; deux du même genre (les deux dinosaures) ne se suivent pas de près.
+- Les images sont celles du jeu, déjà chargées (`IMAGES_DU_DEFILE`, `src/generique/defile.ts`) : rien de nouveau à dessiner.
 
 ## Les lettres
 

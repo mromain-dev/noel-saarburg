@@ -5,9 +5,9 @@ import { COULEURS_MAX, H, W } from '../src/config';
 import { premierEcran } from '../src/core/depart';
 import { BLOCS, EN_TETE, STUDIO } from '../src/generique/credits';
 import {
+  DEBUT_DE_LA_MUSIQUE_DU_MUR,
   DEBUT_DU_DEFILEMENT,
-  DEBUT_DU_NOIR,
-  FIN,
+  ECLAT,
   FIN_DU_DEFILEMENT,
   GARDE,
   appuyer,
@@ -16,9 +16,11 @@ import {
   fini,
   hautDeLaBande,
   lumiere,
+  positionDuGenerique,
   recaler,
   vitesse,
 } from '../src/generique/generique';
+import { DUREE_DE_L_ENTREE } from '../src/generique/musique';
 import { CADRE, COLONNES, COLONNES_DE_LA_LISTE, type Element, miseEnPage } from '../src/generique/mise';
 import {
   AVANT_LA_LISTE,
@@ -39,7 +41,7 @@ import {
 } from '../src/generique/mur';
 import { type ImageDuGenerique, RenduDuGenerique, bandeDuGenerique, dessinerLeMur } from '../src/generique/rendu';
 import { CASE_H, CASE_L, LIGNE_PETITE, fitText, inconnues, largeurGrande, largeurPetite } from '../src/generique/lettres';
-import { DEBUT_DU_MENU, LIGNE, RENDEZ_VOUS, tempsDeLaMesure } from '../src/ouverture/musique';
+import { LIGNE, RENDEZ_VOUS, tempsDeLaMesure } from '../src/ouverture/musique';
 import { SCENES } from '../src/scenes/fil';
 import { LONG, maxCouleursParLigne } from './couleurs';
 
@@ -169,12 +171,12 @@ describe('le générique : la mise en page', () => {
 });
 
 describe('le générique : le temps', () => {
-  it('suit la musique de l’intro : le studio s’arrête sur l’accord du calme, le jeu repart à l’entrée de la boucle du menu', () => {
+  it('suit la musique de l’intro : le studio s’arrête sur l’accord du calme, la musique du mur prend le relais, et l’air éclate huit secondes après', () => {
     expect(FIN_DU_DEFILEMENT).toBe(Math.round(tempsDeLaMesure(RENDEZ_VOUS.calme) * 50));
-    expect(FIN).toBe(Math.round(DEBUT_DU_MENU * 50));
     expect(DEBUT_DU_DEFILEMENT).toBeLessThan(FIN_DU_DEFILEMENT);
-    expect(FIN_DU_DEFILEMENT).toBeLessThan(DEBUT_DU_NOIR);
-    expect(DEBUT_DU_NOIR).toBeLessThan(FIN);
+    expect(DEBUT_DE_LA_MUSIQUE_DU_MUR).toBe(FIN_DU_DEFILEMENT);
+    expect(DUREE_DE_L_ENTREE).toBe(8);
+    expect(ECLAT).toBe(FIN_DU_DEFILEMENT + 400);
   });
 
   it('fait monter la bande à vitesse lisible, jusqu’au studio au milieu de l’écran', () => {
@@ -182,21 +184,23 @@ describe('le générique : le temps', () => {
     expect(hautDeLaBande(e, MISE.milieuDuStudio)).toBe(-H);
     e.pas = FIN_DU_DEFILEMENT;
     expect(hautDeLaBande(e, MISE.milieuDuStudio)).toBe(MISE.milieuDuStudio - H / 2);
-    e.pas = FIN;
+    e.pas = ECLAT + 5000;
     expect(hautDeLaBande(e, MISE.milieuDuStudio)).toBe(MISE.milieuDuStudio - H / 2);
     // Entre 15 et 40 pixels par seconde : on lit les rôles, on voit les images.
     expect(vitesse(MISE.milieuDuStudio)).toBeGreaterThan(15);
     expect(vitesse(MISE.milieuDuStudio)).toBeLessThan(40);
   });
 
-  it('s’éteint à la fin, puis rend la main', () => {
+  it('ne finit jamais de lui-même : le mur et la musique tournent tant que le joueur veut', () => {
     const e = etatDuGenerique();
-    while (!fini(e)) {
+    // Une heure.
+    while (e.pas < 50 * 3600) {
       avancerLeGenerique(e);
-      if (e.pas < DEBUT_DU_NOIR) expect(lumiere(e)).toBe(1);
+      if (e.pas % 1000 === 0) {
+        expect(fini(e)).toBe(false);
+        expect(lumiere(e)).toBe(1);
+      }
     }
-    expect(e.pas).toBe(FIN);
-    expect(lumiere(e)).toBe(0);
   });
 
   it('ne compte un appui qu’après la garde ; il éteint l’image en une seconde', () => {
@@ -214,7 +218,7 @@ describe('le générique : le temps', () => {
     expect(lumiere(e)).toBe(0);
   });
 
-  it('se recale sur la musique quand elle s’écarte', () => {
+  it('se recale sur la musique quand elle s’écarte : celle de l’intro, puis celle du mur, comptée depuis son entrée', () => {
     const e = etatDuGenerique();
     e.pas = 1000;
     recaler(e, null);
@@ -223,6 +227,12 @@ describe('le générique : le temps', () => {
     expect(e.pas).toBe(1000);
     recaler(e, 30);
     expect(e.pas).toBe(1500);
+    expect(positionDuGenerique(12, null)).toBe(12);
+    expect(positionDuGenerique(null, null)).toBeNull();
+    expect(positionDuGenerique(null, 8)).toBe(ECLAT / 50);
+    e.pas = ECLAT + 20;
+    recaler(e, positionDuGenerique(null, 8));
+    expect(e.pas).toBe(ECLAT);
   });
 });
 
@@ -237,20 +247,26 @@ describe('le générique : l’image', () => {
   );
 
   it(
-    'dessine sans faute du début à la fin, avec ou sans images, et s’éteint dans le noir',
+    'dessine sans faute du début au défilé, avec ou sans images, et s’éteint dans le noir sur un appui',
     () => {
       for (const lecture of [lire, () => null]) {
         const mise = miseEnPage(lecture);
-        const rendu = new RenduDuGenerique(bandeDuGenerique(mise, lecture), mise.milieuDuStudio);
+        const rendu = new RenduDuGenerique(bandeDuGenerique(mise, lecture), mise.milieuDuStudio, lecture('mur'), lecture);
         const e = etatDuGenerique();
         const sortie = new Uint8ClampedArray(W * H * 4);
-        for (const pas of [0, 500, 2500, FIN_DU_DEFILEMENT, FIN]) {
+        for (const pas of [0, 500, 2500, FIN_DU_DEFILEMENT, ECLAT + 500]) {
           while (e.pas < pas) {
             avancerLeGenerique(e);
             rendu.pas();
           }
           rendu.dessiner(e, sortie);
         }
+        expect(appuyer(e)).toBe(true);
+        while (!fini(e)) {
+          avancerLeGenerique(e);
+          rendu.pas();
+        }
+        rendu.dessiner(e, sortie);
         let somme = 0;
         for (let i = 0; i < sortie.length; i += 4) somme += sortie[i] + sortie[i + 1] + sortie[i + 2];
         expect(somme).toBe(0);
@@ -320,7 +336,7 @@ describe('le générique : le mur des jeux', () => {
     expect(finDuMur()).toBeGreaterThan(FIN_DU_DEFILEMENT - 50);
     // Plein, puis assombri sous le nom du studio.
     expect(lumiereDuMur(DEBUT_DU_MUR)).toBe(1);
-    expect(lumiereDuMur(FIN)).toBeLessThan(0.6);
+    expect(lumiereDuMur(ECLAT)).toBeLessThan(0.6);
   });
 
   it('laisse l’écran vide pendant qu’il se monte : la liste est partie, le studio n’est pas encore là', () => {
