@@ -13,8 +13,8 @@ export const A_SUIVRE = 'À SUIVRE';
 const ATTENTE = 150;
 
 /**
- * L'écran « À suivre » : un écran noir, « À suivre », la neige qui tombe. C'est l'écran de la halte « fin » tant que
- * la fin n'est pas faite (src/scenes/fil.ts) : on y arrive au bout de la route. Un appui ramène à l'écran titre,
+ * L'écran « À suivre » : un écran noir, « À suivre », la neige qui tombe. Depuis le 20 décembre 2026, la halte « fin » joue
+ * le générique (src/scenes/fil.ts) ; cet écran reste celui d'une halte sans écran, par sécurité. Un appui ramène à l'écran titre,
  * où CONTINUER reprend la partie gardée.
  */
 export class HubScene extends Phaser.Scene {

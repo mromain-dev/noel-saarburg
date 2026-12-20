@@ -10,36 +10,45 @@ Le générique défile lentement de bas en haut, sur trois colonnes invisibles :
 
 ```
  ┌──────────────── 456 ────────────────┐
- │ ┌────────┐                          │
- │ │capture │   PILOTE DE NAVETTE      │
- │ │ du jeu │      Prénom Nom    ┌────┐│  ← la photo commence
- │ │160×128 │                    │photo││    30 lignes plus bas
- │ └────────┘   GARDIEN DES      │dév.││
- │ Titre, 1989  FLOCONS          │    ││
- │                 Prénom Nom    └────┘│
- │                                     │
+ │ ┌────────┐  PILOTE D'ESSAI ┌────────┐│
+ │ │capture │  loopings compris│        ││  ← la photo commence
+ │ │ du jeu │     HAN SOLO    │ photo  ││    30 lignes plus bas
+ │ │160×128 │                 │  du    ││
+ │ └────────┘     COPILOTE    │dévelop.││
+ │ Titre       poils sur les  └────────┘│
+ │ Studio, 1991   sièges     Photo : ... │
+ │               CHEWBACCA              │
 ```
 
-- **À gauche** : la capture d'un jeu, réduite de moitié (160 × 128 ; la réduction par deux garde les pixels nets). Dessous, en lettres pâles : le titre, le studio, l'année.
-- **Au centre** : des rôles imaginaires, comme un vrai générique (« PILOTE DE NAVETTE », « GARDIEN DU CHAT EN PELUCHE »…), chacun suivi d'un nom. Décidé par Mathieu le 20 décembre : les noms sont ceux des vrais développeurs en photo, mêlés à des personnages imaginaires connus de la pop culture (par exemple « PILOTE DE NAVETTE : Han Solo », « GARDIEN DES FLOCONS : » le nom du développeur en photo). Les photos sont de vraies personnes, avec l'accord de Mathieu, en sachant que le dépôt est public.
-- **À droite** : la photo d'un développeur, au même gabarit. Elle commence **30 lignes plus bas** que la capture : les deux montent l'une après l'autre.
-- Un bloc (une capture, ses rôles, une photo) toutes les 180 lignes environ. Le défilement : un demi-pixel par pas, 25 pixels par seconde, soit environ sept secondes par jeu.
-- À la fin, l'équipe du jeu, puis le noir.
-- La musique : celle de l'intro, « O Tannenbaum » (`music/sapin-de-saarburg.mod`). Elle revient à la fin, comme une boucle qui se ferme.
+- **En tête**, avant tout le reste : « ONT PARTICIPÉ À CE JEU » en grandes lettres, et dessous, en petit : « (en fait non, mais on aurait bien aimé) » (demandé par Mathieu le 20 décembre 2026 ; `EN_TETE`, `src/generique/credits.ts`).
+- **À gauche** : la capture d'un jeu, à la taille du cadre (160 × 128 au plus, proportions gardées). Dessous, en petites lettres : le titre en blanc, le studio et l'année en gris bleuté.
+- **Au centre** : des rôles imaginaires, comme un vrai générique. Le rôle en petites lettres d'or, sa précision en bleu pâle, puis **le nom en grandes lettres chromées**. Décidé par Mathieu le 20 décembre : les noms sont ceux des vrais développeurs en photo, mêlés à des personnages connus de la pop culture. Les photos sont de vraies personnes, avec l'accord de Mathieu, en sachant que le dépôt est public.
+- **À droite** : la photo d'un développeur, au même gabarit, et son photographe dessous. Elle commence **30 lignes plus bas** que la capture : les deux montent l'une après l'autre.
+- La neige tombe derrière, quelques flocons passent devant. Un reflet passe sur les noms toutes les cinq secondes.
+- À la fin, l'équipe du jeu (`EQUIPE`, à écrire par Mathieu), puis le nom du studio, seul, qui s'arrête au milieu de l'écran. Puis le noir, et l'écran titre.
+- La musique : celle de l'intro, « O Tannenbaum » (`music/sapin-de-saarburg.mod`), jouée depuis le début. Elle mène : la bande monte pendant 97 secondes (31 pixels par seconde, environ dix secondes par jeu) ; le nom du studio s'arrête sur l'accord du calme (mesure 45, 99 s) ; l'image s'éteint pendant qu'il sonne ; à 108 s, la musique entre dans la boucle de l'écran titre, et le jeu y revient. La boucle se ferme.
+- Un appui, après trois secondes, éteint l'image et la musique en une seconde, puis l'écran titre.
 - Une image manquante : un cadre vide à sa place. Le générique défile quand même.
+
+Dans le jeu : la halte « fin » du fil joue le générique (`src/scenes/fil.ts`), en attendant la fin entière dont il sera le dernier plan (PLAN_NOEL.md, N6). Seul : l'adresse terminée par `#generique` (ou `#fin`). Le code : `src/generique/` (sans Phaser, testé : `credits.ts` les lignes, `lettres.ts` les deux tailles de lettres, `mise.ts` la mise en page, `generique.ts` le temps, `rendu.ts` l'image), et l'écran `src/scenes/GeneriqueScene.ts`.
 
 ## Où mettre les images
 
 - Les fichiers de départ, tels quels, dans `assets/sources/generique/` :
   - les captures : `jeu-<nom>.png` (par exemple `jeu-turrican-2.png`), de préférence en 320 × 256 ou 320 × 200 ;
   - les photos : `dev-<nom>.jpg` (par exemple `dev-prenom-nom.jpg`), cadrées sur le visage, carrées si possible.
-- La conversion, sans aviver les couleurs (elles doivent rester celles du souvenir) : `npm run images -- assets/sources/generique/<fichier> assets/generique/<nom> --eclat 0`.
+- La conversion, à la taille où on les voit, sans aviver les couleurs (elles doivent rester celles du souvenir) et sans le blanc de la neige :
+  - une capture : `npm run images -- assets/sources/generique/<fichier> assets/generique/<nom> --eclat 0 --fixes "" --total 160 --largeur 160 --hauteur 128` (une capture en 320 × 200 : `--entiere 1 --hauteur 100`) ;
+  - une photo : `npm run images -- assets/sources/generique/<fichier> assets/generique/<nom> --eclat 0 --fixes "" --total 80 --chaudes 40 --largeur 160 --hauteur 128`, avec `--cadre` pour viser le visage.
+- Les couleurs : 160 au plus pour une capture, 80 pour une photo. Une capture et une photo partagent des lignes de l'écran : avec les lettres, cela reste sous 256 couleurs par ligne (un test le vérifie sur toute la bande).
+- La réduction par la moyenne a été comparée à la réduction par vote (`--vote 1`) sur Dyna Blaster et Turrican 2 : la moyenne garde le texte des écrans lisible.
+- Une nouvelle capture prend le nom donné dans le tableau ci-dessous : son cadre vide se remplit tout seul.
 
 ## Les lignes du générique
 
-Une ligne par bloc, dans l'ordre où ils passeront. La session N6 en fera `credits.json`.
+Une ligne par bloc, dans l'ordre où ils passeront. Elles sont écrites dans `src/generique/credits.ts` (`BLOCS`) : c'est là qu'on les change.
 
-**Proposition de Claude, le 20 décembre 2026, à valider par Mathieu.** Les blocs suivent l'ordre du jeu : chaque capture vient du jeu qui a inspiré l'épreuve (voir [docs/mondes.md](../../docs/mondes.md)). Chaque photo va avec le bloc où son développeur a le plus de sens. Deux blocs de plus portent les deux photos restantes.
+**Proposées par Claude et validées par Mathieu le 20 décembre 2026.** Les blocs suivent l'ordre du jeu : chaque capture vient du jeu qui a inspiré l'épreuve (voir [docs/mondes.md](../../docs/mondes.md)). Chaque photo va avec le bloc où son développeur a le plus de sens. Deux blocs de plus portent les deux photos restantes.
 
 | Ordre | Capture | Titre | Studio | Année | L'épreuve | Photo |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -55,11 +64,11 @@ Une ligne par bloc, dans l'ordre où ils passeront. La session N6 en fera `credi
 
 ### Les rôles
 
-Chaque rôle : le titre en grosses lettres (le style des intros, voir « Les lettres »), une précision en petit dessous quand il y en a une, puis le nom. Trois rôles par bloc, quatre au plus : un bloc de quatre rôles s'allonge un peu. Le développeur en photo a toujours son rôle, le premier du bloc ; les autres sont tenus par des personnages connus.
+Chaque rôle : le rôle en petites lettres d'or, une précision en bleu pâle dessous quand il y en a une, puis le nom en grandes lettres chromées (le style des intros, voir « Les lettres »). D'abord prévu à l'envers (le rôle en grand) : la colonne du milieu n'a que 120 pixels, et un rôle comme « ALLUMEUR DE LAMPES DANS LES MAISONS SOMBRES » n'y tenait pas en grand ; les noms, courts, y tiennent. Trois rôles par bloc, quatre au plus : un bloc de quatre rôles s'allonge un peu. Le développeur en photo a toujours son rôle, le premier du bloc ; les autres sont tenus par des personnages connus.
 
 Trois idées de Mathieu sont reprises au bloc 3 et au bloc 8 : le bâtiment B, la photocopieuse et le stagiaire, les repas de Bruno Bonnel. Son « metteur en scène de l'espace quantique » devient le régisseur de l'espace-temps, au bloc 2.
 
-| Bloc | Rôle (grosses lettres) | Précision (petites lettres) | Nom |
+| Bloc | Rôle (petites lettres d'or) | Précision (petites lettres bleues) | Nom (grandes lettres) |
 | --- | --- | --- | --- |
 | 1 | CARTOGRAPHE EN CHEF | huit galaxies et une départementale | David Braben |
 | 1 | CONSEILLER EN CONDUITE DE NUIT | il parle, mais il ne klaxonne pas | KITT |
@@ -97,20 +106,22 @@ Les clins d'œil, pour qui relit : Braben a écrit un jeu de huit galaxies ; Cha
 
 ## Les captures reçues
 
-Six captures envoyées par Mathieu le 20 décembre 2026, rangées telles quelles dans `assets/sources/generique/`, converties sans aviver (`--eclat 0`) et sans le blanc de la neige (`--fixes ""`). Chacune garde ses proportions : le générique la réduit de moitié et la centre dans son cadre de 160 × 128.
+Six captures envoyées par Mathieu le 20 décembre 2026, rangées telles quelles dans `assets/sources/generique/`, converties à la taille où on les voit, sans aviver et sans le blanc de la neige (`--eclat 0 --fixes "" --total 160`). Chacune garde ses proportions et se centre dans son cadre de 160 × 128.
 
 | Fichier | Taille | Ce qu'on voit | Conversion |
 | --- | --- | --- | --- |
-| `jeu-shadow-of-the-beast` | 320 × 223 | la plaine, le héros face à la bête, la lune dans les nuages | `--entiere 1 --hauteur 223` (une photo d'écran en 405 × 282) |
-| `jeu-lotus-elan` | 320 × 200 | la Lotus jaune de Lotus Turbo Challenge 2 vue de face, sur fond noir (confirmé par Mathieu) | `--entiere 1 --hauteur 200`, la barre de défilement du téléphone effacée (`--effacer`, `--recopier`) |
-| `jeu-spindizzy-worlds` | 320 × 256 | le tutoriel, les dalles et les colonnes dorées | telle quelle |
-| `jeu-dyna-blaster` | 320 × 256 | l'écran titre, le château et ses bombes | telle quelle |
-| `jeu-turrican-2` | 304 × 227 | le héros sur les rochers orange, sous l'arche | `--entiere 1 --largeur 304 --hauteur 227` (la capture était doublée) |
-| `jeu-voyageurs-du-temps` | 320 × 200 | le laveur de vitres en haut de la tour, la ville au soleil couchant | `--entiere 1 --hauteur 200` |
+| `jeu-shadow-of-the-beast` | 160 × 111 | la plaine, le héros face à la bête, la lune dans les nuages | `--entiere 1 --largeur 160 --hauteur 111` (une photo d'écran en 405 × 282) |
+| `jeu-lotus-elan` | 160 × 100 | la Lotus jaune de Lotus Turbo Challenge 2 vue de face, sur fond noir (confirmé par Mathieu) | `--entiere 1 --largeur 160 --hauteur 100 --effacer "155,82,5,18" --recopier "0,97,160,3,0,-4"` : la barre de défilement du téléphone effacée |
+| `jeu-spindizzy-worlds` | 160 × 128 | le tutoriel, les dalles et les colonnes dorées | `--largeur 160 --hauteur 128` |
+| `jeu-dyna-blaster` | 160 × 128 | l'écran titre, le château et ses bombes | `--largeur 160 --hauteur 128` |
+| `jeu-turrican-2` | 152 × 113 | le héros sur les rochers orange, sous l'arche | `--entiere 1 --largeur 152 --hauteur 113` (la capture était doublée) |
+| `jeu-voyageurs-du-temps` | 160 × 100 | le laveur de vitres en haut de la tour, la ville au soleil couchant | `--entiere 1 --largeur 160 --hauteur 100` |
+
+**Trois captures à trouver** : `jeu-dune` (Dune, bloc 3), `jeu-pick-n-pile` (Pick 'n Pile, bloc 8), `jeu-llamatron` (Llamatron, bloc 9). En attendant, leur cadre est vide.
 
 ## Les photos
 
-Trouvées par Claude le 20 décembre 2026, à la demande de Mathieu : des développeurs anglais et français de l'époque, en photo libre sur Wikimedia Commons. Converties comme les captures (`--eclat 0 --fixes ""`), recadrées en 320 × 256 (au centre, ou sur le visage, colonne « Cadre »).
+Trouvées par Claude le 20 décembre 2026, à la demande de Mathieu : des développeurs anglais et français de l'époque, en photo libre sur Wikimedia Commons. Converties comme les captures, en 160 × 128 et 80 couleurs (`--eclat 0 --fixes "" --total 80 --chaudes 40 --largeur 160 --hauteur 128`), recadrées au centre ou sur le visage (colonne « Cadre »).
 
 **Leurs licences demandent de nommer l'auteur de la photo.** Le générique écrit donc, sous chaque photo et en petit : « Photo : <auteur>, <licence> ». Une photo sous CC BY-SA reste sous CC BY-SA une fois convertie, comme le reste des contenus.
 
@@ -138,7 +149,9 @@ Demandé par Mathieu le 20 décembre 2026 : les lettres du générique dans le s
 
 - Ce qu'on garde de ces intros : de grosses lettres en relief, chromées ou en dégradé (le copper qui change la teinte ligne à ligne), un reflet qui passe, parfois une ombre portée franche.
 - Ce qu'on retire pour lire : pas de lettres qui ondulent ni qui rebondissent pendant qu'on lit, pas de formes tordues, un bon écart entre les lettres, un contraste net sur le noir.
-- Deux tailles : les rôles imaginaires en grosses lettres de ce style ; les noms, et le titre sous chaque capture, plus petits et sobres (la police du jeu, `src/gfx/glyphs.ts`, 5 × 7, suffit pour eux).
-- À comparer à l'œil avant de choisir : plusieurs brouillons de la grosse police, à la taille du jeu (voir [docs/effets.md](../../docs/effets.md)).
+- Deux tailles (`src/generique/lettres.ts`) :
+  - **les grandes**, pour les noms et le nom du studio : la police du jeu agrandie deux fois (12 × 24), ses diagonales adoucies d'après Scale2x (un coin vide entre deux pixels pleins se remplit ; un coin plein ne se creuse jamais, sinon le D devient un O). Trois couches : une ombre franche, un contour sombre, puis le corps en dégradé, une teinte par ligne. Un reflet blanc passe en biais toutes les cinq secondes ;
+  - **les petites**, pour les rôles, les précisions, les titres et les crédits : la police du jeu (`src/gfx/glyphs.ts`, 5 × 7), avec une ombre d'un pixel.
+- Quatre dégradés comparés à l'œil (`node --no-warnings scripts/brouillons-generique.ts`, qui écrit `essais/brouillons-generique.png`) : le chrome, l'or, le givre, l'aube. Choisi : **le chrome**, le plus proche des intros (le ciel bleu au-dessus d'une ligne d'horizon, puis l'or). Les autres restent dans `CHROMES`, pour essayer.
 
 Les jeux dont on a parlé, à compléter (studios et années à vérifier) : Shadow of the Beast (Reflections / Psygnosis, 1989), Shadow of the Beast II (1990), Lotus Esprit Turbo Challenge (Magnetic Fields / Gremlin, 1990), Lotus Turbo Challenge 2 (1991), Lotus III (1992), Spindizzy Worlds (Activision, 1990), Dune (Cryo / Virgin, 1992), Dune II (Westwood / Virgin, 1993), Dynablaster (Hudson Soft / Ubi Soft, 1991), Turrican 2 (Factor 5 / Rainbow Arts, 1991), Les Voyageurs du Temps (Delphine Software, 1989), Monkey Island (Lucasfilm Games, 1990), Monkey Island 2 (LucasArts, 1991).

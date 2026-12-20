@@ -31,6 +31,8 @@ const IMAGES_DU_VOL = import.meta.glob<string>('../../assets/evasion/*.png', { e
 /** Les images des étangs : l'enfant, les bords, Peter sur la rive (src/etangs/images.ts). */
 const IMAGES_DES_ETANGS = import.meta.glob<string>('../../assets/etangs/*.png', { eager: true, import: 'default' });
 const RELIEFS_DE_LA_ROUTE = import.meta.glob<string>('../../assets/route/relief/*.png', { eager: true, import: 'default' });
+// Les captures des jeux de l'époque et les photos du générique (assets/generique/README.md).
+const IMAGES_DU_GENERIQUE = import.meta.glob<string>('../../assets/generique/*.png', { eager: true, import: 'default' });
 
 /** Le logo du studio : ses dix-sept lettres. */
 const LETTRES_DU_STUDIO = import.meta.glob<string>('../../assets/titre/lettre-*.png', { eager: true, import: 'default' });
@@ -62,6 +64,7 @@ export class BootScene extends Phaser.Scene {
     for (const [chemin, url] of Object.entries(IMAGES_DU_VOL)) this.load.image(`evasion-${chemin.replace(/^.*\/(.*)\.png$/, '$1')}`, url);
     for (const [chemin, url] of Object.entries(IMAGES_DES_ETANGS)) this.load.image(`etangs-${chemin.replace(/^.*\/(.*)\.png$/, '$1')}`, url);
     for (const [chemin, url] of Object.entries(RELIEFS_DE_LA_ROUTE)) this.load.image(`route-relief-${chemin.replace(/^.*\/(.*)\.png$/, '$1')}`, url);
+    for (const [chemin, url] of Object.entries(IMAGES_DU_GENERIQUE)) this.load.image(`generique-${chemin.replace(/^.*\/(.*)\.png$/, '$1')}`, url);
     for (const nom of [...NOMS_DES_OBJETS, ...NOMS_DE_PETER]) this.load.image(`bouteille-${nom}`, IMAGES_DE_LA_BOUTEILLE[`../../assets/bouteille/${nom}.png`]);
   }
 
