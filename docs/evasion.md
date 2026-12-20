@@ -193,6 +193,7 @@ Les tests (`tests/evasion-vol.test.ts`) : un pilote de test qui esquive et tire 
 - **La flamme** de la tuyère s'allonge quand la navette file vers l'avant.
 - **La planche à demander** : [prompts-gemini.md](prompts-gemini.md), partie X, X4, avec un guide des poses fait par le code (`assets/evasion/guides/navette-guide.png`, `node --no-warnings scripts/guide-navette.ts`). L'ancienne planche (T2) n'est plus convertie : ses images penchaient la navette de trente degrés.
 - **La planche est arrivée** le soir même (`vol-navette-roulis-gemini.jpg`, au premier essai) et elle est dans le jeu : 48 pixels de long à plat, réduite par la moyenne. La navette calculée reste là si la planche manque, ou avec `?dessins` pour comparer.
+- **La pose à plat** (20 décembre 2026, Mathieu) : la deuxième de la planche, de profil. En descendant, la navette passe à la première (son ventre) ; en montant, aux trois d'après, jusqu'au dessus des ailes (`aPlat`, `imageDeLaPose`, `images.ts`). La navette calculée garde la sienne au milieu.
 
 Les tests (`tests/evasion-rendu.test.ts`) : chaque temps, avec et sans images, remplit l'écran et tient en 256 couleurs pour le pixel art ; les plans du fond vont moins vite que ceux de devant ; la sortie et la Sarre se raccordent ; un nouveau décor entre par la droite ; les poses et le looping ; le décor attend que les barreaux sautent ; les commandes ; l'adresse ; la manette à l'écran ; le texte de la défaite.
 

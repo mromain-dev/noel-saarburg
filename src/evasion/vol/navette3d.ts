@@ -11,7 +11,7 @@
  * Tout est calculé à la création, jamais pendant le jeu (aucune mémoire jetée par image).
  */
 
-import type { PoseDeLaNavette } from './images';
+import type { NavetteEnImages, PoseDeLaNavette } from './images';
 
 type V3 = [number, number, number];
 type Matiere = 'coque' | 'dessous' | 'nez' | 'verriere' | 'canon' | 'tuyere';
@@ -305,19 +305,14 @@ export function rendreUnePose(modele: Triangle[], roulis: number, tangage: numbe
   return { l, h, px, eclat };
 }
 
-/** La navette calculée : cinq poses de roulis, la panne, et le looping. */
-export interface NavetteCalculee {
-  /** De la pose −2 (elle descend) à la pose 2 (elle monte), rangées de 0 à 4. */
-  roulis: PoseDeLaNavette[];
-  penche: PoseDeLaNavette;
-  /** Les poses du looping, du nez à droite, tournant vers le haut. */
-  looping: PoseDeLaNavette[];
-}
+/** La navette calculée : cinq poses de roulis (à plat au milieu), la panne, et seize poses de looping. */
+export type NavetteCalculee = NavetteEnImages;
 
 /** Calcule toutes les poses (quelques millisecondes, une fois). */
 export function calculerLaNavette(): NavetteCalculee {
   const m = modeleDeLaNavette();
   return {
+    aPlat: 2,
     roulis: ROULIS.map((r) => rendreUnePose(m, ROULIS_DE_BASE + r * ROULIS_PAR_POSE, r * TANGAGE_PAR_POSE, L_ROULIS, H_ROULIS)),
     // La panne : une aile vers nous, le nez un peu bas.
     penche: rendreUnePose(m, 1.15, -0.12, L_ROULIS, H_ROULIS),

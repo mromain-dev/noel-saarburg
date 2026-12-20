@@ -48,8 +48,13 @@ export interface PoseDeLaNavette {
 
 /** Les poses de la navette, en images ou calculées. */
 export interface NavetteEnImages {
-  /** Les cinq poses de roulis, de −2 (elle descend) à 2 (elle monte), rangées de 0 à 4. */
+  /** Les cinq poses de roulis, de la plus basse (on voit son ventre) à la plus haute (on voit le dessus des ailes). */
   roulis: PoseDeLaNavette[];
+  /**
+   * Le rang de la pose à plat, quand on ne monte ni ne descend : les poses d'avant servent à descendre, celles d'après
+   * à monter. Pour la planche de Gemini, la deuxième (de profil), choisie par Mathieu le 20 décembre 2026.
+   */
+  aPlat: number;
   penche: PoseDeLaNavette;
   /** Les poses du looping (huit ou plus), du nez à droite, en tournant vers le haut. */
   looping: PoseDeLaNavette[];
@@ -78,6 +83,7 @@ export function navetteEnImages(images: Partial<Record<NomDeLaNavette, ImageEnCo
   const p = (nom: NomDeLaNavette) => poseDeLaNavette(images[nom]!);
   return {
     roulis: [1, 2, 3, 4, 5].map((i) => p(`roulis-${i}` as NomDeLaNavette)),
+    aPlat: 1,
     penche: p('panne'),
     looping: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => p(`looping-${i}` as NomDeLaNavette)),
   };
@@ -93,9 +99,14 @@ export function rangDuLooping(angle: number, poses = 8): number {
   return ((parts % poses) + poses) % poses;
 }
 
-/** L'image d'une pose : `roulis` de −2 à 2, `angle` pour le looping. */
+/**
+ * L'image d'une pose. `roulis` de −2 (elle descend) à 2 (elle monte), en nombre à virgule : de 0 à 2, il parcourt
+ * les poses d'après la pose à plat ; de 0 à −2, celles d'avant. `angle` pour le looping.
+ */
 export function imageDeLaPose(n: NavetteEnImages, pose: Pose, roulis: number, angle: number): PoseDeLaNavette {
   if (pose === 'looping') return n.looping[rangDuLooping(angle, n.looping.length)];
   if (pose === 'penche') return n.penche;
-  return n.roulis[roulis + 2];
+  const poses = roulis > 0 ? n.roulis.length - 1 - n.aPlat : n.aPlat;
+  const rang = n.aPlat + Math.round((Math.max(-2, Math.min(2, roulis)) * poses) / 2);
+  return n.roulis[Math.max(0, Math.min(n.roulis.length - 1, rang))];
 }
