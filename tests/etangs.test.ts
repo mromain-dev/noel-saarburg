@@ -790,6 +790,18 @@ describe('les étangs : l’image', () => {
       expect(imgs.enfant!.directions).toHaveLength(8);
       expect(imgs.peter).toBeDefined();
       expect(Object.keys(imgs.matieres ?? {})).toHaveLength(Object.keys(NOMS_MATIERES).length);
+      // Le décor en losange (Z2) : chaque objet posé sur les cartes a son image, les deux sapins serrés compris.
+      for (const t of carteDesEtangs()) for (const d of t.decor) expect(imgs.bords?.[d.nom], d.nom).toBeDefined();
+      // Peter en diagonale et l'enfant qui saute et qui file (Z3) ; la lanterne de Peter brille dans son image.
+      expect(imgs.peterEnDiagonales).toBeDefined();
+      expect(imgs.enfantEnLosange).toBeDefined();
+      for (const d of ['se', 'so', 'ne', 'no'] as const)
+        for (const img of [imgs.peterEnDiagonales![d].debout, imgs.peterEnDiagonales![d].pas]) {
+          expect(img.h).toBeGreaterThanOrEqual(22);
+          let chauds = 0;
+          for (const k of img.px) if (k && (k & 255) > 170 && ((k >>> 8) & 255) > 110 && ((k >>> 16) & 255) < (k & 255) * 0.75) chauds++;
+          expect(chauds, d).toBeGreaterThan(2);
+        }
 
       const e = etatDeDepart(1986);
       const renduImages = new RenduDesEtangs(e, imgs, { effets: false });

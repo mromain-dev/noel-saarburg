@@ -4,7 +4,9 @@
  * - les bords : sapins, bouleau, congères, buisson, rocher (Y2) ;
  * - le décor en losange : sapins, bouleau, rocher, souche, bonhomme de neige, luge, poteau-lanterne, congère, bûches,
  *   buisson (Z2), qui prend la place des bords quand il est là ;
- * - Peter sur la rive tenant sa lanterne, en quatre directions (Y2).
+ * - Peter sur la rive tenant sa lanterne, en quatre directions (Y2) ;
+ * - en losange (Z3) : Peter dans les quatre diagonales, debout et marchant ; l'enfant qui saute de joie (de face, de dos)
+ *   et qui file, accroupi (vers le bas à droite, vers le bas à gauche).
  *
  * Sans Phaser : l'écran (ou un test Node) lit les PNG et les passe en mots de 32 bits RGBA.
  * Chaque groupe est facultatif : une image manquante laisse le dessin fait par code prendre le relais.
@@ -97,12 +99,29 @@ export const NOMS_MATIERES = {
 } as const;
 export type NomDeMatiere = keyof typeof NOMS_MATIERES;
 
+/** Les quatre diagonales de l'écran : vers le bas à droite, le bas à gauche, le haut à droite, le haut à gauche. */
+export const DIAGONALES = ['se', 'so', 'ne', 'no'] as const;
+export type Diagonale = (typeof DIAGONALES)[number];
+
+/** Peter en losange (Z3) : debout, puis une jambe en avant, dans chaque diagonale. */
+export const NOMS_PETER_ISO = DIAGONALES.flatMap((d) => [`iso-peter-${d}`, `iso-peter-${d}-pas`] as const);
+
+/** L'enfant en losange (Z3) : le saut de joie et la glisse rapide. */
+export const NOMS_ENFANT_ISO = {
+  sautFace: 'iso-enfant-saut-face',
+  sautDos: 'iso-enfant-saut-dos',
+  fileSe: 'iso-enfant-file-se',
+  fileSo: 'iso-enfant-file-so',
+} as const;
+
 export const NOMS_IMAGES_ETANGS = [
   ...NOMS_ENFANT,
   ...NOMS_BORDS,
   ...NOMS_PETER,
   ...Object.values(NOMS_MATIERES),
   ...new Set(Object.values(NOMS_DECOR_ISO)),
+  ...NOMS_PETER_ISO,
+  ...Object.values(NOMS_ENFANT_ISO),
 ] as const;
 
 export interface EnfantEnImages {
@@ -122,6 +141,12 @@ export interface PeterEnImages {
 }
 
 /** L'image de chaque objet du décor : celle du décor en losange (Z2), sinon celle des bords (Y2). */
+/** Peter en losange : pour chaque diagonale, debout et en marche. */
+export type PeterEnDiagonales = Record<Diagonale, { debout: LutinEnImage; pas: LutinEnImage }>;
+
+/** L'enfant en losange : le saut de joie (de face, de dos) et la glisse rapide (vers le bas à droite, à gauche). */
+export type EnfantEnLosange = Record<keyof typeof NOMS_ENFANT_ISO, LutinEnImage>;
+
 export type BordsEnImages = Partial<Record<NomDeDecor, LutinEnImage>>;
 
 export type MatieresEnImages = Partial<Record<NomDeMatiere, LutinEnImage>>;
@@ -131,6 +156,10 @@ export interface ImagesDesEtangs {
   peter?: PeterEnImages;
   bords?: BordsEnImages;
   matieres?: MatieresEnImages;
+  /** Peter en losange (Z3), à la place des quatre directions de Y2 quand les huit images sont là. */
+  peterEnDiagonales?: PeterEnDiagonales;
+  /** Les poses de l'enfant en losange (Z3), en plus des siennes, quand les quatre sont là. */
+  enfantEnLosange?: EnfantEnLosange;
 }
 
 /** Prépare un lutin : les pixels opaques (alpha >= 128) gardent leur couleur avec alpha 255, les autres valent 0. */
@@ -163,6 +192,20 @@ export function imagesDesEtangs(sources: Partial<Record<string, ImageEnCouleurs>
       n: lutinEnImage(sources['peter-n']!),
       e: lutinEnImage(sources['peter-e']!),
       o: lutinEnImage(sources['peter-o']!),
+    };
+  }
+
+  if (NOMS_PETER_ISO.every((nom) => sources[nom])) {
+    const diag = (d: Diagonale) => ({ debout: lutinEnImage(sources[`iso-peter-${d}`]!), pas: lutinEnImage(sources[`iso-peter-${d}-pas`]!) });
+    out.peterEnDiagonales = { se: diag('se'), so: diag('so'), ne: diag('ne'), no: diag('no') };
+  }
+
+  if (Object.values(NOMS_ENFANT_ISO).every((nom) => sources[nom])) {
+    out.enfantEnLosange = {
+      sautFace: lutinEnImage(sources[NOMS_ENFANT_ISO.sautFace]!),
+      sautDos: lutinEnImage(sources[NOMS_ENFANT_ISO.sautDos]!),
+      fileSe: lutinEnImage(sources[NOMS_ENFANT_ISO.fileSe]!),
+      fileSo: lutinEnImage(sources[NOMS_ENFANT_ISO.fileSo]!),
     };
   }
 

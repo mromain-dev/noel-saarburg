@@ -96,7 +96,7 @@ Les prompts : [prompts-gemini.md](prompts-gemini.md), partie Z (en losange, le 2
 | La maquette (Z0), pour le ton | pas dans le jeu | reçue ; le dessin par code la suit |
 | Les matières en carrés (Z1) | 32 × 32 | reçues ; la neige, le bois, la pierre dans le jeu |
 | Le décor posé sur les cases (Z2) | 10 à 30 de haut | reçu le 20 décembre : sapins, bouleau, rocher, souche, bonhomme de neige, luge, poteau-lanterne, congère, bûches, buisson (`iso-decor-couches.json`) ; les roseaux restent de côté |
-| Peter en diagonale, l'enfant qui saute et qui file (Z3) | 24 et 16 de haut | à faire ; en attendant, la partie Y et l'enfant de la partie T |
+| Peter en diagonale, l'enfant qui saute et qui file (Z3) | 24 et 17 de haut | reçu le 20 décembre (`iso-personnages-couches.json`) : Peter regarde l'enfant dans les quatre diagonales et avance une jambe quand il marche ; l'enfant saute de joie quand il est en l'air, et file accroupi quand il va vite sur la glace vers le bas de l'écran ; ses huit directions restent celles de la partie T |
 | L'enfant en patins : huit directions, la pirouette, le « pouf » | 12 × 16 | dans le jeu |
 
 L'enfant garde ses couleurs de l'intro (cheveux châtain clair).

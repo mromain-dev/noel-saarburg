@@ -22,7 +22,7 @@ import { type Case, type Matiere, type NomDeDecor, type Tableau, caseDu, hauteur
 import { DUREE_DE_LA_FIN, type EtatDesEtangs, FINESSE, FLOCONS, TRAITS_L, lireLesTraitsNeufs } from './etat';
 import { ETOILES_TOTAL } from './etoiles';
 import { tourDeLaPirouette } from './glisse';
-import type { ImagesDesEtangs, LutinEnImage, MatieresEnImages, NomDeMatiere } from './images';
+import { DIAGONALES, type ImagesDesEtangs, type LutinEnImage, type MatieresEnImages, type NomDeMatiere } from './images';
 import { BANDEAU, COLONNES, DEMI_H, DEMI_L, MARCHE, ORIGINE_X, ORIGINE_Y, RANGEES, ecranX, ecranY } from './iso';
 
 /** Une couleur 0xrrggbb en un mot de tampon RGBA lu en 32 bits (petit-boutiste). */
@@ -307,6 +307,13 @@ export class RenduDesEtangs {
   private readonly tex: MatieresEnImages;
   private readonly enfantImages: { directions: LutinEnImage[]; pirouette: LutinEnImage[]; pouf: LutinEnImage };
   private readonly decor = new Map<NomDeDecor, LutinEnImage>();
+  /** Peter en losange : ses huit images (debout, en marche, par diagonale) et où brille sa lanterne, depuis ses pieds. */
+  private readonly peterEnLosange: readonly { img: LutinEnImage; lx: number; ly: number }[] | null;
+  /** Où Peter regarde, gardé d'une image à l'autre : il ne se retourne que si l'enfant passe franchement de l'autre côté. */
+  private peterVersLaDroite = true;
+  private peterVersLeBas = true;
+  /** L'enfant file, accroupi : gardé d'une image à l'autre, pour ne pas clignoter au seuil. */
+  private enfantFile = false;
   /** Les lanternes des poteaux de chaque tableau, à l'écran : là où leur lueur se pose. */
   private readonly lampes: { x: number; y: number }[][];
   /** La neige qui tombe : des flocons à l'écran, en tableaux faits une fois. */
@@ -332,6 +339,14 @@ export class RenduDesEtangs {
     }
     this.fonds = etat.etangs.map(() => null);
     this.lampes = etat.etangs.map(() => []);
+    const pd = images?.peterEnDiagonales;
+    this.peterEnLosange = pd
+      ? DIAGONALES.flatMap((d) => [pd[d].debout, pd[d].pas]).map((img) => {
+          const [fx, fy] = flammeDe(img);
+          // La lueur se pose un peu sous la flamme (voir dessiner : + 6), pour éclairer la neige autour.
+          return { img, lx: Math.round(fx - img.l / 2), ly: Math.round(fy) - img.h - 1 };
+        })
+      : null;
     this.profondeurs = etat.etangs.map(() => null);
     const e = images?.enfant;
     if (e) this.enfantImages = e;
@@ -799,6 +814,15 @@ export class RenduDesEtangs {
     const sy = (Math.cos(p.cap) + Math.sin(p.cap)) * 0.5;
     const angle = Math.atan2(sy, sx);
     const k = ((Math.round(angle / (Math.PI / 4)) % 8) + 8) % 8;
+    const losange = this.images?.enfantEnLosange;
+    if (losange) {
+      // En l'air : il saute de joie, de face s'il vient vers nous, de dos s'il s'en va.
+      if (p.enLAir) return k <= 4 ? losange.sautFace : losange.sautDos;
+      // Vite sur la glace, vers le bas de l'écran : il file, accroupi.
+      const v = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
+      this.enfantFile = p.surLaGlace && v > this.etat.reglages.vitesseMax * (this.enfantFile ? 0.6 : 0.72);
+      if (this.enfantFile && k <= 4) return k < 2 || (k === 2 && sx >= 0) ? losange.fileSe : losange.fileSo;
+    }
     return im.directions[k];
   }
 
@@ -817,6 +841,17 @@ export class RenduDesEtangs {
     const t = e.etangs[e.etangIndex];
     const dx = ecranX(e.enfant.x - t.ox, e.enfant.y - t.oy) - ecranX(e.peter.x - t.ox, e.peter.y - t.oy);
     const dy = ecranY(e.enfant.x - t.ox, e.enfant.y - t.oy, e.enfant.z) - ecranY(e.peter.x - t.ox, e.peter.y - t.oy, e.peter.z);
+    const l = this.peterEnLosange;
+    if (l) {
+      if (Math.abs(dx) > 3) this.peterVersLaDroite = dx > 0;
+      if (Math.abs(dy) > 2) this.peterVersLeBas = dy > 0;
+      // Dans l'ordre de DIAGONALES : le bas à droite, le bas à gauche, le haut à droite, le haut à gauche.
+      const d = (this.peterVersLeBas ? 0 : 2) + (this.peterVersLaDroite ? 0 : 1);
+      const enAvant = e.peter.marche && ((e.peter.pas >> 3) & 1) === 1;
+      const pose = l[d * 2 + (enAvant ? 1 : 0)];
+      this.tourner(pose.img, pose.lx, pose.ly);
+      return;
+    }
     const p = this.images?.peter;
     if (Math.abs(dx) > Math.abs(dy) * 1.6) {
       if (dx > 0) this.tourner(p?.e, 6, -11);
@@ -1005,7 +1040,8 @@ export class RenduDesEtangs {
     const ply = peter.y - t.oy;
     const pbx = ecranX(plx, ply);
     const pby = ecranY(plx, ply, peter.z);
-    const balance = peter.marche ? (peter.pas >> 3) & 1 : 0;
+    // Il marche : une jambe en avant (en losange), ou un petit balancement (les images d'avant).
+    const balance = peter.marche && !this.peterEnLosange ? (peter.pas >> 3) & 1 : 0;
     this.poseDePeter();
     const pose = this.pose;
     if (this.effets) this.poserLueur(pixels, prof, pbx + pose.lx, pby + pose.ly + 6, 34, 0.55);
