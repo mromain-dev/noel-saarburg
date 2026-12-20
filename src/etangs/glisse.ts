@@ -14,7 +14,7 @@
  * Tout se mesure en pixels de l'écran (320 × 256) et en secondes ; la logique avance par pas de 1/50 de seconde.
  */
 
-import { PAS } from '../config';
+import { PAS, W, H } from '../config';
 
 /** Les réglages de la glisse. Tous ici, pour les changer d'un coup (et sur le banc, adresse « ?banc#etangs »). */
 export interface ReglagesDeLaGlisse {
@@ -76,6 +76,18 @@ export interface CommandeDeGlisse {
 
 export const IMMOBILE: Readonly<CommandeDeGlisse> = { x: 0, y: 0, pirouette: false };
 
+/** Un côté de l'écran, où un chenal peut ouvrir vers un étang voisin. */
+export type Cote = 'nord' | 'sud' | 'est' | 'ouest';
+
+/** Une ouverture de chenal sur le bord d'un étang. */
+export interface OuvertureDeChenal {
+  cote: Cote;
+  /** Centre du chenal sur l'axe perpendiculaire (y pour est/ouest, x pour nord/sud). */
+  position: number;
+  /** Demi-largeur totale du chenal (glace + congères), en pixels. */
+  demiLargeur: number;
+}
+
 /**
  * La forme d'un étang : un ovale aux bords un peu bosselés.
  * `bosses` : pour chaque harmonique k (1, 2, 3…), son ampleur et sa phase ; le bord est à `rayon(θ) = 1 + Σ a·sin(kθ + φ)`.
@@ -87,6 +99,10 @@ export interface FormeDeLEtang {
   a: number;
   b: number;
   bosses: readonly { k: number; ampleur: number; phase: number }[];
+  /** Optionnel : une île au milieu (on glisse autour, avec sa propre congère). */
+  ile?: FormeDeLEtang;
+  /** Optionnel : ouvertures vers les étangs voisins. */
+  chenaux?: readonly OuvertureDeChenal[];
 }
 
 /** Le bord rapporté au centre : 1 sur le bord, moins de 1 dedans. */
@@ -96,8 +112,60 @@ function rapport(f: FormeDeLEtang, x: number, y: number): number {
   const rho = Math.sqrt(u * u + v * v);
   const theta = Math.atan2(v, u);
   let r = 1;
-  for (const b of f.bosses) r += b.ampleur * Math.sin(b.k * theta + b.phase);
+  for (let i = 0; i < f.bosses.length; i++) {
+    const b = f.bosses[i];
+    r += b.ampleur * Math.sin(b.k * theta + b.phase);
+  }
   return rho / r;
+}
+
+/** La distance signée au bord de l'ovale seul : positive dedans, négative dehors. */
+function profondeurOvale(f: FormeDeLEtang, x: number, y: number): number {
+  const r = rapport(f, x, y);
+  const gx = rapport(f, x + 0.5, y) - rapport(f, x - 0.5, y);
+  const gy = rapport(f, x, y + 0.5) - rapport(f, x, y - 0.5);
+  const g = Math.sqrt(gx * gx + gy * gy) || 1e-6;
+  return (1 - r) / g;
+}
+
+/** Union douce de deux distances signées, pour raccorder un chenal sans angle sec. */
+function smax(a: number, b: number, k: number): number {
+  const h = Math.max(k - Math.abs(a - b), 0) / k;
+  return Math.max(a, b) + h * h * k * 0.25;
+}
+
+/** Distance signée d'un point à la glace d'un chenal : positive dedans, négative dehors. */
+function profondeurChenal(f: FormeDeLEtang, c: OuvertureDeChenal, x: number, y: number): number {
+  let dx = 0;
+  let dy = 0;
+  if (c.cote === 'est') {
+    dx = Math.max(f.cx - x, 0, x - (W + 40));
+    dy = Math.abs(y - c.position);
+  } else if (c.cote === 'ouest') {
+    dx = Math.max(x - f.cx, 0, -40 - x);
+    dy = Math.abs(y - c.position);
+  } else if (c.cote === 'sud') {
+    dx = Math.abs(x - c.position);
+    dy = Math.max(f.cy - y, 0, y - (H + 40));
+  } else {
+    dx = Math.abs(x - c.position);
+    dy = Math.max(y - f.cy, 0, -40 - y);
+  }
+  return c.demiLargeur - Math.sqrt(dx * dx + dy * dy);
+}
+
+/** Distance signée complète : ovale, union douce des chenaux, moins l'île éventuelle. */
+function profondeurBrute(f: FormeDeLEtang, x: number, y: number): number {
+  let d = profondeurOvale(f, x, y);
+  const chenaux = f.chenaux;
+  if (chenaux) {
+    for (let i = 0; i < chenaux.length; i++) d = smax(d, profondeurChenal(f, chenaux[i], x, y), 12);
+  }
+  if (f.ile) {
+    const dIle = -profondeurOvale(f.ile, x, y);
+    if (dIle < d) d = dIle;
+  }
+  return d;
 }
 
 /** Un vecteur rendu par `normale`, réutilisé (aucune mémoire jetée à chaque pas). */
@@ -109,18 +177,29 @@ export interface Vecteur {
 /**
  * La profondeur d'un point dans l'étang, en pixels : positive sur la glace, nulle sur le bord, négative dehors.
  * Une approximation de la distance au bord, juste tout près du bord (c'est là qu'elle sert).
- * Si `n` est donné, il reçoit la normale du bord, tournée vers l'extérieur.
+ * Si `n` est donné, il reçoit la normale du bord, tournée vers l'extérieur de la glace.
  */
 export function profondeur(f: FormeDeLEtang, x: number, y: number, n?: Vecteur): number {
-  const r = rapport(f, x, y);
-  const gx = (rapport(f, x + 0.5, y) - rapport(f, x - 0.5, y)) / 1;
-  const gy = (rapport(f, x, y + 0.5) - rapport(f, x, y - 0.5)) / 1;
-  const g = Math.hypot(gx, gy) || 1e-6;
-  if (n) {
-    n.x = gx / g;
-    n.y = gy / g;
+  if (!f.ile && (!f.chenaux || f.chenaux.length === 0)) {
+    const r = rapport(f, x, y);
+    const gx = rapport(f, x + 0.5, y) - rapport(f, x - 0.5, y);
+    const gy = rapport(f, x, y + 0.5) - rapport(f, x, y - 0.5);
+    const g = Math.sqrt(gx * gx + gy * gy) || 1e-6;
+    if (n) {
+      n.x = gx / g;
+      n.y = gy / g;
+    }
+    return (1 - r) / g;
   }
-  return (1 - r) / g;
+  const d = profondeurBrute(f, x, y);
+  if (n) {
+    const nx = profondeurBrute(f, x - 0.5, y) - profondeurBrute(f, x + 0.5, y);
+    const ny = profondeurBrute(f, x, y - 0.5) - profondeurBrute(f, x, y + 0.5);
+    const g = Math.sqrt(nx * nx + ny * ny) || 1e-6;
+    n.x = nx / g;
+    n.y = ny / g;
+  }
+  return d;
 }
 
 /** L'enfant sur la glace. Sa position est celle de ses patins. */

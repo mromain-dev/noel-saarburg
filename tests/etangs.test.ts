@@ -3,7 +3,9 @@ import { H, W } from '../src/config';
 import { generateur } from '../src/core/hasard';
 import { DOUBLE_TOUCHE, lireLaGlisse, memoireDeGlisse } from '../src/etangs/commandes';
 import { CURSEURS } from '../src/etangs/banc';
+import { carteDesEtangs } from '../src/etangs/carte';
 import { type EtatDesEtangs, avancer, etatDeDepart, formeDuPetitEtang, vitesse } from '../src/etangs/etat';
+import { DELAI_AIDE, ETOILES_FIN_LUNE, ETOILES_TOTAL, directionVersEtang } from '../src/etangs/etoiles';
 import { type CommandeDeGlisse, GLISSE, IMMOBILE, type ReglagesDeLaGlisse, profondeur, reglagesDuJeu } from '../src/etangs/glisse';
 import { RenduDesEtangs } from '../src/etangs/rendu';
 import type { PadState } from '../src/input/gamepad';
@@ -325,5 +327,237 @@ describe('les étangs : l’image d’essai', () => {
     const neuf = new Uint32Array(W * H);
     new RenduDesEtangs(e).dessiner(neuf);
     expect(neuf).toEqual(mots);
+  });
+});
+
+/** Un pilote qui ramasse toutes les étoiles d'un étang puis traverse le chenal vers l'étang cible. */
+function commanderVers(e: EtatDesEtangs, tx: number, ty: number): CommandeDeGlisse {
+  const p = e.enfant;
+  let ax = tx;
+  let ay = ty;
+  // Sur le grand étang, si la ligne droite frôle l'île centrale, passer par le haut ou le bas.
+  const ile = e.forme.ile;
+  if (ile) {
+    const abx = tx - p.x;
+    const aby = ty - p.y;
+    const len2 = abx * abx + aby * aby || 1;
+    const t = Math.max(0, Math.min(1, ((ile.cx - p.x) * abx + (ile.cy - p.y) * aby) / len2));
+    const px = p.x + abx * t;
+    const py = p.y + aby * t;
+    const dx = (px - ile.cx) / (ile.a + 18);
+    const dy = (py - ile.cy) / (ile.b + 18);
+    if (dx * dx + dy * dy < 1) {
+      const haut = (p.y + ty) / 2 <= ile.cy;
+      ax = ile.cx;
+      ay = ile.cy + (haut ? -56 : 56);
+    }
+  }
+  const dx = ax - p.x;
+  const dy = ay - p.y;
+  const d = Math.hypot(dx, dy) || 1;
+  // Si on file franchement à l'opposé, faire une pirouette vers la cible.
+  const dot = (p.vx * dx + p.vy * dy) / ((Math.hypot(p.vx, p.vy) || 1) * d);
+  if (Math.hypot(p.vx, p.vy) > 45 && dot < -0.55) {
+    return { x: dx / d, y: dy / d, pirouette: true };
+  }
+  // Amortir un peu la vitesse pour ne pas tourner autour de l'étoile.
+  const sx = dx / d - p.vx * 0.006;
+  const sy = dy / d - p.vy * 0.006;
+  const sl = Math.hypot(sx, sy) || 1;
+  return { x: sx / sl, y: sy / sl, pirouette: false };
+}
+
+describe('les étangs : la carte, les treize étoiles et la fin', () => {
+  it('trois étangs, treize étoiles toutes sur la glace libre, une île au milieu du grand', () => {
+    for (const graine of [1986, 42, 7]) {
+      const etangs = carteDesEtangs(graine);
+      expect(etangs.map((e) => e.nom)).toEqual(['petit', 'grand', 'lune']);
+      expect(etangs[0].forme.ile).toBeUndefined();
+      expect(etangs[1].forme.ile).toBeDefined();
+      expect(etangs[2].forme.ile).toBeUndefined();
+
+      const etat = etatDeDepart(graine);
+      expect(etat.etoiles).toHaveLength(ETOILES_TOTAL);
+      expect(etat.etoiles.filter((s) => s.etang === 0)).toHaveLength(3);
+      expect(etat.etoiles.filter((s) => s.etang === 1)).toHaveLength(5);
+      expect(etat.etoiles.filter((s) => s.etang === 2)).toHaveLength(5);
+
+      for (const s of etat.etoiles) {
+        expect(profondeur(etangs[s.etang].forme, s.x, s.y)).toBeGreaterThanOrEqual(GLISSE.neige + 6);
+      }
+      // Le départ est bien sur la glace libre du petit étang.
+      expect(profondeur(etat.forme, etat.enfant.x, etat.enfant.y)).toBeGreaterThanOrEqual(GLISSE.neige + 6);
+    }
+  });
+
+  it('on traverse les chenaux dans les deux sens (0 → 1 → 2 → 1 → 0) et les traits restent par étang', () => {
+    const e = etatDeDepart(1986);
+    const aller = (vers: number) => {
+      let change = false;
+      for (let pas = 0; pas < 1200; pas++) {
+        const dir = directionVersEtang(e.etangIndex, vers);
+        const ch = e.etangs[e.etangIndex].chenaux.find((c) => c.cote === dir)!;
+        const tx = ch.cote === 'est' ? W - 2 : 2;
+        const evs = avancer(e, commanderVers(e, tx, ch.position));
+        expect(e.enfant.x).toBeGreaterThan(0);
+        expect(e.enfant.x).toBeLessThan(W);
+        expect(e.enfant.y).toBeGreaterThan(0);
+        expect(e.enfant.y).toBeLessThan(H);
+        if (evs.includes('changement-etang') && e.etangIndex === vers) {
+          change = true;
+          break;
+        }
+      }
+      expect(change).toBe(true);
+    };
+
+    aller(1);
+    const traitsGrand = e.traitsParEtang[1];
+    for (let i = 0; i < 40; i++) avancer(e, pousse(1, 0));
+    expect(traitsGrand.some((t) => t > 0)).toBe(true);
+    aller(2);
+    expect(e.etangsVisites).toEqual([true, true, true]);
+    aller(1);
+    expect(e.traits).toBe(traitsGrand);
+    expect(e.traits.some((t) => t > 0)).toBe(true);
+    aller(0);
+    expect(e.etangIndex).toBe(0);
+  });
+
+  it('un joueur de test ramasse les treize étoiles et finit l’épreuve sur plusieurs graines', () => {
+    for (const graine of [1986, 42, 7]) {
+      const e = etatDeDepart(graine);
+      let vuFini = false;
+      for (let pas = 0; pas < 9000 && !vuFini; pas++) {
+        const locale = e.etoiles.find((s) => !s.ramassee && s.etang === e.etangIndex);
+        let cmd: CommandeDeGlisse;
+        if (locale) {
+          cmd = commanderVers(e, locale.x, locale.y);
+        } else {
+          const ailleurs = e.etoiles.find((s) => !s.ramassee)!;
+          const dir = directionVersEtang(e.etangIndex, ailleurs.etang);
+          const ch = e.etangs[e.etangIndex].chenaux.find((c) => c.cote === dir)!;
+          cmd = commanderVers(e, ch.cote === 'est' ? W - 2 : 2, ch.position);
+        }
+        const evs = avancer(e, cmd);
+        if (evs.includes('fini')) vuFini = true;
+      }
+      expect(e.etoilesRamassees).toBe(ETOILES_TOTAL);
+      expect(e.fini).toBe(true);
+      expect(vuFini).toBe(true);
+    }
+  });
+
+  it('la fin réduite se déclenche aussi avec onze étoiles dont toutes celles de la lune', () => {
+    const e = etatDeDepart(1986);
+    // Ramasser les 3 du petit + 3 du grand (6 au total), puis se placer sur les 5 de la lune.
+    let prises = 0;
+    for (const s of e.etoiles) {
+      if (s.etang < 2 && prises < ETOILES_FIN_LUNE - 5) {
+        s.ramassee = true;
+        e.etoilesRamassees++;
+        prises++;
+      }
+    }
+    expect(e.etoilesRamassees).toBe(6);
+    e.etangIndex = 2;
+    e.forme = e.etangs[2].forme;
+    e.traits = e.traitsParEtang[2];
+    const deLune = e.etoiles.filter((s) => s.etang === 2);
+    for (let i = 0; i < deLune.length; i++) {
+      e.enfant.x = deLune[i].x;
+      e.enfant.y = deLune[i].y;
+      e.enfant.vx = 0;
+      e.enfant.vy = 0;
+      const evs = avancer(e, IMMOBILE);
+      if (i < deLune.length - 1) expect(e.fini).toBe(false);
+      else {
+        expect(e.etoilesRamassees).toBe(ETOILES_FIN_LUNE);
+        expect(e.fini).toBe(true);
+        expect(evs).toContain('fini');
+      }
+    }
+  });
+
+  it('on ne peut être bloqué nulle part : poussé vers la glace libre, l’enfant se libère toujours', () => {
+    const e = etatDeDepart(1986);
+    const n = { x: 0, y: 0 };
+    for (const etang of e.etangs) {
+      e.etangIndex = etang.index;
+      e.forme = etang.forme;
+      e.traits = e.traitsParEtang[etang.index];
+      let testes = 0;
+      for (let y = 16; y < H - 16; y += 20) {
+        for (let x = 16; x < W - 16; x += 20) {
+          const p0 = profondeur(etang.forme, x, y, n);
+          if (p0 < 0.5) continue;
+          testes++;
+          e.etangIndex = etang.index;
+          e.forme = etang.forme;
+          e.traits = e.traitsParEtang[etang.index];
+          e.enfant.x = x;
+          e.enfant.y = y;
+          e.enfant.vx = 0;
+          e.enfant.vy = 0;
+          e.enfant.dansLaNeige = p0 < e.reglages.neige;
+          e.enfant.pirouette = 0;
+          // Direction qui rentre vers la glace libre : -n.
+          const ix = -n.x;
+          const iy = -n.y;
+          const l = Math.hypot(ix, iy) || 1;
+          let libere = !e.enfant.dansLaNeige;
+          let maxDist = 0;
+          let maxVit = 0;
+          for (let pas = 0; pas < 80; pas++) {
+            avancer(e, { x: ix / l, y: iy / l, pirouette: false });
+            expect(e.enfant.x).toBeGreaterThan(0);
+            expect(e.enfant.x).toBeLessThan(W);
+            expect(e.enfant.y).toBeGreaterThan(0);
+            expect(e.enfant.y).toBeLessThan(H);
+            if (!e.enfant.dansLaNeige) libere = true;
+            const d = e.etangIndex !== etang.index ? 999 : Math.hypot(e.enfant.x - x, e.enfant.y - y);
+            if (d > maxDist) maxDist = d;
+            const v = vitesse(e);
+            if (v > maxVit) maxVit = v;
+          }
+          expect(libere, `${etang.nom} (${x}, ${y}, p0=${p0.toFixed(1)})`).toBe(true);
+          expect(maxDist, `${etang.nom} (${x}, ${y})`).toBeGreaterThan(12);
+          expect(maxVit, `${etang.nom} (${x}, ${y})`).toBeGreaterThan(10);
+        }
+      }
+      expect(testes).toBeGreaterThan(30);
+    }
+  });
+
+  it('après deux minutes sans étoile, l’aide discrète s’allume, puis s’éteint à la prise suivante', () => {
+    const e = etatDeDepart(1986);
+    for (let i = 0; i < DELAI_AIDE - 1; i++) avancer(e, IMMOBILE);
+    expect(e.etoileAidee).toBe(-1);
+    avancer(e, IMMOBILE);
+    expect(e.etoileAidee).toBeGreaterThanOrEqual(0);
+    expect(e.etoiles[e.etoileAidee].etang).toBe(0);
+    // Ramasser l'étoile aidée éteint l'aide.
+    const cible = e.etoiles[e.etoileAidee];
+    e.enfant.x = cible.x;
+    e.enfant.y = cible.y;
+    avancer(e, IMMOBILE);
+    expect(e.etoileAidee).toBe(-1);
+    expect(e.pasSansEtoile).toBe(0);
+  });
+
+  it('les trois étangs se dessinent sous 256 couleurs par ligne et tous opaques, aide comprise', () => {
+    const e = etatDeDepart(1986);
+    const rendu = new RenduDesEtangs(e);
+    const mots = new Uint32Array(W * H);
+    const rgba = new Uint8Array(mots.buffer);
+    for (let idx = 0; idx < 3; idx++) {
+      e.etangIndex = idx;
+      e.forme = e.etangs[idx].forme;
+      e.traits = e.traitsParEtang[idx];
+      e.etoileAidee = e.etoiles.find((s) => s.etang !== idx)!.id;
+      rendu.dessiner(mots);
+      expect(maxCouleursParLigne(rgba, W, H)).toBeLessThanOrEqual(256);
+      for (let i = 3; i < rgba.length; i += 4) if (rgba[i] !== 255) throw new Error(`pixel transparent sur étang ${idx}`);
+    }
   });
 });
