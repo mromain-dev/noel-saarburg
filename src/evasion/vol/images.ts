@@ -525,16 +525,60 @@ const BORD_DEVANT: Readonly<Record<NomDevant, 'haut' | 'bas'>> = {
 const DEVANT_ALLUMES: readonly NomDevant[] = ['lampadaire', 'lampions', 'lanterne', 'enseigne'];
 
 /**
- * Les objets de chaque temps. La sortie passe sous la grande maison : ses glaçons, son enseigne, son linge qui gèle.
- * Puis la ville, la forêt. Dans le ciel, rien devant : on vole libre (la mèche de nuage de la planche est coupée
- * droit sur un côté ; elle reste dans assets/evasion/, sans servir).
+ * Les objets de chaque temps. La sortie passe sous la grande maison : ses glaçons, son linge qui gèle, ses lampions.
+ * Puis la ville, la forêt. Dans le ciel, rien devant : on vole libre.
+ * Trois images de la planche restent dans assets/evasion/ sans servir : elles sont coupées droit sur un côté, sur
+ * plus de la moitié de leur hauteur (la mèche de nuage, l'enseigne sur son support, le cerf-volant pris dans sa
+ * branche) ; aucun bord de l'écran ne peut cacher leur coupe.
  */
 export const DEVANT_PAR_TEMPS: Readonly<Record<Temps, readonly NomDevant[]>> = {
-  sortie: ['glacons', 'enseigne', 'linge', 'lampions'],
+  sortie: ['glacons', 'linge', 'lampions'],
   sarre: ['lampadaire', 'lampions', 'branche', 'toit'],
-  sapins: ['rameau', 'cime', 'lanterne', 'cerf-volant'],
+  sapins: ['rameau', 'cime', 'lanterne'],
   ciel: [],
 };
+
+/** Une coupe nette sur un côté : tant de pixels pleins d'affilée, au moins, sur la première ou la dernière colonne. */
+export const COUPE_MIN = 6;
+
+/**
+ * Où une image est coupée net sur un de ses côtés (la planche a fait entrer l'objet par un bord de sa case) : de la
+ * première à la dernière rangée de ces coupes, ou null. Le premier plan défile de côté : une coupe sur un côté se
+ * voit, comme une branche sciée qui flotte en plein ciel (vu par Mathieu sur iPhone, le 20 décembre 2026).
+ */
+export function coupeDe(img: ImageEnCouleurs): { de: number; a: number } | null {
+  let de = -1;
+  let a = -1;
+  for (const x of [0, img.l - 1]) {
+    let suite = 0;
+    for (let y = 0; y <= img.h; y++) {
+      if (y < img.h && img.px[y * img.l + x] >>> 24 >= 128) {
+        suite++;
+        continue;
+      }
+      if (suite >= COUPE_MIN) {
+        if (de < 0 || y - suite < de) de = y - suite;
+        a = Math.max(a, y - 1);
+      }
+      suite = 0;
+    }
+  }
+  return de < 0 ? null : { de, a };
+}
+
+/**
+ * Cache la coupe d'un objet derrière le bord de l'écran : il entre par le bord le plus proche d'elle, et les rangées
+ * coupées sont ôtées de ce côté. La branche monte alors d'en bas, son tronc scié sous l'écran ; du toit, on ne voit
+ * plus que le faîte, la cheminée et la girouette ; des rameaux, ce qui pend.
+ */
+export function sansSaCoupe(img: ImageEnCouleurs, bord: 'haut' | 'bas'): { img: ImageEnCouleurs; bord: 'haut' | 'bas'; otees: number } {
+  const c = coupeDe(img);
+  if (!c) return { img, bord, otees: 0 };
+  const parLeHaut = c.a + 1;
+  const parLeBas = img.h - c.de;
+  if (parLeHaut <= parLeBas) return { img: { l: img.l, h: img.h - parLeHaut, px: img.px.subarray(parLeHaut * img.l) }, bord: 'haut', otees: parLeHaut };
+  return { img: { l: img.l, h: img.h - parLeBas, px: img.px.subarray(0, (img.h - parLeBas) * img.l) }, bord: 'bas', otees: parLeBas };
+}
 
 /**
  * Les lampes d'une image : les pixels chauds et clairs, groupés (deux pixels de jour entre eux suffisent à les séparer),
@@ -589,11 +633,12 @@ export function lampesDe(img: ImageEnCouleurs, fusion = 16): number[] {
 }
 
 /** Un objet du premier plan fait d'une image, avec son bord et ses lampes. Rien si l'image a trop de teintes. */
-export function objetDevantDe(nom: NomDevant, img: ImageEnCouleurs): ObjetDevant | null {
+export function objetDevantDe(nom: NomDevant, brute: ImageEnCouleurs): ObjetDevant | null {
+  const { img, bord } = sansSaCoupe(brute, BORD_DEVANT[nom]);
   const t = toileDe(img);
   if (!t) return null;
   const lueurs = DEVANT_ALLUMES.includes(nom) ? lampesDe(img) : [];
-  return { nom, toile: t.toile, teintes: t.teintes, bord: BORD_DEVANT[nom], lueurs: Int16Array.from(lueurs) };
+  return { nom, toile: t.toile, teintes: t.teintes, bord, lueurs: Int16Array.from(lueurs) };
 }
 
 /** Remplace les objets du premier plan par ceux de la planche, temps par temps (ceux qui sont là). */
