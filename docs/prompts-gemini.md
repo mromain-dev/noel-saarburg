@@ -1773,7 +1773,7 @@ Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien net
 
 ### X4. La navette, refaite : le roulis (19 décembre 2026)
 
-La première planche (T2) penchait la navette de trente degrés pour monter ou descendre : c'était lourd à voir, et l'image était floue. Mathieu a demandé une navette plus belle, animée comme dans les jeux de tir de l'époque : elle reste à plat et **roule sur elle-même**. En montant, on voit le dessus de ses ailes ; en descendant, son ventre. En attendant cette planche, le jeu calcule la navette à partir d'un petit modèle en trois dimensions (`src/evasion/vol/navette3d.ts`).
+La première planche (T2) penchait la navette de trente degrés pour monter ou descendre : c'était lourd à voir, et l'image était floue. Mathieu a demandé une navette plus belle, animée comme dans les jeux de tir de l'époque : elle reste à plat et **roule sur elle-même**. En montant, on voit son ventre ; en descendant, le dessus de ses ailes (dans ce sens depuis le 20 décembre 2026, après l'essai de Mathieu sur iPad ; la planche demandée est la même, seul l'ordre de lecture change). En attendant cette planche, le jeu calcule la navette à partir d'un petit modèle en trois dimensions (`src/evasion/vol/navette3d.ts`).
 
 Deux images à joindre :
 
