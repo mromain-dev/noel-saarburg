@@ -67,7 +67,7 @@ Trouvées par Claude le 20 décembre 2026, à la demande de Mathieu : des dével
 
 **Leurs licences demandent de nommer l'auteur de la photo.** Le générique écrit donc, sous chaque photo et en petit : « Photo : <auteur>, <licence> ». Une photo sous CC BY-SA reste sous CC BY-SA une fois convertie, comme le reste des contenus.
 
-Rapatriées (les cinq dernières, téléchargées par Mathieu depuis Commons) :
+Rapatriées (les six dernières, téléchargées par Mathieu depuis Commons) :
 
 | Fichier | Qui | Ce qu'il a fait | Auteur de la photo | Licence | Source | Cadre |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -79,14 +79,9 @@ Rapatriées (les cinq dernières, téléchargées par Mathieu depuis Commons) :
 | `dev-frederick-raynal` | Frédérick Raynal (France) | Alone in the Dark | Jean-Nicolas Gilles, MO5.com, 2007 | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:Fr%C3%A9d%C3%A9rick_Raynal.jpg) | `--cadre "60,40,600"` |
 | `dev-david-braben` | David Braben (Angleterre) | Elite, Frontier | Official GDC, 2015 | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:David_Braben_GDCA_2015_(cropped).jpg) | `--cadre "0,20,553"` |
 | `dev-peter-molyneux` | Peter Molyneux (Angleterre) | Bullfrog : Populous | Official GDC, 2010 | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Peter_Molyneux_-_Game_Developers_Conference_2010_(1).jpg) (une version de 1920 px) | `--cadre "220,30,560"` (sur son visage seul) |
+| `dev-chris-huelsbeck` | Chris Hülsbeck (Allemagne ; accordé par Mathieu le 20 décembre) | la musique de **Turrican 2** | Tim Bartel, 2011 | CC BY-SA 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Chris_Huelsbeck_NextLevel_2_2011_K%C3%B6ln_(cropped).jpg) (une version de 960 px) | `--cadre "0,140,960"` |
 
 `--cadre "x,y,l"` : la zone de largeur l, coin haut gauche (x, y), aux proportions de la sortie (`scripts/convertir-image.mjs`).
-
-Trouvée, vérifiée, pas encore rapatriée (Wikimedia refuse le téléchargement depuis le serveur de Claude) ; accordée par Mathieu le 20 décembre, bien qu'il soit allemand :
-
-| Fichier à créer | Qui | Ce qu'il a fait | Auteur de la photo | Licence | Source |
-| --- | --- | --- | --- | --- | --- |
-| `dev-chris-huelsbeck.jpg` | Chris Hülsbeck (Allemagne) | la musique de **Turrican 2** | Tim Bartel, 2011 | CC BY-SA 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Chris_Huelsbeck_NextLevel_2_2011_K%C3%B6ln_(cropped).jpg) (sinon, en domaine public : [celle de Zioala](https://commons.wikimedia.org/wiki/File:Chrishulsbeck.jpg)) |
 
 Pas de photo libre trouvée pour les autres auteurs des six jeux : Martin Edmondson et David Whittaker (Shadow of the Beast), Shaun Southern et Andrew Morris (Lotus), Paul Shirley (Spindizzy Worlds), Paul Cuisset (Les Voyageurs du Temps), Manfred Trenz (Turrican 2).
 
