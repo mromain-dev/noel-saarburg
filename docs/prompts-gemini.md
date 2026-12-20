@@ -1883,8 +1883,8 @@ Ce que l'enfant reçoit ici : le droit de jouer, pour rien, dans une nuit claire
 
 | Ordre | Fichier | Sujet | Disposition | Format | Image à joindre | Taille dans le jeu | État |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Y1 | `etangs-cartes-gemini.jpg` | les trois étangs vus de dessus (petit, grand avec île, lune), la glace en magenta | 2 rangées (2 puis 1) | 16:9 | aucune | 456 × 256 chacun (recadrés) | reçue, à juger (20 décembre 2026, au premier essai) |
-| Y2 | `etangs-bords-gemini.jpg` | sapins et bouleaux, congères et rochers, Peter sur la rive (4 directions) | 3 rangées de 4 | 4:3 | `peter-poses-canva.png` (pour Peter) | de 14 × 12 à 32 × 32 (Peter 16 × 24) | reçue, à juger (20 décembre 2026, au premier essai ; léger liseré rose à surveiller dans les branches fines du bouleau) |
+| Y1 | `etangs-cartes-gemini.jpg` | les trois étangs vus de dessus (petit, grand avec île, lune), la glace en magenta | 2 rangées (2 puis 1) | 16:9 | aucune | 456 × 256 chacun (recadrés) | reçue (20 décembre 2026) ; convertie (`etang-petit.png`, `etang-grand.png`, `etang-lune.png`) ; en réserve (la glace et le bord suivent la géométrie de la physique) |
+| Y2 | `etangs-bords-gemini.jpg` | sapins et bouleaux, congères et rochers, Peter sur la rive (4 directions) | 3 rangées de 4 | 4:3 | `peter-poses-canva.png` (pour Peter) | de 14 × 12 à 32 × 32 (Peter 16 × 24) | reçue (20 décembre 2026) ; convertie (`npm run couches -- assets/etangs/couches.json`) ; dans le jeu |
 
 ### Y1. Les trois étangs vus de dessus
 

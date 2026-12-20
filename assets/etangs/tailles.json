@@ -50,5 +50,65 @@
   "enfant-pouf": [
     20,
     18
+  ],
+  "sapin-petit": [
+    17,
+    22
+  ],
+  "sapin-grand": [
+    22,
+    30
+  ],
+  "bouleau": [
+    17,
+    28
+  ],
+  "sapins-duo": [
+    24,
+    26
+  ],
+  "congere-ronde": [
+    22,
+    14
+  ],
+  "congere-longue": [
+    28,
+    14
+  ],
+  "buisson": [
+    19,
+    16
+  ],
+  "rocher": [
+    20,
+    16
+  ],
+  "peter-s": [
+    11,
+    24
+  ],
+  "peter-n": [
+    11,
+    23
+  ],
+  "peter-e": [
+    12,
+    24
+  ],
+  "peter-o": [
+    12,
+    24
+  ],
+  "etang-petit": [
+    320,
+    218
+  ],
+  "etang-grand": [
+    360,
+    212
+  ],
+  "etang-lune": [
+    280,
+    212
   ]
 }

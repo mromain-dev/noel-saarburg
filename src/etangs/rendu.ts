@@ -14,6 +14,7 @@ import { bayer, rgb } from '../gfx/palette';
 import { type EtatDesEtangs, FLOCONS, lireLesTraitsNeufs } from './etat';
 import { ETOILES_TOTAL, directionVersEtang } from './etoiles';
 import { profondeur, tourDeLaPirouette } from './glisse';
+import type { ImagesDesEtangs, LutinEnImage, NomDeBord } from './images';
 
 /** Une couleur en un nombre, rangée comme dans un tampon RGBA lu en mots de 32 bits (petit-boutiste). */
 export function mot(hex: string): number {
@@ -176,12 +177,18 @@ export class RenduDesEtangs {
   private readonly etoileClair = mot(COULEURS.etoile[1]);
   private readonly etoileBrille = mot(COULEURS.etoile[2]);
   private readonly etoileVide = mot(COULEURS.etoileVide);
+  /** Les images chargées (toutes facultatives : sans elles, on dessine par code). */
+  private readonly images?: ImagesDesEtangs;
+  /** Position de Peter sur la rive de l'étang courant (les pieds). */
+  private peterX = -1;
+  private peterY = -1;
   /** L'étang actuellement peint dans `nu` et `fond`. */
   private etangDessine = -1;
   /** La fonction qui pose un trait neuf, faite une fois. */
   private readonly poserUnTrait: (i: number, fois: number) => void;
 
-  constructor(private readonly etat: EtatDesEtangs) {
+  constructor(private readonly etat: EtatDesEtangs, images?: ImagesDesEtangs) {
+    this.images = images;
     this.glace = COULEURS.glace.map(mot);
     this.neige = COULEURS.neige.map(mot);
     this.poses = {
@@ -218,12 +225,70 @@ export class RenduDesEtangs {
     this.etat.toutRelire = false;
   }
 
+  /** Place Peter sur la rive enneigée, en bas à gauche de l'étang courant. */
+  private placerPeter(): void {
+    const f = this.etat.forme;
+    let px = Math.round(f.cx - f.a * 0.65);
+    let py = Math.round(f.cy + f.b * 0.72);
+    for (let k = 0; k < 28; k++) {
+      const a = Math.PI * 0.72 + k * 0.03;
+      for (let dist = 1.05; dist <= 1.45; dist += 0.04) {
+        const cx = Math.round(f.cx + Math.cos(a) * f.a * dist);
+        const cy = Math.round(f.cy + Math.sin(a) * f.b * dist);
+        if (cx < 20 || cx > W - 20 || cy < 52 || cy > H - 8) continue;
+        const p = profondeur(f, cx, cy);
+        if (p <= -12 && p >= -30) {
+          this.peterX = cx;
+          this.peterY = cy;
+          return;
+        }
+      }
+    }
+    this.peterX = Math.max(20, Math.min(W - 20, px));
+    this.peterY = Math.max(52, Math.min(H - 8, py));
+  }
+
+  /** Pose un lutin en image ancré par le bas au centre (`cx`, `basY`), sans allocation. */
+  private poserLutin(cible: Uint32Array, lutin: LutinEnImage, cx: number, basY: number, penche = 0): void {
+    const gauche = Math.round(cx - lutin.l / 2);
+    const haut = Math.round(basY - lutin.h + 1);
+    const seuilPenche = Math.floor(lutin.h * 0.7);
+    for (let j = 0; j < lutin.h; j++) {
+      const yy = haut + j;
+      if (yy < 0 || yy >= H) continue;
+      const decale = j < seuilPenche ? penche : 0;
+      const row = j * lutin.l;
+      for (let i = 0; i < lutin.l; i++) {
+        const c = lutin.px[row + i];
+        if (c === 0) continue;
+        const xx = gauche + i + decale;
+        if (xx < 0 || xx >= W) continue;
+        cible[yy * W + xx] = c;
+      }
+    }
+  }
+
+  /** Une ombre ovale bleutée sur la neige sous un arbre, un rocher ou Peter. */
+  private peindreOmbreNeige(cible: Uint32Array, cx: number, cy: number, rx: number, ry: number): void {
+    const x0 = Math.max(0, Math.floor(cx - rx));
+    const x1 = Math.min(W - 1, Math.ceil(cx + rx));
+    const y0 = Math.max(0, Math.floor(cy - ry));
+    const y1 = Math.min(H - 1, Math.ceil(cy + ry));
+    for (let y = y0; y <= y1; y++) {
+      const dy = (y - cy) / ry;
+      for (let x = x0; x <= x1; x++) {
+        const dx = (x - cx) / rx;
+        if (dx * dx + dy * dy <= 1) cible[y * W + x] = this.neige[4];
+      }
+    }
+  }
+
   /** Le fond : neige et sapins, congère, glace et reflet de la lune, quelques fêlures. Fait une fois par étang. */
   private peindreLeFond(): void {
     const e = this.etat;
     const f = e.forme;
     const neigeEp = e.reglages.neige;
-    const sapins = this.placerLesSapins();
+    this.placerPeter();
     const n = { x: 0, y: 0 };
     for (let y = 0; y < H; y++)
       for (let x = 0; x < W; x++) {
@@ -259,10 +324,94 @@ export class RenduDesEtangs {
         this.nu[i] = c;
       }
     this.peindreLesFelures();
-    for (let i = 0; i < sapins.length; i++) this.peindreUnSapin(sapins[i].x, sapins[i].y, sapins[i].r);
-    if (f.ile) {
-      this.peindreUnSapin(f.ile.cx - 8, f.ile.cy - 2, 11);
-      this.peindreUnSapin(f.ile.cx + 10, f.ile.cy + 3, 9);
+
+    const bords = this.images?.bords;
+    if (bords && (bords['sapin-petit'] || bords['sapin-grand'] || bords['sapins-duo'])) {
+      this.peindreLesBordsEnImages(bords);
+      if (f.ile) {
+        const duo = bords['sapins-duo'];
+        if (duo) {
+          this.peindreOmbreNeige(this.nu, f.ile.cx + 3, f.ile.cy + 4, 13, 5);
+          this.poserLutin(this.nu, duo, f.ile.cx, f.ile.cy + 6);
+        } else {
+          const g = bords['sapin-grand'] ?? bords['sapin-petit']!;
+          const p = bords['sapin-petit'] ?? g;
+          this.peindreOmbreNeige(this.nu, f.ile.cx - 4, f.ile.cy + 2, 10, 4);
+          this.poserLutin(this.nu, g, f.ile.cx - 6, f.ile.cy + 4);
+          this.peindreOmbreNeige(this.nu, f.ile.cx + 10, f.ile.cy + 4, 8, 3);
+          this.poserLutin(this.nu, p, f.ile.cx + 8, f.ile.cy + 6);
+        }
+      }
+    } else {
+      const sapins = this.placerLesSapins();
+      for (let i = 0; i < sapins.length; i++) this.peindreUnSapin(sapins[i].x, sapins[i].y, sapins[i].r);
+      if (f.ile) {
+        this.peindreUnSapin(f.ile.cx - 8, f.ile.cy - 2, 11);
+        this.peindreUnSapin(f.ile.cx + 10, f.ile.cy + 3, 9);
+      }
+    }
+  }
+
+  /** Pose une variété d'arbres, de bouleaux, de buissons, de rochers et de congères sur la neige autour de l'étang. */
+  private peindreLesBordsEnImages(bords: Partial<Record<NomDeBord, LutinEnImage>>): void {
+    const e = this.etat;
+    const f = e.forme;
+    let h = melange(e.graine + e.etangIndex * 31, 5);
+    const t = () => (h = pasDuHasard(h)) / 4294967296;
+
+    const arbres: NomDeBord[] = [];
+    if (bords['sapin-petit']) arbres.push('sapin-petit', 'sapin-petit');
+    if (bords['sapin-grand']) arbres.push('sapin-grand', 'sapin-grand');
+    if (bords['sapins-duo']) arbres.push('sapins-duo');
+    if (bords['bouleau']) arbres.push('bouleau');
+
+    const details: NomDeBord[] = [];
+    if (bords['buisson']) details.push('buisson');
+    if (bords['rocher']) details.push('rocher');
+    if (bords['congere-ronde']) details.push('congere-ronde');
+    if (bords['congere-longue']) details.push('congere-longue');
+
+    const elements: { x: number; y: number; r: number; lutin: LutinEnImage; ombre: boolean }[] = [];
+    const prochePeter = (x: number, y: number) => Math.hypot(x - this.peterX, y - this.peterY) < 28;
+    const chevauche = (x: number, y: number, r: number) => elements.some((s) => Math.hypot(s.x - x, s.y - y) < s.r + r);
+
+    // Arbres sur la neige, bien loin de la glace et sous la bande des treize lumières.
+    const cibleArbres = 38;
+    for (let essai = 0; essai < 900 && elements.length < cibleArbres; essai++) {
+      const x = 12 + t() * (W - 24);
+      const y = 44 + t() * (H - 48);
+      const nom = arbres[Math.floor(t() * arbres.length)];
+      const lutin = bords[nom]!;
+      if (y - lutin.h < 22) continue;
+      if (profondeur(f, x, y) > -16) continue;
+      if (profondeur(f, x, y - 6) > -14) continue;
+      if (prochePeter(x, y)) continue;
+      const r = nom === 'sapins-duo' ? 11 : nom === 'sapin-grand' ? 10 : 8;
+      if (chevauche(x, y, r * 0.85)) continue;
+      elements.push({ x, y, r, lutin, ombre: true });
+    }
+
+    // Petits détails de berge (congères, buissons, rochers) plus près du rivage.
+    const cibleDetails = 12;
+    for (let essai = 0; essai < 500 && elements.length < cibleArbres + cibleDetails && details.length > 0; essai++) {
+      const x = 16 + t() * (W - 32);
+      const y = 38 + t() * (H - 44);
+      const nom = details[Math.floor(t() * details.length)];
+      const lutin = bords[nom]!;
+      if (y - lutin.h < 22) continue;
+      const p = profondeur(f, x, y);
+      if (p > -8 || p < -26) continue;
+      if (prochePeter(x, y)) continue;
+      const r = 7;
+      if (chevauche(x, y, r)) continue;
+      elements.push({ x, y, r, lutin, ombre: nom === 'buisson' || nom === 'rocher' });
+    }
+
+    elements.sort((a, b) => a.y - b.y);
+    for (let i = 0; i < elements.length; i++) {
+      const el = elements[i];
+      if (el.ombre) this.peindreOmbreNeige(this.nu, el.x + 2, el.y - 2, el.r * 0.95, 4);
+      this.poserLutin(this.nu, el.lutin, el.x, el.y);
     }
   }
 
@@ -435,6 +584,16 @@ export class RenduDesEtangs {
     const x = p.x + p.vx * PAS * fraction;
     const y = p.y + p.vy * PAS * fraction;
 
+    // Peter sur la rive, qui regarde toujours l'enfant.
+    const peter = this.images?.peter;
+    if (peter && this.peterX >= 0) {
+      const pdx = x - this.peterX;
+      const pdy = y - this.peterY;
+      const peterLutin = Math.abs(pdx) > Math.abs(pdy) ? (pdx >= 0 ? peter.e : peter.o) : pdy >= 0 ? peter.s : peter.n;
+      this.peindreOmbreNeige(pixels, this.peterX, this.peterY - 1, 6, 2.5);
+      this.poserLutin(pixels, peterLutin, this.peterX, this.peterY);
+    }
+
     // La neige qui vole, derrière l'enfant quand elle est plus haut que lui à l'écran.
     this.dessinerLesFlocons(pixels, y, false);
 
@@ -448,24 +607,39 @@ export class RenduDesEtangs {
         pixels[k] = ombre(this.fond[k]);
       }
 
-    // L'enfant : la pose d'après où il regarde (et la pirouette qui le fait tourner), un petit saut pendant qu'il tourne.
+    // L'enfant : en images (8 directions, pirouette, pouf) si disponibles, sinon dessiné par code.
     const angle = p.cap + tourDeLaPirouette(p, e.reglages);
-    const pose = this.poseDe(angle);
     const saut = p.pirouette > 0 ? Math.round(Math.sin((p.pirouette / Math.max(1, e.reglages.pirouette * 50)) * Math.PI) * 2) : 0;
     const penche = p.pirouette > 0 ? 0 : Math.round(p.penche * 1.4);
-    const gauche = ox - LARGEUR_ENFANT / 2;
-    const haut = oy - HAUTEUR_ENFANT + 1 - saut;
-    for (let j = 0; j < HAUTEUR_ENFANT; j++) {
-      // Le haut du corps penche dans le virage.
-      const decale = j < 11 ? penche : 0;
-      const yy = haut + j;
-      if (yy < 0 || yy >= H) continue;
-      for (let i = 0; i < LARGEUR_ENFANT; i++) {
-        const c = pose[j * LARGEUR_ENFANT + i];
-        if (c === 0) continue;
-        const xx = gauche + i + decale;
-        if (xx < 0 || xx >= W) continue;
-        pixels[yy * W + xx] = c;
+    const enfantImg = this.images?.enfant;
+    if (enfantImg) {
+      let lutin: LutinEnImage;
+      if (p.pirouette > 0) {
+        const idx = ((Math.round(angle / (Math.PI / 2)) % 4) + 4) % 4;
+        lutin = enfantImg.pirouette[idx];
+      } else if (p.dansLaNeige && p.vx * p.vx + p.vy * p.vy < 40 * 40) {
+        lutin = enfantImg.pouf;
+      } else {
+        const dir = ((Math.round(p.cap / (Math.PI / 4)) % 8) + 8) % 8;
+        lutin = enfantImg.directions[dir];
+      }
+      this.poserLutin(pixels, lutin, ox, oy - saut, p.pirouette > 0 || lutin === enfantImg.pouf ? 0 : penche);
+    } else {
+      const pose = this.poseDe(angle);
+      const gauche = ox - LARGEUR_ENFANT / 2;
+      const haut = oy - HAUTEUR_ENFANT + 1 - saut;
+      for (let j = 0; j < HAUTEUR_ENFANT; j++) {
+        // Le haut du corps penche dans le virage.
+        const decale = j < 11 ? penche : 0;
+        const yy = haut + j;
+        if (yy < 0 || yy >= H) continue;
+        for (let i = 0; i < LARGEUR_ENFANT; i++) {
+          const c = pose[j * LARGEUR_ENFANT + i];
+          if (c === 0) continue;
+          const xx = gauche + i + decale;
+          if (xx < 0 || xx >= W) continue;
+          pixels[yy * W + xx] = c;
+        }
       }
     }
 

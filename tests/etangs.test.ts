@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import { H, W } from '../src/config';
 import { generateur } from '../src/core/hasard';
@@ -7,6 +9,7 @@ import { carteDesEtangs } from '../src/etangs/carte';
 import { type EtatDesEtangs, avancer, etatDeDepart, formeDuPetitEtang, vitesse } from '../src/etangs/etat';
 import { DELAI_AIDE, ETOILES_FIN_LUNE, ETOILES_TOTAL, directionVersEtang } from '../src/etangs/etoiles';
 import { type CommandeDeGlisse, GLISSE, IMMOBILE, type ReglagesDeLaGlisse, profondeur, reglagesDuJeu } from '../src/etangs/glisse';
+import { type ImageEnCouleurs, NOMS_BORDS, NOMS_IMAGES_ETANGS, imagesDesEtangs } from '../src/etangs/images';
 import { RenduDesEtangs } from '../src/etangs/rendu';
 import type { PadState } from '../src/input/gamepad';
 import { maxCouleursParLigne } from './couleurs';
@@ -558,6 +561,40 @@ describe('les étangs : la carte, les treize étoiles et la fin', () => {
       rendu.dessiner(mots);
       expect(maxCouleursParLigne(rgba, W, H)).toBeLessThanOrEqual(256);
       for (let i = 3; i < rgba.length; i += 4) if (rgba[i] !== 255) throw new Error(`pixel transparent sur étang ${idx}`);
+    }
+  });
+
+  it('charge les vraies images (enfant, bords, Peter) et dessine les trois étangs sous 256 couleurs par ligne', () => {
+    const sources: Partial<Record<string, ImageEnCouleurs>> = {};
+    for (const nom of NOMS_IMAGES_ETANGS) {
+      const png = PNG.sync.read(readFileSync(`assets/etangs/${nom}.png`));
+      sources[nom] = { l: png.width, h: png.height, px: new Uint32Array(png.data.buffer.slice(png.data.byteOffset, png.data.byteOffset + png.data.byteLength)) };
+    }
+    const imgs = imagesDesEtangs(sources);
+    expect(imgs.enfant).toBeDefined();
+    expect(imgs.enfant!.directions).toHaveLength(8);
+    expect(imgs.enfant!.pirouette).toHaveLength(4);
+    expect(imgs.peter).toBeDefined();
+    expect(Object.keys(imgs.bords ?? {})).toHaveLength(NOMS_BORDS.length);
+
+    const e = etatDeDepart(1986);
+    const renduImages = new RenduDesEtangs(e, imgs);
+    const renduCode = new RenduDesEtangs(e);
+    const motsImg = new Uint32Array(W * H);
+    const motsCode = new Uint32Array(W * H);
+    const rgbaImg = new Uint8Array(motsImg.buffer);
+
+    for (let idx = 0; idx < 3; idx++) {
+      e.etangIndex = idx;
+      e.forme = e.etangs[idx].forme;
+      e.traits = e.traitsParEtang[idx];
+      renduImages.dessiner(motsImg);
+      renduCode.dessiner(motsCode);
+      expect(maxCouleursParLigne(rgbaImg, W, H)).toBeLessThanOrEqual(256);
+      for (let i = 3; i < rgbaImg.length; i += 4) if (rgbaImg[i] !== 255) throw new Error(`pixel transparent sur étang ${idx}`);
+      let diff = 0;
+      for (let i = 0; i < motsImg.length; i++) if (motsImg[i] !== motsCode[i]) diff++;
+      expect(diff).toBeGreaterThan(200);
     }
   });
 });
