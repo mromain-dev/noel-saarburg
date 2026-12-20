@@ -19,7 +19,10 @@ import {
   type NomDuDecor,
   type NomEtrange,
   type NomDuLutin,
+  COUPE_MIN,
   DEVANT_PAR_TEMPS,
+  coupeDe,
+  sansSaCoupe,
   decorEnImages,
   etrangesEnImages,
   poseDeLaNavette,
@@ -261,14 +264,43 @@ describe('Le vol : l’écran dessiné par code', () => {
     }
     expect(devant.ciel).toBeNull();
     const objet = (nom: string) => LES_TEMPS.flatMap((t) => devant[t]?.objets ?? []).find((o) => o.nom === nom)!;
-    // Une lanterne, un halo (ses deux vitres n'en font qu'un) ; les lampions allumés, chacun le sien ; le cerf-volant, aucun.
+    // Une lanterne, un halo (ses deux vitres n'en font qu'un) ; les lampions allumés, chacun le sien ; la branche, aucun.
     expect(objet('lampadaire').lueurs.length).toBe(2);
     expect(objet('lanterne').lueurs.length).toBe(2);
-    expect(objet('enseigne').lueurs.length).toBe(2);
     expect(objet('lampions').lueurs.length).toBeGreaterThanOrEqual(4);
-    expect(objet('cerf-volant').lueurs.length).toBe(0);
+    expect(objet('branche').lueurs.length).toBe(0);
     expect(objet('lampadaire').bord).toBe('bas');
     expect(objet('lampions').bord).toBe('haut');
+  });
+
+  it('le premier plan ne montre aucune coupe nette : ce qui était coupé sur la planche passe derrière le bord de l’écran', () => {
+    const images = imagesDevant();
+    const devant = premierPlanDuVol();
+    premierPlanEnImages(devant, images);
+    for (const temps of LES_TEMPS) {
+      for (const o of devant[temps]?.objets ?? []) {
+        // Sur chaque côté, jamais COUPE_MIN pixels pleins d'affilée.
+        for (const x of [0, o.toile.l - 1]) {
+          let suite = 0;
+          for (let y = 0; y < o.toile.h; y++) {
+            suite = o.toile.px[y * o.toile.l + x] ? suite + 1 : 0;
+            expect(suite, `${o.nom}, colonne ${x}, rangée ${y}`).toBeLessThan(COUPE_MIN);
+          }
+        }
+        // Il garde au moins les deux cinquièmes de son image (du toit : le faîte, la cheminée, la girouette).
+        const brute = images[o.nom as NomDevant]!;
+        expect(o.toile.h * 5, o.nom).toBeGreaterThanOrEqual(brute.h * 2);
+      }
+    }
+    // La branche sciée monte d'en bas, son tronc sous l'écran ; le toit aussi, dont on ne voit plus que le faîte.
+    const objet = (nom: string) => LES_TEMPS.flatMap((t) => devant[t]?.objets ?? []).find((o) => o.nom === nom)!;
+    expect(objet('branche').bord).toBe('bas');
+    expect(objet('toit').bord).toBe('bas');
+    expect(objet('glacons').bord).toBe('haut');
+    // Les images que rien ne peut sauver ne passent jamais.
+    for (const temps of LES_TEMPS) for (const nom of ['cerf-volant', 'enseigne', 'nuage'] as const) expect(DEVANT_PAR_TEMPS[temps]).not.toContain(nom);
+    expect(coupeDe(images.enseigne!)).not.toBeNull();
+    expect(sansSaCoupe(images.enseigne!, 'haut').otees * 2).toBeGreaterThan(images.enseigne!.h);
   });
 
   it('les choses étranges passent chacune une fois, dans leur temps, et la lune accompagne toute la nuit', () => {

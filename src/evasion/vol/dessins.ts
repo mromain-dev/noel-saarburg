@@ -4,7 +4,7 @@
  * Chaque dessin est une petite toile de numéros de teinte (0 : transparent), faite une fois au départ :
  * - le décor, en bandes qui se répètent : les nuages, les collines et le château, les toits de Saarburg, la Sarre,
  *   les montagnes, la forêt, les grands sapins, la mer de nuages du matin ;
- * - la sortie, une seule fois : le mur de la grande maison et sa fenêtre, la cascade, le pont ;
+ * - la sortie, une seule fois : le mur de la grande maison et sa fenêtre, le pont ;
  * - les lutins (la navette est calculée à part, `navette3d.ts`) : les papillotes et les sucettes qui volent, les ombres
  *   à chapeau et leurs corbeaux, le chapeau qui tombe en tournant, les barreaux, les ailes,
  *   la bouteille qui flotte, le sapin illuminé suspendu. L'éclat d'un bonbon est un effet, calculé à l'image (`rendu.ts`).
@@ -523,7 +523,7 @@ function merDeNuages(nom: string, l: number, h: number, haut: number, vitesse: n
   return bande(nom, t, haut, vitesse, teintes);
 }
 
-// ---------- La sortie : le mur, la fenêtre, la cascade, le pont ----------
+// ---------- La sortie : le mur, la fenêtre, le pont ----------
 
 /** La fenêtre aux barreaux, dans la toile de la sortie (et donc à l'écran au départ, la sortie allant à la vitesse 1). */
 export const FENETRE = { x: 30, y: 104, l: 64, h: 50 } as const;
@@ -534,9 +534,9 @@ export const BARREAUX: readonly number[] = [42, 54, 66, 78];
 export const LONGUEUR_DE_LA_SORTIE = 1500 + 456 + 40;
 
 /**
- * La sortie : la grande maison, sa fenêtre allumée, la cascade qui tombe du rocher, le pont de pierre.
+ * La sortie : la grande maison, sa fenêtre allumée, le pont de pierre.
  * Numéros : 1 contour, 2 et 3 la pierre, 4 le joint, 5 et 6 la neige, 7 et 8 la lumière de la pièce,
- * 9 à 12 l'eau qui tombe (elle tourne), 13 l'écume, 14 la lanterne, 15 le rocher sombre.
+ * 9 à 13 et 15 ne servent plus (la cascade et son rocher, ôtés le 20 décembre 2026), 14 la lanterne.
  */
 function sortie(): Bande {
   const l = LONGUEUR_DE_LA_SORTIE;
@@ -565,18 +565,8 @@ function sortie(): Bande {
   // Une seconde fenêtre, plus haut, éteinte.
   rectangle(t, 70, 8, 22, 26, 1);
   rectangle(t, 72, 10, 18, 22, 4);
-  // Le rocher de la cascade, et l'eau qui en tombe dans la Sarre.
-  const cx = 420;
-  for (let y = 30; y < h; y++) {
-    const demi = 34 + (y - 30) * 0.32 + Math.sin(y * 0.21) * 4;
-    for (let x = Math.round(cx - demi); x <= cx + demi; x++) poser(t, x, y, (x + y * 2) % 13 === 0 ? 4 : 15);
-  }
-  for (let y = 26; y < 34; y++) for (let x = cx - 30; x <= cx + 30; x++) poser(t, x, y, y < 29 ? 6 : 5);
-  for (let y = 32; y < h; y++) {
-    const demi = 10 + (y - 32) * 0.06;
-    for (let x = Math.round(cx - demi); x <= cx + demi; x++) poser(t, x, y, 9 + (((y >> 1) + ((x * 5) % 4)) & 3));
-  }
-  for (let x = cx - 26; x <= cx + 26; x++) for (let y = h - 5; y < h; y++) if ((x * 5 + y) % 3 !== 0) poser(t, x, y, 13);
+  // Il y avait ici le rocher de la cascade, dessiné par code : à côté de la ville peinte, il faisait une masse sombre au
+  // bord déchiqueté, comme une erreur d'affichage (vu par Mathieu, le 20 décembre 2026). Il n'est plus là.
   // Le pont : un tablier sous la neige, trois arches, deux lanternes.
   const p0 = 820;
   const p1 = 1180;
