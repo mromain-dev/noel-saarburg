@@ -1,7 +1,7 @@
 # L'évasion (épreuve 5, la navette)
 
 Conçue le 2 décembre 2026 ([mondes.md](mondes.md)), précisée le 6 décembre 2026 pour le fil ([progression.md](progression.md)).
-Deux lots de [PLAN_FIL.md](../PLAN_FIL.md) : le vol (lot 5) d'abord, la partie à pied (lot 8) ensuite. La logique du vol est faite (étape 1).
+Deux lots de [PLAN_FIL.md](../PLAN_FIL.md) : le vol (lot 5) d'abord, la partie à pied (lot 8) ensuite. Le vol est fini et dans le fil (20 décembre 2026) ; la forteresse reste à faire.
 
 ## En bref
 
@@ -127,9 +127,9 @@ Aucun jouet ne ressemble à un jouet de marque. Aucune lettre, aucun logo.
    - Dans « Le ciel », rien ne peut toucher la navette.
    - La navette ne sort jamais de l'écran. La même graine et les mêmes actions donnent le même vol.
 2. **L'écran, dessiné par code.** `src/evasion/vol/rendu.ts`, `src/scenes/EvasionScene.ts`, l'adresse `#evasion` (et `#vol`). **Faite** (session N3, 19 décembre 2026).
-3. **Le ciel, l'aube, la neige.**
-4. **Les images.**
-5. **Le son, la musique, le looping, la fin** : `halteFinie(this, 'evasion')`.
+3. **Le ciel, l'aube, la neige.** **Faite** (session N7, 20 décembre 2026).
+4. **Les images.** **Faite** (session N7, 20 décembre 2026).
+5. **Le son, la musique, le looping, la fin** : `halteFinie(this, 'evasion')`. **Faite** (session N7, 20 décembre 2026).
 
 ## Les étapes de la forteresse (lot 8)
 
@@ -166,7 +166,7 @@ Les tests (`tests/evasion-vol.test.ts`) : un pilote de test qui esquive et tire 
 
 **La mesure** : un pas prend environ 0,2 µs sur PC et ne jette presque rien (moins d'un octet par pas, seulement quand un ennemi entre). Deux pièges évités, à retenir pour la suite : une petite fonction qui rend un nombre à virgule (`borne`) et un `? :` qui mêle un entier et un nombre à virgule font jeter de la mémoire à chaque appel. Dans le code d'un pas, on écrit `Math.max(a, Math.min(b, v))`.
 
-**Le vol, étape 2 : faite** (session N3, 19 décembre 2026). L'écran, le décor dessiné par code, les poses de la navette en images. On l'ouvre par l'adresse terminée par `#evasion` (ou `#vol`). Il n'est pas encore dans le fil : c'est la session N7.
+**Le vol, étape 2 : faite** (session N3, 19 décembre 2026). L'écran, le décor dessiné par code, les poses de la navette en images. On l'ouvre par l'adresse terminée par `#evasion` (ou `#vol`). Il n'était pas encore dans le fil : il y est depuis la session N7.
 
 - `dessins.ts` : le décor dessiné par code, en bandes qui se répètent, chacune avec sa vitesse, sa teinte et ses cycles de couleurs, et les lutins.
   - La sortie : le mur de la forteresse, la fenêtre aux quatre barreaux, la cascade qui coule par cycle, le pont et ses lanternes. Une bande qui ne se répète pas.
@@ -225,7 +225,7 @@ Les tests (`tests/evasion-rendu.test.ts`) : chaque temps, avec et sans images, r
 
 **La mesure** : une image prend 0,4 ms en moyenne dans le navigateur, 2,8 ms au plus (moins de 6 ms dans le test), et ne jette aucune mémoire (moins de 8 octets par image, mesuré).
 
-**Les images** : les prompts des sept planches (la Sarre et les sapins par plans, les bonbons et les ombres, la navette refaite, les nuages et le ciel, le premier plan, les choses étranges et douces) sont dans [prompts-gemini.md](prompts-gemini.md), partie X (la « partie S » du plan de Noël : la lettre S y était prise). La planche des bonbons et des ombres est déjà dans `assets/evasion/couches.json`.
+**Les images** : les prompts des sept planches (la Sarre et les sapins par plans, les bonbons et les ombres, la navette refaite, les nuages et le ciel, le premier plan, les choses étranges et douces) sont dans [prompts-gemini.md](prompts-gemini.md), partie X (la « partie S » du plan de Noël : la lettre S y était prise). Toutes reçues le 20 décembre 2026, et dans le jeu (ci-dessous, « étapes 3 à 5 »).
 
 ### La musique du vol
 
@@ -296,4 +296,27 @@ C. Ce qui fonctionne déjà, en trois lignes au plus.
 Pas de compliments généraux. « Incertain » si tu ne peux pas trancher.
 ```
 
-À faire ensuite, session N7 (étapes 3 à 5) : la neige qui tombe, le soleil qui se lève, les deux silhouettes dans la verrière, les images reçues à la place des dessins, la musique (faite en N4 : la brancher, ci-dessus), le looping à l'écran avec son bruitage, la fin, `halteFinie(this, 'evasion')` et la ligne dans `SCENES`.
+### Le vol, étapes 3 à 5 : faites
+
+Session N7 du plan de Noël, 20 décembre 2026. **Le vol est fini, et il est dans le fil** : après la cinquième étape de la route, le passage mène au vol ; au bout du ciel, `halteFinie(this, 'evasion')`, puis le passage (`SCENES.evasion = 'evasion'`, `src/scenes/fil.ts`). Le parc n'existe pas encore : après le vol, l'écran « À suivre ».
+
+- **Les images de Gemini** à la place des dessins (planches X1 à X7, [prompts-gemini.md](prompts-gemini.md), partie X) :
+  - Les décors en bandes : les collines et le château, les toits, le quai, les montagnes, la forêt, les grands sapins, les nuages hauts et bas, la mer de nuages sur trois plans (`assets/evasion/decor-couches.json`, palette `vol.palette.json`). La sortie, la Sarre et les nuées du matin restent dessinées par code : l'eau coule par cycles de couleurs.
+  - Les bonbons, les corbeaux, les ombres et leurs chapeaux (`bonbons-couches.json`, sur leur palette).
+  - Le premier plan : onze objets sur douze (`objets-couches.json`), quatre par temps. La sortie : les glaçons, l'enseigne, le linge, les lampions. La Sarre : le lampadaire, les lampions, la branche, le toit. Les sapins : le rameau, la cime, la lanterne, le cerf-volant. Le jeu trouve seul leurs lampes dans l'image et leur pose un halo (`lampesDe`, `images.ts`). Toujours rien devant dans le ciel : la mèche de nuage avait un bord coupé droit.
+  - Les choses étranges, chacune **une seule fois**, glissent derrière une bande du décor, leurs fenêtres allumées (`PASSAGES_ETRANGES`, `rendu.ts`). Dans la Sarre : la grande roue arrêtée, la barque, le manège. Dans les sapins : la roulotte, la porte toute seule, le cheval de bois, le bonhomme de neige. Dans le ciel : le clocher, le phare et l'escalier posés sur la mer de nuages, et la montgolfière qui monte (le code la rogne de son nuage).
+  - `?dessins` garde tout dessiné par code, pour comparer.
+- **La lune** (X7), trop grande, suit l'enfant toute la nuit, presque immobile, dans un voile de brume. Au matin, elle se couche derrière la mer de nuages (`LUNE`, `rendu.ts`).
+- **L'aube** : dans le ciel, le soleil sort de la mer de nuages et monte, dans une grande lueur douce (`SOLEIL`, un effet calculé).
+- **La neige** tombe sur trois plans : cent vingt flocons au loin, cinquante-six au milieu, quatorze petits cristaux devant la navette. Chaque plan glisse avec le décor, à sa vitesse. Elle est plus clairsemée à la sortie et cesse en cinq secondes au-dessus des nuages (`NEIGE`, `rendu.ts`).
+- **La cabine** : la verrière de la navette s'allume d'une lumière chaude, et on y voit deux têtes, une grande et une petite devant (`peuplerLaVerriere`, `images.ts`). Aucun visage : deux ombres, côte à côte.
+- **La musique** (faite en N4) est branchée comme prévu ci-dessus. Elle part avec le vol, se recale à chaque motif, s'efface à la défaite et repart à la reprise. Chaque looping joue son petit air.
+- **La fin** : au bout du ciel, plus rien ne vient. La navette finit son looping, se remet à plat et file vers le soleil (`envolee`, `vol.ts`). L'image devient lumière en deux secondes et demie (`FIN_EN_BLANC`), reste blanche une demi-seconde (`APRES_LA_FIN`), puis le passage.
+
+Les tests ajoutés : le premier plan en images et ses lampes ; chaque chose étrange passe une fois ; la lune couchée au bout du ciel ; la verrière, ses deux têtes, la petite devant ; le soleil et la neige ; la fin qui devient lumière ; `envolee` (la navette va vers le soleil, le looping se finit, plus aucun événement, le décor continue de défiler). L'écran entier, avec toutes les images, tient toujours en 256 couleurs par ligne pour le pixel art.
+
+**La mesure** : une image prend 1,15 ms dans la sortie et la Sarre, 1 ms dans les sapins, 0,8 ms dans le ciel (navigateur sans fenêtre), et ne jette pas de mémoire (environ 2 octets par image, sous les 8 du test). Le piège de la session : un nombre à virgule passé d'une fonction à l'autre dans le dessin fait jeter de la mémoire ; on le range dans un champ (`this.d`, `this.fraction`) ou on passe un entier (`d256`).
+
+**Ce que l'enfant reçoit** : il n'est plus seul dans la cabine ; quelqu'un est assis à côté de lui. Partout, des lumières restées allumées. La lune l'accompagne toute la nuit. Et au bout, il vole droit dans le lever du soleil : la nuit est finie, et il n'a pas eu peur.
+
+À essayer par Mathieu : la fin en lumière (trop longue, trop courte ?), la place des choses étranges, la taille des deux têtes dans la verrière.

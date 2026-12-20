@@ -18,7 +18,7 @@ Les 689 tests passent. Le jeu publié se joue de la bouteille au chat, puis la r
 | Le passage (la disquette) | tout | rien |
 | La route | les cinq étapes, la radio, la voix ; dans le fil, une étape à la fois, la voix hachée à l'étape 1 (N1, 19 déc.) | rien |
 | La plaine | tout (logique, écran, images, neige qui tombe, lueurs, musique, défaite, fin mise en scène, pilote complet, dans `SCENES`, N2, 19 déc.) | rien |
-| Le vol | la logique ; les poses de la navette en images ; l'écran et le décor dessinés par code (N3, 19 déc.) ; la musique et le looping (N4, 20 déc.) | le ciel et l'aube, la neige, la musique à brancher, la fin, `SCENES` (N7) |
+| Le vol | tout (logique, écran, toutes les images de Gemini, la lune et l'aube, la neige, la cabine éclairée, musique et looping, la fin dans la lumière, dans `SCENES`, N7, 20 déc.) | rien |
 | Les étangs | la glisse, les 3 étangs, les chenaux, les 13 étoiles, la fin, l'aide (N5, 20 déc.) ; l'enfant en images (pas encore branché) | l'écran complet, la vue d'ensemble, la musique, `SCENES` (N8, N9) |
 | La chambre | trois petites images (les sièges, deux traces) ; l'ébauche de Canva | tout le code |
 | La fin | une proposition (partie 3) | le texte de Mathieu, puis tout |
@@ -52,7 +52,7 @@ Une session fait une ligne, et seulement elle. Les lignes d'un même jour avance
 | N4 | sam. 19 – lun. 21 | **La musique du vol** (E1) : la Sarre, les sapins, le ciel, le looping ; elle cite l'air de la route. | | **faite** (20 déc.) |
 | N5 | dim. 20 – lun. 21 | **Les étangs, la carte** (D2, réduite) : trois étangs (le petit, le grand, celui de la lune), treize étoiles, les chenaux ; un joueur de test les ramasse toutes. | | **faite** (20 déc.) |
 | N6 | lun. 21 | **La fin** (A7, courte) : `FinScene` et `src/fin/` ; elle remplace « À suivre ». **Fin du palier 1.** | N1, N2 ; la réponse de Mathieu | à faire |
-| N7 | lun. 21 – mar. 22 | **Le vol fini** (étapes 3 à 5, sessions C3 et C4) : le ciel et l'aube, la neige, le looping, la musique, la fin, `halteFinie(this, 'evasion')`, sa ligne dans `SCENES`. **Palier 2.** | N3, N4 | à faire |
+| N7 | lun. 21 – mar. 22 | **Le vol fini** (étapes 3 à 5, sessions C3 et C4) : le ciel et l'aube, la neige, le looping, la musique, la fin, `halteFinie(this, 'evasion')`, sa ligne dans `SCENES`. **Palier 2.** | N3, N4 | **faite** (20 déc.) |
 | N8 | lun. 21 – mar. 22 | **Les étangs finis** (étapes 3 à 6, réduites, sessions D3 et D4) : l'écran complet, les traits des patins, l'enfant en images, la vue d'ensemble de la fin, le son, sa ligne dans `SCENES`. **Palier 3.** | N5 | à faire |
 | N9 | lun. 21 | **La musique des étangs** (E3). | | à faire |
 | N10 | mar. 22 | **Le regard sur la chambre** : l'image fixe et le fondu de palette dans le passage (si Mathieu dit oui). | | à faire |
@@ -127,7 +127,7 @@ Pour ouvrir une de ces sessions : le message de la partie 11, en écrivant « la
 | 7 | La route, étape 4 (1996) | 1 | faite, à brancher | |
 | 8 | **La plaine** | 3 | à faire | [docs/plaine.md](docs/plaine.md) |
 | 9 | La route, étape 5 (1986) | 1 | faite, à brancher | |
-| 10 | **L'évasion, le vol** | 4 | à faire | [docs/evasion.md](docs/evasion.md), partie B |
+| 10 | **L'évasion, le vol** | 4 | **faite** (20 déc., N7) | [docs/evasion.md](docs/evasion.md), partie B |
 | | *Le parc, à jouer* | | après Noël | [docs/parc.md](docs/parc.md) |
 | 11 | **La fin** | | à écrire, puis à faire | partie 3 de ce plan |
 
@@ -217,8 +217,8 @@ Cinq pistes avancent en même temps, chacune dans ses dossiers ([PLAN_FIL.md](PL
 | B4 | La plaine | Étapes 4 et 6 : les images, la fin | B3 ; les images | 18 déc. | images faites (13 déc.) ; la fin : N2 |
 | C1 | Le vol | Étape 1 : la logique | | 11 déc. | **faite** (10 déc.) |
 | C2 | Le vol | Étape 2 : l'écran dessiné par code, `#evasion` ; écrire ses prompts | C1 | 13 déc. | **faite** (19 déc., session N3) |
-| C3 | Le vol | Étape 3 : le ciel, l'aube, la neige | C2 | 15 déc. | à faire |
-| C4 | Le vol | Étapes 4 et 5 : les images, le looping, la fin | C3 ; les images | 18 déc. | à faire |
+| C3 | Le vol | Étape 3 : le ciel, l'aube, la neige | C2 | 15 déc. | **faite** (20 déc., session N7) |
+| C4 | Le vol | Étapes 4 et 5 : les images, le looping, la fin | C3 ; les images | 18 déc. | **faite** (20 déc., session N7) |
 | D1 | Les étangs | Étape 1 : la glisse, et un écran d'essai à régler avec Mathieu | | 12 déc. | **faite** (10 déc.) |
 | D2 | Les étangs | Étape 2 : les étangs, les étoiles, la glace mince | D1 | 14 déc. | à faire |
 | D3 | Les étangs | Étape 3 : l'écran complet, les traits, la vue d'ensemble ; écrire ses prompts | D2 | 16 déc. | à faire |
