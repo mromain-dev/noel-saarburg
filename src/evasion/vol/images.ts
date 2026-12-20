@@ -9,6 +9,7 @@
  * au nez en bas à droite (8), en passant par le haut et sur le dos.
  */
 
+import type { Bande, DecorDuVol } from './dessins';
 import type { Pose } from './etat';
 
 /** Une image en couleurs : des mots de 32 bits RGBA (petit-boutiste) ; opacité sous la moitié : rien. */
@@ -109,4 +110,159 @@ export function imageDeLaPose(n: NavetteEnImages, pose: Pose, roulis: number, an
   const poses = roulis > 0 ? n.roulis.length - 1 - n.aPlat : n.aPlat;
   const rang = n.aPlat + Math.round((Math.max(-2, Math.min(2, roulis)) * poses) / 2);
   return n.roulis[Math.max(0, Math.min(n.roulis.length - 1, rang))];
+}
+
+// ---------- Le décor en images ----------
+
+/**
+ * Les bandes du décor qu'une image peut remplacer (assets/evasion/decor-<nom>.png, `npm run couches --
+ * assets/evasion/decor-couches.json`, d'après les planches X1, X2 et X5 de Gemini). Les autres (la Sarre et ses reflets,
+ * la sortie, les nuées du matin) restent dessinées par code.
+ */
+export const NOMS_DU_DECOR = [
+  'collines',
+  'toits',
+  'quai',
+  'montagnes',
+  'foret',
+  'grands-sapins',
+  'nuages-hauts',
+  'nuages-bas',
+  'mer-loin',
+  'mer-milieu',
+  'mer-pres',
+] as const;
+export type NomDuDecor = (typeof NOMS_DU_DECOR)[number];
+
+/**
+ * La nuit posée sur une bande, une fois pour toutes : Gemini a peint certains plans trop clairs pour le ciel
+ * de la nuit (les montagnes, presque blanches). `f` : la part de lumière gardée ; le bleu en garde un peu plus.
+ */
+export const NUIT_DU_DECOR: Partial<Record<NomDuDecor, number>> = {
+  collines: 0.8,
+  montagnes: 0.62,
+  foret: 0.86,
+  'grands-sapins': 0.9,
+};
+
+/**
+ * Ce qu'une bande remonte à l'écran, en pixels, par rapport au pied de celle dessinée par code : les toits de Gemini
+ * sont plus hauts et plus serrés, les collines montent pour que le château dépasse.
+ */
+export const HAUSSE_DU_DECOR: Partial<Record<NomDuDecor, number>> = {
+  collines: 30,
+};
+
+/** Une lampe allumée : un pixel chaud et très clair (la lanterne d'un lampadaire, pas une fenêtre orangée). */
+function estUneLampe(c: number): boolean {
+  const r = c & 255;
+  const g = (c >>> 8) & 255;
+  const b = (c >>> 16) & 255;
+  return r >= 220 && g >= 170 && b <= 170 && r - b >= 70;
+}
+
+function assombrir(c: number, f: number): number {
+  const r = Math.round((c & 255) * f);
+  const g = Math.round(((c >>> 8) & 255) * f);
+  const b = Math.round(((c >>> 16) & 255) * Math.min(1, f + 0.1));
+  return ((255 << 24) | (b << 16) | (g << 8) | r) | 0;
+}
+
+/**
+ * Une bande du décor faite d'une image, à la place de celle dessinée par code : même nom, même vitesse, même pied
+ * à l'écran (son bas reste où était le bas de l'autre). L'image devient une toile de numéros et sa famille de teintes,
+ * comme les dessins : le reste du rendu ne voit pas la différence. Ses lampes (le quai) gardent leur halo :
+ * elles se retrouvent dans l'image, une par groupe de colonnes. Ses coupes (les toits) : les colonnes les plus basses.
+ * Rien si l'image a plus de 255 teintes (une toile n'en porte pas plus).
+ */
+export function bandeEnImage(b: Bande, img: ImageEnCouleurs, nuit = 1, hausse = 0): Bande | null {
+  const { l, h } = img;
+  const px = new Uint8Array(l * h);
+  const rangs = new Map<number, number>();
+  const teintes: number[] = [0];
+  for (let i = 0; i < l * h; i++) {
+    const c = img.px[i];
+    if (c >>> 24 < 128) continue;
+    const mot = (c | 0xff000000) | 0;
+    let k = rangs.get(mot);
+    if (k === undefined) {
+      k = teintes.length;
+      if (k > 255) return null;
+      rangs.set(mot, k);
+      teintes.push(nuit < 1 && !estUneLampe(mot) ? assombrir(mot, nuit) : mot);
+    }
+    px[i] = k;
+  }
+  const base = Int32Array.from(teintes);
+  const nouvelle: Bande = {
+    nom: b.nom,
+    toile: { l, h, px },
+    haut: b.haut + b.toile.h - h - hausse,
+    vitesse: b.vitesse,
+    teintes: base.slice(),
+    base,
+    cycles: [],
+    repete: b.repete,
+  };
+  // Les lampes : des groupes de colonnes qui portent un pixel de lampe, dans la moitié haute.
+  if (b.lueurs) {
+    const lueurs: number[] = [];
+    let debut = -1;
+    let somme = 0;
+    let n = 0;
+    for (let x = 0; x <= l; x++) {
+      let ici = false;
+      if (x < l)
+        for (let y = 0; y < h >> 1; y++)
+          if (estUneLampe(img.px[y * l + x])) {
+            ici = true;
+            somme += y;
+            n++;
+          }
+      if (ici && debut < 0) debut = x;
+      if (!ici && debut >= 0) {
+        lueurs.push((debut + x - 1) >> 1, Math.round(somme / n));
+        debut = -1;
+        somme = 0;
+        n = 0;
+      }
+    }
+    nouvelle.lueurs = Int16Array.from(lueurs);
+  }
+  // Les coupes : là où le haut du dessin est le plus bas (entre deux pignons).
+  if (b.coupes) {
+    const sommets = new Int32Array(l);
+    let plusHaut = h;
+    let plusBas = 0;
+    for (let x = 0; x < l; x++) {
+      let y = 0;
+      while (y < h && px[y * l + x] === 0) y++;
+      sommets[x] = y;
+      plusHaut = Math.min(plusHaut, y);
+      plusBas = Math.max(plusBas, y);
+    }
+    const seuil = plusHaut + ((plusBas - plusHaut) * 2) / 3;
+    nouvelle.coupes = new Uint8Array(l);
+    for (let x = 0; x < l; x++) if (sommets[x] >= seuil) nouvelle.coupes[x] = 1;
+  }
+  return nouvelle;
+}
+
+/** Remplace dans le décor chaque bande dont l'image est là (une bande partagée par deux temps l'est des deux côtés). */
+export function decorEnImages(decor: DecorDuVol, images: Partial<Record<NomDuDecor, ImageEnCouleurs>>): void {
+  const faites = new Map<Bande, Bande>();
+  for (const temps of ['sortie', 'sarre', 'sapins', 'ciel'] as const) {
+    const bandes = decor[temps];
+    for (let i = 0; i < bandes.length; i++) {
+      const b = bandes[i];
+      let n = faites.get(b);
+      if (n === undefined) {
+        const nom = b.nom as NomDuDecor;
+        const img = (NOMS_DU_DECOR as readonly string[]).includes(nom) ? images[nom] : undefined;
+        n = (img && bandeEnImage(b, img, NUIT_DU_DECOR[nom] ?? 1, HAUSSE_DU_DECOR[nom] ?? 0)) || b;
+        faites.set(b, n);
+      }
+      bandes[i] = n;
+    }
+  }
 }

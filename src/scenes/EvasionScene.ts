@@ -5,7 +5,7 @@ import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
 import { commandesVides, type DoigtDuVol, lireLesCommandes } from '../evasion/vol/commandes';
 import { type EtatDuVol, volNeuf } from '../evasion/vol/etat';
-import { type ImageEnCouleurs, NOMS_DE_LA_NAVETTE, type NomDeLaNavette, type NavetteEnImages, navetteEnImages } from '../evasion/vol/images';
+import { type ImageEnCouleurs, NOMS_DE_LA_NAVETTE, NOMS_DU_DECOR, type NomDeLaNavette, type NomDuDecor, type NavetteEnImages, navetteEnImages } from '../evasion/vol/images';
 import { RenduDuVol } from '../evasion/vol/rendu';
 import { RECIT_DE_LA_DEFAITE } from '../evasion/vol/textes';
 import { LES_TEMPS, type Temps } from '../evasion/vol/vagues';
@@ -74,7 +74,8 @@ export class EvasionScene extends Phaser.Scene {
     if (this.textures.exists('evasion')) this.textures.remove('evasion');
     this.surcouche = this.textures.addCanvas('evasion', canvas)!;
     this.add.image(0, 0, 'evasion').setOrigin(0);
-    this.rendu = new RenduDuVol(this.etat, params.has('dessins') ? null : this.navetteEnImages());
+    const dessins = params.has('dessins');
+    this.rendu = new RenduDuVol(this.etat, dessins ? null : this.navetteEnImages(), dessins ? null : this.decorEnImages());
 
     // Le clavier se lit par place de touche (AZERTY et QWERTY jouent pareil).
     const bas = (e: KeyboardEvent) => {
@@ -114,18 +115,34 @@ export class EvasionScene extends Phaser.Scene {
   private navetteEnImages(): NavetteEnImages | null {
     const images: Partial<Record<NomDeLaNavette, ImageEnCouleurs>> = {};
     for (const nom of NOMS_DE_LA_NAVETTE) {
-      const cle = `evasion-navette-${nom}`;
-      if (!this.textures.exists(cle)) return null;
-      const source = this.textures.get(cle).getSourceImage() as HTMLImageElement;
-      const tampon = document.createElement('canvas');
-      tampon.width = source.width;
-      tampon.height = source.height;
-      const tctx = tampon.getContext('2d', { willReadFrequently: true })!;
-      tctx.drawImage(source, 0, 0);
-      const p = tctx.getImageData(0, 0, source.width, source.height);
-      images[nom] = { l: p.width, h: p.height, px: new Uint32Array(p.data.buffer) };
+      const img = this.lireLImage(`evasion-navette-${nom}`);
+      if (!img) return null;
+      images[nom] = img;
     }
     return navetteEnImages(images);
+  }
+
+  /** Les bandes du décor dont l'image est convertie (les autres restent dessinées par code). */
+  private decorEnImages(): Partial<Record<NomDuDecor, ImageEnCouleurs>> {
+    const images: Partial<Record<NomDuDecor, ImageEnCouleurs>> = {};
+    for (const nom of NOMS_DU_DECOR) {
+      const img = this.lireLImage(`evasion-decor-${nom}`);
+      if (img) images[nom] = img;
+    }
+    return images;
+  }
+
+  /** Une image chargée, en mots de couleur ; rien si elle n'est pas là. */
+  private lireLImage(cle: string): ImageEnCouleurs | null {
+    if (!this.textures.exists(cle)) return null;
+    const source = this.textures.get(cle).getSourceImage() as HTMLImageElement;
+    const tampon = document.createElement('canvas');
+    tampon.width = source.width;
+    tampon.height = source.height;
+    const tctx = tampon.getContext('2d', { willReadFrequently: true })!;
+    tctx.drawImage(source, 0, 0);
+    const p = tctx.getImageData(0, 0, source.width, source.height);
+    return { l: p.width, h: p.height, px: new Uint32Array(p.data.buffer) };
   }
 
   /** Le doigt posé (ou la souris enfoncée), en pixels du jeu. Les tableaux sont gardés d'un pas à l'autre. */

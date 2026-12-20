@@ -21,6 +21,8 @@
 //     sur une grille garde ses traits fins (l'anneau jaune des yeux du chat en peluche) ;
 //   - vote : true (ou "vote": true en tête du fichier, pour toutes ses couches ; une couche le refuse par "vote": false), pour prendre la teinte qui gagne dans chaque bloc au lieu de la moyenne : des bords nets et des couleurs
 //     franches pour une image de départ en gros pixels (entre la moyenne, plus douce, et plusProche, plus dur) ;
+//   - fondLarge : true (ou "fondLarge": true en tête du fichier), pour couper aussi le magenta mêlé au bord des dessins fins
+//     (le halo rose d'une grille, d'une branche nue, sur une planche de Gemini) ;
 //   - fondSombre : true, quand Canva a peint le fond d'un magenta plus sombre (#8c138f) que le magenta pur demandé ;
 //     ce violet sombre est alors coupé lui aussi (la planche des icônes de la ville) ;
 //   - eclat : de 0 à 1, la part de l'éclat (1 par défaut : des couleurs vives ; voir ECLAT dans outils-images.mjs) ;
@@ -52,8 +54,13 @@ const BRUME = depuisHex(reglages.brume ?? '#141a4a');
 
 /** Le magenta sombre que Canva peint parfois à la place du magenta pur : rouge et bleu égaux, presque pas de vert. */
 const estMagentaSombre = (r, g, b) => estMagenta(r, g, b) || (r > 110 && b > 110 && g < 50 && Math.abs(r - b) < 30);
+/**
+ * Le magenta mêlé au bord d'un dessin (le halo d'un JPEG de Gemini autour d'une grille fine, d'une branche nue) :
+ * rouge et bleu bien au-dessus du vert, et proches l'un de l'autre. Les murs violets sombres n'y tombent pas (trop de bleu).
+ */
+const estMagentaMele = (r, g, b) => estMagenta(r, g, b) || (r > 90 && r - g > 60 && b - g > 60 && Math.abs(r - b) < 70);
 /** Le test du fond pour une couche. */
-const fondDe = (couche) => (couche?.fondSombre ? estMagentaSombre : estMagenta);
+const fondDe = (couche) => (couche?.fondSombre ? estMagentaSombre : (couche?.fondLarge ?? reglages.fondLarge) ? estMagentaMele : estMagenta);
 
 /** Réduit au plus proche : chaque pixel prend le point du milieu de son bloc (NaN : le fond). */
 function auPlusProche(img, tw, th, estFond) {

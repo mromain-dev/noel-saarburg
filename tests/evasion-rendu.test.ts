@@ -6,7 +6,17 @@ import { premierEcran } from '../src/core/depart';
 import { commandesVides, lireLesCommandes } from '../src/evasion/vol/commandes';
 import { decorDuVol, premierPlanDuVol } from '../src/evasion/vol/dessins';
 import { type EtatDuVol, entrerDansLeTemps, rangDuRoulis, volNeuf } from '../src/evasion/vol/etat';
-import { type ImageEnCouleurs, NOMS_DE_LA_NAVETTE, type NomDeLaNavette, imageDeLaPose, navetteEnImages, rangDuLooping } from '../src/evasion/vol/images';
+import {
+  type ImageEnCouleurs,
+  NOMS_DE_LA_NAVETTE,
+  NOMS_DU_DECOR,
+  type NomDeLaNavette,
+  type NomDuDecor,
+  decorEnImages,
+  imageDeLaPose,
+  navetteEnImages,
+  rangDuLooping,
+} from '../src/evasion/vol/images';
 import { POSES_DU_LOOPING, calculerLaNavette } from '../src/evasion/vol/navette3d';
 import { ATTENTE_DE_LA_SORTIE, RenduDuVol, poserUneBande } from '../src/evasion/vol/rendu';
 import { RECIT_DE_LA_DEFAITE } from '../src/evasion/vol/textes';
@@ -43,6 +53,19 @@ function navette(): ReturnType<typeof navetteEnImages> {
   return navetteEnImages(imagesDeLaNavette());
 }
 
+/** Une image convertie du dépôt, en mots de couleur, comme l'écran la lirait. */
+function lirePng(chemin: string): ImageEnCouleurs {
+  const p = PNG.sync.read(readFileSync(chemin));
+  return { l: p.width, h: p.height, px: new Uint32Array(p.data.buffer, p.data.byteOffset, p.width * p.height) };
+}
+
+/** Les bandes du décor en images (assets/evasion/decor-*.png, des planches X1, X2 et X5). */
+function imagesDuDecor(): Partial<Record<NomDuDecor, ImageEnCouleurs>> {
+  const images: Partial<Record<NomDuDecor, ImageEnCouleurs>> = {};
+  for (const nom of NOMS_DU_DECOR) images[nom] = lirePng(`assets/evasion/decor-${nom}.png`);
+  return images;
+}
+
 /** Remplit l'écran : un bonbon de chaque sorte, une ombre qui guette, une ombre défaite, un bonbon qui éclate, des tirs. */
 function remplir(e: EtatDuVol): void {
   const poser = (i: number, sorte: 'papillote' | 'sucette' | 'ombre', phase: EtatDuVol['ennemis'][number]['phase'], x: number, y: number) =>
@@ -68,16 +91,17 @@ function auTemps(temps: Temps, dans: number, graine = 3): EtatDuVol {
 
 describe('Le vol : l’écran dessiné par code', () => {
   it(
-    'chaque temps peint tout l’écran, sous 256 couleurs par ligne, avec les images de la navette et sans elles',
+    'chaque temps peint tout l’écran, sous 256 couleurs par ligne, avec les images de la navette et du décor, et sans elles',
     () => {
       const poses = navette();
       expect(poses).not.toBeNull();
+      const decor = imagesDuDecor();
       for (const avecImages of [true, false])
         for (const temps of LES_TEMPS)
           for (const dans of [0, 10, ATTENTE_DE_LA_SORTIE + 30, Math.floor(DUREE[temps] / 2), DUREE[temps] - 1]) {
             const e = auTemps(temps, dans);
             if (temps !== 'ciel') remplir(e);
-            const rendu = new RenduDuVol(e, avecImages ? poses : null);
+            const rendu = new RenduDuVol(e, avecImages ? poses : null, avecImages ? decor : null);
             const { mots, octets } = image();
             rendu.dessiner(mots, 0.5);
             for (let i = 0; i < COTE; i++) if (mots[i] >>> 24 !== 255) throw new Error(`pixel vide en ${i % W}, ${Math.floor(i / W)} (${temps}, ${dans})`);
@@ -174,6 +198,33 @@ describe('Le vol : l’écran dessiné par code', () => {
     }
     expect(vus).toBeGreaterThan(10);
     expect(vus).toBeLessThan(110);
+  });
+
+  it('le décor en images : chaque bande garde sa vitesse et son pied, le quai ses lampes, les toits leurs coupes', () => {
+    const decor = decorDuVol();
+    const code = { sortie: decor.sortie.slice(), sarre: decor.sarre.slice(), sapins: decor.sapins.slice(), ciel: decor.ciel.slice() };
+    decorEnImages(decor, imagesDuDecor());
+    for (const temps of LES_TEMPS)
+      for (let i = 0; i < decor[temps].length; i++) {
+        const a = code[temps][i];
+        const b = decor[temps][i];
+        expect(b.nom).toBe(a.nom);
+        expect(b.vitesse).toBe(a.vitesse);
+        if ((NOMS_DU_DECOR as readonly string[]).includes(a.nom)) {
+          expect(b).not.toBe(a);
+          // Le pied reste où il était (les collines montent un peu, pour que le château dépasse des toits).
+          expect(a.haut + a.toile.h - (b.haut + b.toile.h)).toBe(a.nom === 'collines' ? 30 : 0);
+        } else expect(b).toBe(a);
+      }
+    // La sortie et la Sarre partagent toujours leurs bandes.
+    expect(decor.sortie[2]).toBe(decor.sarre[2]);
+    const quai = decor.sarre.find((b) => b.nom === 'quai')!;
+    expect(quai.lueurs!.length / 2).toBeGreaterThanOrEqual(3);
+    for (let k = 0; k < quai.lueurs!.length; k += 2) expect(quai.lueurs![k + 1]).toBeLessThan(quai.toile.h / 2);
+    const toits = decor.sarre.find((b) => b.nom === 'toits')!;
+    const coupes = toits.coupes!.reduce((n, c) => n + c, 0);
+    expect(coupes).toBeGreaterThan(10);
+    expect(coupes).toBeLessThan(toits.toile.l / 2);
   });
 
   it('dans « Le ciel », le jour se lève : le haut du ciel s’éclaircit et bleuit', () => {

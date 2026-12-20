@@ -35,7 +35,7 @@ import {
   premierPlanDuVol,
   type Toile,
 } from './dessins';
-import { type NavetteEnImages, type PoseDeLaNavette, imageDeLaPose } from './images';
+import { type ImageEnCouleurs, type NavetteEnImages, type NomDuDecor, type PoseDeLaNavette, decorEnImages, imageDeLaPose } from './images';
 import { calculerLaNavette } from './navette3d';
 import { DEFILEMENT, DUREE_DE_L_ECLAT } from './vol';
 import { DUREE, LES_TEMPS, type Temps } from './vagues';
@@ -266,8 +266,10 @@ export class RenduDuVol {
   constructor(
     private readonly etat: EtatDuVol,
     images: NavetteEnImages | null = null,
+    imagesDuDecor: Partial<Record<NomDuDecor, ImageEnCouleurs>> | null = null,
   ) {
     this.decor = decorDuVol();
+    if (imagesDuDecor) decorEnImages(this.decor, imagesDuDecor);
     this.devant = premierPlanDuVol();
     this.lutins = lutinsDuVol();
     this.navette = images ?? calculerLaNavette();

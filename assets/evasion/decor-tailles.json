@@ -1,0 +1,46 @@
+{
+  "decor-collines": [
+    607,
+    74
+  ],
+  "decor-toits": [
+    575,
+    105
+  ],
+  "decor-quai": [
+    571,
+    66
+  ],
+  "decor-montagnes": [
+    587,
+    74
+  ],
+  "decor-foret": [
+    583,
+    86
+  ],
+  "decor-grands-sapins": [
+    584,
+    98
+  ],
+  "decor-nuages-hauts": [
+    458,
+    46
+  ],
+  "decor-nuages-bas": [
+    523,
+    56
+  ],
+  "decor-mer-loin": [
+    353,
+    50
+  ],
+  "decor-mer-milieu": [
+    438,
+    62
+  ],
+  "decor-mer-pres": [
+    565,
+    80
+  ]
+}

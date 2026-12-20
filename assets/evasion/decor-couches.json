@@ -1,0 +1,133 @@
+{
+  "palette": "assets/evasion/vol.palette.json",
+  "tailles": "assets/evasion/decor-tailles.json",
+  "total": 200,
+  "chaudes": 40,
+  "fixes": [
+    "#eeeeff"
+  ],
+  "couches": [
+    {
+      "nom": "decor-collines",
+      "source": "assets/sources/vol-sarre-gemini.jpg",
+      "zone": [
+        0,
+        105,
+        2576,
+        314
+      ],
+      "hauteur": 74
+    },
+    {
+      "nom": "decor-toits",
+      "source": "assets/sources/vol-sarre-gemini.jpg",
+      "zone": [
+        0,
+        499,
+        2576,
+        470
+      ],
+      "hauteur": 105
+    },
+    {
+      "nom": "decor-quai",
+      "source": "assets/sources/vol-sarre-gemini.jpg",
+      "zone": [
+        0,
+        1066,
+        2576,
+        298
+      ],
+      "hauteur": 66
+    },
+    {
+      "nom": "decor-montagnes",
+      "source": "assets/sources/vol-sapins-gemini.jpg",
+      "zone": [
+        0,
+        157,
+        2576,
+        325
+      ],
+      "hauteur": 74
+    },
+    {
+      "nom": "decor-foret",
+      "source": "assets/sources/vol-sapins-gemini.jpg",
+      "zone": [
+        0,
+        586,
+        2576,
+        380
+      ],
+      "hauteur": 86
+    },
+    {
+      "nom": "decor-grands-sapins",
+      "source": "assets/sources/vol-sapins-gemini.jpg",
+      "zone": [
+        0,
+        1017,
+        2576,
+        432
+      ],
+      "hauteur": 98
+    },
+    {
+      "nom": "decor-nuages-hauts",
+      "source": "assets/sources/vol-ciel-gemini.jpg",
+      "zone": [
+        0,
+        128,
+        2576,
+        259
+      ],
+      "hauteur": 46
+    },
+    {
+      "nom": "decor-nuages-bas",
+      "source": "assets/sources/vol-ciel-gemini.jpg",
+      "zone": [
+        0,
+        594,
+        2576,
+        276
+      ],
+      "hauteur": 56
+    },
+    {
+      "nom": "decor-mer-loin",
+      "source": "assets/sources/vol-ciel-gemini.jpg",
+      "zone": [
+        0,
+        1084,
+        2576,
+        365
+      ],
+      "hauteur": 50
+    },
+    {
+      "nom": "decor-mer-milieu",
+      "source": "assets/sources/vol-ciel-gemini.jpg",
+      "zone": [
+        0,
+        1084,
+        2576,
+        365
+      ],
+      "hauteur": 62
+    },
+    {
+      "nom": "decor-mer-pres",
+      "source": "assets/sources/vol-ciel-gemini.jpg",
+      "zone": [
+        0,
+        1084,
+        2576,
+        365
+      ],
+      "hauteur": 80
+    }
+  ],
+  "fondLarge": true
+}
