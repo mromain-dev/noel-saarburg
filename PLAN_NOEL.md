@@ -18,7 +18,7 @@ Les 689 tests passent. Le jeu publié se joue de la bouteille au chat, puis la r
 | Le passage (la disquette) | tout | rien |
 | La route | les cinq étapes, la radio, la voix ; dans le fil, une étape à la fois, la voix hachée à l'étape 1 (N1, 19 déc.) | rien |
 | La plaine | tout (logique, écran, images, neige qui tombe, lueurs, musique, défaite, fin mise en scène, pilote complet, dans `SCENES`, N2, 19 déc.) | rien |
-| Le vol | la logique ; les poses de la navette en images | l'écran, le décor, le ciel et l'aube, la musique, la fin |
+| Le vol | la logique ; les poses de la navette en images ; l'écran et le décor dessinés par code (N3, 19 déc.) ; la musique et le looping (N4, 20 déc.) | le ciel et l'aube, la neige, la musique à brancher, la fin, `SCENES` (N7) |
 | Les étangs | la glisse, les 3 étangs, les chenaux, les 13 étoiles, la fin, l'aide (N5, 20 déc.) ; l'enfant en images (pas encore branché) | l'écran complet, la vue d'ensemble, la musique, `SCENES` (N8, N9) |
 | La chambre | trois petites images (les sièges, deux traces) ; l'ébauche de Canva | tout le code |
 | La fin | une proposition (partie 3) | le texte de Mathieu, puis tout |
@@ -49,7 +49,7 @@ Une session fait une ligne, et seulement elle. Les lignes d'un même jour avance
 | N1 | sam. 19 – dim. 20 | **La route dans le fil** (lot 2, PLAN_ROUTE.md étape 11) : `uneSeule`, l'étape finie rend `etape-finie`, `halteFinie(this, 'route-N')` ; la voix hachée à l'étape 1, nette ensuite. | | **faite** (19 déc.) |
 | N2 | sam. 19 – dim. 20 | **La plaine finie** : la fin mise en scène (étape 6 : le dinosaure se couche en rond, le chalet, le sourire) ; la neige qui tombe ; la lueur de la lanterne si le temps le permet ; un pilote de test qui finit la plaine ; sa ligne dans `SCENES`. | | **faite** (19 déc.) |
 | N3 | sam. 19 – dim. 20 | **Le vol à l'écran** (C2) : `EvasionScene`, `#evasion`, le décor dessiné par code en bandes, les poses de la navette en images ; les prompts du décor (partie S, écrite en partie X de `docs/prompts-gemini.md`). | | **faite** (19 déc.) |
-| N4 | sam. 19 – lun. 21 | **La musique du vol** (E1) : la Sarre, les sapins, le ciel, le looping ; elle cite l'air de la route. | | à faire |
+| N4 | sam. 19 – lun. 21 | **La musique du vol** (E1) : la Sarre, les sapins, le ciel, le looping ; elle cite l'air de la route. | | **faite** (20 déc.) |
 | N5 | dim. 20 – lun. 21 | **Les étangs, la carte** (D2, réduite) : trois étangs (le petit, le grand, celui de la lune), treize étoiles, les chenaux ; un joueur de test les ramasse toutes. | | **faite** (20 déc.) |
 | N6 | lun. 21 | **La fin** (A7, courte) : `FinScene` et `src/fin/` ; elle remplace « À suivre ». **Fin du palier 1.** | N1, N2 ; la réponse de Mathieu | à faire |
 | N7 | lun. 21 – mar. 22 | **Le vol fini** (étapes 3 à 5, sessions C3 et C4) : le ciel et l'aube, la neige, le looping, la musique, la fin, `halteFinie(this, 'evasion')`, sa ligne dans `SCENES`. **Palier 2.** | N3, N4 | à faire |
@@ -223,7 +223,7 @@ Cinq pistes avancent en même temps, chacune dans ses dossiers ([PLAN_FIL.md](PL
 | D2 | Les étangs | Étape 2 : les étangs, les étoiles, la glace mince | D1 | 14 déc. | à faire |
 | D3 | Les étangs | Étape 3 : l'écran complet, les traits, la vue d'ensemble ; écrire ses prompts | D2 | 16 déc. | à faire |
 | D4 | Les étangs | Étapes 4 à 6 : la lumière, les images, la fin | D3 ; les images | 19 déc. | à faire |
-| E1 | La musique | Le vol : la grande musique | | 15 déc. | à faire |
+| E1 | La musique | Le vol : la grande musique | | 15 déc. | **faite** (20 déc., session N4) |
 | E2 | La musique | La plaine | | 16 déc. | **faite** (13 déc.) |
 | E3 | La musique | Les étangs | | 17 déc. | à faire |
 | E4 | La musique | La chambre | | 18 déc. | à faire |

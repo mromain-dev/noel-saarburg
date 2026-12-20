@@ -101,7 +101,7 @@ La ligne de la voix, avant la disquette 6 : « C'est toi, en bas ? Je vois tes p
 
 ## Le son
 
-- **La musique** : `src/music/evasion.ts`, deux morceaux. A : tendue, en marche, une basse qui pousse. B : la grande musique du jeu, large, en majeur, l'air de la route enfin entier et triomphant. C'est le morceau le plus important du jeu : lire [composer.md](composer.md), mesurer, faire écouter.
+- **La musique** : `src/music/evasion.ts`, deux morceaux. A : tendue, en marche, une basse qui pousse. B : la grande musique du jeu, large, en majeur, l'air de la route enfin entier et triomphant. C'est le morceau le plus important du jeu : lire [composer.md](composer.md), mesurer, faire écouter. Le morceau B, « Le vol », est fait (20 décembre 2026, ci-dessous) ; le morceau A attend la forteresse.
 - Dans « Le ciel », la musique s'allège : l'air seul, puis presque rien.
 - **Les bruitages**, calculés : le tir, les bonbons qui éclatent et les pièces de jouet qui tombent (des tintements), le ressort du gardien, les barreaux qui sautent, le moteur de la navette.
 
@@ -209,4 +209,73 @@ Les tests (`tests/evasion-rendu.test.ts`) : chaque temps, avec et sans images, r
 
 **Les images** : les prompts des quatre planches (la navette refaite, les décors en bandes, les nuages et le ciel, les bonbons et les ombres) sont dans [prompts-gemini.md](prompts-gemini.md), partie X (la « partie S » du plan de Noël : la lettre S y était prise). La planche des bonbons et des ombres est déjà dans `assets/evasion/couches.json`.
 
-À faire ensuite, session N7 (étapes 3 à 5) : la neige qui tombe, le soleil qui se lève, les deux silhouettes dans la verrière, les images reçues à la place des dessins, la musique (N4), le looping à l'écran avec la musique, la fin, `halteFinie(this, 'evasion')` et la ligne dans `SCENES`.
+### La musique du vol
+
+Faite le 20 décembre 2026 (session N4 du plan de Noël). Le détail, temps par temps : [music/README.md](../music/README.md), « Le vol ».
+
+- **Un seul morceau**, `music/evasion-vol.mod` (`evasionVol`, `src/music/evasion.ts`), qui a la durée exacte du vol : la sortie 30 s, la Sarre 80 s, les sapins 80 s, le ciel 40 s, au pas près (144 noires par minute, un motif de trois mesures dure 5 s). Les passages d'un temps à l'autre sont écrits dans la musique : un roulement, un silence, le coup de cymbale. Au bout, il tourne sur le « presque rien » du ciel.
+- **L'air de la route**, en entier et en la majeur : dans la Sarre, d'abord une octave plus bas, comme un cor, puis à sa hauteur ; dans les sapins, tel qu'il était sur la route, en la mineur, puis en majeur ; au bout des sapins, fa, sol, la : il se pose enfin. Dans le ciel, la boîte à musique le chante seule, puis la flûte, puis presque rien.
+- **Le looping** : un bruitage, la musique continue. Une volée de harpe qui monte et redescend avec la navette, et la boîte à musique en bas, en haut, puis quand elle se pose ; seulement la, si et mi, qui vont avec tout le ciel (`assets/bruitages/looping.wav`, rendu par `npm run musique`).
+
+**Pour l'écran (session N7)**, tout est dans `src/evasion/musique.ts`, testé (`tests/evasion-musique.test.ts`) :
+
+```ts
+import { audio } from '../audio/audio';
+import { musique } from '../audio/music';
+import { LOOPING, MORCEAU, type ConsigneDuVol, avancerLaMusique, demarrerLaMusique, musiqueNeuve, reprendreLaMusique } from '../evasion/musique';
+
+const appliquer = (c: ConsigneDuVol | null) => {
+  if (!c) return;
+  if (c.genre === 'jouer') musique.jouer(MORCEAU, c.fondu, true, c.ordre, c.temps);
+  else if (c.genre === 'sauter') musique.sauterA(c.ordre, c.temps, c.fondu);
+  else musique.arreter(c.fondu);
+};
+// À la création : this.son = musiqueNeuve(); this.ecoute = { contient: (e) => aSignale(this.vol, e) }; appliquer(demarrerLaMusique(this.son, this.vol)).
+// À chaque pas fixe, après avancer(vol, commandes) :
+appliquer(avancerLaMusique(this.son, this.vol, this.ecoute, musique.positionDe(MORCEAU)));
+if (aSignale(this.vol, 'looping')) audio.son(LOOPING.nom, 1, LOOPING.volume);
+// Après l'écran de défaite, avec reprendre(vol) : appliquer(reprendreLaMusique(this.son, this.vol)).
+```
+
+- Au départ, et avec `?temps=`, la musique part au début du temps où commence le vol. Si le son n'est pas encore débloqué (pas encore de geste), elle est redemandée au motif suivant.
+- Au début de chaque motif, si la musique et le vol se sont écartés de plus de 0,4 s (un onglet caché), elle saute au motif où en est le vol, en 0,12 s.
+- À la défaite, elle s'efface en 1,2 s (le piano de « Guru Meditation » prend la suite) ; à la reprise, elle repart au début du temps, comme le vol. Au bout du ciel (`fin`), elle s'éteint en 2,5 s avec l'image.
+- Les barreaux sautent à 0,5 s (`barreaux`) ; la cymbale tombe à 0,42 s : le son part un peu après l'image, ils se rejoignent.
+
+**Écouter** : `npm run ecoute -- music/evasion-vol.mod --vol` écrit `ecoute/evasion-vol-loopings.mp3` (le vol entier, et quatre loopings dans le ciel, à 196, 208, 216,5 et 224 s). Le prompt pour Gemini, avec ce MP3 :
+
+```
+Tu es ingénieur du son et compositeur, spécialiste des musiques de jeux Amiga (Chris Hülsbeck, David Whittaker, Tim Wright). Je te fais écouter un MP3 rendu depuis un module ProTracker (.mod). J'ai besoin d'un retour technique précis et sans complaisance, avec des minutages. Si tu n'es pas sûr, dis-le.
+
+CE QUE LE COMPOSITEUR VEUT OBTENIR (c'est l'étalon de ton jugement)
+La grande musique d'un jeu offert à Noël, dans l'esprit de Turrican 2 : un enfant s'évade en navette, la nuit de Noël. C'est le morceau le plus important du jeu. Il doit donner une impression de liberté et de joie, jamais de peur. Il cite un air entendu plus tôt dans le jeu (la radio de la route, en la mineur, qui finissait toujours en suspens) : ici, l'air est en la majeur, en entier, et il se pose enfin sur la. Le son doit rester celui d'un Amiga de 1990 : 4 voies, 8 bits, du grave et du corps.
+
+CONTRAINTES : 4 voies, échantillons 8 bits, ProTracker ; voies 1 et 4 à gauche, 2 et 3 à droite ; 144 noires par minute, 4/4, vitesse 6.
+CE QUE FAIT CHAQUE VOIE : 1. basse au galop ou basse profonde tenue · 2. batterie, timbales, taikos ; dans le ciel, une nappe en quinte · 3. le chant aux cuivres, les coups de cuivres, une boîte à musique au pont ; dans le ciel, l'écho · 4. guitare saturée en accords de puissance, ou chœur ; dans le ciel, boîte à musique et flûte de Pan.
+HARMONIE : la majeur ; l'air A sur la, fa, do, sol, la, fa, sol, mi ; l'air B sur fa, sol, mi m, la, fa, sol, la, mi. En la majeur, seul le do devient do dièse sur l'accord de la.
+PLAN ET MINUTAGES :
+0 à 30 s, la sortie : roulement de timbales, coup de cymbale à 0,4 s (des barreaux sautent), appel des cuivres au ralenti, batterie à demi-vitesse puis en entier, montée, silence vers 29,5 s.
+30 à 110 s, la Sarre : entrée en coups de cuivres ; l'air A (36,7 s) et l'air B (50 s) une octave plus bas ; l'air A à sa hauteur avec le chœur (63,3 s) ; le pont à la boîte à musique (76,7 s) ; l'air B (83,3 s) ; une fanfare (96,7 s) ; deux mesures de mi, silence vers 109,5 s.
+110 à 190 s, les sapins : taikos et toms ; l'air en la mineur, en bas (116,7 s) ; une montée (143,3 s) ; l'air en la majeur, en entier, avec timbales et chœur (156,7 s) ; fa, sol, la : l'air se pose sur la (183,3 s).
+190 à 230 s, le ciel : l'air seul à la boîte à musique sur une nappe ; l'air B à la flûte de Pan et son écho (203,3 s) ; presque rien (220 s). Quatre loopings : une volée de harpe de 2 s, à 196, 208, 216,5 et 224 s.
+MESURES DÉJÀ FAITES : sur la sortie, la Sarre et les sapins, −15,8 dB, crête 0,87, graves (< 150 Hz) 19 %, corps (150 à 500 Hz) 30 %, médium 37 %, aigus (> 2 kHz) 14 %. Le ciel −21 à −29 dB. Shadow of the Beast : graves 10 à 27 %, corps 32 à 47 %, aigus 5 à 12 %.
+LIMITE : pour toi, le fichier est mono à 16 kbps : ne juge pas la stéréo ; marque « incertain » tout avis sur les très hauts aigus ou les clics.
+
+CE QUE JE VEUX SAVOIR
+1. Impression générale : est-ce que ça sonne Amiga de 1990 ? Qu'est-ce qui trahit le « fait par ordinateur » ?
+2. L'air : reconnaissable d'une partie à l'autre ? chantable ? Sa résolution sur la, à 186,7 s, se sent-elle comme une arrivée ?
+3. Fausses notes ou frottements, avec minutage (surtout le majeur sur les accords de mi m et de sol).
+4. Mélange : qui masque qui ? les cuivres une octave plus bas (36,7 à 63,3 s) sont-ils clairs ou boueux ? la guitare ?
+5. Les passages à 30, 110 et 190 s : naturels ? trop brusques ?
+6. Le ciel : l'allègement est-il beau, ou trop vide ? Les loopings vont-ils avec la musique, à leur volume ?
+7. Défauts de son : boucles audibles, saturation, crépitement.
+8. Écart avec la demande : liberté, joie, jamais de peur : tenu, à moitié, manqué, avec minutage.
+
+FORME DE LA RÉPONSE
+A. Tableau des problèmes : minutage, voie, ce que tu entends, gravité.
+B. Les cinq corrections les plus utiles, en termes de tracker (note, octave, Cxx, effet, instrument).
+C. Ce qui fonctionne déjà, en trois lignes au plus.
+Pas de compliments généraux. « Incertain » si tu ne peux pas trancher.
+```
+
+À faire ensuite, session N7 (étapes 3 à 5) : la neige qui tombe, le soleil qui se lève, les deux silhouettes dans la verrière, les images reçues à la place des dessins, la musique (faite en N4 : la brancher, ci-dessus), le looping à l'écran avec son bruitage, la fin, `halteFinie(this, 'evasion')` et la ligne dans `SCENES`.

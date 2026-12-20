@@ -5,6 +5,8 @@
 //   les douze coups de minuit et la musique qui baisse sous eux (src/ouverture/musique.ts) ; écrit ecoute/<nom>-intro.mp3.
 //   npm run ecoute -- music/ville-la-nuit.mod --bascule : la ville comme le jeu la joue (src/ville/musique.ts) : la nuit ;
 //   un corbeau plonge, le danger prend le relais en fondu ; le dernier danger passé, la nuit revient ; écrit ecoute/<nom>-bascule.mp3.
+//   npm run ecoute -- music/evasion-vol.mod --vol : le vol entier (230 s), et dans le ciel quatre loopings, le bruitage
+//   (assets/bruitages/looping.wav) à son volume du jeu (src/evasion/musique.ts) ; écrit ecoute/<nom>-loopings.mp3.
 // Écrit ecoute/<nom>.wav (stéréo, 22 050 Hz) et, si ffmpeg est là, ecoute/<nom>.mp3 : le fichier à faire écouter à Gemini.
 // Affiche, par tranche de temps (par défaut un motif de 64 lignes à 105 BPM), le niveau, la crête
 // et la part de l'énergie par bande de fréquences, à comparer aux musiques de Shadow of the Beast :
@@ -18,9 +20,13 @@ import { packSong, readMod } from '../src/audio/mod/format.ts';
 import { defineReplayer } from '../src/audio/mod/replayer.ts';
 import { CLOCHES, MESURE, tempsDeLaMesure } from '../src/ouverture/musique.ts';
 import { FONDUS, MORCEAUX, RETOUR, ordreA, tempsDeLOrdre } from '../src/ville/musique.ts';
+import { DUREE as DUREE_DU_VOL, LOOPING } from '../src/evasion/musique.ts';
 
 const intro = process.argv.includes('--intro');
 const bascule = process.argv.includes('--bascule');
+const vol = process.argv.includes('--vol');
+/** Les loopings du ciel (190 à 230 s), en secondes : sous la boîte à musique, sous la flûte, à la fin de l'air, dans le presque rien. */
+const LOOPINGS = [196, 208, 216.5, 224];
 /**
  * La bascule de la ville, comme dans le jeu : la nuit depuis le début ; à 36 s, au milieu de la flûte, un corbeau plonge ;
  * à 51 s, le dernier danger est passé : la nuit revient `RETOUR` pas fixes (5 s) plus tard.
@@ -33,7 +39,7 @@ if (!chemin) {
   process.exit(1);
 }
 const sr = 22050;
-const secondes = Number(secondesTexte ?? (intro ? 4 + 48 * MESURE : bascule ? RETOUR_DE_LA_NUIT + BASCULE.apres : 150));
+const secondes = Number(secondesTexte ?? (intro ? 4 + 48 * MESURE : bascule ? RETOUR_DE_LA_NUIT + BASCULE.apres : vol ? DUREE_DU_VOL : 150));
 const tranche = Math.round(Number(trancheTexte ?? (intro ? 4 * MESURE : bascule ? 4 : (64 * 15) / 105)) * sr);
 const n = Math.floor(sr * secondes);
 
@@ -56,6 +62,34 @@ const rendre = (fichier: string, duree: number, ordre = 0) => {
   return { gauche, droite };
 };
 const { gauche, droite } = rendre(chemin, n);
+
+/**
+ * Ajoute un bruitage enregistré (WAV 8 bits, assets/bruitages/), à la vitesse de lecture du jeu, à `debut` secondes ;
+ * son volume compté par rapport aux 0,9 de la musique.
+ */
+function sonner(bruitage: string, debut: number, vitesse: number, volume: number): void {
+  const o = readFileSync(new URL(`../assets/bruitages/${bruitage}.wav`, import.meta.url));
+  let data = o.subarray(0, 0);
+  let frequence = 22050;
+  for (let i = 12; i + 8 <= o.length; ) {
+    const id = o.toString('ascii', i, i + 4);
+    const taille = o.readUInt32LE(i + 4);
+    if (id === 'fmt ') frequence = o.readUInt32LE(i + 12);
+    if (id === 'data') data = o.subarray(i + 8, i + 8 + taille);
+    i += 8 + taille + (taille % 2);
+  }
+  const son = Float32Array.from(data, (v) => (v - 128) / 128);
+  const pas = (vitesse * frequence) / sr;
+  for (let k = 0; ; k++) {
+    const p = k * pas;
+    const j = Math.floor(p);
+    const i = Math.floor(debut * sr) + k;
+    if (j + 1 >= son.length || i >= n) break;
+    const v = (son[j] * (1 - (p - j)) + son[j + 1] * (p - j)) * (volume / 0.9);
+    gauche[i] += v;
+    droite[i] += v;
+  }
+}
 
 if (bascule) {
   // Comme le jeu (src/scenes/VilleScene.ts) : chaque morceau part au début du motif où en est l'autre, en fondu enchaîné
@@ -98,33 +132,14 @@ if (intro) {
     gauche[i] *= gain[i];
     droite[i] *= gain[i];
   }
-  // La cloche enregistrée (WAV 8 bits), à la vitesse de lecture du jeu ; son volume compté par rapport aux 0,9 de la musique.
-  const o = readFileSync(new URL('../assets/bruitages/cloche.wav', import.meta.url));
-  let data = o.subarray(0, 0);
-  let frequence = 22050;
-  for (let i = 12; i + 8 <= o.length; ) {
-    const id = o.toString('ascii', i, i + 4);
-    const taille = o.readUInt32LE(i + 4);
-    if (id === 'fmt ') frequence = o.readUInt32LE(i + 12);
-    if (id === 'data') data = o.subarray(i + 8, i + 8 + taille);
-    i += 8 + taille + (taille % 2);
-  }
-  const cloche = Float32Array.from(data, (v) => (v - 128) / 128);
-  const sonner = (debut: number, vitesse: number, volume: number) => {
-    const pas = (vitesse * frequence) / sr;
-    for (let k = 0; ; k++) {
-      const p = k * pas;
-      const j = Math.floor(p);
-      const i = Math.floor(debut * sr) + k;
-      if (j + 1 >= cloche.length || i >= n) break;
-      const v = (cloche[j] * (1 - (p - j)) + cloche[j + 1] * (p - j)) * (volume / 0.9);
-      gauche[i] += v;
-      droite[i] += v;
-    }
-  };
-  sonner(tempsDeLaMesure(fonderie.mesure), fonderie.vitesse, fonderie.volume);
-  for (let k = 0; k < minuit.coups; k++) sonner(tempsDeLaMesure(minuit.mesure + k), minuit.vitesse, k === minuit.coups - 1 ? minuit.dernier : minuit.volume);
+  sonner('cloche', tempsDeLaMesure(fonderie.mesure), fonderie.vitesse, fonderie.volume);
+  for (let k = 0; k < minuit.coups; k++) sonner('cloche', tempsDeLaMesure(minuit.mesure + k), minuit.vitesse, k === minuit.coups - 1 ? minuit.dernier : minuit.volume);
   console.log('Avec les cloches et la musique qui baisse sous elles, comme dans le jeu.');
+}
+
+if (vol) {
+  for (const t of LOOPINGS) if (t < secondes) sonner(LOOPING.nom, t, 1, LOOPING.volume);
+  console.log(`Avec ${LOOPINGS.filter((t) => t < secondes).length} loopings dans le ciel (${LOOPINGS.join(' s, ')} s), au volume du jeu (${LOOPING.volume}).`);
 }
 
 // Les bandes : passe-bas du second ordre en cascade, comme le test des graves.
@@ -176,7 +191,7 @@ else if (creteMax > 1) console.log(`Attention : crête à ${creteMax.toFixed(2)}
 
 // Le fichier à écouter, ramené à 0,95 de crête.
 mkdirSync('ecoute', { recursive: true });
-const nom = basename(chemin).replace(/\.mod$/, '') + (intro ? '-intro' : bascule ? '-bascule' : '');
+const nom = basename(chemin).replace(/\.mod$/, '') + (intro ? '-intro' : bascule ? '-bascule' : vol ? '-loopings' : '');
 const wav = Buffer.alloc(44 + n * 4);
 wav.write('RIFF', 0);
 wav.writeUInt32LE(36 + n * 4, 4);
