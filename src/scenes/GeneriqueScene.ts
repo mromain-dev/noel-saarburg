@@ -47,7 +47,9 @@ export class GeneriqueScene extends Phaser.Scene {
       if (image) images.set(cle, image);
     }
     const mise = miseEnPage((cle) => images.get(cle) ?? null);
-    this.rendu = new RenduDuGenerique(bandeDuGenerique(mise, (cle) => images.get(cle) ?? null), mise.milieuDuStudio);
+    // La planche des vignettes du mur des jeux, à la fin (src/generique/mur.ts).
+    const planche = this.lire('generique-mur');
+    this.rendu = new RenduDuGenerique(bandeDuGenerique(mise, (cle) => images.get(cle) ?? null), mise.milieuDuStudio, planche);
 
     const canvas = document.createElement('canvas');
     canvas.width = W;

@@ -1,6 +1,8 @@
-import { W } from '../config.ts';
+import { H, W } from '../config.ts';
 import { BLOCS, type Bloc, EN_TETE, EQUIPE, type Role, STUDIO } from './credits.ts';
-import { LIGNE_GRANDE, LIGNE_PETITE, couper, largeurGrande, largeurPetite } from './lettres.ts';
+import { DEBUT_DU_DEFILEMENT, FIN_DU_DEFILEMENT } from './generique.ts';
+import { AVANCE_PETITE, LIGNE_GRANDE, LIGNE_PETITE, couper, largeurGrande, largeurPetite } from './lettres.ts';
+import { AVANT_LA_LISTE, DEBUT_DU_MUR, JEUX_DU_MUR, type JeuDuMur } from './mur.ts';
 
 /**
  * La mise en page du générique : où va chaque chose sur une grande bande qui monte (assets/generique/README.md, « Ce qu'on voit »).
@@ -20,11 +22,16 @@ export const CADRE = { l: 160, h: 128 } as const;
 /** La photo commence 30 lignes plus bas que la capture : les deux montent l'une après l'autre. */
 export const DECALAGE_DE_LA_PHOTO = 30;
 /** Entre deux blocs. */
-export const ENTRE_DEUX_BLOCS = 40;
+export const ENTRE_DEUX_BLOCS = 34;
 /** Entre l'en-tête et le premier bloc. */
 export const APRES_L_EN_TETE = 48;
 /** Entre deux rôles d'un même bloc. */
 export const ENTRE_DEUX_ROLES = 12;
+/** La liste des jeux du mur : deux colonnes, sur toute la largeur. */
+export const COLONNES_DE_LA_LISTE = [
+  { x: 6, l: 220 },
+  { x: 232, l: 220 },
+] as const;
 
 /** La teinte d'une ligne de petites lettres. */
 export type Ton = 'role' | 'precision' | 'titre' | 'credit';
@@ -111,7 +118,49 @@ function bloc(sortie: Element[], b: Bloc, y: number, tailles: Tailles): number {
   return Math.max(bas, basDeLaPhoto, basDesRoles);
 }
 
-/** Toute la bande : l'en-tête, les blocs, l'équipe du jeu, puis le nom du studio, seul. */
+/**
+ * Un jeu de la liste : son titre en blanc, puis son studio et son année en gris, sur la même ligne s'ils y tiennent,
+ * sinon sur la ligne d'en dessous, un peu en retrait. Rend le bas.
+ */
+function jeuDeLaListe(sortie: Element[], j: JeuDuMur, colonne: { x: number; l: number }, y: number): number {
+  const credit = `${j.studio}, ${j.annee}`;
+  sortie.push({ sorte: 'petit', texte: j.titre, x: colonne.x, y, ton: 'titre' });
+  const apres = colonne.x + largeurPetite(j.titre) + 1 + AVANCE_PETITE;
+  if (apres + largeurPetite(credit) <= colonne.x + colonne.l) {
+    sortie.push({ sorte: 'petit', texte: credit, x: apres, y, ton: 'credit' });
+    return y + LIGNE_PETITE;
+  }
+  return petitesAGauche(sortie, credit, colonne.x + 2 * AVANCE_PETITE, colonne.l - 2 * AVANCE_PETITE, y + LIGNE_PETITE, 'credit');
+}
+
+/** La liste des jeux du mur qu'aucun bloc n'a crédités : la ligne d'or, puis deux colonnes. Rend le bas. */
+function listeDuMur(sortie: Element[], y: number): number {
+  y = petites(sortie, AVANT_LA_LISTE.titre, W / 2, W - 16, y, 'role');
+  y = petites(sortie, AVANT_LA_LISTE.precision, W / 2, W - 16, y, 'precision') + 10;
+  const jeux = JEUX_DU_MUR.filter((j) => !j.dejaCredite);
+  const moitie = Math.ceil(jeux.length / 2);
+  let bas = y;
+  for (const [c, part] of [jeux.slice(0, moitie), jeux.slice(moitie)].entries()) {
+    let yc = y;
+    for (const j of part) yc = jeuDeLaListe(sortie, j, COLONNES_DE_LA_LISTE[c], yc);
+    bas = Math.max(bas, yc);
+  }
+  return bas;
+}
+
+/**
+ * La ligne de la bande où est le milieu du nom du studio, pour que le bas de la liste passe le haut de l'écran
+ * au moment où le mur commence (`DEBUT_DU_MUR`), la bande montant à vitesse constante (`hautDeLaBande`, generique.ts).
+ */
+export function milieuPourLeMur(basDeLaListe: number): number {
+  const u = (DEBUT_DU_MUR - DEBUT_DU_DEFILEMENT) / (FIN_DU_DEFILEMENT - DEBUT_DU_DEFILEMENT);
+  return Math.ceil((basDeLaListe + 2 + H) / u - H / 2);
+}
+
+/**
+ * Toute la bande : l'en-tête, les blocs, l'équipe du jeu, la liste des jeux du mur, puis le nom du studio, seul,
+ * assez loin pour que l'écran soit vide pendant que le mur se monte (mur.ts).
+ */
 export function miseEnPage(tailles: Tailles, blocs: readonly Bloc[] = BLOCS, equipe: readonly Role[] = EQUIPE): MiseEnPage {
   const elements: Element[] = [];
   // L'en-tête, sur toute la largeur : « Ont participé à ce jeu », et l'aveu, en petit, dessous.
@@ -120,10 +169,11 @@ export function miseEnPage(tailles: Tailles, blocs: readonly Bloc[] = BLOCS, equ
   for (const b of blocs) y = bloc(elements, b, y, tailles) + ENTRE_DEUX_BLOCS;
   // L'équipe du jeu, sur toute la largeur.
   for (const r of equipe) y = role(elements, r, W / 2, W - 16, y) + ENTRE_DEUX_ROLES;
-  // Le nom du studio, plus d'une demi-hauteur d'écran plus bas : le reste est déjà parti quand il s'arrête au milieu.
-  y += 100;
-  const haut = y;
-  y = grandes(elements, STUDIO, W / 2, W - 16, y);
-  const milieuDuStudio = Math.round((haut + y) / 2);
+  // Les jeux du mur, en liste.
+  y = listeDuMur(elements, y + ENTRE_DEUX_BLOCS);
+  // Le nom du studio, loin dessous : pendant que le mur se monte, l'écran est vide ; puis le nom monte devant lui et s'arrête au milieu.
+  const milieuDuStudio = milieuPourLeMur(y);
+  const haut = milieuDuStudio - LIGNE_GRANDE / 2;
+  y = grandes(elements, STUDIO, W / 2, W - 16, haut);
   return { elements, hauteur: y + 160, milieuDuStudio };
 }
