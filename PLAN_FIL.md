@@ -27,7 +27,7 @@ Les règles qui ne se discutent pas :
 6. Après chaque changement : `npm run typecheck`, `npm test`, `npm run build`, puis une capture regardée à l'œil (`?test#<nom>`).
 7. Tout en français : code, commentaires, tests, commits. Phrases courtes.
 8. **Le thème ne s'écrit nulle part dans le jeu** ([docs/progression.md](docs/progression.md), « Vécu, jamais dit »). Les textes du jeu sont proposés à Mathieu avant d'être gardés.
-9. Aucun nom, image, musique ou niveau des jeux d'origine (`CLAUDE.md`, « Droits »).
+9. Aucun nom, musique ou niveau des jeux d'origine dans le jeu. Leurs images sont permises depuis le 20 décembre 2026, d'abord pour le générique, créditées (`CLAUDE.md`, « Droits »).
 10. En fin de session : le tableau des lots ci-dessous, le document du lot (« Où en est la programmation ») et `CLAUDE.md` (« Où sont les choses ») sont à jour ; tout est fusionné dans `main`.
 
 Ce qu'il ne faut pas faire : ajouter une dépendance ; dessiner avec les objets de Phaser (tout passe par le tampon de pixels) ; écrire un second moteur pour ce qui existe (la lumière, la neige, les dialogues, l'inventaire, les lutins) ; refaire le design sans le dire à Mathieu.

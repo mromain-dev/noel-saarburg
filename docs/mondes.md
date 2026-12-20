@@ -72,7 +72,7 @@ Personne n'est blessé : sortir de la route fait perdre du temps, rien d'autre.
 
 ## Ce qu'on reprend, ce qu'on laisse
 
-Partout : on garde l'émotion du souvenir, pas les défauts ([conception.md](conception.md), « Ce que la nostalgie embellit »). Personne n'est blessé. Aucun nom, image, musique ou niveau des jeux d'origine.
+Partout : on garde l'émotion du souvenir, pas les défauts ([conception.md](conception.md), « Ce que la nostalgie embellit »). Personne n'est blessé. Aucun nom, musique ou niveau des jeux d'origine dans les niveaux ; leurs images ont leur place au générique (`CLAUDE.md`, « Droits »).
 
 ## Le contrat d'un niveau
 

@@ -51,7 +51,7 @@ Une session fait une ligne, et seulement elle. Les lignes d'un même jour avance
 | N3 | sam. 19 – dim. 20 | **Le vol à l'écran** (C2) : `EvasionScene`, `#evasion`, le décor dessiné par code en bandes, les poses de la navette en images ; les prompts du décor (partie S, écrite en partie X de `docs/prompts-gemini.md`). | | **faite** (19 déc.) |
 | N4 | sam. 19 – lun. 21 | **La musique du vol** (E1) : la Sarre, les sapins, le ciel, le looping ; elle cite l'air de la route. | | **faite** (20 déc.) |
 | N5 | dim. 20 – lun. 21 | **Les étangs, la carte** (D2, réduite) : trois étangs (le petit, le grand, celui de la lune), treize étoiles, les chenaux ; un joueur de test les ramasse toutes. | | **faite** (20 déc.) |
-| N6 | lun. 21 | **La fin** (A7, courte) : `FinScene` et `src/fin/` ; elle remplace « À suivre ». **Fin du palier 1.** | N1, N2 ; la réponse de Mathieu | à faire |
+| N6 | lun. 21 | **La fin** (A7, courte) : `FinScene` et `src/fin/` ; elle remplace « À suivre ». Elle finit par **le générique** : les captures des jeux de l'époque, une à une, chacune créditée (partie 3, plan 5). **Fin du palier 1.** | N1, N2 ; la réponse de Mathieu | à faire |
 | N7 | lun. 21 – mar. 22 | **Le vol fini** (étapes 3 à 5, sessions C3 et C4) : le ciel et l'aube, la neige, le looping, la musique, la fin, `halteFinie(this, 'evasion')`, sa ligne dans `SCENES`. **Palier 2.** | N3, N4 | **faite** (20 déc.) |
 | N8 | lun. 21 – mar. 22 | **Les étangs finis** (étapes 3 à 6, réduites, sessions D3 et D4) : l'écran complet, les traits des patins, l'enfant en images, la vue d'ensemble de la fin, le son, sa ligne dans `SCENES`. **Palier 3.** | N5 | à faire |
 | N9 | lun. 21 | **La musique des étangs** (E3). | | à faire |
@@ -78,7 +78,8 @@ Une session fait une ligne, et seulement elle. Les lignes d'un même jour avance
 | dim. 20, midi | Les trois paliers, et le vol avant les étangs ? | Oui. |
 | dim. 20, midi | La chambre : en image fixe au regard, et jouable en janvier ? | Oui. |
 | dim. 20, soir | **La fin** : la proposition de la partie 3, ou une autre ? | La partie 3, raccourcie : plan 1 (le ciel du vol, ou l'aube de la plaine si le vol n'est pas prêt), plan 3 (le parc et la balançoire, d'après `hub-parc-canva.png` et `hub-balancoire-gemini.jpg`), plan 4 (Saarburg, le sapin), plan 5 (le noir, « Sapin de Saarburg »). Le plan 2 attend la chambre. |
-| dim. 20, soir | Un générique ? Que dit-il ? | Pas de générique : le noir et la musique. |
+| dim. 20 | Un générique ? | **Décidé par Mathieu le 20 décembre** : oui, avec plein de captures des jeux de l'époque. |
+| lun. 21, midi | Les captures du générique, dans `assets/sources/generique/` (voir [assets/generique/README.md](assets/generique/README.md)). | Le générique montre seulement les crédits, sans captures. |
 | lun. 21 | Essayer la plaine finie et le vol à l'écran. Dire si c'est agréable. | On garde les réglages. |
 | lun. 21 | Les images du décor du vol (partie S) et des étangs vus de dessus (partie T), si elles arrivent. | Les dessins faits par code. |
 | mar. 22 | Écouter la musique du vol, la faire écouter à Gemini. | On la garde telle quelle. |
@@ -155,7 +156,7 @@ Aucune ligne de texte. Environ une minute. Elle reprend surtout des images qui e
 | 2 | La cloche. La chambre au matin, tout en couleur. La guirlande s'allume. La fenêtre s'ouvre. | La cloche, puis la boîte à musique de la chambre. | celles de la chambre |
 | 3 | Par la fenêtre, le parc. La navette est posée dans la neige. Deux silhouettes de dos, assises sur la balançoire. Elle bouge. | Le grincement de la balançoire. Deux rires. | le parc ; les deux assis, 48 × 48 (à commander) |
 | 4 | Le blanc. Saarburg, le matin du 25 décembre 2026, au bord de la Sarre. Le sapin couché dans la neige. Peter le relève, le met sur l'épaule, et s'en va. | Le vent, des cloches au loin. | celles de la marche et de la bouteille |
-| 5 | Le noir. Le générique, s'il y en a un. | « Sapin de Saarburg ». | |
+| 5 | Le générique (décidé le 20 décembre) : les captures des jeux de l'époque passent une à une, en 320 × 256 au milieu de l'écran, trois secondes chacune, en fondu. Sous chacune, en lettres pâles : le titre, le studio, l'année. Puis l'équipe du jeu, puis le noir. | « Sapin de Saarburg ». | les captures de Mathieu, `assets/generique/` |
 
 Un écran mince, `src/scenes/FinScene.ts`, et sa logique sans Phaser dans `src/fin/`, comme les autres. Il remplace « À suivre » pour la halte `fin`.
 
