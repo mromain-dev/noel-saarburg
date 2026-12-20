@@ -4,7 +4,7 @@ Modules ProTracker (`.mod`) composés pour le jeu : 4 voies, échantillons 8 bit
 Aucune musique des jeux d'origine : des compositions originales, dans leur esprit.
 
 Un fichier posé ici se joue avec `musique.jouer('nom.mod')` (`src/audio/music.ts`).
-Pour composer : [docs/composer.md](../docs/composer.md) (méthode, sons déjà jugés, ce qui marche et ce qui rate). Pour écouter et mesurer un module : `npm run ecoute -- music/nom.mod` ; pour l'intro telle que le jeu la joue, avec ses cloches : `npm run ecoute -- music/sapin-de-saarburg.mod --intro` ; pour la ville, la nuit, puis le danger, puis la nuit : `npm run ecoute -- music/ville-la-nuit.mod --bascule`.
+Pour composer : [docs/composer.md](../docs/composer.md) (méthode, sons déjà jugés, ce qui marche et ce qui rate). Pour écouter et mesurer un module : `npm run ecoute -- music/nom.mod` ; pour l'intro telle que le jeu la joue, avec ses cloches : `npm run ecoute -- music/sapin-de-saarburg.mod --intro` ; pour la ville, la nuit, puis le danger, puis la nuit : `npm run ecoute -- music/ville-la-nuit.mod --bascule` ; pour le vol entier, avec quatre loopings dans le ciel : `npm run ecoute -- music/evasion-vol.mod --vol`.
 
 | Fichier | Morceau | Où | Tempo |
 | --- | --- | --- | --- |
@@ -18,6 +18,7 @@ Pour composer : [docs/composer.md](../docs/composer.md) (méthode, sons déjà j
 | `route-2026.mod` à `route-1986.mod` | La radio : un seul air rapide, en la mineur, en cinq couleurs, une par époque (l'électro d'aujourd'hui, celle des années 2010, le rock, la dance, la pop des synthétiseurs) ; 64 s, en boucle | Deuxième niveau, la route, sur le poste de la voiture ([docs/route.md](../docs/route.md)) | 150 BPM, 4/4 |
 | `plaine-nuit.mod` | La plaine, la nuit : berceuse lente et étrange en la mineur modal (boîte à musique, nappes de Shadow of the Beast, flûte de Pan, citation de la route), 1 min 55 s en boucle | Troisième épreuve, la plaine ([docs/plaine.md](../docs/plaine.md)) | 75 BPM, 6/8 |
 | `plaine-aube.mod` | La plaine, l'aube : ouverture lumineuse en do majeur, flûte de Pan et berceuse finale à la boîte à musique (38,4 s en boucle) | À l'aube de la plaine, quand le jour se lève et que le dinosaure se couche | 75 BPM, 6/8 |
+| `evasion-vol.mod` | Le vol : la grande musique du jeu. L'air de la route, en la majeur, en entier, enfin posé sur la ; 3 min 50 s, la durée exacte du vol, puis le « presque rien » du ciel en boucle | L'évasion, le vol en navette ([docs/evasion.md](../docs/evasion.md)) | 144 BPM, 4/4 |
 
 **Infinite Mega Stars**, la marque du studio (choix de Mathieu, [docs/titre.md](../docs/titre.md)). Le motif : fa, do, si, do, puis l'envol vers sol ; le si naturel, quarte augmentée, donne la couleur lydienne. 1. (gauche) basse au galop calculée et grosse caisse · 2. (droite) batterie : charleston, caisse claire, toms, cymbale, timbales, taiko ; arpèges de synthé dans la respiration · 3. (droite) cuivres (HallBrass de ST-01) · 4. (gauche) guitare saturée en accords de puissance échantillonnés (fondamentale, quinte et octave mêlées en un seul son, tiré de ElecGuitar de ST-02), et le chœur en contre-chant dans l'apogée et la respiration.
 Le filtre « LED » de l'Amiga est allumé (effet E00, géré par le lecteur depuis le 29 novembre 2026) : un passe-bas à 3,3 kHz qui adoucit les aigus du 8 bits.
@@ -77,6 +78,24 @@ Composées par code dans `src/music/ville.ts`.
 Les voies : 1. (gauche) la basse profonde (douce sous la boîte à musique seule), qui porte tempo, filtre `E01` éteint pour garder le cristal du peigne et `D00` · 2. (droite) `chateau-7` ou cordes majeures · 3. (droite) boîte à musique, écho des flûtes, cloches · 4. (gauche) flûte de Pan, `arbre-4`, boîte à musique en solo. Le jeu passe de la nuit à l'aube en fondu de 3,5 s (`src/plaine/musique.ts`).
 Mesures du 13 décembre 2026 (`npm run ecoute`) et écoute directe des WAV : la nuit, −18,2 à −22,1 dB, crête 0,54, graves 20 à 30 %, corps 34 à 40 %, aigus (> 2 kHz) 5 à 6 % ; l'aube, −19,2 à −23,5 dB, crête 0,52, graves 23 à 33 %, corps 26 à 36 %, aigus 6 à 10 %. Aucun clic de boucle, boîte à musique claire sur la basse adoucie, passage fluide vers le majeur.
 Composées par code dans `src/music/plaine.ts`.
+
+**Le vol** (`evasion-vol.mod`, 20 décembre 2026, session N4 du plan de Noël ; [docs/evasion.md](../docs/evasion.md), partie B). Le morceau le plus important du jeu. L'enfant pilote la navette ; les barreaux sautent ; ils volent au-dessus de la Sarre, des sapins, puis des nuages. Un seul morceau, qui a la durée exacte du vol : chaque partie dure le temps du vol qu'elle accompagne, au pas près, et les passages sont écrits dans la musique (un roulement, un silence, un coup de cymbale), pas faits en fondu. À 4/4, 144 noires par minute : une mesure dure 5/3 s ; un motif, trois mesures (5 s), arrêté par `D00` à sa 48e ligne.
+
+La musique cite l'air de la route (`AIR_A` et `AIR_B`, `src/music/route.ts`), en entier, et en majeur : sur l'accord de la, le do devient do dièse ; fa et sol ne bougent pas. Sur la route, l'air finissait toujours en suspens, sur l'accord de mi. Ici, au bout des sapins, il se pose enfin sur la (fa, sol, la).
+
+| Motifs | Temps | Le vol | La musique |
+| --- | --- | --- | --- |
+| 1 à 6 | 0 à 30 s | La sortie : les barreaux, la cascade, le pont | Un roulement de timbales ; les barreaux sautent sur le coup de cymbale (0,42 s) ; les cuivres appellent le début de l'air, en grand, au ralenti ; la batterie entre à demi-vitesse, puis en entier ; les accords montent, la caisse claire roule, un silence |
+| 7 à 22 | 30 à 110 s | La Sarre : les papillotes et les sucettes | L'entrée en coups de cuivres ; l'air A et l'air B, une octave plus bas, comme un cor ; l'air A à sa hauteur, avec le chœur ; le pont, la boîte à musique égrène les accords ; l'air B ; une fanfare qui redescend sur mi |
+| 23 à 38 | 110 à 190 s | Les sapins : les trois ombres | Taikos et toms ; l'air tel qu'il était, en la mineur, en bas, courageux ; une montée ; l'air en la majeur, en entier, avec les timbales et le chœur ; fa, sol, la : il se pose |
+| 39 à 46 | 190 à 230 s | Le ciel : plus rien, on vole | Le filtre s'éteint, la lumière entre : l'air seul à la boîte à musique, sur une nappe en quinte ; l'air B à la flûte de Pan et son écho ; puis presque rien, où le morceau tourne |
+
+Les voies : 1. (gauche) la basse au galop (calculée), ou la basse profonde de Shadow of the Beast sous les accords tenus ; elle porte le tempo, le filtre et la fin de chaque motif · 2. (droite) la batterie (RoomKick, Snare7, charleston, cymbale, toms), les timbales et les taikos ; dans le ciel, la nappe en quinte (`BeautifulFifths`) · 3. (droite) le chant aux cuivres (HallBrass de ST-01, adouci), les coups de cuivres, la boîte à musique du pont ; dans le ciel, l'écho · 4. (gauche) la guitare en accords de puissance (ElecGuitar de ST-02), ou le chœur ; dans le ciel, la boîte à musique et la flûte de Pan. Le filtre « LED » est allumé (E00) jusqu'au ciel, puis éteint (E01).
+
+**Le looping** : quand la navette fait son looping toute seule, dans le ciel, une volée de harpe (`DigiHarp` de ST-01) monte avec elle et redescend, et la boîte à musique sonne en bas, en haut, puis quand elle se pose. Seulement la, si et mi : ces notes vont sur tous les accords du ciel. C'est un bruitage, pas la musique, qui continue : `loopingDuVol()` est rendu une fois par `npm run musique` dans `assets/bruitages/looping.wav` (8 bits, mono, 22 050 Hz, 2,6 s), joué par `audio.son('looping', 1, 0.4)`.
+
+Mesures du 20 décembre 2026 (`npm run ecoute`) : la sortie, la Sarre et les sapins, −14,8 à −17,9 dB, crête 0,87, graves 14 à 27 %, corps 23 à 38 %, aigus 6 à 21 % (sur tout le vol : 19 %, 30 %, 37 %, 14 %) ; le ciel, −21 à −29 dB, plus léger, voulu. La première version avait 18 % d'aigus : l'air chante haut (la 4 à si 5), et les harmoniques des cuivres passaient au-dessus de 2 kHz. Le filtre « LED » n'y changeait presque rien. Ce qui a marché : l'air une octave plus bas la première fois (comme un cor), et les cuivres adoucis (un passe-bas du second ordre sur l'échantillon, `adouci`). Les loopings sonnent 5 à 9 dB au-dessus du ciel. Pas encore écouté par Gemini.
+Le minutage commun avec l'écran est dans `src/evasion/musique.ts` ; composé par code dans `src/music/evasion.ts`.
 
 ## Instruments
 
