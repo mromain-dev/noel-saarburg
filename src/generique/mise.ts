@@ -1,5 +1,5 @@
 import { H, W } from '../config.ts';
-import { BLOCS, type Bloc, EN_TETE, EQUIPE, type Role, STUDIO } from './credits.ts';
+import { AVANT_LA_SIGNATURE, BLOCS, type Bloc, EN_TETE, EQUIPE, MOT_DE_LA_FIN, type Role, STUDIO } from './credits.ts';
 import { DEBUT_DU_DEFILEMENT, FIN_DU_DEFILEMENT } from './generique.ts';
 import { AVANCE_PETITE, LIGNE_GRANDE, LIGNE_PETITE, couper, largeurGrande, largeurPetite } from './lettres.ts';
 import { AVANT_LA_LISTE, DEBUT_DU_MUR, JEUX_DU_MUR, type JeuDuMur } from './mur.ts';
@@ -46,8 +46,10 @@ export interface MiseEnPage {
   readonly elements: readonly Element[];
   /** La hauteur de la bande. */
   readonly hauteur: number;
-  /** La ligne de la bande où est le milieu du nom du studio : le défilement s'arrête quand elle est au milieu de l'écran. */
+  /** La ligne de la bande où est le milieu du mot de la fin : le défilement s'arrête quand elle est au milieu de l'écran. */
   readonly milieuDuStudio: number;
+  /** Le premier élément du mot de la fin (le reste de la bande est au-dessus). */
+  readonly debutDeLaFin: number;
 }
 
 /** La taille d'une image chargée, ou rien si elle manque. */
@@ -171,9 +173,13 @@ export function miseEnPage(tailles: Tailles, blocs: readonly Bloc[] = BLOCS, equ
   for (const r of equipe) y = role(elements, r, W / 2, W - 16, y) + ENTRE_DEUX_ROLES;
   // Les jeux du mur, en liste.
   y = listeDuMur(elements, y + ENTRE_DEUX_BLOCS);
-  // Le nom du studio, loin dessous : pendant que le mur se monte, l'écran est vide ; puis le nom monte devant lui et s'arrête au milieu.
+  // Le mot de la fin, signé du studio, loin dessous : pendant que le mur se monte, l'écran est vide ;
+  // puis il monte devant lui et s'arrête au milieu.
   const milieuDuStudio = milieuPourLeMur(y);
-  const haut = milieuDuStudio - LIGNE_GRANDE / 2;
-  y = grandes(elements, STUDIO, W / 2, W - 16, haut);
-  return { elements, hauteur: y + 160, milieuDuStudio };
+  const hauteurDeLaFin = MOT_DE_LA_FIN.length * LIGNE_GRANDE + AVANT_LA_SIGNATURE + LIGNE_PETITE;
+  const debutDeLaFin = elements.length;
+  y = milieuDuStudio - Math.round(hauteurDeLaFin / 2);
+  for (const ligne of MOT_DE_LA_FIN) y = grandes(elements, ligne, W / 2, W - 16, y);
+  y = petites(elements, STUDIO, W / 2, W - 16, y + AVANT_LA_SIGNATURE, 'role');
+  return { elements, hauteur: y + 160, milieuDuStudio, debutDeLaFin };
 }

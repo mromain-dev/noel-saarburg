@@ -14,20 +14,20 @@ import {
   fini,
   positionDuGenerique,
   recaler,
+  motifDeLIntro,
 } from '../generique/generique';
 import { miseEnPage } from '../generique/mise';
 import { FONDU_VERS_LE_MUR, MORCEAU_DU_MUR } from '../generique/musique';
 import { type ImageDuGenerique, RenduDuGenerique, bandeDuGenerique } from '../generique/rendu';
 import { pollPads } from '../input/gamepad';
 import { DEBUT_DU_MUR_EN_SECONDES } from '../generique/mur';
-import { LIGNE, MORCEAU_DE_L_INTRO } from '../ouverture/musique';
+import { MORCEAU_DE_L_INTRO } from '../ouverture/musique';
 
 /**
- * `?mur#generique` : le générique commence au début du motif de la musique où le mur se monte (84 s), pour le voir
+ * `?mur#generique` : le générique commence au début du motif de la musique où le mur se monte (156 s), pour le voir
  * sans attendre. La musique de l'intro part de ce motif, l'image avec elle.
  */
-const ORDRE_DU_MUR = Math.floor(DEBUT_DU_MUR_EN_SECONDES / (64 * LIGNE));
-const TEMPS_DU_MUR = ORDRE_DU_MUR * 64 * LIGNE;
+const { ordre: ORDRE_DU_MUR, temps: TEMPS_DU_MUR } = motifDeLIntro(DEBUT_DU_MUR_EN_SECONDES);
 import { partir } from './partir';
 
 /**
@@ -136,7 +136,7 @@ export class GeneriqueScene extends Phaser.Scene {
 
   private pas(): void {
     avancerLeGenerique(this.etat);
-    // Sur l'accord du calme, la musique du mur prend le relais, en fondu enchaîné ; elle tourne ensuite sans fin.
+    // Au bout de la boucle de l'intro, la musique du mur prend le relais, en fondu enchaîné ; elle tourne ensuite sans fin.
     if (this.sonParti && !this.murParti && this.etat.quitte < 0 && this.etat.pas >= DEBUT_DE_LA_MUSIQUE_DU_MUR) {
       this.murParti = true;
       musique.enchainer(MORCEAU_DU_MUR, FONDU_VERS_LE_MUR);

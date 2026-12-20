@@ -165,5 +165,20 @@ export const BLOCS: readonly Bloc[] = [
  */
 export const EQUIPE: readonly Role[] = [];
 
-/** Le dernier nom, seul au milieu de l'écran quand la musique se pose : le studio qui présente le jeu. */
+/** Le studio qui présente le jeu : il signe le mot de la fin, en petites lettres d'or. */
 export const STUDIO = 'Infinite Mega Stars';
+
+/**
+ * Le mot de la fin, au milieu de l'écran devant le mur, quand la musique de l'intro se pose, ligne par ligne,
+ * en grandes lettres. Écrit par Mathieu le 20 décembre 2026, à la place du nom du studio seul.
+ * C'est la seule ligne du jeu qui s'adresse à Pierre (voir CLAUDE.md, « Écriture ») : elle vient après le jeu, signée.
+ */
+export const MOT_DE_LA_FIN: readonly string[] = [
+  'Merci à tous ces jeux',
+  'qui ont bercé notre enfance.',
+  'Joyeux Noël',
+  'et bon anniversaire,',
+  'mon frère.',
+];
+/** Entre le mot de la fin et la signature. */
+export const AVANT_LA_SIGNATURE = 6;

@@ -18,8 +18,8 @@ import { accordDePuissance } from './studio.ts';
  * À 4/4, 120 noires par minute (vitesse 6) : une ligne dure 1/8 s, une mesure 16 lignes (2 s), un motif quatre mesures (8 s).
  * Le minutage commun avec l'écran : src/generique/musique.ts.
  *
- *   L'entrée (mesures 1 à 4, une seule fois) : elle naît sur l'accord de sol où s'arrête la musique de l'intro
- *     (le fondu enchaîné passe d'un sol à l'autre) ; les timbales et le chœur montent, sol, sol, fa, mi ;
+ *   L'entrée (mesures 1 à 4, une seule fois) : elle naît sur sol, un ton au-dessus du fa où se pose la boucle de l'intro
+ *     (le fondu enchaîné monte du fa au sol) ; les timbales et le chœur montent, sol, sol, fa, mi ;
  *     les cuivres appellent, comme un cor ; la caisse claire roule ; un silence.
  *   La boucle (mesures 5 à 52, 96 s) :
  *     l'appel : l'air éclate en la mineur, au ralenti, sur un coup de cymbale (le défilé commence) ;

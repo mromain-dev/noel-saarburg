@@ -1,12 +1,13 @@
 import { H } from '../config.ts';
-import { RENDEZ_VOUS, tempsDeLaMesure } from '../ouverture/musique.ts';
+import { DEBUT_DU_MENU, LIGNES_PAR_MESURE, LIGNES_PAR_MOTIF, LIGNE, ORDRE_DU_MENU, RENDEZ_VOUS, tempsDeLaMesure } from '../ouverture/musique.ts';
 import { DUREE_DE_L_ENTREE } from './musique.ts';
 
 /**
  * Le temps du générique, en pas de 1/50 de seconde. La musique mène : c'est d'abord celle de l'intro, « O Tannenbaum »
- * (sapin-de-saarburg.mod), jouée depuis le début. La bande monte pendant que la musique joue ; le mur des jeux se monte ;
- * le nom du studio s'arrête au milieu de l'écran sur l'accord du calme (mesure 45, 99 s, un accord de sol).
- * Là, la musique du mur entre en fondu enchaîné, sur le même sol (src/generique/musique.ts) ; son entrée monte, huit secondes,
+ * (sapin-de-saarburg.mod), jouée depuis le début, puis deux tours de sa boucle de l'écran titre (l'air entier) : la bande monte
+ * lentement, pour qu'on ait le temps de lire (demandé par Mathieu le 20 décembre 2026). Sur la fin du dernier tour, le mur des jeux
+ * se monte ; le mot de la fin s'arrête au milieu de l'écran quand la boucle se pose sur fa (mesure 81, 180 s).
+ * Là, la musique du mur entre en fondu enchaîné : son entrée monte de fa à sol (src/generique/musique.ts) ; son entrée monte, huit secondes,
  * puis l'air du jeu éclate : la caméra recule, le défilé passe en bas, de droite à gauche. Cela dure tant que le joueur veut :
  * plus de fin d'elle-même. Un appui éteint l'image et la musique, et ramène à l'écran titre.
  * Sans Phaser, testé.
@@ -14,9 +15,22 @@ import { DUREE_DE_L_ENTREE } from './musique.ts';
 
 /** Deux secondes de neige seule avant que la bande paraisse. */
 export const DEBUT_DU_DEFILEMENT = 100;
-/** Le nom du studio arrive au milieu de l'écran sur l'accord du calme. */
-export const FIN_DU_DEFILEMENT = Math.round(tempsDeLaMesure(RENDEZ_VOUS.calme) * 50);
-/** La musique du mur entre sur l'accord du calme, quand le nom du studio s'arrête. */
+/** Les tours de la boucle de l'écran titre que la bande prend après l'intro : deux, la bande monte deux fois moins vite (20 pixels par seconde au lieu de 39). */
+export const TOURS_EN_PLUS = 2;
+/** La mesure où la bande s'arrête : la fin du dernier tour de la boucle (elle fait 16 mesures). */
+export const MESURE_DE_LA_FIN = RENDEZ_VOUS.menu + 16 * TOURS_EN_PLUS;
+/** Le mot de la fin arrive au milieu de l'écran au bout du dernier tour de la boucle. */
+export const FIN_DU_DEFILEMENT = Math.round(tempsDeLaMesure(MESURE_DE_LA_FIN) * 50);
+
+/** Le motif de la musique de l'intro où l'on est à `t` secondes (la boucle compte depuis l'écran titre), et son début. */
+export function motifDeLIntro(t: number): { ordre: number; temps: number } {
+  const motif = LIGNES_PAR_MOTIF * LIGNE;
+  if (t < DEBUT_DU_MENU) return { ordre: Math.floor(t / motif), temps: Math.floor(t / motif) * motif };
+  const n = Math.floor((t - DEBUT_DU_MENU) / motif);
+  const parTour = (16 * LIGNES_PAR_MESURE) / LIGNES_PAR_MOTIF;
+  return { ordre: ORDRE_DU_MENU + (n % parTour), temps: DEBUT_DU_MENU + n * motif };
+}
+/** La musique du mur entre quand le mot de la fin s'arrête. */
 export const DEBUT_DE_LA_MUSIQUE_DU_MUR = FIN_DU_DEFILEMENT;
 /** L'air éclate au bout de l'entrée de la musique du mur : la caméra recule, le défilé commence. */
 export const ECLAT = DEBUT_DE_LA_MUSIQUE_DU_MUR + Math.round(DUREE_DE_L_ENTREE * 50);

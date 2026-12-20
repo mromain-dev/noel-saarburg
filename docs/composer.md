@@ -218,7 +218,7 @@ Le vol (`src/music/evasion.ts`, `src/evasion/musique.ts`) fait l'inverse : **un 
 
 « Le mur » (`src/music/mur.ts`, `src/generique/musique.ts`), la fin du générique, **prend le relais d'une autre musique et ne finit jamais** :
 
-- Elle entre en fondu enchaîné (3 s) sur l'accord où l'autre s'arrête (l'accord du calme de l'intro, sol majeur) : l'entrée naît sur ce sol. On n'entend pas de couture.
+- Elle entre en fondu enchaîné (3 s) sur l'accord où l'autre s'arrête. D'abord l'accord du calme de l'intro (sol majeur), où l'entrée naissait sur le même sol ; depuis que le générique défile plus lentement, la fin de la boucle de l'écran titre (fa majeur) : l'entrée monte de fa à sol. Pas encore écouté. On n'entend pas de couture.
 - L'entrée (un motif) ne joue qu'une fois : la boucle reprend après elle (`restart` du module, `REPRISE`). Le plan de la boucle va et revient sur l'appel, sans silence.
 - L'écran se recale sur la musique qui joue : sur l'intro, puis sur le mur (`positionDuGenerique`, `src/generique/generique.ts`). Le moment où l'air éclate (la fin de l'entrée) déclenche le recul de la caméra et le défilé.
 

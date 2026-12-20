@@ -3,7 +3,7 @@ import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import { COULEURS_MAX, H, W } from '../src/config';
 import { premierEcran } from '../src/core/depart';
-import { BLOCS, EN_TETE, STUDIO } from '../src/generique/credits';
+import { BLOCS, EN_TETE, MOT_DE_LA_FIN, STUDIO } from '../src/generique/credits';
 import {
   DEBUT_DE_LA_MUSIQUE_DU_MUR,
   DEBUT_DU_DEFILEMENT,
@@ -57,6 +57,8 @@ const IMAGES = new Map<string, ImageDuGenerique>(
 );
 const lire = (cle: string) => IMAGES.get(cle) ?? null;
 const MISE = miseEnPage(lire);
+/** Le mot de la fin et sa signature : les derniers éléments de la bande. */
+const FIN = new Set(MISE.elements.slice(MISE.debutDeLaFin));
 
 /** Le rectangle d'un élément dans la bande. */
 function boite(el: Element): { x: number; y: number; l: number; h: number } {
@@ -97,7 +99,7 @@ describe('le générique : les lignes', () => {
   });
 
   it('s’écrit tout entier avec les lettres de la police', () => {
-    const textes = [STUDIO, EN_TETE.titre, EN_TETE.aveu, AVANT_LA_LISTE.titre, AVANT_LA_LISTE.precision, ...JEUX_DU_MUR.flatMap((j) => [j.titre, j.studio]), ...BLOCS.flatMap((b) => [b.titre, b.studio, b.creditPhoto, ...b.roles.flatMap((r) => [r.role, r.precision ?? '', r.nom])])];
+    const textes = [STUDIO, ...MOT_DE_LA_FIN, EN_TETE.titre, EN_TETE.aveu, AVANT_LA_LISTE.titre, AVANT_LA_LISTE.precision, ...JEUX_DU_MUR.flatMap((j) => [j.titre, j.studio]), ...BLOCS.flatMap((b) => [b.titre, b.studio, b.creditPhoto, ...b.roles.flatMap((r) => [r.role, r.precision ?? '', r.nom])])];
     for (const t of textes) expect(inconnues(t), t).toEqual([]);
     // Les guillemets français mangent leurs espaces.
     expect(fitText('ligne « maison »')).toBe('LIGNE "MAISON"');
@@ -114,7 +116,8 @@ describe('le générique : la mise en page', () => {
       expect(b.y + b.h).toBeLessThanOrEqual(MISE.hauteur);
       // Les rôles et les noms des blocs restent dans la colonne du milieu (case des grandes lettres comprise).
       const pleineLargeur: readonly string[] = [EN_TETE.aveu, AVANT_LA_LISTE.titre, AVANT_LA_LISTE.precision];
-      if ((el.sorte === 'grand' && el.texte !== STUDIO && el.texte !== EN_TETE.titre) || (el.sorte === 'petit' && (el.ton === 'role' || el.ton === 'precision') && !pleineLargeur.includes(el.texte))) {
+      if (FIN.has(el)) continue;
+      if ((el.sorte === 'grand' && el.texte !== EN_TETE.titre) || (el.sorte === 'petit' && (el.ton === 'role' || el.ton === 'precision') && !pleineLargeur.includes(el.texte))) {
         const marge = el.sorte === 'grand' ? CASE_L - 11 : 0;
         {
           expect(b.x, el.texte).toBeGreaterThanOrEqual(COLONNES.centre.x - marge);
@@ -157,13 +160,20 @@ describe('le générique : la mise en page', () => {
     expect(boite(aveu).y + LIGNE_PETITE).toBeLessThan(premiereImage.y);
   });
 
-  it('finit par le nom du studio, seul', () => {
+  it('finit par le mot de la fin, signé du studio, seul à l’écran', () => {
     const dernier = MISE.elements[MISE.elements.length - 1];
-    expect(dernier.sorte).toBe('grand');
+    expect(dernier).toMatchObject({ sorte: 'petit', texte: STUDIO, ton: 'role' });
+    expect(MISE.elements.slice(MISE.debutDeLaFin).filter((el) => el.sorte === 'grand').map((el) => el.texte)).toEqual(MOT_DE_LA_FIN);
     expect(MISE.milieuDuStudio).toBeLessThan(MISE.hauteur - H / 2);
+    // Le mot de la fin tient dans l'écran quand la bande s'arrête, à peu près centré.
+    for (const el of FIN) {
+      const b = boite(el);
+      expect(b.y).toBeGreaterThan(MISE.milieuDuStudio - H / 2 + 40);
+      expect(b.y + b.h).toBeLessThan(MISE.milieuDuStudio + H / 2 - 40);
+    }
     // Quand la bande s'arrête, plus rien d'autre n'est à l'écran (ombre des lettres comprise).
     for (const el of MISE.elements) {
-      if (el.sorte === 'grand' && el.texte === STUDIO) continue;
+      if (FIN.has(el)) continue;
       const b = boite(el);
       expect(b.y + b.h + 2, JSON.stringify(el)).toBeLessThanOrEqual(MISE.milieuDuStudio - H / 2);
     }
@@ -171,8 +181,10 @@ describe('le générique : la mise en page', () => {
 });
 
 describe('le générique : le temps', () => {
-  it('suit la musique de l’intro : le studio s’arrête sur l’accord du calme, la musique du mur prend le relais, et l’air éclate huit secondes après', () => {
-    expect(FIN_DU_DEFILEMENT).toBe(Math.round(tempsDeLaMesure(RENDEZ_VOUS.calme) * 50));
+  it('suit la musique de l’intro et deux tours de sa boucle : le mot de la fin s’arrête au bout du tour, la musique du mur prend le relais, et l’air éclate huit secondes après', () => {
+    // L'intro (mesures 1 à 48), puis deux tours de la boucle de l'écran titre (16 mesures chacun) : 180 s.
+    expect(FIN_DU_DEFILEMENT).toBe(Math.round(tempsDeLaMesure(RENDEZ_VOUS.menu + 32) * 50));
+    expect(FIN_DU_DEFILEMENT).toBe(180 * 50);
     expect(DEBUT_DU_DEFILEMENT).toBeLessThan(FIN_DU_DEFILEMENT);
     expect(DEBUT_DE_LA_MUSIQUE_DU_MUR).toBe(FIN_DU_DEFILEMENT);
     expect(DUREE_DE_L_ENTREE).toBe(8);
@@ -186,9 +198,9 @@ describe('le générique : le temps', () => {
     expect(hautDeLaBande(e, MISE.milieuDuStudio)).toBe(MISE.milieuDuStudio - H / 2);
     e.pas = ECLAT + 5000;
     expect(hautDeLaBande(e, MISE.milieuDuStudio)).toBe(MISE.milieuDuStudio - H / 2);
-    // Entre 15 et 40 pixels par seconde : on lit les rôles, on voit les images.
+    // Entre 15 et 25 pixels par seconde : on a le temps de lire les rôles (39 au début, trop vite pour Mathieu).
     expect(vitesse(MISE.milieuDuStudio)).toBeGreaterThan(15);
-    expect(vitesse(MISE.milieuDuStudio)).toBeLessThan(40);
+    expect(vitesse(MISE.milieuDuStudio)).toBeLessThan(25);
   });
 
   it('ne finit jamais de lui-même : le mur et la musique tournent tant que le joueur veut', () => {
@@ -345,7 +357,7 @@ describe('le générique : le mur des jeux', () => {
     const haut = hautDeLaBande(e, MISE.milieuDuStudio);
     for (const el of MISE.elements) {
       const b = boite(el);
-      if (el.sorte === 'grand' && el.texte === STUDIO) expect(b.y, 'le studio').toBeGreaterThan(haut + H);
+      if (FIN.has(el)) expect(b.y, 'le mot de la fin').toBeGreaterThan(haut + H);
       else expect(b.y + b.h + 2, JSON.stringify(el)).toBeLessThanOrEqual(haut);
     }
   });

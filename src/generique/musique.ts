@@ -3,7 +3,7 @@
  * Sans Phaser et sans son : testé. Sans autre import : Node lit ce fichier en écrivant les .mod (scripts/exporter-musique.ts).
  *
  * Le générique monte sur la musique de l'intro, « O Tannenbaum ». Quand le nom du studio s'arrête au milieu de l'écran,
- * sur l'accord du calme (un accord de sol), la musique du mur entre en fondu enchaîné, sur le même accord de sol.
+ * quand la boucle de l'intro se pose sur fa (mesure 81), la musique du mur entre en fondu enchaîné, sur sol, un ton plus haut.
  * Son entrée (un motif, 8 s) monte : sol, sol, fa, mi. Puis l'air du jeu éclate en la mineur : le défilé commence en bas.
  * Après l'entrée, le morceau tourne sans fin : le joueur peut le laisser jouer.
  */

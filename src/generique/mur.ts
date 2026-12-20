@@ -1,6 +1,6 @@
 import { H, W } from '../config.ts';
 import { LIGNE, tempsDeLaMesure } from '../ouverture/musique.ts';
-import { ECLAT, FIN_DU_DEFILEMENT } from './generique.ts';
+import { ECLAT, FIN_DU_DEFILEMENT, MESURE_DE_LA_FIN } from './generique.ts';
 
 /**
  * Le mur des jeux (assets/generique/README.md, « Le mur ») : à la fin du générique, avant le nom du studio,
@@ -108,10 +108,10 @@ export const PLANCHE = { colonnes: 8, l: 8 * VIGNETTE.l, h: Math.ceil(VIGNETTES_
 
 /**
  * Le mur se monte sur la musique de l'intro, mesure 39, deuxième temps (86,25 s) : trois vignettes à la noire,
- * six à la croche, puis toutes les autres à la double croche. La dernière se pose juste avant l'accord du calme (99 s),
+ * six à la croche, puis toutes les autres à la double croche. La dernière se pose juste avant la fin de la boucle (mesure 81, 180 s),
  * quand le nom du studio s'arrête au milieu.
  */
-export const DEBUT_DU_MUR_EN_SECONDES = tempsDeLaMesure(39) + 4 * LIGNE;
+export const DEBUT_DU_MUR_EN_SECONDES = tempsDeLaMesure(MESURE_DE_LA_FIN - 6) + 4 * LIGNE;
 export const DEBUT_DU_MUR = Math.round(DEBUT_DU_MUR_EN_SECONDES * 50);
 /** Le vol d'une vignette, du fond à sa place : une noire (quatre lignes de la musique). */
 export const VOL = Math.round(4 * LIGNE * 50);
