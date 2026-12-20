@@ -111,6 +111,7 @@ La ligne de la voix, avant la disquette 6 : « C'est toi, en bas ? Je vois tes p
 | --- | --- | --- |
 | La navette de côté, à plat : cinq poses de roulis, la panne, le looping en huit poses | 5 | 48 × 20 à 48 × 30 |
 | Les quatre plans du vol, en bandes : les toits de Saarburg, la rivière, la forêt, les nuages | 5 | 640 × 64 à 640 × 128 |
+| Le premier plan, douze objets qui passent devant la navette, et douze choses étranges et douces, vues une fois | 5 | 20 × 32 à 200 × 40 |
 | Les bonbons volants (papillotes, sucettes), les trois silhouettes sur leurs corbeaux, les chapeaux | 5 | 15 × 7 à 32 × 32 |
 | La pièce aux barreaux, vue de côté, et la fenêtre qui s'ouvre | 5 | 320 × 256 |
 | Planche de Peter en armure : courir (six poses), sauter, tirer, touché | 8 | 24 × 32 |
@@ -203,10 +204,27 @@ Les tests (`tests/evasion-vol.test.ts`) : un pilote de test qui esquive et tire 
 - La planche à demander pour les bonbons et les ombres : [prompts-gemini.md](prompts-gemini.md), partie X, X3. En attendant, le jeu les dessine par code.
 - Ce que l'enfant reçoit : rien ne meurt et rien ne se casse. Chaque tir réussi ouvre une friandise, comme on ouvre une papillote à Noël, et le ciel se remplit de paillettes. C'est une fête, pas une bataille.
 
-Les tests (`tests/evasion-rendu.test.ts`) : chaque temps, avec et sans images, remplit l'écran et tient en 256 couleurs pour le pixel art ; les plans du fond vont moins vite que ceux de devant ; la sortie et la Sarre se raccordent ; un nouveau décor entre par la droite ; les poses et le looping ; le décor attend que les barreaux sautent ; les commandes ; l'adresse ; la manette à l'écran ; le texte de la défaite.
+**Les décors** (20 décembre 2026, Mathieu : « des effets de parallaxe entre les plans et des objets devant ; pour les décors, ce mélange de mystère, de mélancolie et d'étrangeté douce ») :
+
+- **Des plans plus nombreux.** Chaque temps se compose de plans qui vont chacun à sa vitesse (la navette va à 1). Du fond vers l'avant :
+
+| Temps | Les plans, et leur vitesse | Le premier plan |
+| --- | --- | --- |
+| La sortie | les nuages hauts (0,05), les collines et le château (0,12), les toits (0,3), le quai (0,55), la Sarre (0,6), le mur et la fenêtre (1) | le lampadaire, les lampions, la branche (1,6) |
+| La Sarre | les nuages hauts (0,05), les collines et le château (0,12), les toits (0,3), le quai (0,55), la Sarre (0,6) | le lampadaire, les lampions, la branche (1,6) |
+| Les sapins | les montagnes (0,1), les nuages bas (0,2), la forêt (0,3), les grands sapins (0,6) | le rameau de sapin, la cime, la lanterne pendue (1,6) |
+| Le ciel | les nuées du matin (0,05), la mer de nuages sur trois plans (0,15, 0,35, 0,7) | rien encore |
+
+- **Le quai**, nouveau plan entre les toits et la Sarre : un garde-corps de fer sous la neige, des tilleuls taillés, un banc où personne ne s'assoit, de vieux lampadaires allumés ; un sur quatre est éteint. Chaque lampe allumée pose un petit halo chaud, calculé (`lueurs`, `quai`, `dessins.ts` ; `poserAvecSesLueurs`, `rendu.ts`).
+- **Le premier plan** : de temps en temps, une fois toutes les quatre ou cinq secondes, un objet passe **devant** la navette, plus vite que tout le décor (1,6). Il entre par le haut ou par le bas de l'écran et n'en couvre que le bord : le milieu, où l'on joue, reste libre. Presque en ombre chinoise, un liseré de lune sur les bords, de la neige dessus ; seules ses lumières sont vives, avec leur halo. Dans la ville : le haut d'un lampadaire, une guirlande de lampions dont deux sont éteints (la fête est finie), une grosse branche nue aux glaçons. Dans les sapins : un rameau qui pend, la cime d'un sapin, une lanterne pendue à une ficelle, allumée par on ne sait qui. Leur suite se tire de la graine, case par case, sans rien garder en mémoire ; d'un temps à l'autre, ceux du temps d'avant finissent de passer (`premierPlanDuVol`, `dessins.ts` ; `dessinerLePremierPlan`, `rendu.ts`). Rien dans le ciel : au-dessus des nuages, on vole sans rien devant.
+- **Les halos** se notent pendant qu'on pose le décor et se dessinent ensuite, d'un coup : ainsi l'image ne jette toujours aucune mémoire.
+- **Le ton**, pour les images à venir : du mystère (des lumières dont on ne sait pas qui les a allumées), de la mélancolie (des choses laissées là sous la neige), une étrangeté douce (des choses un peu à côté du réel, jamais inquiétantes). Aucun visage, aucune personne. Les bandes qui se répètent restent sobres ; les choses étranges ne passent **qu'une fois** chacune, sinon leur étrangeté s'use. Les prompts : [prompts-gemini.md](prompts-gemini.md), partie X : X1 (la Sarre en trois plans, avec le quai), X2 (les sapins en trois plans), X5 (les nuages), X6 (douze objets du premier plan), X7 (douze choses étranges et douces : une lune trop grande, une grande roue arrêtée où une seule nacelle est allumée, une porte toute seule dans la forêt, un escalier qui monte dans les nuages…), avec la place de chacune dans le vol.
+- Ce que l'enfant reçoit : partout où il passe, quelqu'un a laissé une lumière allumée. Il ne sait pas qui ; il sait qu'on l'attendait. La ville dort, mais elle n'est pas vide pour lui.
+
+Les tests (`tests/evasion-rendu.test.ts`) : chaque temps, avec et sans images, remplit l'écran et tient en 256 couleurs pour le pixel art ; les plans du fond vont moins vite que ceux de devant ; le premier plan passe devant la navette, plus vite que tout le décor, et rien dans le ciel ; la sortie et la Sarre se raccordent ; un nouveau décor entre par la droite ; les poses et le looping ; le décor attend que les barreaux sautent ; les commandes ; l'adresse ; la manette à l'écran ; le texte de la défaite.
 
 **La mesure** : une image prend 0,4 ms en moyenne dans le navigateur, 2,8 ms au plus (moins de 6 ms dans le test), et ne jette aucune mémoire (moins de 8 octets par image, mesuré).
 
-**Les images** : les prompts des quatre planches (la navette refaite, les décors en bandes, les nuages et le ciel, les bonbons et les ombres) sont dans [prompts-gemini.md](prompts-gemini.md), partie X (la « partie S » du plan de Noël : la lettre S y était prise). La planche des bonbons et des ombres est déjà dans `assets/evasion/couches.json`.
+**Les images** : les prompts des sept planches (la Sarre et les sapins par plans, les bonbons et les ombres, la navette refaite, les nuages et le ciel, le premier plan, les choses étranges et douces) sont dans [prompts-gemini.md](prompts-gemini.md), partie X (la « partie S » du plan de Noël : la lettre S y était prise). La planche des bonbons et des ombres est déjà dans `assets/evasion/couches.json`.
 
 À faire ensuite, session N7 (étapes 3 à 5) : la neige qui tombe, le soleil qui se lève, les deux silhouettes dans la verrière, les images reçues à la place des dessins, la musique (N4), le looping à l'écran avec la musique, la fin, `halteFinie(this, 'evasion')` et la ligne dans `SCENES`.

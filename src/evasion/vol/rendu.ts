@@ -26,10 +26,13 @@ import {
   H_RIVIERE,
   type Lutin,
   type LutinsDuVol,
+  type PremierPlan,
+  type PremierPlanDuVol,
   decorDuVol,
   entreDose,
   lutinsDuVol,
   mot,
+  premierPlanDuVol,
   type Toile,
 } from './dessins';
 import { type NavetteEnImages, type PoseDeLaNavette, imageDeLaPose } from './images';
@@ -186,6 +189,46 @@ const ANNEAU = 16;
 const COS_ANNEAU = Float64Array.from({ length: ANNEAU }, (_, k) => Math.cos((k * Math.PI * 2) / ANNEAU));
 const SIN_ANNEAU = Float64Array.from({ length: ANNEAU }, (_, k) => Math.sin((k * Math.PI * 2) / ANNEAU));
 
+/** Le halo d'une lampe : son rayon, et ses poids (de 0 à 256), doux jusqu'au bord. */
+const RAYON_DU_HALO = 10;
+const HALO_DE_LAMPE = (() => {
+  const c = RAYON_DU_HALO;
+  const cote = c * 2 + 1;
+  const h = new Int32Array(cote * cote);
+  for (let y = 0; y < cote; y++)
+    for (let x = 0; x < cote; x++) {
+      const d = Math.sqrt((x - c) ** 2 + (y - c) ** 2) / (c + 0.5);
+      h[y * cote + x] = d >= 1 ? 0 : Math.round(256 * (1 - d) ** 2.2);
+    }
+  return h;
+})();
+
+/** Le halo d'une lampe : une lumière chaude et douce, qui se perd dans la nuit (un effet : sans limite de couleurs). */
+function poserUnHalo(pixels: Uint32Array, x: number, y: number, force: number): void {
+  const c = RAYON_DU_HALO;
+  const cote = c * 2 + 1;
+  for (let j = 0; j < cote; j++) {
+    const yy = y - c + j;
+    if (yy < 0 || yy >= H) continue;
+    for (let i = 0; i < cote; i++) {
+      const xx = x - c + i;
+      if (xx < 0 || xx >= W) continue;
+      const n = (HALO_DE_LAMPE[j * cote + i] * force) >> 8;
+      if (n === 0) continue;
+      // La lumière ajoutée, écrite ici plutôt que par `eclairer` : appelée d'ici, elle jetait de la mémoire.
+      const p = yy * W + xx;
+      const avant = pixels[p];
+      const rr = Math.min(255, (avant & 255) + n);
+      const gg = Math.min(255, ((avant >>> 8) & 255) + ((180 * n) >> 8));
+      const bb = Math.min(255, ((avant >>> 16) & 255) + ((90 * n) >> 8));
+      pixels[p] = (255 << 24) | (bb << 16) | (gg << 8) | rr;
+    }
+  }
+}
+
+/** Ce qui passe devant la navette entre et sort à cette distance du bord de l'écran. */
+const MARGE_DEVANT = 80;
+
 /** Le halo d'une boule de lumière : 9 × 9 poids, de 0 à 256. */
 const HALO = (() => {
   const h = new Int32Array(81);
@@ -199,9 +242,14 @@ const HALO = (() => {
 
 export class RenduDuVol {
   readonly decor: DecorDuVol;
+  /** Ce qui passe devant la navette, plus vite que tout le décor. */
+  readonly devant: PremierPlanDuVol;
   readonly lutins: LutinsDuVol;
   /** Les poses de la navette : ses images, ou sinon la navette calculée. */
   readonly navette: NavetteEnImages;
+  /** Les lampes de l'image en cours (x, y, force), dont le halo se pose après leur plan. */
+  private readonly lampes = new Int32Array(3 * 32);
+  private nLampes = 0;
   /** Les lignes du ciel, refaites à chaque image. */
   private readonly lignes = new Int32Array(H);
   private readonly etoiles = new Int32Array(ETOILES * 2);
@@ -220,6 +268,7 @@ export class RenduDuVol {
     images: NavetteEnImages | null = null,
   ) {
     this.decor = decorDuVol();
+    this.devant = premierPlanDuVol();
     this.lutins = lutinsDuVol();
     this.navette = images ?? calculerLaNavette();
     for (let i = 0; i < ETOILES; i++) {
@@ -259,10 +308,13 @@ export class RenduDuVol {
     this.suivreLesTemps();
     this.dessinerLeCiel(pixels);
     this.dessinerLeDecor(pixels, fraction);
+    this.poserLesHalos(pixels);
     for (const t of e.tirs) if (t.actif) this.dessinerUnTir(pixels, t.x | 0, t.y | 0);
     for (let i = 0; i < e.ennemis.length; i++) if (e.ennemis[i].actif) this.dessinerUnEnnemi(pixels, e.ennemis[i], i);
     this.dessinerLaNavette(pixels, fraction);
     if (e.temps === 'sortie') this.dessinerLesBarreaux(pixels);
+    this.dessinerLePremierPlan(pixels, fraction);
+    this.poserLesHalos(pixels);
     this.dessinerLesAiles(pixels);
   }
 
@@ -321,7 +373,7 @@ export class RenduDuVol {
     for (let i = 0; i < bandes.length; i++) {
       const b = bandes[i];
       for (const c of b.cycles) tourner(b, c, e.pas);
-      const o = Math.floor(d * b.vitesse) + (phases.get(b) ?? 0);
+      const o = (Math.floor(d * b.vitesse) + (phases.get(b) ?? 0)) | 0;
       const vieille = bandesAvant && i < bandesAvant.length ? bandesAvant[i] : null;
       if (vieille && vieille !== b && phasesAvant) {
         // L'ancienne bande à gauche de la frontière, la nouvelle à droite ; la frontière file vers la gauche.
@@ -333,17 +385,26 @@ export class RenduDuVol {
           const coupe = coupure(vieille, ov, front);
           poserUneBande(pixels, vieille, ov, 0, coupe, coupe === front);
           poserUneBande(pixels, b, o, front, W, true);
-        } else poserUneBande(pixels, b, o, 0, W);
-      } else poserUneBande(pixels, b, o, 0, W);
+        } else this.poserAvecSesLueurs(pixels, b, o);
+      } else this.poserAvecSesLueurs(pixels, b, o);
       // Le sapin suspendu passe au-dessus de la Sarre, derrière les toits les plus proches.
       if (e.temps === 'sarre' && b.nom === 'toits') this.uneFois(pixels, this.lutins.sapinSuspendu, UNE_FOIS.sapin, d, 0);
       if (e.temps === 'sarre' && b.nom === 'riviere') this.uneFois(pixels, this.lutins.bouteille, UNE_FOIS.bouteille, d, (e.pas >> 4) & 1);
     }
     // Les bandes d'avant qui n'ont plus de place dans le nouveau décor finissent de passer.
+    // Une bande qui se répète (la Sarre) s'arrête à sa frontière, qui file vers la gauche à sa vitesse.
     if (bandesAvant && phasesAvant)
       for (let i = bandes.length; i < bandesAvant.length; i++) {
         const v = bandesAvant[i];
-        poserUneBande(pixels, v, Math.floor((finAvant + d) * v.vitesse) + (phasesAvant.get(v) ?? 0), 0, W);
+        const ov = Math.floor((finAvant + d) * v.vitesse) + (phasesAvant.get(v) ?? 0);
+        if (!v.repete) {
+          poserUneBande(pixels, v, ov, 0, W);
+          continue;
+        }
+        const front = W - Math.floor(d * v.vitesse);
+        if (front <= 0) continue;
+        encore = true;
+        poserUneBande(pixels, v, ov, 0, front, true);
       }
     if (!encore) this.ancien = null;
   }
@@ -354,6 +415,90 @@ export class RenduDuVol {
     if (x < -l.toile.l || x > W + l.toile.l) return;
     if (l.base) tourner(l as { teintes: Int32Array; base: Int32Array }, GUIRLANDES, this.etat.pas);
     poserLaToile(pixels, l.toile, l.teintes, x, ou.y + dy, false, false);
+  }
+
+  /** Pose une bande sur tout l'écran, puis le halo de ses lampes allumées. */
+  /** Note une lampe : son halo se pose plus tard, avec les autres (`poserLesHalos`). */
+  private noterUneLampe(x: number, y: number, force: number): void {
+    const n = this.nLampes;
+    if (n * 3 >= this.lampes.length) return;
+    this.lampes[n * 3] = x;
+    this.lampes[n * 3 + 1] = y;
+    this.lampes[n * 3 + 2] = force;
+    this.nLampes = n + 1;
+  }
+
+  /** Pose les halos des lampes notées, puis les oublie. */
+  private poserLesHalos(pixels: Uint32Array): void {
+    const l = this.lampes;
+    for (let k = 0; k < this.nLampes; k++) poserUnHalo(pixels, l[k * 3], l[k * 3 + 1], l[k * 3 + 2]);
+    this.nLampes = 0;
+  }
+
+  private poserAvecSesLueurs(pixels: Uint32Array, b: Bande, o: number): void {
+    poserUneBande(pixels, b, o, 0, W);
+    const lueurs = b.lueurs;
+    if (!lueurs) return;
+    const l = b.toile.l;
+    for (let k = 0; k < lueurs.length; k += 2) {
+      // La lampe, à chaque fois qu'elle revient dans l'écran (la bande se répète).
+      // `| 0` : un reste peut valoir −0, un nombre à virgule pour le moteur, qui jetterait de la mémoire à chaque appel.
+      const x = ((((lueurs[k] - o) % l) + l) % l) | 0;
+      const y = (b.haut + lueurs[k + 1]) | 0;
+      if (x - l > -RAYON_DU_HALO) this.noterUneLampe(x - l, y, 70);
+      if (x < W + RAYON_DU_HALO) this.noterUneLampe(x, y, 70);
+      if (x + l < W + RAYON_DU_HALO) this.noterUneLampe(x + l, y, 70);
+    }
+  }
+
+  /**
+   * Le premier plan : des objets qui passent devant la navette, plus vite que tout le décor (le lampadaire, les lampions,
+   * la branche ; dans les sapins, les rameaux et la lanterne). Quand un temps commence, ceux de l'ancien finissent de passer.
+   */
+  private dessinerLePremierPlan(pixels: Uint32Array, fraction: number): void {
+    const e = this.etat;
+    const d = distanceVue(e.temps, e.distance + fraction * DEFILEMENT[e.temps]);
+    // Des entiers seulement, d'une fonction à l'autre : un nombre à virgule passé en argument jetterait de la mémoire.
+    const pp = this.devant[e.temps];
+    if (pp) this.poserLePremierPlan(pixels, pp, Math.floor(d * pp.vitesse) | 0, -1, rangDu(e.temps));
+    const ancien = this.ancien;
+    if (ancien) {
+      const v = this.devant[ancien];
+      const fin = finDu(ancien);
+      if (v) this.poserLePremierPlan(pixels, v, Math.floor((fin + d) * v.vitesse) | 0, Math.floor(fin * v.vitesse) | 0, rangDu(ancien));
+    }
+  }
+
+  /**
+   * Pose les objets d'un premier plan qui a parcouru `fi` pixels. Une place tous les `ecart` pixels, décalée au hasard
+   * (le hasard fixe de sa place : le même vol montre les mêmes objets), une sur quatre vide.
+   * `limite` (si positive) : le chemin au bout du temps ; les places qui n'étaient pas encore entrées restent vides.
+   */
+  private poserLePremierPlan(pixels: Uint32Array, pp: PremierPlan, fi: number, limite: number, graine: number): void {
+    const ecart = pp.ecart;
+    const premier = Math.max(pp.debut, Math.floor((fi - W - 2 * MARGE_DEVANT - ecart) / ecart));
+    const dernier = Math.floor(fi / ecart) + 1;
+    for (let s = premier; s <= dernier; s++) {
+      const h = hache(s * 7919 + graine * 104729 + 17);
+      if ((h & 3) === 0) continue;
+      const decale = (h >>> 12) % (ecart >> 1);
+      if (limite >= 0 && s * ecart + decale > limite) continue;
+      const x = W + MARGE_DEVANT + s * ecart + decale - fi;
+      if (x < -MARGE_DEVANT || x > W + MARGE_DEVANT) continue;
+      const o = pp.objets[(h >>> 2) % pp.objets.length];
+      const t = o.toile;
+      // Un peu plus haut ou plus bas d'une fois à l'autre ; parfois retourné.
+      const monte = (h >>> 20) & 7;
+      const y = o.bord === 'haut' ? (t.h >> 1) - monte : H - (t.h >> 1) + monte;
+      const miroir = (h & 0x8000000) !== 0;
+      poserLaToile(pixels, t, o.teintes, x, y, miroir, false);
+      const x0 = x - (t.l >> 1);
+      const y0 = y - (t.h >> 1);
+      for (let k = 0; k < o.lueurs.length; k += 2) {
+        const lx = miroir ? t.l - 1 - o.lueurs[k] : o.lueurs[k];
+        this.noterUneLampe(x0 + lx, y0 + o.lueurs[k + 1], 120);
+      }
+    }
   }
 
   /** Une boule de lumière orange : un cœur clair, un halo chaud. */

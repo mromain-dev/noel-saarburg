@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { H, W } from '../src/config';
 import { premierEcran } from '../src/core/depart';
 import { commandesVides, lireLesCommandes } from '../src/evasion/vol/commandes';
-import { decorDuVol } from '../src/evasion/vol/dessins';
+import { decorDuVol, premierPlanDuVol } from '../src/evasion/vol/dessins';
 import { type EtatDuVol, entrerDansLeTemps, rangDuRoulis, volNeuf } from '../src/evasion/vol/etat';
 import { type ImageEnCouleurs, NOMS_DE_LA_NAVETTE, type NomDeLaNavette, imageDeLaPose, navetteEnImages, rangDuLooping } from '../src/evasion/vol/images';
 import { POSES_DU_LOOPING, calculerLaNavette } from '../src/evasion/vol/navette3d';
@@ -130,13 +130,50 @@ describe('Le vol : l’écran dessiné par code', () => {
     entrerDansLeTemps(e, 'sapins');
     e.distance = 30;
     rendu.dessiner(mots);
-    const riviere = decorDuVol().sarre[3].base;
+    const riviere = decorDuVol().sarre.find((b) => b.nom === 'riviere')?.base ?? new Int32Array();
     const estDeLaSarre = (x: number) => Array.from(riviere).includes(mots[(H - 8) * W + x] | 0);
     expect(estDeLaSarre(10)).toBe(true);
     expect(estDeLaSarre(W - 10)).toBe(false);
     e.distance = 1200;
     rendu.dessiner(mots);
     expect(estDeLaSarre(10)).toBe(false);
+  });
+
+  it('devant la navette passent, plus vite que tout le décor, des objets du premier plan ; rien dans le ciel', () => {
+    const devant = premierPlanDuVol();
+    const decor = decorDuVol();
+    for (const temps of ['sarre', 'sapins'] as const) {
+      const pp = devant[temps];
+      expect(pp).not.toBeNull();
+      if (!pp) continue;
+      // Plus vite que la navette, et donc que toutes les bandes.
+      expect(pp.vitesse).toBeGreaterThan(1);
+      for (const b of decor[temps]) expect(b.vitesse).toBeLessThan(pp.vitesse);
+      // Chacun tient au bord de l'écran, sans couvrir le milieu, où volent la navette et les ennemis.
+      for (const o of pp.objets) expect(o.toile.h).toBeLessThan(100);
+    }
+    expect(devant.ciel).toBeNull();
+    // Le long du temps, des objets passent : l'image change, en haut ou en bas de l'écran.
+    const e = auTemps('sarre', 0);
+    const rendu = new RenduDuVol(e);
+    const nu = new RenduDuVol(auTemps('sarre', 0));
+    (nu as unknown as { devant: Record<string, null> }).devant.sarre = null;
+    let vus = 0;
+    for (let pas = 0; pas < 3000; pas += 25) {
+      e.distance = pas * DEFILEMENT.sarre;
+      e.pas = pas;
+      e.pasDuTemps = pas;
+      const avec = image().mots;
+      const sans = image().mots;
+      Object.assign((nu as unknown as { etat: EtatDuVol }).etat, { distance: e.distance, pas, pasDuTemps: pas });
+      rendu.dessiner(avec, 0);
+      nu.dessiner(sans, 0);
+      let differe = false;
+      for (let i = 0; i < COTE && !differe; i++) if (avec[i] !== sans[i]) differe = true;
+      if (differe) vus++;
+    }
+    expect(vus).toBeGreaterThan(10);
+    expect(vus).toBeLessThan(110);
   });
 
   it('dans « Le ciel », le jour se lève : le haut du ciel s’éclaircit et bleuit', () => {
@@ -331,9 +368,12 @@ describe('Le vol : l’écran dessiné par code', () => {
         e.pas = i;
         e.pasDuTemps = 300 + (i % 500);
         e.ennemis[3].compte = i % 90;
+        // Le décor défile : les objets du premier plan passent.
+        e.distance = 300 + (i % 1500);
         rendu.dessiner(mots, 0.5);
       };
-      for (let i = 0; i < 2000; i++) dessiner(i);
+      // Une longue mise en train : le moteur JavaScript doit avoir fini d'optimiser ce qui défile.
+      for (let i = 0; i < 8000; i++) dessiner(i);
       gc?.();
       const avant = process.memoryUsage().heapUsed;
       for (let i = 0; i < 2000; i++) dessiner(i);

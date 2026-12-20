@@ -178,6 +178,8 @@ export interface Bande {
   repete: boolean;
   /** Les colonnes où elle peut s'arrêter quand le décor change (entre deux maisons) ; sans elles, partout. */
   coupes?: Uint8Array;
+  /** Les lampes allumées de la bande : des places (x, y) dans sa toile, où l'image pose un halo chaud. */
+  lueurs?: Int16Array;
 }
 
 function bande(nom: string, t: Toile, haut: number, vitesse: number, teintes: readonly string[], cycles: readonly Cycle[] = [], repete = true): Bande {
@@ -359,6 +361,83 @@ function riviere(): Bande {
 
 /** Le haut de la rivière à l'écran. */
 export const H_RIVIERE = 212;
+
+/** De la neige sur tout ce qui est dessiné : chaque pixel vide posé juste au-dessus d'un dessin devient `neige`. */
+function enneiger(t: Toile, neige: number, ombre = 0): void {
+  const copie = t.px.slice();
+  for (let y = 1; y < t.h; y++)
+    for (let x = 0; x < t.l; x++) {
+      if (copie[y * t.l + x] === 0 || copie[(y - 1) * t.l + x] !== 0) continue;
+      t.px[(y - 1) * t.l + x] = ombre && (x * 7 + y * 3) % 5 === 0 ? ombre : neige;
+    }
+}
+
+/** Un trait épais, qui s'amincit d'un bout à l'autre (une branche). */
+function branche(t: Toile, x0: number, y0: number, x1: number, y1: number, e0: number, e1: number, k: number): void {
+  const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
+  for (let s = 0; s <= n; s++) {
+    const u = s / n;
+    const r = (e0 + (e1 - e0) * u) / 2;
+    const cx = x0 + (x1 - x0) * u;
+    const cy = y0 + (y1 - y0) * u;
+    if (r < 0.75) poser(t, cx, cy, k);
+    else ellipse(t, cx, cy, r, r, k);
+  }
+}
+
+/**
+ * Le quai de la Sarre, entre les toits et l'eau : un garde-corps sous la neige, des lampadaires, des tilleuls taillés,
+ * un banc. Une lampe sur quatre est éteinte. Il est sur la rive d'en face : un peu moins vite que l'eau.
+ * Numéros : 1 la silhouette, 2 le fer, 3 la neige, 4 son ombre, 5 la lumière, 6 son cœur, 7 la vitre éteinte.
+ */
+function quai(): Bande {
+  const l = 512;
+  const h = 48;
+  const t = toile(l, h);
+  const g = hasardFixe(45);
+  // Le garde-corps : une lisse, des barreaux.
+  rectangle(t, 0, h - 8, l, 1, 2);
+  for (let x = 0; x < l; x += 5) rectangle(t, x, h - 8, 1, 8, 2);
+  // Les tilleuls taillés, entre les lampes : un tronc court, des moignons, des rejets droits et fins.
+  for (const x of [104, 232, 360, 488]) {
+    branche(t, x, h - 1, x, h - 24, 3, 2, 1);
+    for (const [dx, dy] of [
+      [-8, -6],
+      [7, -5],
+      [-3, -10],
+      [4, -11],
+    ]) {
+      const bx = x + dx;
+      const by = h - 24 + dy;
+      branche(t, x, h - 22, bx, by, 2, 1.5, 1);
+      for (let i = 0; i < 4; i++) trait(t, bx - 1 + i, by, bx - 2 + i * 1.3 + g() * 2, by - 6 - g() * 8, 1);
+    }
+  }
+  // Un banc, sous la neige.
+  rectangle(t, 270, h - 6, 14, 1, 1);
+  rectangle(t, 270, h - 10, 14, 1, 1);
+  rectangle(t, 271, h - 6, 1, 6, 1);
+  rectangle(t, 282, h - 6, 1, 6, 1);
+  // Les lampadaires : un mât, une lanterne, un chapeau de neige.
+  const lueurs: number[] = [];
+  [40, 168, 296, 424].forEach((x, i) => {
+    rectangle(t, x, 8, 2, h - 8, 1);
+    rectangle(t, x - 1, h - 3, 4, 3, 1);
+    rectangle(t, x - 2, 3, 6, 1, 1);
+    const eteinte = i === 2;
+    rectangle(t, x - 1, 4, 4, 4, eteinte ? 7 : 5);
+    if (!eteinte) {
+      rectangle(t, x, 5, 2, 2, 6);
+      lueurs.push(x + 1, 5);
+    }
+    rectangle(t, x - 2, 8, 6, 1, 1);
+    rectangle(t, x - 1, 2, 4, 1, 1);
+  });
+  enneiger(t, 3, 4);
+  const b = bande('quai', t, H_RIVIERE + 2 - h, 0.55, ['#0a0c24', '#1a1c3e', '#eeeeff', '#8a98d2', '#ffc860', '#fff4c0', '#2a2e58']);
+  b.lueurs = Int16Array.from(lueurs);
+  return b;
+}
 
 /** Les montagnes rondes sous la neige, derrière la forêt. */
 function montagnes(): Bande {
@@ -549,10 +628,11 @@ export function decorDuVol(): DecorDuVol {
   const hauts = nuagesHauts();
   const collines = collinesEtChateau();
   const lesToits = toits();
+  const leQuai = quai();
   const laSarre = riviere();
   return {
-    sortie: [hauts, collines, lesToits, laSarre, sortie()],
-    sarre: [hauts, collines, lesToits, laSarre],
+    sortie: [hauts, collines, lesToits, leQuai, laSarre, sortie()],
+    sarre: [hauts, collines, lesToits, leQuai, laSarre],
     sapins: [montagnes(), nuagesBas(), foret(), grandsSapins()],
     ciel: [
       nueesDuMatin(),
@@ -560,6 +640,230 @@ export function decorDuVol(): DecorDuVol {
       merDeNuages('mer-milieu', 640, 52, 186, 0.35, 92, 48, ['#8a78b4', '#b48ac4', '#f4c0c8']),
       merDeNuages('mer-pres', 640, 60, 206, 0.7, 93, 64, ['#9a88c0', '#c8a0cc', '#ffd8d0']),
     ],
+  };
+}
+
+// ---------- Le premier plan : ce qui passe devant la navette ----------
+
+/**
+ * Un objet du premier plan, qui passe devant la navette, plus vite que tout le décor. Il entre par le haut
+ * ou par le bas de l'écran, presque en ombre chinoise, à contre-jour : il dit la profondeur sans voler la vue.
+ */
+export interface ObjetDevant {
+  nom: string;
+  toile: Toile;
+  teintes: Famille;
+  bord: 'haut' | 'bas';
+  /** Ses lampes : des places (x, y) dans sa toile, où l'image pose un halo chaud. */
+  lueurs: Int16Array;
+}
+
+/** Le premier plan d'un temps : ses objets, sa vitesse, la place de chacun. */
+export interface PremierPlan {
+  objets: readonly ObjetDevant[];
+  /** Plus que 1 : plus vite que la navette. */
+  vitesse: number;
+  /** Une place tous les `ecart` pixels de ce plan ; une sur quatre reste vide. */
+  ecart: number;
+  /** Les premières places restent vides (au départ de la sortie, la navette est encore dans la fenêtre). */
+  debut: number;
+}
+
+export interface PremierPlanDuVol {
+  sortie: PremierPlan | null;
+  sarre: PremierPlan | null;
+  sapins: PremierPlan | null;
+  ciel: PremierPlan | null;
+}
+
+/**
+ * Les teintes du premier plan, la nuit : la silhouette, son bord éclairé par la lune, la neige, son ombre, la lumière,
+ * son cœur, les lampions (rouge, orange, vert, bleu), le lampion éteint, le fil.
+ */
+const TEINTES_DEVANT = ['#04061a', '#323e7c', '#dde4ff', '#7a88c4', '#ffc860', '#fff4c0', '#e03a3a', '#ff9a3a', '#40c070', '#4a8aff', '#2c2440', '#5a64a0'];
+/** Dans les sapins : la même nuit, plus verte. */
+const TEINTES_DEVANT_SAPINS = ['#020c12', '#1e4058', '#dde4ff', '#7a88c4', '#ffc860', '#fff4c0', '#000000', '#000000', '#000000', '#000000', '#000000', '#3a5a70'];
+
+function objet(nom: string, t: Toile, teintes: readonly string[], bord: 'haut' | 'bas', lueurs: number[] = []): ObjetDevant {
+  return { nom, toile: t, teintes: famille(teintes), bord, lueurs: Int16Array.from(lueurs) };
+}
+
+/** Le bord éclairé par la lune : chaque pixel de silhouette (1) qui touche le vide en haut ou à gauche prend la teinte 2. */
+function liserer(t: Toile): void {
+  const copie = t.px.slice();
+  for (let y = 0; y < t.h; y++)
+    for (let x = 0; x < t.l; x++) {
+      if (copie[y * t.l + x] !== 1) continue;
+      const haut = y > 0 ? copie[(y - 1) * t.l + x] : 1;
+      const gauche = x > 0 ? copie[y * t.l + x - 1] : 1;
+      if (haut === 0 || gauche === 0) t.px[y * t.l + x] = 2;
+    }
+}
+
+/** Une neige épaisse sur ce qui est à plat : deux pixels, la neige sur son ombre. */
+function neigeEpaisse(t: Toile): void {
+  enneiger(t, 4);
+  enneiger(t, 3);
+}
+
+/** Une lanterne à quatre vitres, son chapeau, la neige dessus ; son milieu en (x, y). Rend la place de sa lueur. */
+function lanterne(t: Toile, x: number, y: number): number[] {
+  triangle(t, x - 7, y - 6, x + 7, y - 6, x, y - 12, 1);
+  rectangle(t, x - 6, y - 6, 13, 2, 1);
+  rectangle(t, x - 5, y - 4, 11, 10, 5);
+  rectangle(t, x - 2, y - 2, 5, 6, 6);
+  rectangle(t, x, y - 4, 1, 10, 1);
+  rectangle(t, x - 5, y, 11, 1, 1);
+  rectangle(t, x - 5, y - 4, 1, 10, 1);
+  rectangle(t, x + 5, y - 4, 1, 10, 1);
+  rectangle(t, x - 6, y + 6, 13, 2, 1);
+  rectangle(t, x - 2, y + 8, 5, 2, 1);
+  return [x, y];
+}
+
+/** Le haut d'un lampadaire du quai, en fonte, qui monte du bas de l'écran. */
+function lampadaire(): ObjetDevant {
+  const t = toile(27, 96);
+  // Le mât, qui s'évase vers le bas, et ses bagues.
+  for (let y = 22; y < 96; y++) {
+    const demi = 2 + Math.max(0, (y - 70) / 10);
+    rectangle(t, Math.round(13 - demi), y, Math.round(demi * 2) + 1, 1, 1);
+  }
+  for (const y of [34, 60, 78]) rectangle(t, 9, y, 9, 2, 1);
+  // La crosse qui tient la lanterne.
+  rectangle(t, 11, 20, 5, 3, 1);
+  const lueur = lanterne(t, 13, 12);
+  liserer(t);
+  neigeEpaisse(t);
+  return objet('lampadaire', t, TEINTES_DEVANT, 'bas', lueur);
+}
+
+/** Une guirlande de lampions, tendue en travers du haut de l'écran : la fête est finie, deux se sont éteints. */
+function lampions(): ObjetDevant {
+  const l = 180;
+  const t = toile(l, 46);
+  const fil = (x: number) => 1 + 24 * (1 - ((x - (l - 1) / 2) / ((l - 1) / 2)) ** 2);
+  for (let x = 0; x < l; x++) {
+    poser(t, x, fil(x), 12);
+    poser(t, x, fil(x) + 1, 12);
+  }
+  const lueurs: number[] = [];
+  [7, 8, 11, 9, 10, 11, 7].forEach((k, i) => {
+    const x = 14 + i * 25;
+    const y = Math.round(fil(x)) + 10;
+    rectangle(t, x, y - 9, 1, 3, 12);
+    rectangle(t, x - 3, y - 7, 7, 2, 1);
+    ellipse(t, x, y, 5.5, 6, (u) => (k === 11 ? 11 : Math.abs(u) > 0.62 ? 1 : k));
+    // Les côtes du papier.
+    for (const dx of [-2, 2]) for (let yy = y - 5; yy <= y + 5; yy++) if (lire(t, x + dx, yy) === k) poser(t, x + dx, yy, 1);
+    rectangle(t, x - 3, y + 6, 7, 2, 1);
+    rectangle(t, x, y + 8, 1, 3, k === 11 ? 1 : k);
+    if (k !== 11) {
+      rectangle(t, x - 1, y - 2, 3, 4, 6);
+      lueurs.push(x, y);
+    }
+  });
+  return objet('lampions', t, TEINTES_DEVANT, 'haut', lueurs);
+}
+
+/** Une grosse branche nue de tilleul, qui descend du haut de l'écran, chargée de neige, et ses glaçons. */
+function brancheNue(): ObjetDevant {
+  const t = toile(170, 74);
+  const g = hasardFixe(301);
+  branche(t, -4, 0, 96, 38, 16, 7, 1);
+  branche(t, 34, 16, 60, 60, 7, 2, 1);
+  branche(t, 70, 28, 132, 46, 6, 2, 1);
+  branche(t, 96, 38, 160, 66, 5, 1.5, 1);
+  branche(t, 54, 22, 46, 70, 4, 1.5, 1);
+  branche(t, 112, 42, 120, 72, 3, 1, 1);
+  // Les rameaux fins, qui partent de partout.
+  for (let i = 0; i < 46; i++) {
+    const x = 24 + g() * 140;
+    const y = 8 + g() * 58;
+    if (lire(t, Math.round(x), Math.round(y)) !== 1) continue;
+    const a = (g() - 0.2) * 1.4;
+    branche(t, x, y, x + Math.cos(a) * (8 + g() * 10), y + 4 + Math.sin(a) * 8 + g() * 6, 2, 1, 1);
+  }
+  liserer(t);
+  neigeEpaisse(t);
+  // Des glaçons sous la grosse branche.
+  for (const x of [20, 31, 44, 63, 80]) {
+    let fond = 0;
+    for (let yy = 0; yy < t.h; yy++) if (lire(t, x, yy) === 1 || lire(t, x, yy) === 2) fond = yy;
+    if (fond > 0) {
+      trait(t, x, fond + 1, x, fond + 3 + (x % 4), 4);
+      poser(t, x, fond + 1, 3);
+    }
+  }
+  return objet('branche', t, TEINTES_DEVANT, 'haut');
+}
+
+/**
+ * Un rameau de sapin qui pend du haut de l'écran : une tige qui s'incurve, et des touffes d'aiguilles en pointe
+ * qui se chevauchent et retombent (comme les étages d'un sapin, à l'envers), des paquets de neige posés dessus.
+ */
+function rameau(l: number, h: number, graine: number, versLaGauche = false): Toile {
+  const t = toile(l, h);
+  const g = hasardFixe(graine);
+  const sens = versLaGauche ? -1 : 1;
+  const px = (i: number) => (versLaGauche ? l - 1 - i : i);
+  const tige = (u: number) => 3 + h * 0.28 * Math.sin(u * Math.PI * 0.6);
+  const n = l - 8;
+  branche(t, px(0), tige(0), px(n), tige(1), 4, 1.5, 1);
+  // Les touffes : des pointes qui retombent vers l'avant, plus longues au milieu du rameau.
+  for (let i = 2; i < n; i += 4) {
+    const u = i / n;
+    const x = px(i);
+    const y = tige(u);
+    const long = 6 + Math.sin(u * Math.PI) * 15 + g() * 5;
+    const large = 4 + Math.sin(u * Math.PI) * 3;
+    triangle(t, x - sens * large, y, x + sens * large, y, x + sens * long * 0.35, y + long, 1);
+  }
+  liserer(t);
+  // Des paquets de neige sur la tige, pas une ligne continue.
+  for (let i = 2; i < n; i += 7 + Math.floor(g() * 6)) {
+    const x = px(i);
+    let y = 0;
+    while (y < h - 1 && lire(t, x, y) === 0) y++;
+    if (y >= h - 1) continue;
+    const r = 2 + g() * 3;
+    ellipse(t, x, y - 0.5, r, 1.6, (_u, v) => (v > 0.3 ? 4 : 3));
+  }
+  return t;
+}
+
+function rameauDeSapin(): ObjetDevant {
+  const t = rameau(160, 64, 311);
+  return objet('rameau', t, TEINTES_DEVANT_SAPINS, 'haut');
+}
+
+/** La cime d'un grand sapin, qui monte du bas de l'écran. */
+function cimeDeSapin(): ObjetDevant {
+  const t = toile(76, 98);
+  sapin(t, 38, 104, 100, 1, 1, 3, 4);
+  liserer(t);
+  return objet('cime', t, TEINTES_DEVANT_SAPINS, 'bas');
+}
+
+/** Un rameau d'où pend une lanterne allumée, au milieu de la forêt : quelqu'un l'a laissée là, pour qu'on voie clair. */
+function lanterneDansLeSapin(): ObjetDevant {
+  const r = rameau(110, 40, 321, true);
+  const t = toile(110, 86);
+  t.px.set(r.px);
+  rectangle(t, 52, 18, 1, 50, 12);
+  const lueur = lanterne(t, 52, 74);
+  liserer(t);
+  return objet('lanterne', t, TEINTES_DEVANT_SAPINS, 'haut', lueur);
+}
+
+export function premierPlanDuVol(): PremierPlanDuVol {
+  const ville = [lampadaire(), lampions(), brancheNue()];
+  return {
+    sortie: { objets: ville, vitesse: 1.6, ecart: 420, debut: 2 },
+    sarre: { objets: ville, vitesse: 1.6, ecart: 420, debut: 0 },
+    sapins: { objets: [rameauDeSapin(), cimeDeSapin(), lanterneDansLeSapin()], vitesse: 1.6, ecart: 380, debut: 0 },
+    // Dans « Le ciel », rien devant : on vole libre (des mèches de nuage, plus tard, en effet).
+    ciel: null,
   };
 }
 
