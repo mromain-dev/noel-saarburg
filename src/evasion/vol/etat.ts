@@ -114,8 +114,8 @@ export interface Navette {
   /** L'angle du nez, en radians (0 : vers la droite ; il tourne pendant le looping). */
   angle: number;
   /**
-   * Le roulis, de −2 à 2 : la navette reste à plat et roule sur elle-même quand elle monte (vers 2, on voit le dessus
-   * de ses ailes) ou descend (vers −2, son ventre), puis revient doucement. L'image en tire sa pose.
+   * Le roulis, de −2 à 2 : la navette reste à plat et roule sur elle-même quand elle monte (vers −2, on voit son
+   * ventre) ou descend (vers 2, le dessus de ses ailes), puis revient doucement. L'image en tire sa pose.
    */
   roulis: number;
   /** La place au pas d'avant, pour que l'image glisse entre deux pas (l'écran tourne plus vite que la logique). */
@@ -262,7 +262,8 @@ export type Pose = 'droite' | 'monte' | 'descend' | 'penche' | 'looping';
 
 /** La pose de roulis à montrer, de −2 à 2. */
 export function rangDuRoulis(n: Navette): number {
-  return Math.max(-2, Math.min(2, Math.round(n.roulis)));
+  // `| 0` : un entier sans signe à zéro (Math.round d'un petit négatif donne −0).
+  return Math.max(-2, Math.min(2, Math.round(n.roulis))) | 0;
 }
 
 export function poseDe(n: Navette): Pose {

@@ -4,7 +4,7 @@
  * sur la palette de la marche. Sans Phaser : l'écran lit les images et les donne ici en mots de couleur.
  *
  * Comme dans les jeux de tir de l'époque, la navette reste à plat et roule sur elle-même : cinq poses de roulis, de
- * la première (elle descend : on voit son ventre) à la cinquième (elle monte : on voit le dessus de ses ailes).
+ * la première (elle monte : on voit son ventre) à la cinquième (elle descend : on voit le dessus de ses ailes).
  * La panne : penchée, une aile vers nous. Le looping : huit poses, un huitième de tour chacune, du nez à droite (1)
  * au nez en bas à droite (8), en passant par le haut et sur le dos.
  */
@@ -206,7 +206,7 @@ export function rangDuLooping(angle: number, poses = 8): number {
 }
 
 /**
- * L'image d'une pose. `roulis` de −2 (elle descend) à 2 (elle monte), en nombre à virgule : de 0 à 2, il parcourt
+ * L'image d'une pose. `roulis` de −2 (elle monte) à 2 (elle descend), en nombre à virgule : de 0 à 2, il parcourt
  * les poses d'après la pose à plat ; de 0 à −2, celles d'avant. `angle` pour le looping.
  */
 export function imageDeLaPose(n: NavetteEnImages, pose: Pose, roulis: number, angle: number): PoseDeLaNavette {

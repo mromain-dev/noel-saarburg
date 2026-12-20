@@ -528,16 +528,16 @@ describe('Le vol : l’écran dessiné par code', () => {
     // À plat : la deuxième pose de la planche (de profil), choisie par Mathieu.
     expect(n.aPlat).toBe(1);
     expect(imageDeLaPose(n, 'droite', 0, 0)).toBe(n.roulis[1]);
-    // En montant, elle passe par les trois poses d'après ; en descendant, par celle d'avant.
-    expect(imageDeLaPose(n, 'monte', 0.5, 0)).toBe(n.roulis[2]);
-    expect(imageDeLaPose(n, 'monte', 1.2, 0)).toBe(n.roulis[3]);
-    expect(imageDeLaPose(n, 'monte', 2, 0)).toBe(n.roulis[4]);
-    expect(imageDeLaPose(n, 'descend', -2, 0)).toBe(n.roulis[0]);
+    // En descendant, elle passe par les trois poses d'après (le dessus des ailes) ; en montant, par celle d'avant (le ventre).
+    expect(imageDeLaPose(n, 'descend', 0.5, 0)).toBe(n.roulis[2]);
+    expect(imageDeLaPose(n, 'descend', 1.2, 0)).toBe(n.roulis[3]);
+    expect(imageDeLaPose(n, 'descend', 2, 0)).toBe(n.roulis[4]);
+    expect(imageDeLaPose(n, 'monte', -2, 0)).toBe(n.roulis[0]);
     // La navette calculée garde sa pose à plat au milieu.
     const c = calculerLaNavette();
     expect(imageDeLaPose(c, 'droite', 0, 0)).toBe(c.roulis[2]);
-    expect(imageDeLaPose(c, 'monte', 1, 0)).toBe(c.roulis[3]);
-    expect(imageDeLaPose(c, 'descend', -2, 0)).toBe(c.roulis[0]);
+    expect(imageDeLaPose(c, 'descend', 1, 0)).toBe(c.roulis[3]);
+    expect(imageDeLaPose(c, 'monte', -2, 0)).toBe(c.roulis[0]);
     expect(imageDeLaPose(n, 'penche', 0, 0)).toBe(n.penche);
     expect(rangDuLooping(0)).toBe(0);
     expect(rangDuLooping(-Math.PI / 2)).toBe(2);
@@ -563,7 +563,7 @@ describe('Le vol : l’écran dessiné par code', () => {
       expect(p.l).toBeGreaterThanOrEqual(46);
       expect(p.l).toBeLessThanOrEqual(50);
     }
-    // En montant, on voit le dessus des ailes : la pose est plus haute qu'à plat.
+    // En descendant, on voit le dessus des ailes : la pose est plus haute qu'à plat.
     expect(n.roulis[4].h).toBeGreaterThan(n.roulis[2].h);
     // Le nez en haut : plus haute que large.
     expect(n.looping[2].h).toBeGreaterThan(n.looping[2].l);
@@ -587,7 +587,7 @@ describe('Le vol : l’écran dessiné par code', () => {
       expect(d - g).toBeGreaterThan(46);
       expect(d - g).toBeLessThan(54);
     }
-    // En montant, on voit le dessus des ailes : la pose s'étend plus bas que la pose à plat.
+    // En descendant, on voit le dessus des ailes : la pose s'étend plus bas que la pose à plat.
     const basDe = (p: { l: number; h: number; px: Int32Array }) => {
       for (let y = p.h - 1; y >= 0; y--) for (let x = 0; x < p.l; x++) if (p.px[y * p.l + x] !== 0) return y;
       return 0;
@@ -611,12 +611,13 @@ describe('Le vol : l’écran dessiné par code', () => {
   it('la navette roule quand on monte ou descend, et revient à plat quand on lâche', () => {
     const e = auTemps('sarre', 0);
     const monter = { ...LACHE, y: -1 };
+    // En montant, son ventre (−2) ; en descendant, le dessus des ailes (2).
     for (let i = 0; i < 10; i++) avancer(e, monter);
-    expect(rangDuRoulis(e.navette)).toBe(2);
+    expect(rangDuRoulis(e.navette)).toBe(-2);
     for (let i = 0; i < 10; i++) avancer(e, LACHE);
     expect(rangDuRoulis(e.navette)).toBe(0);
     for (let i = 0; i < 10; i++) avancer(e, { ...LACHE, y: 1 });
-    expect(rangDuRoulis(e.navette)).toBe(-2);
+    expect(rangDuRoulis(e.navette)).toBe(2);
   });
 
   it('au début, la navette est dans la fenêtre, derrière les barreaux ; le décor attend qu’ils sautent', () => {
