@@ -1,5 +1,7 @@
 /**
  * Les commandes de la glisse : ce qui est tenu (la poussée) et ce qui est appuyé (la pirouette).
+ * On pousse à l'écran ; la poussée est tournée vers le monde en losange (src/etangs/iso.ts, `versLeMonde`) :
+ * la flèche du haut pousse vers le haut de l'écran, et les diagonales suivent les bords des cases.
  * Clavier et boutons par la liste d'actions commune (src/input/actions.ts) ; le stick en continu ; le doigt pousse
  * l'enfant vers lui, deux touches rapides font la pirouette. Sans Phaser.
  *
@@ -13,8 +15,9 @@
 import { type Action, actionsDeLaManette, actionsDuClavier } from '../input/actions';
 import type { PadState } from '../input/gamepad';
 import type { CommandeDeGlisse } from './glisse';
+import { type Direction, versLeMonde } from './iso';
 
-/** Un doigt posé, en pixels du jeu (320 × 256). */
+/** Un point de l'écran, en pixels du jeu (456 × 256) : un doigt posé, ou l'enfant. */
 export interface Doigt {
   x: number;
   y: number;
@@ -43,7 +46,7 @@ export const DOUBLE_TOUCHE = 15;
 const PORTEE_DU_DOIGT = 40;
 const MORT_DU_DOIGT = 4;
 
-/** Les poussées de chaque action de déplacement. */
+/** Les poussées de chaque action de déplacement, à l'écran. */
 const POUSSEES: Partial<Record<Action, readonly [number, number]>> = {
   avancer: [0, -1],
   reculer: [0, 1],
@@ -53,16 +56,19 @@ const POUSSEES: Partial<Record<Action, readonly [number, number]>> = {
   'pas-droite': [1, 0],
 };
 
+const monde: Direction = { x: 0, y: 0 };
+
 /**
  * À appeler à chaque pas fixe, avec ce qui est tenu : les codes des touches enfoncées, la manette (ou null),
- * les doigts posés, et où est l'enfant (le doigt le pousse vers lui). Remplit et rend `sortie`.
+ * les doigts posés, et où est l'enfant à l'écran (le doigt le pousse vers lui). Remplit et rend `sortie`,
+ * déjà tournée vers le monde.
  */
 export function lireLaGlisse(
   m: MemoireDeLaGlisse,
   touches: Iterable<string>,
   manette: PadState | null,
   doigts: readonly Doigt[],
-  enfant: { x: number; y: number },
+  enfant: Doigt,
   sortie: CommandeDeGlisse,
 ): CommandeDeGlisse {
   m.pas++;
@@ -96,8 +102,10 @@ export function lireLaGlisse(
   if (pose) {
     const d = doigts[0];
     const dx = d.x - enfant.x;
-    const dy = d.y - enfant.y;
-    const l = Math.hypot(dx, dy);
+    // Le losange est écrasé de moitié en hauteur : doubler l'écart vertical, et `versLeMonde` pousse
+    // l'enfant droit vers le doigt, sur la glace.
+    const dy = (d.y - enfant.y) * 2;
+    const l = Math.sqrt(dx * dx + dy * dy);
     if (l > MORT_DU_DOIGT) {
       const force = Math.min(1, l / PORTEE_DU_DOIGT);
       x += (dx / l) * force;
@@ -110,9 +118,12 @@ export function lireLaGlisse(
   }
   m.doigtPose = pose;
 
-  const l = Math.hypot(x, y);
-  sortie.x = l > 1 ? x / l : x;
-  sortie.y = l > 1 ? y / l : y;
+  const l = Math.sqrt(x * x + y * y);
+  const nx = l > 1 ? x / l : x;
+  const ny = l > 1 ? y / l : y;
+  versLeMonde(nx, ny, monde);
+  sortie.x = monde.x;
+  sortie.y = monde.y;
   sortie.pirouette = agir && !m.agirTenu;
   m.agirTenu = agir;
   return sortie;

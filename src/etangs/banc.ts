@@ -17,13 +17,15 @@ interface Curseur {
 
 /** Les trois premiers sont les plus utiles. */
 export const CURSEURS: readonly Curseur[] = [
-  { cle: 'elan', nom: 'Élan', aide: 'la force de la poussée : plus haut, on part plus vite', min: 40, max: 400, pas: 5 },
+  { cle: 'elan', nom: 'Élan', aide: 'la force de la poussée : plus haut, on part plus vite', min: 2, max: 12, pas: 0.1 },
   { cle: 'garde', nom: 'Glisse', aide: 'la vitesse gardée après une seconde sans rien toucher (doit rester à 0,90 au moins)', min: 0.9, max: 0.995, pas: 0.005 },
-  { cle: 'virage', nom: 'Virage', aide: 'la force du virage : plus haut, les courbes sont plus serrées', min: 40, max: 500, pas: 10 },
-  { cle: 'vitesseMax', nom: 'Vitesse', aide: 'la vitesse où pousser n’accélère plus, en pixels par seconde', min: 60, max: 300, pas: 5 },
+  { cle: 'virage', nom: 'Virage', aide: 'la force du virage : plus haut, les courbes sont plus serrées', min: 2, max: 16, pas: 0.25 },
+  { cle: 'vitesseMax', nom: 'Vitesse', aide: 'la vitesse où pousser n’accélère plus, en cases par seconde', min: 2, max: 8, pas: 0.1 },
+  { cle: 'pente', nom: 'Pente', aide: 'l’élan que donne une pente qui descend', min: 1, max: 9, pas: 0.25 },
   { cle: 'virageMax', nom: 'Virage lent', aide: 'le virage le plus serré, en tours par seconde, quand on va doucement', min: 0.2, max: 2, pas: 0.05 },
   { cle: 'retenue', nom: 'Retenue', aide: 'pousser à l’envers retient un peu (0 : pas du tout)', min: 0, max: 1, pas: 0.05 },
-  { cle: 'amorti', nom: 'Neige', aide: 'combien la congère amortit : plus haut, on s’arrête plus court', min: 2, max: 30, pas: 1 },
+  { cle: 'vitesseNeige', nom: 'Neige', aide: 'la vitesse de la marche dans la neige', min: 0.6, max: 3, pas: 0.1 },
+  { cle: 'rebond', nom: 'Rebond', aide: 'ce que rend un mur de glace ou de bois (0 : rien)', min: 0, max: 0.9, pas: 0.05 },
   { cle: 'pirouette', nom: 'Pirouette', aide: 'la durée de la pirouette, en secondes', min: 0.2, max: 1.2, pas: 0.05 },
 ];
 

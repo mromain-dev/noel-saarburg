@@ -1,10 +1,10 @@
 /**
- * Les treize étoiles des étangs gelés, l'aide discrète et la fin (PLAN_NOEL.md, partie 0, session N5).
- * Sans Phaser.
+ * Les treize étoiles des étangs gelés, l'aide discrète et la fin (PLAN_NOEL.md, partie 0).
+ * Elles flottent au-dessus d'une case, à hauteur d'enfant : on les ramasse en passant dessus.
+ * Une étoile posée sur une hauteur (la terrasse, l'île, le ponton) demande d'y monter. Sans Phaser.
  */
 
-import type { Etang } from './carte';
-import type { Cote } from './glisse';
+import { type Tableau, sol, tableauEn } from './carte';
 
 /** Le nombre total d'étoiles sur les trois étangs. */
 export const ETOILES_TOTAL = 13;
@@ -12,52 +12,41 @@ export const ETOILES_TOTAL = 13;
 /** Seuil de la fin réduite : 11 étoiles au moins, avec toutes celles de l'étang de la lune. */
 export const ETOILES_FIN_LUNE = 11;
 
-/** Distance à laquelle l'enfant ramasse une étoile, en pixels. */
-export const RAYON_ETOILE = 14;
+/** Distance à laquelle l'enfant ramasse une étoile, en cases. */
+export const RAYON_ETOILE = 0.45;
+
+/** L'écart de hauteur où l'enfant attrape encore une étoile (il saute, elle flotte), en niveaux. */
+export const HAUTEUR_ETOILE = 0.7;
 
 /** Deux minutes sans nouvelle étoile (à 50 pas par seconde) : une étoile brille plus fort. */
 export const DELAI_AIDE = 120 * 50;
 
 export interface Etoile {
   id: number;
+  /** Le tableau où elle est. */
   etang: number;
+  /** Sa place dans le monde, en cases. */
   x: number;
   y: number;
+  /** Le sol sous elle, en niveaux. */
+  z: number;
   /** La note jouée quand on la ramasse (0 à 7). */
   note: number;
   ramassee: boolean;
 }
 
-/** Place les 13 étoiles sur les trois étangs : 3 sur le petit, 5 sur le grand, 5 en cercle sur la lune. */
-export function placerLesEtoiles(etangs: readonly Etang[]): Etoile[] {
+/** Place les étoiles de chaque tableau, dans le monde. */
+export function placerLesEtoiles(tableaux: readonly Tableau[]): Etoile[] {
   const out: Etoile[] = [];
   let id = 0;
-  const ajouter = (etang: number, x: number, y: number) => {
-    out.push({ id, etang, x: Math.round(x), y: Math.round(y), note: id % 8, ramassee: false });
-    id++;
-  };
-
-  // 0. Le petit étang : 3 étoiles en arc, du départ vers le chenal est.
-  const f0 = etangs[0].forme;
-  ajouter(0, f0.cx - 64, f0.cy - 28);
-  ajouter(0, f0.cx + 6, f0.cy - 54);
-  ajouter(0, f0.cx + 76, f0.cy - 24);
-
-  // 1. Le grand étang : 5 étoiles autour de l'île et devant le chenal de la lune.
-  const f1 = etangs[1].forme;
-  ajouter(1, f1.cx - 64, f1.cy - 58);
-  ajouter(1, f1.cx + 58, f1.cy - 58);
-  ajouter(1, f1.cx - 64, f1.cy + 58);
-  ajouter(1, f1.cx + 58, f1.cy + 58);
-  ajouter(1, f1.cx + 122, f1.cy + 20);
-
-  // 2. L'étang de la lune : 5 étoiles en cercle.
-  const f2 = etangs[2].forme;
-  for (let k = 0; k < 5; k++) {
-    const angle = -Math.PI / 2 + (k * Math.PI * 2) / 5;
-    ajouter(2, f2.cx + Math.cos(angle) * 60, f2.cy + Math.sin(angle) * 54);
+  for (const t of tableaux) {
+    for (const [lx, ly] of t.etoiles) {
+      const x = t.ox + lx;
+      const y = t.oy + ly;
+      out.push({ id, etang: t.index, x, y, z: sol(tableaux, x, y), note: id % 8, ramassee: false });
+      id++;
+    }
   }
-
   return out;
 }
 
@@ -84,9 +73,7 @@ export function choisirEtoileAidee(etoiles: readonly Etoile[], etangActuel: numb
   return autre;
 }
 
-/** Sur la chaîne 0 <-> 1 <-> 2, quel côté prendre pour rejoindre l'étang cible. */
-export function directionVersEtang(etangActuel: number, etangCible: number): Cote | null {
-  if (etangCible > etangActuel) return 'est';
-  if (etangCible < etangActuel) return 'ouest';
-  return null;
+/** L'étang d'un point du monde (pour savoir où est une étoile ou l'enfant). */
+export function etangEn(tableaux: readonly Tableau[], x: number, y: number): number {
+  return tableauEn(tableaux, x, y);
 }

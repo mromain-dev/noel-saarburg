@@ -1,18 +1,17 @@
 /**
- * L'état des étangs gelés : la carte des trois étangs, l'enfant qui glisse, les traits de ses patins,
- * les treize étoiles, l'aide discrète, la neige qui vole, la fin.
+ * L'état des étangs gelés en isométrique : les trois tableaux, l'enfant qui glisse, les traits de ses patins,
+ * les treize étoiles, Peter qui suit l'enfant le long de la berge, l'aide discrète, la neige qui vole, la fin.
  * Sans Phaser. Le hasard passe par la graine (`melange`, `pasDuHasard`) : la même graine et les mêmes commandes
  * donnent le même trajet, la même neige, les mêmes traits.
  *
- * Étape 2 réduite (PLAN_NOEL.md, partie 0, session N5) : trois étangs (petit, grand avec île, lune), 13 étoiles,
- * pas de défaite.
+ * On ne perd pas : pas de chronomètre, pas de vie, pas de chute dans le vide.
  */
 
-import { H, W } from '../config';
 import { melange, pasDuHasard } from '../core/hasard';
-import { ARRIVEE_CHENAL, type Etang, carteDesEtangs, chenalFranchi } from './carte';
-import { DELAI_AIDE, type Etoile, RAYON_ETOILE, choisirEtoileAidee, estFini, placerLesEtoiles } from './etoiles';
-import { type CommandeDeGlisse, type EvenementDeGlisse, type FormeDeLEtang, type Patineur, type ReglagesDeLaGlisse, glisser, profondeur, reglagesDuJeu } from './glisse';
+import { DEPART, type Porte, type Tableau, carteDesEtangs, portesDes, sol, tableauEn } from './carte';
+import { DELAI_AIDE, type Etoile, HAUTEUR_ETOILE, RAYON_ETOILE, choisirEtoileAidee, estFini, placerLesEtoiles } from './etoiles';
+import { type CommandeDeGlisse, type EvenementDeGlisse, type Patineur, type ReglagesDeLaGlisse, glisser, patineurEn, reglagesDuJeu } from './glisse';
+import { COLONNES, RANGEES } from './iso';
 
 /** La graine du jeu pour les étangs. */
 export const GRAINE_DES_ETANGS = 1986;
@@ -20,14 +19,26 @@ export const GRAINE_DES_ETANGS = 1986;
 /** Les flocons de la congère : autant au plus à la fois. */
 export const FLOCONS = 48;
 
+/** Les traits des patins se notent sur une grille fine : autant de points par case, de chaque côté. */
+export const FINESSE = 16;
+/** La largeur et la hauteur de la grille des traits d'un tableau. */
+export const TRAITS_L = COLONNES * FINESSE;
+export const TRAITS_H = RANGEES * FINESSE;
+
+/** Au plus autant de points de trait neufs entre deux images. */
+export const TRAITS_NEUFS = 4096;
+
+/** La fin : la vue s'élève, on voit les trois étangs ensemble ; l'écran rend la main après ce nombre de pas. */
+export const DUREE_DE_LA_FIN = 9 * 50;
+
 /** Ce qui peut arriver à un pas des étangs. */
 export type EvenementDesEtangs = EvenementDeGlisse | 'etoile' | 'changement-etang' | 'fini';
 
-/** La neige qui vole quand l'enfant tombe dans la congère : un tableau par grandeur, fait une fois (aucune mémoire jetée). */
+/** La neige qui vole quand l'enfant tombe dans la neige : un tableau par grandeur, fait une fois (aucune mémoire jetée). */
 export interface NeigeQuiVole {
+  /** Dans le monde, en cases ; z en niveaux. */
   x: Float32Array;
   y: Float32Array;
-  /** La hauteur au-dessus de la glace. */
   z: Float32Array;
   vx: Float32Array;
   vy: Float32Array;
@@ -36,33 +47,43 @@ export interface NeigeQuiVole {
   vie: Uint8Array;
 }
 
+/** Peter, sur la berge, sa lanterne à la main : il suit l'enfant le long de son chemin. */
+export interface PeterSurLaRive {
+  /** Où il en est sur le chemin du tableau, de 0 (le premier point) à 1 (le dernier). */
+  s: number;
+  x: number;
+  y: number;
+  z: number;
+  /** Il marche, ce pas-ci. */
+  marche: boolean;
+  /** Ses pas, pour l'image (le balancement de la lanterne). */
+  pas: number;
+}
+
 export interface EtatDesEtangs {
   graine: number;
   /** Le hasard, gardé dans un nombre. */
   hasard: number;
   /** Les pas joués depuis le début. */
   pas: number;
-  /** Les trois étangs reliés par des chenaux. */
-  etangs: readonly Etang[];
-  /** L'étang où se trouve l'enfant (0, 1 ou 2). */
+  /** Les trois tableaux, posés dans un seul monde. */
+  etangs: readonly Tableau[];
+  /** Les passages entre les tableaux. */
+  portes: readonly Porte[];
+  /** Le tableau où se trouve l'enfant (0, 1 ou 2). */
   etangIndex: number;
-  /** La forme de l'étang courant (toujours `etangs[etangIndex].forme`). */
-  forme: FormeDeLEtang;
   enfant: Patineur;
   reglages: ReglagesDeLaGlisse;
-  /** Les traits des patins, un tampon par étang. */
+  /** Les traits des patins, une grille par tableau (TRAITS_L × TRAITS_H) : tout le trajet reste dessiné. */
   traitsParEtang: Uint8Array[];
-  /**
-   * Les traits des patins de l'étang courant (toujours `traitsParEtang[etangIndex]`).
-   * Tout le trajet reste dessiné ; c'est le dessin que le joueur fait sans le savoir.
-   */
-  traits: Uint8Array;
-  /** Le nombre de pixels rayés depuis la dernière lecture (l'image ne se refait qu'à cet endroit). */
-  traitsNeufs: number;
-  /** Les pixels rayés depuis la dernière lecture, leurs indices (au plus `TRAITS_NEUFS`). */
+  /** Les points de trait neufs depuis la dernière lecture : tableau × 65536 + indice dans la grille. */
   neufs: Uint32Array;
-  /** Trop de pixels rayés depuis la dernière lecture (ou changement d'étang) : l'image doit relire tous les traits. */
+  /** Leur nombre. */
+  traitsNeufs: number;
+  /** Trop de points neufs depuis la dernière lecture : l'image doit relire tous les traits. */
   toutRelire: boolean;
+  /** Où étaient les patins au pas d'avant (dans le monde), pour tracer sans trou ; NaN : pas de trait. */
+  patinAvant: Float64Array;
   /** Les treize étoiles réparties sur les trois étangs. */
   etoiles: Etoile[];
   /** Le nombre d'étoiles ramassées. */
@@ -77,14 +98,14 @@ export interface EtatDesEtangs {
   etoileAidee: number;
   /** Vrai une fois la condition de fin atteinte. */
   fini: boolean;
+  /** Les pas depuis la fin (la vue d'ensemble). */
+  pasDeLaFin: number;
+  peter: PeterSurLaRive;
   /** La neige qui vole. */
   flocons: NeigeQuiVole;
   /** Ce qui est arrivé au dernier pas. */
   evenements: EvenementDesEtangs[];
 }
-
-/** Au plus autant de pixels rayés entre deux images. */
-export const TRAITS_NEUFS = 4096;
 
 /** Un nombre de 0 à 1, tiré de l'état. */
 function tirer(e: EtatDesEtangs): number {
@@ -92,30 +113,23 @@ function tirer(e: EtatDesEtangs): number {
   return e.hasard / 4294967296;
 }
 
-/** Le petit étang (le premier) : un ovale bosselé avec son chenal est, tiré de la graine. */
-export function formeDuPetitEtang(graine: number): FormeDeLEtang {
-  return carteDesEtangs(graine)[0].forme;
-}
-
-/** Le départ : l'enfant au bas du petit étang, immobile, qui regarde vers le haut. */
+/** Le départ : l'enfant en bas du petit étang, immobile, qui regarde vers le haut de l'écran. */
 export function etatDeDepart(graine = GRAINE_DES_ETANGS, reglages: ReglagesDeLaGlisse = reglagesDuJeu()): EtatDesEtangs {
-  const etangs = carteDesEtangs(graine);
-  const forme = etangs[0].forme;
-  const traitsParEtang = etangs.map(() => new Uint8Array(W * H));
-  return {
+  const etangs = carteDesEtangs();
+  const e: EtatDesEtangs = {
     graine,
     hasard: melange(graine, 2),
     pas: 0,
     etangs,
+    portes: portesDes(etangs),
     etangIndex: 0,
-    forme,
-    enfant: { x: forme.cx, y: forme.cy + forme.b * 0.55, vx: 0, vy: 0, cap: -Math.PI / 2, pirouette: 0, dansLaNeige: false, penche: 0 },
+    enfant: patineurEn(etangs, DEPART[0], DEPART[1]),
     reglages,
-    traitsParEtang,
-    traits: traitsParEtang[0],
-    traitsNeufs: 0,
+    traitsParEtang: etangs.map(() => new Uint8Array(TRAITS_L * TRAITS_H)),
     neufs: new Uint32Array(TRAITS_NEUFS),
+    traitsNeufs: 0,
     toutRelire: false,
+    patinAvant: new Float64Array([NaN, NaN, NaN, NaN]),
     etoiles: placerLesEtoiles(etangs),
     etoilesRamassees: 0,
     derniereNote: -1,
@@ -123,6 +137,8 @@ export function etatDeDepart(graine = GRAINE_DES_ETANGS, reglages: ReglagesDeLaG
     pasSansEtoile: 0,
     etoileAidee: -1,
     fini: false,
+    pasDeLaFin: 0,
+    peter: { s: 0, x: 0, y: 0, z: 0, marche: false, pas: 0 },
     flocons: {
       x: new Float32Array(FLOCONS),
       y: new Float32Array(FLOCONS),
@@ -134,184 +150,253 @@ export function etatDeDepart(graine = GRAINE_DES_ETANGS, reglages: ReglagesDeLaG
     },
     evenements: [],
   };
+  placerPeter(e, true);
+  return e;
 }
 
-/** Raye un pixel de la glace. */
-function rayer(e: EtatDesEtangs, x: number, y: number): void {
-  const xi = Math.round(x);
-  const yi = Math.round(y);
-  if (xi < 0 || yi < 0 || xi >= W || yi >= H) return;
-  const i = yi * W + xi;
-  if (e.traits[i] < 255) e.traits[i]++;
-  if (e.traitsNeufs < TRAITS_NEUFS) e.neufs[e.traitsNeufs++] = i;
-  else e.toutRelire = true;
+/** Met l'enfant ailleurs, immobile (pour ouvrir un étang directement, ou pour les tests). */
+export function poserLEnfant(e: EtatDesEtangs, x: number, y: number): void {
+  e.enfant = patineurEn(e.etangs, x, y);
+  e.etangIndex = Math.max(0, tableauEn(e.etangs, x, y));
+  e.etangsVisites[e.etangIndex] = true;
+  e.patinAvant.fill(NaN);
+  e.toutRelire = true;
+  placerPeter(e, true);
 }
 
-/** Un trait droit d'un point à l'autre, pixel par pixel. */
-function trait(e: EtatDesEtangs, x0: number, y0: number, x1: number, y1: number): void {
-  const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
-  // Le premier point a déjà été rayé au pas d'avant.
-  for (let k = 1; k <= n; k++) rayer(e, x0 + ((x1 - x0) * k) / n, y0 + ((y1 - y0) * k) / n);
+/** L'étang qui s'ouvre au départ : l'enfant à l'entrée de cet étang (0, 1 ou 2). */
+export function ouvrirLEtang(e: EtatDesEtangs, index: number): void {
+  const t = e.etangs[index];
+  const entree: readonly [number, number] = index === 0 ? [DEPART[0] - t.ox, DEPART[1] - t.oy] : index === 1 ? [1.5, 4.5] : [8.5, 7.5];
+  poserLEnfant(e, t.ox + entree[0], t.oy + entree[1]);
 }
 
-/** L'écart entre les deux patins, en pixels, de part et d'autre de la marche. */
-const ECART = 1.5;
+/** La vitesse de l'enfant, en cases par seconde. */
+export function vitesse(e: EtatDesEtangs): number {
+  return Math.sqrt(e.enfant.vx * e.enfant.vx + e.enfant.vy * e.enfant.vy);
+}
 
-/** Les flocons : lancés par le « pouf », ils montent, retombent et fondent dans la neige. */
-function lancerLesFlocons(e: EtatDesEtangs, force: number, nx: number, ny: number): void {
+/** Le point du chemin de Peter le plus proche de l'enfant (de 0 à 1), sur le tableau de l'enfant. */
+function cibleDePeter(e: EtatDesEtangs): number {
+  const t = e.etangs[e.etangIndex];
+  const a = t.chemin[0];
+  const b = t.chemin[t.chemin.length - 1];
+  const ax = a[0];
+  const ay = a[1];
+  const bx = b[0];
+  const by = b[1];
+  const px = e.enfant.x - t.ox;
+  const py = e.enfant.y - t.oy;
+  const dx = bx - ax;
+  const dy = by - ay;
+  const l2 = dx * dx + dy * dy || 1;
+  return Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2));
+}
+
+/** Pose Peter à son point du chemin ; `sauter` : d'un coup, près de l'enfant (il l'a suivi par le chenal). */
+function placerPeter(e: EtatDesEtangs, sauter: boolean): void {
+  const p = e.peter;
+  if (sauter) p.s = cibleDePeter(e);
+  const t = e.etangs[e.etangIndex];
+  const a = t.chemin[0];
+  const b = t.chemin[t.chemin.length - 1];
+  p.x = t.ox + a[0] + (b[0] - a[0]) * p.s;
+  p.y = t.oy + a[1] + (b[1] - a[1]) * p.s;
+  p.z = sol(e.etangs, p.x, p.y);
+}
+
+/** Peter marche vers le point de la berge le plus proche de l'enfant, sans se presser. */
+function avancerPeter(e: EtatDesEtangs): void {
+  const p = e.peter;
+  const t = e.etangs[e.etangIndex];
+  const a = t.chemin[0];
+  const b = t.chemin[t.chemin.length - 1];
+  const lx = b[0] - a[0];
+  const ly = b[1] - a[1];
+  const longueur = Math.sqrt(lx * lx + ly * ly) || 1;
+  const cible = cibleDePeter(e);
+  // 1,2 case par seconde ; il ne bouge pas pour un rien.
+  const pas = (1.2 * 0.02) / longueur;
+  const ecart = cible - p.s;
+  p.marche = Math.abs(ecart) * longueur > 0.6;
+  if (p.marche) {
+    p.s += Math.sign(ecart) * Math.min(pas, Math.abs(ecart));
+    p.pas++;
+  }
+  placerPeter(e, false);
+}
+
+/** Lance des flocons de neige de la congère, autour de l'enfant (élan de 0 à 1). */
+function fairePouf(e: EtatDesEtangs, elan: number): void {
   const f = e.flocons;
-  const combien = Math.round(10 + force * 26);
+  const n = Math.round(10 + elan * 22);
   let lances = 0;
-  for (let i = 0; i < FLOCONS && lances < combien; i++) {
+  for (let i = 0; i < FLOCONS && lances < n; i++) {
     if (f.vie[i] > 0) continue;
-    const a = Math.atan2(ny, nx) + (tirer(e) - 0.5) * 2.6;
-    const v = 15 + tirer(e) * 45 * (0.4 + force);
-    f.x[i] = e.enfant.x + (tirer(e) - 0.5) * 6;
-    f.y[i] = e.enfant.y + (tirer(e) - 0.5) * 4;
-    f.z[i] = 1 + tirer(e) * 3;
-    f.vx[i] = Math.cos(a) * v;
-    f.vy[i] = Math.sin(a) * v * 0.7;
-    f.vz[i] = 30 + tirer(e) * 50 * (0.5 + force);
-    f.vie[i] = 25 + Math.floor(tirer(e) * 30);
+    const a = tirer(e) * Math.PI * 2;
+    const v = (0.6 + tirer(e) * 1.6) * (0.5 + elan);
+    f.x[i] = e.enfant.x;
+    f.y[i] = e.enfant.y;
+    f.z[i] = e.enfant.z + 0.2;
+    f.vx[i] = Math.cos(a) * v + e.enfant.vx * 0.2;
+    f.vy[i] = Math.sin(a) * v + e.enfant.vy * 0.2;
+    f.vz[i] = 3 + tirer(e) * 5 * (0.4 + elan);
+    f.vie[i] = 20 + Math.floor(tirer(e) * 25);
     lances++;
   }
 }
 
-function avancerLesFlocons(e: EtatDesEtangs): void {
+function avancerFlocons(e: EtatDesEtangs): void {
   const f = e.flocons;
-  const dt = 1 / 50;
   for (let i = 0; i < FLOCONS; i++) {
     if (f.vie[i] === 0) continue;
-    f.vz[i] -= 160 * dt;
-    f.x[i] += f.vx[i] * dt;
-    f.y[i] += f.vy[i] * dt;
-    f.z[i] += f.vz[i] * dt;
-    f.vx[i] *= 0.96;
-    f.vy[i] *= 0.96;
-    if (f.z[i] <= 0) {
-      f.z[i] = 0;
-      f.vx[i] = 0;
-      f.vy[i] = 0;
-      f.vz[i] = 0;
-    }
     f.vie[i]--;
+    f.vx[i] *= 0.95;
+    f.vy[i] *= 0.95;
+    f.vz[i] -= 0.5;
+    f.x[i] += f.vx[i] * 0.02;
+    f.y[i] += f.vy[i] * 0.02;
+    f.z[i] += f.vz[i] * 0.02;
+    const s = sol(e.etangs, f.x[i], f.y[i]);
+    if (f.z[i] < s && s < 100) f.vie[i] = 0;
   }
 }
 
-const normale = { x: 0, y: 0 };
+/** Note un point de trait de la grille du tableau, et le garde comme neuf pour l'image. */
+function marquer(e: EtatDesEtangs, etang: number, gx: number, gy: number): void {
+  if (gx < 0 || gy < 0 || gx >= TRAITS_L || gy >= TRAITS_H) return;
+  const i = gy * TRAITS_L + gx;
+  const grille = e.traitsParEtang[etang];
+  if (grille[i]) return;
+  grille[i] = 1;
+  if (e.traitsNeufs < TRAITS_NEUFS) e.neufs[e.traitsNeufs++] = etang * 65536 + i;
+  else e.toutRelire = true;
+}
 
-/** Avance d'un pas : la glisse, les traits, la neige, les chenaux, les étoiles, l'aide et la fin. */
-export function avancer(e: EtatDesEtangs, c: CommandeDeGlisse): readonly EvenementDesEtangs[] {
+/** Trace un trait de patin, du point d'avant au point de maintenant, dans la grille du tableau. */
+function tracer(e: EtatDesEtangs, etang: number, x0: number, y0: number, x1: number, y1: number): void {
+  const t = e.etangs[etang];
+  const ax = (x0 - t.ox) * FINESSE;
+  const ay = (y0 - t.oy) * FINESSE;
+  const bx = (x1 - t.ox) * FINESSE;
+  const by = (y1 - t.oy) * FINESSE;
+  const n = Math.min(64, Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay))));
+  for (let k = 0; k <= n; k++) {
+    const u = n === 0 ? 1 : k / n;
+    marquer(e, etang, Math.floor(ax + (bx - ax) * u), Math.floor(ay + (by - ay) * u));
+  }
+}
+
+/** Les deux patins, un peu de chaque côté de la marche ; ils rayent la glace quand l'enfant y glisse. */
+function rayer(e: EtatDesEtangs): void {
   const p = e.enfant;
-  const x0 = p.x;
-  const y0 = p.y;
-  const cap0 = Math.atan2(p.vy, p.vx);
-  const pouf = glisser(p, c, e.forme, e.reglages, e.evenements as EvenementDeGlisse[]);
-  // Les deux patins rayent la glace, de part et d'autre de la marche ; pas dans la neige, ni à l'arrêt.
-  if (!p.dansLaNeige && Math.hypot(p.x - x0, p.y - y0) > 0.05) {
-    const cap1 = Math.atan2(p.vy, p.vx);
-    for (let cote = -1; cote <= 1; cote += 2) {
-      const ox0 = -Math.sin(cap0) * ECART * cote;
-      const oy0 = Math.cos(cap0) * ECART * cote;
-      const ox1 = -Math.sin(cap1) * ECART * cote;
-      const oy1 = Math.cos(cap1) * ECART * cote;
-      trait(e, x0 + ox0, y0 + oy0, p.x + ox1, p.y + oy1);
-    }
+  const v = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
+  const avant = e.patinAvant;
+  if (!p.surLaGlace || v < 0.25) {
+    avant.fill(NaN);
+    return;
   }
-  if (pouf > 0) {
-    // La neige vole vers le dehors et vers le haut, du côté de la congère (rive ou île).
-    profondeur(e.forme, p.x, p.y, normale);
-    lancerLesFlocons(e, pouf, normale.x, normale.y);
+  const ux = p.vx / v;
+  const uy = p.vy / v;
+  const ecart = 0.07;
+  const gx = p.x - uy * ecart;
+  const gy = p.y + ux * ecart;
+  const dx = p.x + uy * ecart;
+  const dy = p.y - ux * ecart;
+  if (!Number.isNaN(avant[0])) {
+    tracer(e, e.etangIndex, avant[0], avant[1], gx, gy);
+    tracer(e, e.etangIndex, avant[2], avant[3], dx, dy);
   }
-  avancerLesFlocons(e);
+  avant[0] = gx;
+  avant[1] = gy;
+  avant[2] = dx;
+  avant[3] = dy;
+}
 
-  // Traversée d'un chenal vers l'étang voisin.
-  const ch = chenalFranchi(e.etangs[e.etangIndex], p.x, p.y);
-  if (ch) {
-    e.etangIndex = ch.vers;
-    e.forme = e.etangs[ch.vers].forme;
-    e.traits = e.traitsParEtang[ch.vers];
-    e.traitsNeufs = 0;
-    e.toutRelire = true;
-    e.etangsVisites[ch.vers] = true;
-    e.flocons.vie.fill(0);
-    const marge = Math.max(2, ch.demiLargeur - e.reglages.neige - 2);
-    if (ch.coteArrivee === 'ouest') {
-      const dec = Math.max(-marge, Math.min(marge, p.y - ch.position));
-      p.x = ARRIVEE_CHENAL;
-      p.y = ch.positionArrivee + dec;
-      if (p.vx < 24) p.vx = 24;
-    } else if (ch.coteArrivee === 'est') {
-      const dec = Math.max(-marge, Math.min(marge, p.y - ch.position));
-      p.x = W - ARRIVEE_CHENAL;
-      p.y = ch.positionArrivee + dec;
-      if (p.vx > -24) p.vx = -24;
-    } else if (ch.coteArrivee === 'nord') {
-      const dec = Math.max(-marge, Math.min(marge, p.x - ch.position));
-      p.x = ch.positionArrivee + dec;
-      p.y = ARRIVEE_CHENAL;
-      if (p.vy < 24) p.vy = 24;
-    } else {
-      const dec = Math.max(-marge, Math.min(marge, p.x - ch.position));
-      p.x = ch.positionArrivee + dec;
-      p.y = H - ARRIVEE_CHENAL;
-      if (p.vy > -24) p.vy = -24;
-    }
-    p.dansLaNeige = false;
-    e.evenements.push('changement-etang');
-  }
-
-  // Ramassage des étoiles de l'étang courant.
-  let ramasseeCePas = false;
-  const r2 = RAYON_ETOILE * RAYON_ETOILE;
+/** Ramasse les étoiles que l'enfant touche, rend vrai s'il en a pris une. */
+function ramasser(e: EtatDesEtangs): boolean {
+  const p = e.enfant;
+  let prise = false;
   for (let i = 0; i < e.etoiles.length; i++) {
     const s = e.etoiles[i];
     if (s.ramassee || s.etang !== e.etangIndex) continue;
-    const dx = p.x - s.x;
-    const dy = p.y - s.y;
-    if (dx * dx + dy * dy <= r2) {
-      s.ramassee = true;
-      e.etoilesRamassees++;
-      e.derniereNote = s.note;
-      e.pasSansEtoile = 0;
-      e.etoileAidee = -1;
-      ramasseeCePas = true;
-      e.evenements.push('etoile');
-    }
+    const dx = s.x - p.x;
+    const dy = s.y - p.y;
+    if (dx * dx + dy * dy > RAYON_ETOILE * RAYON_ETOILE) continue;
+    if (Math.abs(p.z - s.z) > HAUTEUR_ETOILE) continue;
+    s.ramassee = true;
+    e.etoilesRamassees++;
+    e.derniereNote = s.note;
+    prise = true;
   }
+  return prise;
+}
 
-  // Aide discrète après deux minutes sans nouvelle étoile, puis vérification de la fin.
-  if (!e.fini) {
-    if (!ramasseeCePas) e.pasSansEtoile++;
-    if (e.pasSansEtoile >= DELAI_AIDE) {
-      if (e.etoileAidee < 0 || e.etoiles[e.etoileAidee].ramassee || e.etoiles[e.etoileAidee].etang !== e.etangIndex) {
-        e.etoileAidee = choisirEtoileAidee(e.etoiles, e.etangIndex);
-      }
-    }
-    if (estFini(e.etoiles, e.etoilesRamassees)) {
-      e.fini = true;
-      e.etoileAidee = -1;
-      e.evenements.push('fini');
-    }
-  }
+const evenementsDeGlisse: EvenementDeGlisse[] = [];
 
+/** Avance les étangs d'un pas. Rend ce qui est arrivé (le même tableau à chaque pas, vidé d'abord). */
+export function avancer(e: EtatDesEtangs, c: CommandeDeGlisse): EvenementDesEtangs[] {
+  const evs = e.evenements;
+  evs.length = 0;
   e.pas++;
-  return e.evenements;
+
+  if (e.fini) {
+    // La fin : l'enfant ralentit, les étoiles remontent ; la vue s'élève (l'image s'en charge).
+    e.pasDeLaFin++;
+    e.enfant.vx *= 0.96;
+    e.enfant.vy *= 0.96;
+    avancerFlocons(e);
+    return evs;
+  }
+
+  const pouf = glisser(e.enfant, c, e.etangs, e.reglages, evenementsDeGlisse);
+  for (let i = 0; i < evenementsDeGlisse.length; i++) evs.push(evenementsDeGlisse[i]);
+  if (pouf > 0) fairePouf(e, pouf);
+  avancerFlocons(e);
+
+  // Le passage d'un tableau à l'autre : l'écran change d'un coup.
+  const ici = tableauEn(e.etangs, e.enfant.x, e.enfant.y);
+  if (ici >= 0 && ici !== e.etangIndex) {
+    e.etangIndex = ici;
+    e.etangsVisites[ici] = true;
+    e.patinAvant.fill(NaN);
+    e.toutRelire = true;
+    // Les flocons de l'autre tableau s'arrêtent.
+    e.flocons.vie.fill(0);
+    placerPeter(e, true);
+    evs.push('changement-etang');
+  }
+
+  rayer(e);
+  avancerPeter(e);
+
+  if (ramasser(e)) {
+    e.pasSansEtoile = 0;
+    e.etoileAidee = -1;
+    evs.push('etoile');
+  } else {
+    e.pasSansEtoile++;
+    if (e.pasSansEtoile >= DELAI_AIDE && e.etoileAidee < 0) e.etoileAidee = choisirEtoileAidee(e.etoiles, e.etangIndex);
+  }
+  // L'étoile aidée ramassée entre-temps : une autre prendra sa place au prochain délai.
+  if (e.etoileAidee >= 0 && e.etoiles[e.etoileAidee].ramassee) e.etoileAidee = -1;
+
+  if (!e.fini && estFini(e.etoiles, e.etoilesRamassees)) {
+    e.fini = true;
+    e.pasDeLaFin = 0;
+    evs.push('fini');
+  }
+  return evs;
 }
 
-/**
- * Lit les pixels rayés depuis la dernière fois, et remet le compte à zéro.
- * S'il y en a eu trop, rend faux : il faut tout relire dans `traits`.
- */
-export function lireLesTraitsNeufs(e: EtatDesEtangs, chaque: (i: number, fois: number) => void): boolean {
-  const complet = !e.toutRelire;
-  if (complet) for (let k = 0; k < e.traitsNeufs; k++) chaque(e.neufs[k], e.traits[e.neufs[k]]);
+/** Lit et vide les points de trait neufs (pour l'image). Rend leur nombre ; −1 s'il faut tout relire. */
+export function lireLesTraitsNeufs(e: EtatDesEtangs): number {
+  if (e.toutRelire) {
+    e.toutRelire = false;
+    e.traitsNeufs = 0;
+    return -1;
+  }
+  const n = e.traitsNeufs;
   e.traitsNeufs = 0;
-  e.toutRelire = false;
-  return complet;
-}
-
-/** La vitesse de l'enfant, en pixels par seconde. */
-export function vitesse(e: EtatDesEtangs): number {
-  return Math.hypot(e.enfant.vx, e.enfant.vy);
+  return n;
 }

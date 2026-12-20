@@ -3,16 +3,22 @@ import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
 import { ouvrirLeBancDesEtangs } from '../etangs/banc';
 import { type Doigt, lireLaGlisse, memoireDeGlisse } from '../etangs/commandes';
-import { type EtatDesEtangs, GRAINE_DES_ETANGS, avancer, etatDeDepart, vitesse } from '../etangs/etat';
+import { audio } from '../audio/audio';
+import { DUREE_DE_LA_FIN, type EtatDesEtangs, GRAINE_DES_ETANGS, avancer, etatDeDepart, ouvrirLEtang, vitesse } from '../etangs/etat';
+import { ecranX, ecranY } from '../etangs/iso';
 import { type CommandeDeGlisse, reglagesDuJeu } from '../etangs/glisse';
 import { type ImageEnCouleurs, type ImagesDesEtangs, NOMS_IMAGES_ETANGS, imagesDesEtangs } from '../etangs/images';
 import { RenduDesEtangs } from '../etangs/rendu';
 import { pollPads, rumble } from '../input/gamepad';
 import { DISPOSITIONS } from '../input/manetteAEcran';
 import { montrerLaManetteAEcran } from '../input/manetteAEcranPage';
+import { halteFinie } from './fil';
+
+/** Les notes des étoiles : la gamme de do majeur, du sol grave au si (en hertz). */
+const NOTES = [392, 440, 494, 523, 587, 659, 784, 880];
 
 /**
- * Les étangs gelés (docs/etangs.md), étape 2 réduite : les trois étangs, les treize étoiles, les images.
+ * Les étangs gelés (docs/etangs.md), en isométrique : trois tableaux de cases en losange, les treize étoiles.
  * On y joue l'enfant. On ne peut pas perdre. La sensation se règle à la main : « ?banc#etangs » ouvre le banc.
  * Toute la logique et toute l'image viennent de src/etangs/ (testé) ; cet écran lit les commandes et avance par pas fixes.
  * On y entre par l'adresse terminée par « #etangs » ; « ?graine=42 » donne un autre étang ; « ?etang=0|1|2 » choisit l'étang ;
@@ -27,6 +33,8 @@ export class EtangsScene extends Phaser.Scene {
   private readonly commande: CommandeDeGlisse = { x: 0, y: 0, pirouette: false };
   private readonly touches = new Set<string>();
   private readonly doigtsPoses: Doigt[] = [];
+  private readonly enfantALEcran: Doigt = { x: 0, y: 0 };
+  private finie = false;
   private surcouche!: Phaser.Textures.CanvasTexture;
   private ctx!: CanvasRenderingContext2D;
   private pixels!: ImageData;
@@ -49,15 +57,11 @@ export class EtangsScene extends Phaser.Scene {
     this.horloge = new PasFixe(PAS);
     this.memoire = memoireDeGlisse();
     this.touches.clear();
+    this.finie = false;
     this.etat = etatDeDepart(graine, reglages);
     const etangDemande = Number(params.get('etang'));
     if (params.has('etang') && Number.isInteger(etangDemande) && etangDemande >= 0 && etangDemande < this.etat.etangs.length) {
-      this.etat.etangIndex = etangDemande;
-      this.etat.forme = this.etat.etangs[etangDemande].forme;
-      this.etat.traits = this.etat.traitsParEtang[etangDemande];
-      this.etat.etangsVisites[etangDemande] = true;
-      this.etat.enfant.x = this.etat.forme.cx;
-      this.etat.enfant.y = this.etat.forme.ile ? this.etat.forme.cy - this.etat.forme.b * 0.55 : this.etat.forme.cy + this.etat.forme.b * 0.55;
+      ouvrirLEtang(this.etat, etangDemande);
     }
 
     const canvas = document.createElement('canvas');
@@ -71,6 +75,7 @@ export class EtangsScene extends Phaser.Scene {
     this.add.image(0, 0, 'etangs').setOrigin(0);
     this.images = params.has('dessins') ? undefined : this.lireLesImages();
     this.rendu = new RenduDesEtangs(this.etat, this.images);
+    this.rendu.preparerLesFonds();
 
     if (params.has('banc')) {
       const fermer = ouvrirLeBancDesEtangs(
@@ -100,6 +105,7 @@ export class EtangsScene extends Phaser.Scene {
     window.addEventListener('keyup', haut);
     window.addEventListener('blur', perdu);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      audio.arreterLeDerapage();
       window.removeEventListener('keydown', bas);
       window.removeEventListener('keyup', haut);
       window.removeEventListener('blur', perdu);
@@ -129,6 +135,7 @@ export class EtangsScene extends Phaser.Scene {
   private recommencer(): void {
     this.etat = etatDeDepart(this.etat.graine, this.etat.reglages);
     this.rendu = new RenduDesEtangs(this.etat, this.images);
+    this.rendu.preparerLesFonds();
   }
 
   /** Les doigts posés (ou la souris enfoncée), en pixels du jeu. Le tableau est gardé d'un pas à l'autre. */
@@ -144,13 +151,38 @@ export class EtangsScene extends Phaser.Scene {
   }
 
   private pas(): void {
-    const c = lireLaGlisse(this.memoire, this.touches, pollPads(), this.doigts(), this.etat.enfant, this.commande);
-    for (const ev of avancer(this.etat, c)) {
-      // La congère : un petit « pouf » doux dans la manette, jamais un choc.
-      if (ev === 'pouf') rumble(0.05, 0.25, 120);
-      else if (ev === 'pirouette') rumble(0, 0.15, 80);
-      else if (ev === 'etoile') rumble(0, 0.12, 60);
+    const e = this.etat;
+    if (e.fini && e.pasDeLaFin >= DUREE_DE_LA_FIN) {
+      if (!this.finie) {
+        this.finie = true;
+        audio.arreterLeDerapage();
+        halteFinie(this, 'etangs');
+      }
+      return;
     }
+    // Où est l'enfant à l'écran : le doigt le pousse vers lui.
+    const t = e.etangs[e.etangIndex];
+    this.enfantALEcran.x = ecranX(e.enfant.x - t.ox, e.enfant.y - t.oy);
+    this.enfantALEcran.y = ecranY(e.enfant.x - t.ox, e.enfant.y - t.oy, e.enfant.z) - 8;
+    const c = lireLaGlisse(this.memoire, this.touches, pollPads(), this.doigts(), this.enfantALEcran, this.commande);
+    const evs = avancer(e, c);
+    for (let i = 0; i < evs.length; i++) {
+      const ev = evs[i];
+      // La neige : un petit « pouf » doux dans la manette, jamais un choc.
+      if (ev === 'pouf') {
+        rumble(0.05, 0.25, 120);
+        audio.pasDansLaNeige(0.22);
+      } else if (ev === 'pirouette') rumble(0, 0.15, 80);
+      else if (ev === 'choc') audio.choc(0.06);
+      else if (ev === 'atterrit') audio.atterrissage(0.25);
+      else if (ev === 'etoile') {
+        rumble(0, 0.12, 60);
+        audio.cloche(NOTES[Math.max(0, e.derniereNote)] * 2, 0.16);
+      } else if (ev === 'fini') audio.cloche(523, 0.3);
+    }
+    // La lame sur la glace : plus vite, plus fort.
+    const v = vitesse(e);
+    audio.derapage(e.enfant.surLaGlace && !e.fini ? Math.min(1, v / 5) * 0.7 : 0, 'glace', 0.1);
   }
 
   private dessiner(): void {

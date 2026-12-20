@@ -57,7 +57,23 @@ export type NomDeBord = (typeof NOMS_BORDS)[number];
 
 export const NOMS_PETER = ['peter-s', 'peter-n', 'peter-e', 'peter-o'] as const;
 
-export const NOMS_IMAGES_ETANGS = [...NOMS_ENFANT, ...NOMS_BORDS, ...NOMS_PETER] as const;
+/**
+ * Les matières des cases en isométrique, en carrés de 32 × 32 (docs/prompts-gemini.md, partie Z, Z1) :
+ * quatre dessus et quatre tranches. Le jeu les pose sur ses cases en losange ; chacune est facultative.
+ */
+export const NOMS_MATIERES = {
+  glace: 'iso-glace',
+  neige: 'iso-neige',
+  bois: 'iso-bois',
+  pierre: 'iso-pierre',
+  trancheBerge: 'iso-tranche-berge',
+  trancheGlace: 'iso-tranche-glace',
+  trancheBois: 'iso-tranche-bois',
+  tranchePierre: 'iso-tranche-pierre',
+} as const;
+export type NomDeMatiere = keyof typeof NOMS_MATIERES;
+
+export const NOMS_IMAGES_ETANGS = [...NOMS_ENFANT, ...NOMS_BORDS, ...NOMS_PETER, ...Object.values(NOMS_MATIERES)] as const;
 
 export interface EnfantEnImages {
   /** Huit directions : est, sud-est, sud, sud-ouest, ouest, nord-ouest, nord, nord-est. */
@@ -77,10 +93,13 @@ export interface PeterEnImages {
 
 export type BordsEnImages = Partial<Record<NomDeBord, LutinEnImage>>;
 
+export type MatieresEnImages = Partial<Record<NomDeMatiere, LutinEnImage>>;
+
 export interface ImagesDesEtangs {
   enfant?: EnfantEnImages;
   peter?: PeterEnImages;
   bords?: BordsEnImages;
+  matieres?: MatieresEnImages;
 }
 
 /** Prépare un lutin : les pixels opaques (alpha >= 128) gardent leur couleur avec alpha 255, les autres valent 0. */
@@ -126,6 +145,17 @@ export function imagesDesEtangs(sources: Partial<Record<string, ImageEnCouleurs>
     }
   }
   if (aDesBords) out.bords = bords;
+
+  const matieres: MatieresEnImages = {};
+  let aDesMatieres = false;
+  for (const cle of Object.keys(NOMS_MATIERES) as NomDeMatiere[]) {
+    const img = sources[NOMS_MATIERES[cle]];
+    if (img) {
+      matieres[cle] = lutinEnImage(img);
+      aDesMatieres = true;
+    }
+  }
+  if (aDesMatieres) out.matieres = matieres;
 
   return out;
 }
