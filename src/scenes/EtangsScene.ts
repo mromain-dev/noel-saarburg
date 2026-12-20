@@ -5,21 +5,24 @@ import { ouvrirLeBancDesEtangs } from '../etangs/banc';
 import { type Doigt, lireLaGlisse, memoireDeGlisse } from '../etangs/commandes';
 import { type EtatDesEtangs, GRAINE_DES_ETANGS, avancer, etatDeDepart, vitesse } from '../etangs/etat';
 import { type CommandeDeGlisse, reglagesDuJeu } from '../etangs/glisse';
+import { type ImageEnCouleurs, type ImagesDesEtangs, NOMS_IMAGES_ETANGS, imagesDesEtangs } from '../etangs/images';
 import { RenduDesEtangs } from '../etangs/rendu';
 import { pollPads, rumble } from '../input/gamepad';
 import { DISPOSITIONS } from '../input/manetteAEcran';
 import { montrerLaManetteAEcran } from '../input/manetteAEcranPage';
 
 /**
- * Les étangs gelés (docs/etangs.md), étape 1 : l'écran d'essai de la glisse, sur un étang nu, dessiné par code.
+ * Les étangs gelés (docs/etangs.md), étape 2 réduite : les trois étangs, les treize étoiles, les images.
  * On y joue l'enfant. On ne peut pas perdre. La sensation se règle à la main : « ?banc#etangs » ouvre le banc.
  * Toute la logique et toute l'image viennent de src/etangs/ (testé) ; cet écran lit les commandes et avance par pas fixes.
- * On y entre par l'adresse terminée par « #etangs » ; « ?graine=42 » donne un autre étang. Échap ramène à l'écran titre.
+ * On y entre par l'adresse terminée par « #etangs » ; « ?graine=42 » donne un autre étang ; « ?etang=0|1|2 » choisit l'étang ;
+ * « ?dessins » garde les dessins faits par code. Échap ramène à l'écran titre.
  */
 export class EtangsScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
   etat!: EtatDesEtangs;
   private rendu!: RenduDesEtangs;
+  private images?: ImagesDesEtangs;
   private memoire = memoireDeGlisse();
   private readonly commande: CommandeDeGlisse = { x: 0, y: 0, pirouette: false };
   private readonly touches = new Set<string>();
@@ -66,7 +69,8 @@ export class EtangsScene extends Phaser.Scene {
     if (this.textures.exists('etangs')) this.textures.remove('etangs');
     this.surcouche = this.textures.addCanvas('etangs', canvas)!;
     this.add.image(0, 0, 'etangs').setOrigin(0);
-    this.rendu = new RenduDesEtangs(this.etat);
+    this.images = params.has('dessins') ? undefined : this.lireLesImages();
+    this.rendu = new RenduDesEtangs(this.etat, this.images);
 
     if (params.has('banc')) {
       const fermer = ouvrirLeBancDesEtangs(
@@ -103,10 +107,28 @@ export class EtangsScene extends Phaser.Scene {
     this.dessiner();
   }
 
+  /** Lit les PNG des étangs chargés par BootScene (tous facultatifs). */
+  private lireLesImages(): ImagesDesEtangs {
+    const sources: Partial<Record<string, ImageEnCouleurs>> = {};
+    for (const nom of NOMS_IMAGES_ETANGS) {
+      const cle = `etangs-${nom}`;
+      if (!this.textures.exists(cle)) continue;
+      const source = this.textures.get(cle).getSourceImage() as HTMLImageElement;
+      const tampon = document.createElement('canvas');
+      tampon.width = source.width;
+      tampon.height = source.height;
+      const tctx = tampon.getContext('2d', { willReadFrequently: true })!;
+      tctx.drawImage(source, 0, 0);
+      const p = tctx.getImageData(0, 0, source.width, source.height);
+      sources[nom] = { l: p.width, h: p.height, px: new Uint32Array(p.data.buffer) };
+    }
+    return imagesDesEtangs(sources);
+  }
+
   /** Repart du début sur le petit étang, avec toutes les étoiles. */
   private recommencer(): void {
     this.etat = etatDeDepart(this.etat.graine, this.etat.reglages);
-    this.rendu = new RenduDesEtangs(this.etat);
+    this.rendu = new RenduDesEtangs(this.etat, this.images);
   }
 
   /** Les doigts posés (ou la souris enfoncée), en pixels du jeu. Le tableau est gardé d'un pas à l'autre. */

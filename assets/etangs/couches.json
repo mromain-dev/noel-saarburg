@@ -10,6 +10,28 @@
         { "noms": ["enfant-pirouette-1", "enfant-pirouette-2", "enfant-pirouette-3", "enfant-pirouette-4"], "hauteur": 16 },
         { "noms": ["enfant-pouf"], "hauteur": 18 }
       ]
+    },
+    {
+      "source": "assets/sources/etangs-bords-gemini.jpg",
+      "reglages": { "fondSombre": true },
+      "rangees": [
+        {
+          "noms": ["sapin-petit", "sapin-grand", "bouleau", "sapins-duo"],
+          "hauteur": 30,
+          "hauteurs": { "sapin-petit": 22, "sapin-grand": 30, "bouleau": 28, "sapins-duo": 26 }
+        },
+        {
+          "noms": ["congere-ronde", "congere-longue", "buisson", "rocher"],
+          "hauteur": 16,
+          "hauteurs": { "congere-ronde": 14, "congere-longue": 14, "buisson": 16, "rocher": 16 }
+        },
+        { "noms": ["peter-s", "peter-n", "peter-e", "peter-o"], "hauteur": 24 }
+      ]
     }
+  ],
+  "couches": [
+    { "nom": "etang-petit", "source": "assets/sources/etangs-cartes-gemini.jpg", "zone": [0, 0, 620, 385], "rogner": true, "largeur": 320 },
+    { "nom": "etang-grand", "source": "assets/sources/etangs-cartes-gemini.jpg", "zone": [640, 0, 704, 385], "rogner": true, "largeur": 360 },
+    { "nom": "etang-lune", "source": "assets/sources/etangs-cartes-gemini.jpg", "zone": [350, 385, 640, 371], "rogner": true, "largeur": 280 }
   ]
 }
