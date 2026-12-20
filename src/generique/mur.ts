@@ -1,6 +1,6 @@
 import { H, W } from '../config.ts';
-import { LIGNE, tempsDeLaMesure } from '../ouverture/musique.ts';
-import { ECLAT, FIN_DU_DEFILEMENT, MESURE_DE_LA_FIN } from './generique.ts';
+import { ECLAT, FIN_DU_DEFILEMENT } from './generique.ts';
+import { DEBUT_DU_MONTAGE, DEBUT_DU_MUR_EN_LIGNES, LIGNE_DE_LA_BANDE as LIGNE, VOL_EN_LIGNES, departEnLignes, tempsDeLaMesure } from './musique.ts';
 
 /**
  * Le mur des jeux (assets/generique/README.md, « Le mur ») : à la fin du générique, avant le nom du studio,
@@ -107,26 +107,21 @@ export const PLANCHE = { colonnes: 8, l: 8 * VIGNETTE.l, h: Math.ceil(VIGNETTES_
 // ---------------------------------------------------------------- le temps
 
 /**
- * Le mur se monte sur la musique de l'intro, mesure 39, deuxième temps (86,25 s) : trois vignettes à la noire,
- * six à la croche, puis toutes les autres à la double croche. La dernière se pose juste avant la fin de la boucle (mesure 81, 180 s),
- * quand le nom du studio s'arrête au milieu.
+ * Le mur se monte pendant les six mesures du montage (musique.ts), à partir de son deuxième temps : trois vignettes à la noire,
+ * six à la croche, puis toutes les autres à la double croche. Chacune se pose sur une note de la musique. La dernière se pose
+ * juste avant la fin de la bande, quand le mot de la fin s'arrête au milieu.
  */
-export const DEBUT_DU_MUR_EN_SECONDES = tempsDeLaMesure(MESURE_DE_LA_FIN - 6) + 4 * LIGNE;
+export const DEBUT_DU_MUR_EN_SECONDES = tempsDeLaMesure(DEBUT_DU_MONTAGE) + DEBUT_DU_MUR_EN_LIGNES * LIGNE;
 export const DEBUT_DU_MUR = Math.round(DEBUT_DU_MUR_EN_SECONDES * 50);
 /** Le vol d'une vignette, du fond à sa place : une noire (quatre lignes de la musique). */
-export const VOL = Math.round(4 * LIGNE * 50);
+export const VOL = Math.round(VOL_EN_LIGNES * LIGNE * 50);
 /** D'où elle part : dix fois plus loin que sa place. */
 const LOIN = 10;
 /** Le mur s'assombrit sous le nom du studio : de toute sa lumière à `SOMBRE`, en deux secondes après l'accord du calme. */
 export const SOMBRE = 0.5;
 const ASSOMBRI_EN = 100;
 
-/** Le départ de la k-ième vignette, en lignes de la musique depuis le début du mur. */
-export function departEnLignes(k: number): number {
-  if (k < 3) return 4 * k;
-  if (k < 9) return 12 + 2 * (k - 3);
-  return 24 + (k - 9);
-}
+export { departEnLignes };
 
 /** Le pas où part la k-ième vignette. */
 export function depart(k: number): number {

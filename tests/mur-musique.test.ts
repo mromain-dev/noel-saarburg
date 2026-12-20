@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { type ModSong, PERIODS, packSong, readMod, writeMod } from '../src/audio/mod/format';
 import { defineReplayer } from '../src/audio/mod/replayer';
@@ -8,7 +7,6 @@ import {
   LIGNES_PAR_MESURE,
   LIGNES_PAR_MOTIF,
   MESURES_PAR_MOTIF,
-  MORCEAU_DU_MUR,
   MOTIFS,
   REPRISE,
   TEMPO,
@@ -79,10 +77,8 @@ const intervalles = (notes: readonly number[]) => notes.slice(1).map((h, i) => h
 describe('la musique du mur (src/music/mur.ts)', () => {
   const song = musiqueDuMur();
 
-  it('se relit sans perte, pèse moins de 200 Ko, et music/le-mur.mod est à jour', () => {
+  it('se relit sans perte et pèse moins de 200 Ko (elle est écrite dans music/generique.mod, à la suite de la bande)', () => {
     const octets = writeMod(song);
-    const surLeDisque = new Uint8Array(readFileSync(new URL(`../music/${MORCEAU_DU_MUR}`, import.meta.url)));
-    expect(Buffer.from(surLeDisque).equals(Buffer.from(octets))).toBe(true);
     expect(octets.length).toBeLessThan(200_000);
     const relu = readMod(octets);
     expect(relu.samples.length).toBeLessThanOrEqual(31);
@@ -106,14 +102,15 @@ describe('la musique du mur (src/music/mur.ts)', () => {
     expect([boucle.orderPos, boucle.row]).toEqual([REPRISE, 0]);
   }, LONG);
 
-  it('naît sur l’accord de sol où s’arrête l’intro, monte (sol, fa, mi), puis éclate en la mineur', () => {
+  it('prend l’accord de sol où se pose la bande du générique, monte (sol, fa, mi), puis éclate en la mineur', () => {
     expect(PLAN.slice(0, 5)).toEqual(['G', 'G', 'F', 'E', 'Am']);
     // La basse profonde sonne la 0 sur C-2 : sol, fa, mi, puis la.
     const basse = notesJouees(song, 'basse-profonde', 0, 0, 5).map((n) => (((n + 9) % 12) + 12) % 12);
     expect(basse).toEqual([7, 5, 4, 9]);
-    // Le chœur commence sur si (la tierce de sol), tout doux.
+    // Le chœur commence sur si (la tierce de sol), à mi-voix : il tient le sol de la bande sans creux, puis il enfle.
     const choeur = song.patterns[song.order[0]][0][3];
-    expect(choeur.param).toBeLessThanOrEqual(0x10);
+    expect(choeur.param).toBeGreaterThanOrEqual(0x20);
+    expect(choeur.param).toBeLessThanOrEqual(0x30);
   });
 
   it('cite l’air du jeu : A et B en bas, comme un cor, le souvenir en majeur à la boîte à musique, A en haut, B en bas', () => {

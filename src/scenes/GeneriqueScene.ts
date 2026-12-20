@@ -5,35 +5,24 @@ import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
 import { BLOCS } from '../generique/credits';
 import { IMAGES_DU_DEFILE } from '../generique/defile';
-import {
-  DEBUT_DE_LA_MUSIQUE_DU_MUR,
-  type EtatDuGenerique,
-  appuyer,
-  avancerLeGenerique,
-  etatDuGenerique,
-  fini,
-  positionDuGenerique,
-  recaler,
-  motifDeLIntro,
-} from '../generique/generique';
+import { type EtatDuGenerique, appuyer, avancerLeGenerique, etatDuGenerique, fini, recaler } from '../generique/generique';
 import { miseEnPage } from '../generique/mise';
-import { FONDU_VERS_LE_MUR, MORCEAU_DU_MUR } from '../generique/musique';
+import { DEBUT_DU_MONTAGE, MORCEAU_DU_GENERIQUE, motifDeLaBande, tempsDeLaMesure } from '../generique/musique';
 import { type ImageDuGenerique, RenduDuGenerique, bandeDuGenerique } from '../generique/rendu';
 import { pollPads } from '../input/gamepad';
-import { DEBUT_DU_MUR_EN_SECONDES } from '../generique/mur';
-import { MORCEAU_DE_L_INTRO } from '../ouverture/musique';
-
-/**
- * `?mur#generique` : le générique commence au début du motif de la musique où le mur se monte (156 s), pour le voir
- * sans attendre. La musique de l'intro part de ce motif, l'image avec elle.
- */
-const { ordre: ORDRE_DU_MUR, temps: TEMPS_DU_MUR } = motifDeLIntro(DEBUT_DU_MUR_EN_SECONDES);
 import { partir } from './partir';
 
 /**
- * Le générique (assets/generique/README.md) : la bande monte sur la musique de l'intro, « O Tannenbaum », jouée depuis le début ;
- * le mur des jeux se monte ; le nom du studio s'arrête au milieu de l'écran, et la musique du mur prend le relais en fondu.
- * Puis le défilé passe en bas, sans fin, sur la musique du mur qui tourne. Un appui éteint tout et ramène à l'écran titre.
+ * `?mur#generique` : le générique commence au début du motif de la musique qui précède le montage du mur, pour le voir
+ * sans attendre. La musique part de ce motif, l'image avec elle.
+ */
+const { ordre: ORDRE_DU_MUR, temps: TEMPS_DU_MUR } = motifDeLaBande(tempsDeLaMesure(DEBUT_DU_MONTAGE) - 8);
+
+/**
+ * Le générique (assets/generique/README.md) : la bande monte sur sa musique (src/generique/musique.ts), un seul morceau écrit
+ * pour elle : chaque bloc entre sur une phrase ; le mur des jeux se monte, une vignette par note ; le mot de la fin s'arrête
+ * au milieu de l'écran, et la musique du mur, écrite à la suite, prend la place. Puis le défilé passe en bas, sans fin,
+ * sur la musique du mur qui tourne. Un appui éteint tout et ramène à l'écran titre.
  * Toute l'image vient de src/generique/ (testé) ; cet écran lit les images chargées et les commandes, et joue la musique.
  */
 export class GeneriqueScene extends Phaser.Scene {
@@ -45,8 +34,6 @@ export class GeneriqueScene extends Phaser.Scene {
   private pixels!: ImageData;
   /** La musique est partie. Sans geste du joueur, le navigateur bloque le son : le premier appui la lance (et le générique repart avec elle). */
   private sonParti = false;
-  /** La musique du mur est partie (une fois). */
-  private murParti = false;
   private appui = false;
   private padAvant = true;
   /** Commencer au mur (`?mur`). */
@@ -62,7 +49,6 @@ export class GeneriqueScene extends Phaser.Scene {
     this.auMur = new URLSearchParams(window.location.search).has('mur');
     if (this.auMur) this.etat.pas = Math.round(TEMPS_DU_MUR * 50);
     this.sonParti = false;
-    this.murParti = false;
     this.appui = false;
     // Un bouton encore enfoncé en arrivant ne compte pas : il faut le relâcher.
     this.padAvant = true;
@@ -121,12 +107,12 @@ export class GeneriqueScene extends Phaser.Scene {
     return { l: source.width, h: source.height, rgba: ctx.getImageData(0, 0, source.width, source.height).data };
   }
 
-  /** La musique de l'intro, depuis le début. Sans effet tant que le son est bloqué. */
+  /** La musique du générique, depuis le début. Sans effet tant que le son est bloqué. */
   private lancerLeSon(): void {
     if (this.sonParti || !audio.sortie) return;
     this.sonParti = true;
-    if (this.auMur) musique.jouer(MORCEAU_DE_L_INTRO, 1.5, true, ORDRE_DU_MUR, TEMPS_DU_MUR);
-    else musique.jouer(MORCEAU_DE_L_INTRO, 1.5, true);
+    if (this.auMur) musique.jouer(MORCEAU_DU_GENERIQUE, 1.5, true, ORDRE_DU_MUR, TEMPS_DU_MUR);
+    else musique.jouer(MORCEAU_DU_GENERIQUE, 1.5, true);
   }
 
   update(_time: number, delta: number): void {
@@ -136,12 +122,7 @@ export class GeneriqueScene extends Phaser.Scene {
 
   private pas(): void {
     avancerLeGenerique(this.etat);
-    // Au bout de la boucle de l'intro, la musique du mur prend le relais, en fondu enchaîné ; elle tourne ensuite sans fin.
-    if (this.sonParti && !this.murParti && this.etat.quitte < 0 && this.etat.pas >= DEBUT_DE_LA_MUSIQUE_DU_MUR) {
-      this.murParti = true;
-      musique.enchainer(MORCEAU_DU_MUR, FONDU_VERS_LE_MUR);
-    }
-    recaler(this.etat, positionDuGenerique(musique.positionDe(MORCEAU_DE_L_INTRO), musique.positionDe(MORCEAU_DU_MUR)));
+    recaler(this.etat, musique.positionDe(MORCEAU_DU_GENERIQUE));
     this.rendu.pas();
     const pad = pollPads();
     const bouton = pad.south || pad.east || pad.start;

@@ -16,11 +16,17 @@ import {
   fini,
   hautDeLaBande,
   lumiere,
-  positionDuGenerique,
   recaler,
   vitesse,
 } from '../src/generique/generique';
-import { DUREE_DE_L_ENTREE } from '../src/generique/musique';
+import {
+  DEBUT_DU_MONTAGE,
+  DUREE_DE_LA_BANDE,
+  DUREE_DE_L_ENTREE,
+  LIGNE_DE_LA_BANDE as LIGNE,
+  MESURE_DE_LA_FIN,
+  tempsDeLaMesure,
+} from '../src/generique/musique';
 import { CADRE, COLONNES, COLONNES_DE_LA_LISTE, type Element, miseEnPage } from '../src/generique/mise';
 import {
   AVANT_LA_LISTE,
@@ -41,7 +47,6 @@ import {
 } from '../src/generique/mur';
 import { type ImageDuGenerique, RenduDuGenerique, bandeDuGenerique, dessinerLeMur } from '../src/generique/rendu';
 import { CASE_H, CASE_L, LIGNE_PETITE, fitText, inconnues, largeurGrande, largeurPetite } from '../src/generique/lettres';
-import { LIGNE, RENDEZ_VOUS, tempsDeLaMesure } from '../src/ouverture/musique';
 import { SCENES } from '../src/scenes/fil';
 import { LONG, maxCouleursParLigne } from './couleurs';
 
@@ -181,10 +186,11 @@ describe('le générique : la mise en page', () => {
 });
 
 describe('le générique : le temps', () => {
-  it('suit la musique de l’intro et deux tours de sa boucle : le mot de la fin s’arrête au bout du tour, la musique du mur prend le relais, et l’air éclate huit secondes après', () => {
-    // L'intro (mesures 1 à 48), puis deux tours de la boucle de l'écran titre (16 mesures chacun) : 180 s.
-    expect(FIN_DU_DEFILEMENT).toBe(Math.round(tempsDeLaMesure(RENDEZ_VOUS.menu + 32) * 50));
-    expect(FIN_DU_DEFILEMENT).toBe(180 * 50);
+  it('suit sa musique : le mot de la fin s’arrête au bout de la bande, le mur entre à sa suite, et l’air éclate huit secondes après', () => {
+    // La bande : 84 mesures de 2,25 s (189 s) ; le mot de la fin s'arrête sur sa dernière note.
+    expect(FIN_DU_DEFILEMENT).toBe(Math.round(tempsDeLaMesure(MESURE_DE_LA_FIN) * 50));
+    expect(FIN_DU_DEFILEMENT).toBe(Math.round(DUREE_DE_LA_BANDE * 50));
+    expect(FIN_DU_DEFILEMENT).toBe(189 * 50);
     expect(DEBUT_DU_DEFILEMENT).toBeLessThan(FIN_DU_DEFILEMENT);
     expect(DEBUT_DE_LA_MUSIQUE_DU_MUR).toBe(FIN_DU_DEFILEMENT);
     expect(DUREE_DE_L_ENTREE).toBe(8);
@@ -230,7 +236,7 @@ describe('le générique : le temps', () => {
     expect(lumiere(e)).toBe(0);
   });
 
-  it('se recale sur la musique quand elle s’écarte : celle de l’intro, puis celle du mur, comptée depuis son entrée', () => {
+  it('se recale sur sa musique quand elle s’écarte, un seul morceau d’un bout à l’autre', () => {
     const e = etatDuGenerique();
     e.pas = 1000;
     recaler(e, null);
@@ -239,11 +245,9 @@ describe('le générique : le temps', () => {
     expect(e.pas).toBe(1000);
     recaler(e, 30);
     expect(e.pas).toBe(1500);
-    expect(positionDuGenerique(12, null)).toBe(12);
-    expect(positionDuGenerique(null, null)).toBeNull();
-    expect(positionDuGenerique(null, 8)).toBe(ECLAT / 50);
+    // Au mur, la position du morceau continue : l'air éclate à la fin de la bande et de l'entrée.
     e.pas = ECLAT + 20;
-    recaler(e, positionDuGenerique(null, 8));
+    recaler(e, DUREE_DE_LA_BANDE + DUREE_DE_L_ENTREE);
     expect(e.pas).toBe(ECLAT);
   });
 });
@@ -338,12 +342,13 @@ describe('le générique : le mur des jeux', () => {
     }
   });
 
-  it('se monte sur la musique : à la noire, à la croche, puis à la double croche, et finit avant l’accord du calme', () => {
+  it('se monte sur la musique : à la noire, à la croche, puis à la double croche, et finit avant que la bande se pose sur sol', () => {
     expect(departEnLignes(1) - departEnLignes(0)).toBe(4);
     expect(departEnLignes(4) - departEnLignes(3)).toBe(2);
     expect(departEnLignes(20) - departEnLignes(19)).toBe(1);
     expect(VOL).toBe(Math.round(4 * LIGNE * 50));
-    expect(DEBUT_DU_MUR).toBeGreaterThan(Math.round(tempsDeLaMesure(39) * 50));
+    // Le mur part sur le deuxième temps du montage.
+    expect(DEBUT_DU_MUR).toBe(Math.round((tempsDeLaMesure(DEBUT_DU_MONTAGE) + 4 * LIGNE) * 50));
     expect(finDuMur()).toBeLessThanOrEqual(FIN_DU_DEFILEMENT);
     expect(finDuMur()).toBeGreaterThan(FIN_DU_DEFILEMENT - 50);
     // Plein, puis assombri sous le nom du studio.

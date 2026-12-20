@@ -31,13 +31,13 @@ Le générique défile lentement de bas en haut, sur trois colonnes invisibles :
   > — Infinite Mega Stars
 
   C'est la seule ligne du jeu qui s'adresse à Pierre (voir `CLAUDE.md`, « Écriture »).
-- La musique : celle de l'intro, « O Tannenbaum » (`music/sapin-de-saarburg.mod`), jouée depuis le début, puis deux tours de sa boucle de l'écran titre (l'air entier, 36 s chacun). Elle mène : la bande monte pendant 178 secondes, à 20 pixels par seconde (39 au début : Mathieu n'avait pas le temps de lire ; ralentie le 20 décembre 2026, `TOURS_EN_PLUS`, `src/generique/generique.ts`) ; le mur se monte sur la fin du dernier tour ; le mot de la fin s'arrête quand la boucle se pose sur fa (mesure 81, 180 s). À cet instant, **la musique du mur** prend le relais, en fondu enchaîné de trois secondes (voir « La musique du mur »).
+- La musique : **un seul morceau, écrit pour le générique** (`music/generique.mod`, voir « La musique du générique »). Elle mène : la bande monte à 20 pixels par seconde (39 au début : Mathieu n'avait pas le temps de lire), soit 45 pixels par mesure ; chaque bloc entre en bas de l'écran sur le premier temps d'une phrase, sa photo deux temps plus tard ; chaque vignette du mur se pose sur une note ; le mot de la fin s'arrête quand la bande se pose (mesure 85, 189 s). À cet instant, la musique du mur entre, écrite à la suite, sans fondu.
 - Huit secondes plus tard, l'air éclate : la caméra recule un peu. Le mur et le mot de la fin montent et rapetissent, et laissent en bas une bande de neige où passent les personnages du jeu (voir « Le défilé »).
 - **Le générique ne finit plus de lui-même** (demandé par Mathieu le 20 décembre 2026) : la musique du mur boucle sans fin, le défilé aussi. Le joueur peut le laisser tourner.
 - Un appui, après trois secondes, éteint l'image et la musique en une seconde, puis l'écran titre, avec sa musique.
 - Une image manquante : un cadre vide à sa place. Le générique défile quand même.
 
-Dans le jeu : la halte « fin » du fil joue le générique (`src/scenes/fil.ts`), en attendant la fin entière dont il sera le dernier plan (PLAN_NOEL.md, N6). Seul : l'adresse terminée par `#generique` (ou `#fin`) ; `?mur#generique` commence à 156 s, onze secondes avant le mur, la musique de l'intro avec lui. Le code : `src/generique/` (sans Phaser, testé : `credits.ts` les lignes, `lettres.ts` les deux tailles de lettres, `mise.ts` la mise en page, `generique.ts` le temps, `mur.ts` le mur et le recul, `cubes.ts` les cubes qui tournent, `defile.ts` le défilé, `musique.ts` le minutage de la musique du mur, `rendu.ts` l'image ; la musique du mur : `src/music/mur.ts`), et l'écran `src/scenes/GeneriqueScene.ts`.
+Dans le jeu : la halte « fin » du fil joue le générique (`src/scenes/fil.ts`), en attendant la fin entière dont il sera le dernier plan (PLAN_NOEL.md, N6). Seul : l'adresse terminée par `#generique` (ou `#fin`) ; `?mur#generique` commence à 156 s, une vingtaine de secondes avant le mur, la musique avec lui (au début de son motif). Le code : `src/generique/` (sans Phaser, testé : `credits.ts` les lignes, `lettres.ts` les deux tailles de lettres, `mise.ts` la mise en page, `generique.ts` le temps, `mur.ts` le mur et le recul, `cubes.ts` les cubes qui tournent, `defile.ts` le défilé, `musique.ts` le minutage de la musique, la bande et le mur, `rendu.ts` l'image ; la musique : `src/music/generique.ts`, la bande, et `src/music/mur.ts`, le mur), et l'écran `src/scenes/GeneriqueScene.ts`.
 
 ## Où mettre les images
 
@@ -234,18 +234,68 @@ Les captures de départ, version Amiga. Lemon Amiga, Hall of Light et MobyGames 
 | 47 | `this-old-dream-plaine` | ce jeu-ci : la plaine | capturée dans le jeu |
 | 48 | `this-old-dream-etangs` | ce jeu-ci : les étangs gelés | capturée dans le jeu |
 
-## La musique du mur
+## La musique du générique
 
-Demandé par Mathieu le 20 décembre 2026 : le thème du jeu en mode épique, puissant, avec une pointe de mélancolie douce, qui boucle sans fin. « Le mur », `music/le-mur.mod`, composé par code (`src/music/mur.ts`, écrit par `npm run musique`).
+Un seul morceau, `music/generique.mod`, composé par code (`src/music/generique.ts`, écrit par `npm run musique`) : la bande, puis le mur, dans le même module. Recomposé le 20 décembre 2026, à la demande de Mathieu : « qu'elle soit entièrement calée, il y a des trous ». La bande montait sur la musique de l'intro, faite pour d'autres images : ses silences voulus (avant la cloche, la montée, le vœu) et minuit, creusé pour des cloches que le générique ne sonnait pas, tombaient n'importe où (jusqu'à −28 dB pendant quatre secondes).
+
+### La bande
+
+« O Tannenbaum » (domaine public), les sons de l'intro (flûte de Pan, harpe, boîte à musique, cordes, chœur, cloche, timbales, cuivres adoucis, la basse profonde de Shadow of the Beast), à 3/4, 80 noires par minute : une mesure dure 2,25 s, la bande monte de 45 pixels. Le plan se fait en mesures, depuis l'image (`src/generique/musique.ts`) :
+
+| Mesures | Temps | À l'écran | Dans la musique |
+| --- | --- | --- | --- |
+| 1 à 3 | 0 à 6,75 s | la neige, l'en-tête | fa, si bémol, do : les cordes, la harpe en noires, la cloche, le chœur ; la levée de la flûte |
+| 4 à 9 | 6,75 s | bloc 1 | l'air à la flûte, la harpe qui monte ; son écho à la boîte à musique |
+| 10 à 17 | 20,25 s | bloc 2 | l'air deux fois, la flûte et son écho ; puis la boîte à musique, le chœur dessous |
+| 18 à 23 | 38,25 s | bloc 3 | « Du grünst » à la flûte, le chœur en contre-chant |
+| 24 à 29 | 51,75 s | bloc 4 | la boîte à musique chante ; une étoile filante dans l'écho |
+| 30 à 35 | 65,25 s | bloc 5 | ré mineur, la nuit : la basse profonde, le chœur ; puis sol mineur, ré, les timbales roulent |
+| 36 à 43 | 78,75 s | bloc 6 | sol majeur : les cuivres comme un cor, les timbales ; puis la flûte doublée |
+| 44 à 49 | 96,75 s | bloc 7 | « Du grünst » à la boîte à musique, la flûte dessous |
+| 50 à 57 | 110,25 s | bloc 8 | la flûte, le chœur qui monte ; puis la boîte à musique en écho |
+| 58 à 65 | 128,25 s | bloc 9 | « Du grünst » à la flûte ; l'air à la boîte à musique |
+| 66 à 78 | 146,25 s | l'équipe, la liste des jeux | l'air en grand : les cuivres, puis la flûte sur les cuivres, puis tout le monde ; une mesure de pont |
+| 79 à 84 | 175,5 s | le mur se monte | une note par vignette posée (la harpe, puis la boîte à musique) ; les cuivres montent d'un degré par mesure ; les timbales roulent, puis s'éteignent sous la dernière |
+| 85 | 189 s | le mot de la fin s'arrête | le mur entre, sur sol |
+
+- Un bloc compte six mesures (254 pixels au plus) ou huit (344) ; la capture entre en bas de l'écran sur le premier temps, la photo deux temps plus tard. Un test vérifie que chaque bloc tient dans ses mesures, et que chaque vignette se pose sur une note, au pas près.
+- Mesurée le 20 décembre 2026 (`npm run ecoute -- music/generique.mod 200 2.25`, une tranche par mesure) : de −14,1 à −20,8 dB, jamais plus bas (l'intro descendait à −28) ; crête 0,81 ; graves 9 à 44 % (le plus dans la plaine), 150 à 500 Hz 22 à 40 %, aigus 4 à 19 %. Le passage au mur à −19,3 dB : une respiration, pas un trou. Pas encore écoutée.
+
+### Le mur
+
+Demandé par Mathieu le 20 décembre 2026 : le thème du jeu en mode épique, puissant, avec une pointe de mélancolie douce, qui boucle sans fin. « Le mur », composé par code (`src/music/mur.ts`), écrit à la suite de la bande dans `music/generique.mod` (il avait d'abord son module à lui, `le-mur.mod`, qui entrait en fondu enchaîné).
 
 - L'air de la route (le thème du jeu, celui de la radio, de la plaine, du vol et de la valse des étangs), en la mineur, 4/4, 120 à la noire : une mesure dure 2 s. Les sons : ceux du vol, la grande musique du jeu (cuivres adoucis, chœur, basse au galop, timbales, taikos, guitare en accords de puissance).
-- **L'entrée**, huit secondes, une seule fois : elle sort du fa où se pose la boucle de l'intro, et naît sur sol (fa, sol : la musique monte d'un ton), le chœur enfle, les timbales montent, un appel de cor, puis un silence. C'est le fondu enchaîné.
+- **L'entrée**, huit secondes, une seule fois : elle prend le sol où la bande se pose (la bande finit sur ré), à mi-voix, sans creux ; le chœur enfle, les timbales montent, un appel de cor, puis un silence.
 - **La boucle**, 96 secondes : l'appel (l'air éclate, au ralenti, sur un coup de cymbale : le défilé commence), l'air chanté en bas, comme un cor, puis sa deuxième phrase ; **le souvenir** (l'air en la majeur, à la boîte à musique, sur une harpe et une nappe en quinte, sans batterie : la musique de l'enfance, entendue de loin ; c'est la pointe de mélancolie) ; l'air repris en haut, aux cuivres, avec le chœur et les timbales ; sa deuxième phrase en bas ; et la fin qui suspend sur mi. Puis l'appel revient.
 - Le filtre de l'Amiga est allumé (un son rond, un peu feutré), sauf dans le souvenir, où la boîte à musique sonne clair.
-- Mesurée le 20 décembre 2026 (`npm run ecoute -- music/le-mur.mod`) : l'entrée à −16,8 dB ; la boucle de −15,5 à −16,4 dB, graves 15 à 26 %, corps 24 à 36 %, aigus 9 à 15 % ; le souvenir plus doux, exprès (−18,7 et −20,1 dB) ; crête 0,90 au plus. Pas encore écoutée.
-- Le minutage commun à la musique et à l'image : `src/generique/musique.ts`. L'image se recale sur l'horloge de la musique, comme pendant l'intro.
+- Mesurée le 20 décembre 2026 (seule, avant d'entrer dans `generique.mod`) : l'entrée à −16,8 dB ; la boucle de −15,5 à −16,4 dB, graves 15 à 26 %, corps 24 à 36 %, aigus 9 à 15 % ; le souvenir plus doux, exprès (−18,7 et −20,1 dB) ; crête 0,90 au plus. Pas encore écoutée.
+- Le minutage commun à la musique et à l'image : `src/generique/musique.ts`. L'image se recale sur l'horloge du morceau, d'un bout à l'autre ; au bout de la boucle, le module reprend sur l'appel (`REPRISE_DU_GENERIQUE`), pas sur l'entrée.
 
-**À faire écouter** (le MP3 : `npm run ecoute -- music/le-mur.mod`, puis `ecoute/le-mur.mp3`). Le prompt, à joindre au MP3 :
+**À faire écouter** (le MP3 : `npm run ecoute -- music/generique.mod 300`, puis `ecoute/generique.mp3` ; le mur commence à 189 s, sa boucle à 197 s : ôter 189 s aux minutages du prompt du mur, ou les lire à partir de là). D'abord la bande, avec ce prompt :
+
+```
+Tu es ingénieur du son et compositeur, spécialiste des musiques de jeux Amiga (David Whittaker, Tim Wright, Chris Hülsbeck). Je te fais écouter un MP3 rendu depuis un module ProTracker (.mod). J'ai besoin d'un retour technique précis et sans complaisance, avec des minutages. Si tu n'es pas sûr, dis-le.
+
+CE QUE LE COMPOSITEUR VEUT OBTENIR
+La musique du générique de fin d'un jeu offert à un frère, hommage aux jeux Amiga de l'enfance. Les noms montent à l'écran, bloc par bloc, chacun avec une capture d'un jeu de l'époque et la photo de son créateur. La musique doit être calée sur l'image, sans aucun trou, chaude, comme une seule chanson de Noël qui passe d'un instrument à l'autre. Elle se termine à 189 s, quand le mot de la fin s'arrête, et la musique suivante (épique, en la mineur) entre aussitôt, écrite à la suite.
+
+CONTRAINTES : 4 voies, échantillons 8 bits, ProTracker ; « O Tannenbaum » (domaine public), 3/4, 80 noires par minute ; une mesure 2,25 s.
+CE QUE FAIT CHAQUE VOIE : 1. (gauche) les cordes, un accord par mesure ; 2. (droite) la harpe, ou la basse profonde dans la partie en ré mineur, ou les notes du mur ; 3. (droite) l'écho, le chœur, la cloche, les timbales, les cuivres ; 4. (gauche) le chant : flûte de Pan, boîte à musique ou cuivres.
+PLAN ET MINUTAGES : 0 à 6,75 s l'ouverture (fa, si bémol, do ; la cloche ; la levée de la flûte) ; 6,75 s l'air à la flûte, puis son écho à la boîte à musique ; 20,25 s l'air deux fois ; 38,25 s « Du grünst » avec le chœur ; 51,75 s la boîte à musique chante ; 65,25 s ré mineur, la nuit, la basse profonde ; 74,25 s sol mineur, ré, les timbales ; 78,75 s sol majeur, les cuivres et les timbales ; 96,75 s la boîte à musique, la flûte dessous ; 110,25 s la flûte et le chœur ; 128,25 s « Du grünst » puis l'air à la boîte à musique ; 146,25 s l'air en grand, les cuivres, puis tout le monde ; 175,5 s le mur de vignettes se monte : une note par vignette, de plus en plus vite, les cuivres montent, les timbales roulent ; 189 s la musique suivante entre, sur sol.
+MESURES : par mesure, de −14,1 à −20,8 dB, crête 0,81 ; sous 150 Hz 9 à 44 %, 150 à 500 Hz 22 à 40 %, au-dessus de 2 kHz 4 à 19 %. Référence Shadow of the Beast : 10 à 27 %, 32 à 47 %, 5 à 12 % au-dessus de 2 kHz.
+LIMITE : pour toi, le fichier est mono à 16 kbps : ne juge pas la stéréo ; « incertain » pour les très hauts aigus et les clics.
+
+CE QUE JE VEUX SAVOIR
+1. Y a-t-il un trou, un creux, un moment où la musique semble s'arrêter ou hésiter ? Avec minutage.
+2. Les passages d'un bloc au suivant (aux minutages ci-dessus) : s'entendent-ils, sans casser la chanson ?
+3. Le passage en ré mineur (65 s), puis en sol majeur (79 s) : naturel ou brusque ?
+4. Le mur (175,5 à 189 s) : les notes qui s'accélèrent montent-elles vers quelque chose ? Le passage à la musique suivante, à 189 s, est-il franc et beau, ou faut-il le reprendre ?
+5. Fausses notes, frottements, flûte ou cuivres criards, avec minutage.
+6. Les trois corrections les plus utiles, par ordre d'importance.
+```
+
+Puis le mur, avec ce prompt :
 
 ```
 Tu es ingénieur du son et compositeur, spécialiste des musiques de jeux Amiga (Chris Hülsbeck, David Whittaker, Martin Walker). Je te fais écouter un MP3 rendu depuis un module ProTracker (.mod). J'ai besoin d'un retour technique précis et sans complaisance, avec des minutages. Si tu n'es pas sûr, dis-le.

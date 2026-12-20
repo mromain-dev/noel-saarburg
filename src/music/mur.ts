@@ -18,8 +18,8 @@ import { accordDePuissance } from './studio.ts';
  * À 4/4, 120 noires par minute (vitesse 6) : une ligne dure 1/8 s, une mesure 16 lignes (2 s), un motif quatre mesures (8 s).
  * Le minutage commun avec l'écran : src/generique/musique.ts.
  *
- *   L'entrée (mesures 1 à 4, une seule fois) : elle naît sur sol, un ton au-dessus du fa où se pose la boucle de l'intro
- *     (le fondu enchaîné monte du fa au sol) ; les timbales et le chœur montent, sol, sol, fa, mi ;
+ *   L'entrée (mesures 1 à 4, une seule fois) : elle prend le sol où se pose la bande du générique (src/music/generique.ts,
+ *     qui joue ce morceau à sa suite, dans le même module) ; les timbales et le chœur montent, sol, sol, fa, mi ;
  *     les cuivres appellent, comme un cor ; la caisse claire roule ; un silence.
  *   La boucle (mesures 5 à 52, 96 s) :
  *     l'appel : l'air éclate en la mineur, au ralenti, sur un coup de cymbale (le défilé commence) ;
@@ -354,13 +354,14 @@ function accompagner(
 function entree(p: Partition, ins: Sons): void {
   const m0 = PARTIES.entree;
   const timbale = (note: string) => n(note, SUR_C2.timbale);
-  // Sol : la basse profonde et le chœur, à peine ; la timbale sur le premier et le troisième temps.
-  p.put(L(m0), BASSE, noteProfonde('G'), ins.profonde, 0, 0);
-  p.effet(L(m0) + 2, BASSE, 0xc, 0x20);
-  p.put(L(m0), ACCORDS, n('B3', SUR_C2.choeur), ins.choeur, 0xc, 0x10);
+  // Sol : la basse profonde et le chœur prennent le sol où la bande du générique s'est posée, sans le laisser retomber ;
+  // la timbale sur le premier et le troisième temps.
+  p.put(L(m0), BASSE, noteProfonde('G'), ins.profonde, 0, 0); // la ligne 0 de la basse porte les commandes du motif
+  p.effet(L(m0) + 1, BASSE, 0xc, 0x2c);
+  p.put(L(m0), ACCORDS, n('B3', SUR_C2.choeur), ins.choeur, 0xc, 0x24);
   for (let d = 4; d < 32; d += 4) p.put(L(m0) + d, ACCORDS, null, 0, 0xa, 0x10);
-  p.put(L(m0), BATTERIE, timbale('G2'), ins.timbale, 0xc, 0x18);
-  p.put(L(m0, 4), BATTERIE, timbale('G2'), ins.timbale, 0xc, 0x1c);
+  p.put(L(m0), BATTERIE, timbale('G2'), ins.timbale, 0xc, 0x2c);
+  p.put(L(m0, 4), BATTERIE, timbale('G2'), ins.timbale, 0xc, 0x24);
   // Sol, encore : la timbale à chaque temps, de plus en plus fort ; les cuivres appellent, comme un cor.
   [0x22, 0x28, 0x2e, 0x34].forEach((v, t) => p.put(L(m0 + 1) + 4 * t, BATTERIE, timbale(t % 2 ? 'D2' : 'G2'), ins.timbale, 0xc, v));
   const cor: Voix = { voie: CHANT, inst: ins.cuivres, surC2: SUR_C2.cuivres, volume: 0x30, vibrato: 0x34 };

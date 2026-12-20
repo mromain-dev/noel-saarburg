@@ -1,13 +1,17 @@
 import { H, W } from '../config.ts';
 import { AVANT_LA_SIGNATURE, BLOCS, type Bloc, EN_TETE, EQUIPE, MOT_DE_LA_FIN, type Role, STUDIO } from './credits.ts';
-import { DEBUT_DU_DEFILEMENT, FIN_DU_DEFILEMENT } from './generique.ts';
+import { FIN_DU_DEFILEMENT, ligneEnBasA } from './generique.ts';
 import { AVANCE_PETITE, LIGNE_GRANDE, LIGNE_PETITE, couper, largeurGrande, largeurPetite } from './lettres.ts';
-import { AVANT_LA_LISTE, DEBUT_DU_MUR, JEUX_DU_MUR, type JeuDuMur } from './mur.ts';
+import { AVANT_LA_LISTE, JEUX_DU_MUR, type JeuDuMur } from './mur.ts';
+import { DEBUT_DE_LA_LISTE, debutDuBloc, tempsDeLaMesure } from './musique.ts';
 
 /**
  * La mise en page du générique : où va chaque chose sur une grande bande qui monte (assets/generique/README.md, « Ce qu'on voit »).
  * Trois colonnes invisibles : la capture à gauche, les rôles au centre, la photo à droite, 30 lignes plus bas que la capture.
- * Sans Phaser, testée : les tests vérifient que tout tient dans sa colonne et que rien ne se chevauche.
+ * La bande est calée sur la musique (musique.ts) : chaque bloc est posé là où il entre en bas de l'écran au début de sa phrase,
+ * la liste des jeux au début de la sienne.
+ * Sans Phaser, testée : les tests vérifient que tout tient dans sa colonne, que rien ne se chevauche, et que chaque bloc tient
+ * dans ses mesures.
  */
 
 /** Les trois colonnes, en pixels de l'écran. */
@@ -19,12 +23,10 @@ export const COLONNES = {
 
 /** Le cadre d'une image : la moitié d'un écran de l'Amiga (les images sont converties à cette taille au plus). */
 export const CADRE = { l: 160, h: 128 } as const;
-/** La photo commence 30 lignes plus bas que la capture : les deux montent l'une après l'autre. */
+/** La photo commence 30 lignes plus bas que la capture : les deux montent l'une après l'autre, la photo deux temps plus tard. */
 export const DECALAGE_DE_LA_PHOTO = 30;
-/** Entre deux blocs. */
-export const ENTRE_DEUX_BLOCS = 34;
-/** Entre l'en-tête et le premier bloc. */
-export const APRES_L_EN_TETE = 48;
+/** Au moins cela entre deux blocs (sinon le bloc suivant est poussé, et quitte sa phrase : un test le refuse). */
+export const ENTRE_DEUX_BLOCS = 16;
 /** Entre deux rôles d'un même bloc. */
 export const ENTRE_DEUX_ROLES = 12;
 /** La liste des jeux du mur : deux colonnes, sur toute la largeur. */
@@ -150,32 +152,30 @@ function listeDuMur(sortie: Element[], y: number): number {
   return bas;
 }
 
-/**
- * La ligne de la bande où est le milieu du nom du studio, pour que le bas de la liste passe le haut de l'écran
- * au moment où le mur commence (`DEBUT_DU_MUR`), la bande montant à vitesse constante (`hautDeLaBande`, generique.ts).
- */
-export function milieuPourLeMur(basDeLaListe: number): number {
-  const u = (DEBUT_DU_MUR - DEBUT_DU_DEFILEMENT) / (FIN_DU_DEFILEMENT - DEBUT_DU_DEFILEMENT);
-  return Math.ceil((basDeLaListe + 2 + H) / u - H / 2);
+/** La ligne de la bande qui entre en bas de l'écran au premier temps de la mesure `m`. */
+export function ligneDeLaMesure(m: number): number {
+  return ligneEnBasA(tempsDeLaMesure(m));
 }
 
 /**
- * Toute la bande : l'en-tête, les blocs, l'équipe du jeu, la liste des jeux du mur, puis le nom du studio, seul,
- * assez loin pour que l'écran soit vide pendant que le mur se monte (mur.ts).
+ * Toute la bande : l'en-tête, les blocs, l'équipe du jeu, la liste des jeux du mur, puis le mot de la fin, signé du studio.
+ * Chaque bloc et la liste sont posés sur leur mesure (musique.ts) ; le mot de la fin, là où il s'arrête au milieu de l'écran
+ * au bout de la bande : pendant que le mur se monte, l'écran est vide ; puis il monte devant lui.
  */
 export function miseEnPage(tailles: Tailles, blocs: readonly Bloc[] = BLOCS, equipe: readonly Role[] = EQUIPE): MiseEnPage {
   const elements: Element[] = [];
   // L'en-tête, sur toute la largeur : « Ont participé à ce jeu », et l'aveu, en petit, dessous.
   let y = grandes(elements, EN_TETE.titre, W / 2, W - 16, HAUT_DU_NOM);
-  y = petites(elements, EN_TETE.aveu, W / 2, W - 16, y + 4, 'precision') + APRES_L_EN_TETE;
-  for (const b of blocs) y = bloc(elements, b, y, tailles) + ENTRE_DEUX_BLOCS;
+  y = petites(elements, EN_TETE.aveu, W / 2, W - 16, y + 4, 'precision');
+  blocs.forEach((b, i) => {
+    y = bloc(elements, b, Math.max(y + ENTRE_DEUX_BLOCS, ligneDeLaMesure(debutDuBloc(i))), tailles);
+  });
   // L'équipe du jeu, sur toute la largeur.
-  for (const r of equipe) y = role(elements, r, W / 2, W - 16, y) + ENTRE_DEUX_ROLES;
+  for (const r of equipe) y = role(elements, r, W / 2, W - 16, y + ENTRE_DEUX_ROLES);
   // Les jeux du mur, en liste.
-  y = listeDuMur(elements, y + ENTRE_DEUX_BLOCS);
-  // Le mot de la fin, signé du studio, loin dessous : pendant que le mur se monte, l'écran est vide ;
-  // puis il monte devant lui et s'arrête au milieu.
-  const milieuDuStudio = milieuPourLeMur(y);
+  listeDuMur(elements, Math.max(y + ENTRE_DEUX_BLOCS, ligneDeLaMesure(DEBUT_DE_LA_LISTE)));
+  // Le mot de la fin, signé du studio : son milieu au milieu de l'écran quand la bande s'arrête.
+  const milieuDuStudio = ligneEnBasA(FIN_DU_DEFILEMENT / 50) - H / 2;
   const hauteurDeLaFin = MOT_DE_LA_FIN.length * LIGNE_GRANDE + AVANT_LA_SIGNATURE + LIGNE_PETITE;
   const debutDeLaFin = elements.length;
   y = milieuDuStudio - Math.round(hauteurDeLaFin / 2);

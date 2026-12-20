@@ -55,18 +55,18 @@ export type Note = readonly [string, number];
 export const LEVEE: readonly Note[] = [['C-2', 4]];
 export const A1: readonly Note[] = [['F-2', 3], ['F-2', 1], ['F-2', 6], ['G-2', 2]];
 export const A2: readonly Note[] = [['A-2', 3], ['A-2', 1], ['A-2', 6], ['A-2', 2]];
-const A3: readonly Note[] = [['G-2', 2], ['A-2', 2], ['A#2', 4], ['E-2', 4]];
-const A4_REPRISE: readonly Note[] = [['G-2', 4], ['F-2', 4], ['C-2', 4]];
-const A4_VERS_B: readonly Note[] = [['G-2', 4], ['F-2', 4], ['C-3', 4]];
-const A4_FIN: readonly Note[] = [['G-2', 4], ['F-2', 8]];
-const B1: readonly Note[] = [['C-3', 3], ['A-2', 1], ['D-3', 6], ['C-3', 2]];
-const B2: readonly Note[] = [['C-3', 3], ['A#2', 1], ['A#2', 6], ['A#2', 2]];
-const B3: readonly Note[] = [['A#2', 3], ['G-2', 1], ['C-3', 6], ['A#2', 2]];
-const B4_REPRISE: readonly Note[] = [['A#2', 3], ['A-2', 1], ['A-2', 4], ['C-2', 4]];
+export const A3: readonly Note[] = [['G-2', 2], ['A-2', 2], ['A#2', 4], ['E-2', 4]];
+export const A4_REPRISE: readonly Note[] = [['G-2', 4], ['F-2', 4], ['C-2', 4]];
+export const A4_VERS_B: readonly Note[] = [['G-2', 4], ['F-2', 4], ['C-3', 4]];
+export const A4_FIN: readonly Note[] = [['G-2', 4], ['F-2', 8]];
+export const B1: readonly Note[] = [['C-3', 3], ['A-2', 1], ['D-3', 6], ['C-3', 2]];
+export const B2: readonly Note[] = [['C-3', 3], ['A#2', 1], ['A#2', 6], ['A#2', 2]];
+export const B3: readonly Note[] = [['A#2', 3], ['G-2', 1], ['C-3', 6], ['A#2', 2]];
+export const B4_REPRISE: readonly Note[] = [['A#2', 3], ['A-2', 1], ['A-2', 4], ['C-2', 4]];
 /** Avant la montée : le la tenu, sans levée. */
-const B4_TENU: readonly Note[] = [['A#2', 3], ['A-2', 1], ['A-2', 8]];
+export const B4_TENU: readonly Note[] = [['A#2', 3], ['A-2', 1], ['A-2', 8]];
 /** Avant le passage en sol majeur : la levée monte d'un ton (ré, la quinte de sol). */
-const B4_VERS_SOL: readonly Note[] = [['A#2', 3], ['A-2', 1], ['A-2', 4], ['D-2', 4]];
+export const B4_VERS_SOL: readonly Note[] = [['A#2', 3], ['A-2', 1], ['A-2', 4], ['D-2', 4]];
 
 const NOMS = ['C-', 'C#', 'D-', 'D#', 'E-', 'F-', 'F#', 'G-', 'G#', 'A-', 'A#', 'B-'];
 /** Rang d'une note dans les trois octaves du ProTracker (C-1 vaut 0, B-3 vaut 35). */
