@@ -77,9 +77,9 @@ Une session fait une ligne, et seulement elle. Les lignes d'un même jour avance
 | --- | --- | --- |
 | dim. 20, midi | Les trois paliers, et le vol avant les étangs ? | Oui. |
 | dim. 20, midi | La chambre : en image fixe au regard, et jouable en janvier ? | Oui. |
-| dim. 20, soir | **La fin** : la proposition de la partie 3, ou une autre ? | La partie 3, raccourcie : plan 1 (le ciel du vol, ou l'aube de la plaine si le vol n'est pas prêt), plan 3 (le parc et la balançoire, d'après `hub-parc-canva.png` et `hub-balancoire-gemini.jpg`), plan 4 (Saarburg, le sapin), plan 5 (le noir, « Sapin de Saarburg »). Le plan 2 attend la chambre. |
+| dim. 20, soir | **La fin** : la proposition de la partie 3, ou une autre ? | La partie 3, raccourcie : plan 1 (le ciel du vol, ou l'aube de la plaine si le vol n'est pas prêt), plan 3 (le parc et la balançoire, d'après `hub-parc-canva.png` et `hub-balancoire-gemini.jpg`), plan 4 (Saarburg, le sapin), plan 5 (le générique, sur la musique de l'intro, « O Tannenbaum » : son fichier s'appelle `sapin-de-saarburg.mod`). Le plan 2 attend la chambre. |
 | dim. 20 | Un générique ? | **Décidé par Mathieu le 20 décembre** : oui, avec plein de captures des jeux de l'époque. |
-| lun. 21, midi | Les captures du générique, dans `assets/sources/generique/` (voir [assets/generique/README.md](assets/generique/README.md)). | Le générique montre seulement les crédits, sans captures. |
+| lun. 21, midi | Les captures et les photos du générique, dans `assets/sources/generique/`, et le tableau des lignes (voir [assets/generique/README.md](assets/generique/README.md)). | Le générique défile avec des cadres vides à la place des images manquantes. |
 | lun. 21 | Essayer la plaine finie et le vol à l'écran. Dire si c'est agréable. | On garde les réglages. |
 | lun. 21 | Les images du décor du vol (partie S) et des étangs vus de dessus (partie T), si elles arrivent. | Les dessins faits par code. |
 | mar. 22 | Écouter la musique du vol, la faire écouter à Gemini. | On la garde telle quelle. |
@@ -156,7 +156,7 @@ Aucune ligne de texte. Environ une minute. Elle reprend surtout des images qui e
 | 2 | La cloche. La chambre au matin, tout en couleur. La guirlande s'allume. La fenêtre s'ouvre. | La cloche, puis la boîte à musique de la chambre. | celles de la chambre |
 | 3 | Par la fenêtre, le parc. La navette est posée dans la neige. Deux silhouettes de dos, assises sur la balançoire. Elle bouge. | Le grincement de la balançoire. Deux rires. | le parc ; les deux assis, 48 × 48 (à commander) |
 | 4 | Le blanc. Saarburg, le matin du 25 décembre 2026, au bord de la Sarre. Le sapin couché dans la neige. Peter le relève, le met sur l'épaule, et s'en va. | Le vent, des cloches au loin. | celles de la marche et de la bouteille |
-| 5 | Le générique (décidé le 20 décembre) : les captures des jeux de l'époque passent une à une, en 320 × 256 au milieu de l'écran, trois secondes chacune, en fondu. Sous chacune, en lettres pâles : le titre, le studio, l'année. Puis l'équipe du jeu, puis le noir. | « Sapin de Saarburg ». | les captures de Mathieu, `assets/generique/` |
+| 5 | Le générique (décidé par Mathieu le 20 décembre) : il défile de bas en haut, sur trois colonnes invisibles. À gauche, la capture d'un jeu de l'époque ; au centre, des rôles imaginaires, comme un vrai générique ; à droite, la photo d'un développeur, 30 lignes plus bas que la capture. Le détail : [assets/generique/README.md](assets/generique/README.md). Puis le noir. | La musique de l'intro, « O Tannenbaum » (`sapin-de-saarburg.mod`) : elle revient à la fin. | les captures et les photos de Mathieu, `assets/generique/` |
 
 Un écran mince, `src/scenes/FinScene.ts`, et sa logique sans Phaser dans `src/fin/`, comme les autres. Il remplace « À suivre » pour la halte `fin`.
 

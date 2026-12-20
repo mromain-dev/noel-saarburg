@@ -1,21 +1,44 @@
-# Le générique : les captures des jeux de l'époque
+# Le générique : les jeux de l'époque, et ceux qui les ont faits
 
-Décidé par Mathieu le 20 décembre 2026 : le générique de fin montre plein de captures d'écran des jeux Amiga de l'enfance.
-Voir `CLAUDE.md`, « Droits ».
+Décidé par Mathieu le 20 décembre 2026. Voir `CLAUDE.md`, « Droits ».
 
-**Ces images ne sont pas à nous.** Elles restent à leurs auteurs. Elles ne sont pas sous la licence des contenus (CC BY-NC-SA 4.0) et ne se vendent pas. Chacune est créditée à l'écran.
+**Ces images ne sont pas à nous.** Les captures et les photos restent à leurs auteurs. Elles ne sont pas sous la licence des contenus (CC BY-NC-SA 4.0) et ne se vendent pas. Chaque jeu est crédité à l'écran.
 
-## Où les mettre
+## Ce qu'on voit
 
-- La capture de départ, telle quelle : `assets/sources/generique/<nom>.png` (ou `.gif`, `.jpg`). Une capture par jeu, ou deux au plus.
-- Le nom du fichier : le jeu en minuscules, sans accent, avec des tirets. Par exemple `shadow-of-the-beast.png`, `turrican-2.png`.
-- La meilleure taille : la capture d'origine, en 320 × 256 (ou 320 × 200). Une image plus grande sera réduite.
-- La conversion en image d'écran, sans aviver les couleurs (elles doivent rester celles du souvenir) : `npm run images -- assets/sources/generique/<nom>.png assets/generique/<nom> --eclat 0`.
+Le générique défile lentement de bas en haut, sur trois colonnes invisibles :
 
-## Les crédits
+```
+ ┌──────────────── 456 ────────────────┐
+ │ ┌────────┐                          │
+ │ │capture │   PILOTE DE NAVETTE      │
+ │ │ du jeu │      Prénom Nom    ┌────┐│  ← la photo commence
+ │ │160×128 │                    │photo││    30 lignes plus bas
+ │ └────────┘   GARDIEN DES      │dév.││
+ │ Titre, 1989  FLOCONS          │    ││
+ │                 Prénom Nom    └────┘│
+ │                                     │
+```
 
-Une ligne par capture, dans l'ordre où elles passeront. Le générique les lit ici (ou dans `credits.json`, quand la session N6 l'aura écrit).
+- **À gauche** : la capture d'un jeu, réduite de moitié (160 × 128 ; la réduction par deux garde les pixels nets). Dessous, en lettres pâles : le titre, le studio, l'année.
+- **Au centre** : des rôles imaginaires, comme un vrai générique (« PILOTE DE NAVETTE », « GARDIEN DU CHAT EN PELUCHE »…), chacun suivi d'un nom.
+- **À droite** : la photo d'un développeur, au même gabarit. Elle commence **30 lignes plus bas** que la capture : les deux montent l'une après l'autre.
+- Un bloc (une capture, ses rôles, une photo) toutes les 180 lignes environ. Le défilement : un demi-pixel par pas, 25 pixels par seconde, soit environ sept secondes par jeu.
+- À la fin, l'équipe du jeu, puis le noir.
+- La musique : celle de l'intro, « O Tannenbaum » (`music/sapin-de-saarburg.mod`). Elle revient à la fin, comme une boucle qui se ferme.
+- Une image manquante : un cadre vide à sa place. Le générique défile quand même.
 
-| Fichier | Titre | Studio | Année |
-| --- | --- | --- | --- |
-| | | | |
+## Où mettre les images
+
+- Les fichiers de départ, tels quels, dans `assets/sources/generique/` :
+  - les captures : `jeu-<nom>.png` (par exemple `jeu-turrican-2.png`), de préférence en 320 × 256 ou 320 × 200 ;
+  - les photos : `dev-<nom>.jpg` (par exemple `dev-prenom-nom.jpg`), cadrées sur le visage, carrées si possible.
+- La conversion, sans aviver les couleurs (elles doivent rester celles du souvenir) : `npm run images -- assets/sources/generique/<fichier> assets/generique/<nom> --eclat 0`.
+
+## Les lignes du générique
+
+Une ligne par bloc, dans l'ordre où ils passeront. La session N6 en fera `credits.json`.
+
+| Capture | Titre | Studio | Année | Rôles imaginaires (au centre) | Photo |
+| --- | --- | --- | --- | --- | --- |
+| | | | | | |
