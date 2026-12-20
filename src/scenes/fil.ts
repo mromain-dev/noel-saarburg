@@ -16,7 +16,7 @@ export const SCENES: Readonly<Record<Halte, string | null>> = {
   'route-2': 'route',
   chalet: null,
   'route-3': 'route',
-  etangs: null,
+  etangs: 'etangs',
   'route-4': 'route',
   plaine: 'plaine',
   'route-5': 'route',

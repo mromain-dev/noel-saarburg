@@ -22,6 +22,8 @@ import { type ImageEnCouleurs, NOMS_IMAGES_ETANGS, NOMS_MATIERES, type NomDeMati
 import { COLONNES, RANGEES, ecranX, ecranY, profondeurDe, versLEcran, versLeMonde } from '../src/etangs/iso';
 import { RenduDesEtangs } from '../src/etangs/rendu';
 import type { PadState } from '../src/input/gamepad';
+import { FIL, disquette, finirJusqua, halteEnCours, partieNeuve, sauter, suivante } from '../src/jeu/progression';
+import { SCENES, existe } from '../src/scenes/fil';
 import { LONG, maxCouleursParLigne } from './couleurs';
 
 const pousse = (x: number, y: number, pirouette = false): CommandeDeGlisse => ({ x, y, pirouette });
@@ -821,4 +823,17 @@ describe('les étangs : l’image', () => {
     },
     LONG,
   );
+});
+
+describe('les étangs : dans le fil', () => {
+  it('sont branchés dans SCENES, entre l’étape 3 et l’étape 4 de la route, sur la deuxième disquette', () => {
+    expect(SCENES.etangs).toBe('etangs');
+    expect(existe('etangs')).toBe(true);
+    expect(suivante('route-3', existe)).toBe('etangs');
+    expect(suivante('etangs', existe)).toBe('route-4');
+    // Les disquettes se recomptent seules : les étangs, la plaine, l'évasion.
+    expect([disquette('etangs', existe), disquette('plaine', existe), disquette('evasion', existe)]).toEqual([2, 3, 4]);
+    const auxEtangs = { ...partieNeuve(), rang: FIL.indexOf('etangs') };
+    expect(halteEnCours(sauter(finirJusqua(auxEtangs, 'etangs', existe), existe))).toBe('route-4');
+  });
 });
