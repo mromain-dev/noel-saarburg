@@ -2,8 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { type ModSong, packSong, readMod, writeMod } from '../src/audio/mod/format';
 import { defineReplayer } from '../src/audio/mod/replayer';
-import { CITATION_ROUTE_A, plaineAube, plaineNuit } from '../src/music/plaine';
-import { plaineNuitEtrange } from '../src/music/plaineEtrange';
+import { CITATION_ROUTE_A, plaineAube, plaineNuit, plaineNuitEtrange } from '../src/music/plaine';
 import { AIR_A } from '../src/music/route';
 import { etatDeDepart } from '../src/plaine/etat';
 import {
@@ -74,8 +73,8 @@ function partDe(x: Float32Array, sr: number, permises: readonly number[]): numbe
 }
 
 const TOUCHES_BLANCHES = [9, 11, 0, 2, 4, 5, 7] as const;
-/** La mineur, avec le sol dièse (la mineur harmonique) et le fa dièse (la basse qui descend) de la nuit étrange. */
-const LA_MINEUR_ETRANGE = [...TOUCHES_BLANCHES, 8, 6] as const;
+/** La mineur, avec le sol dièse des notes de travers de la nuit étrange (la mineur harmonique). */
+const LA_MINEUR_ETRANGE = [...TOUCHES_BLANCHES, 8] as const;
 
 /** Part de l'énergie portée par les sept touches blanches (la mineur naturel / do majeur), de ré 1 à mi 6. */
 function partTouchesBlanches(x: Float32Array, sr: number): number {
@@ -83,11 +82,11 @@ function partTouchesBlanches(x: Float32Array, sr: number): number {
 }
 
 describe('la musique de la plaine (src/music/plaine.ts)', () => {
-  // Le dernier nombre : le poids le plus lourd permis. La nuit étrange a quatre accords de chœur et des tambours en plus.
+  // Le dernier nombre : le poids le plus lourd permis. La nuit étrange a le chœur et les tambours en plus.
   const morceaux: readonly [string, () => ModSong, number, number, number][] = [
-    [MORCEAUX.nuit, plaineNuit, MOTIFS_NUIT, DUREE_NUIT, 120_000],
+    [MORCEAUX.nuit, () => plaineNuit(), MOTIFS_NUIT, DUREE_NUIT, 120_000],
     [MORCEAUX.aube, plaineAube, MOTIFS_AUBE, DUREE_AUBE, 120_000],
-    [NUIT_ETRANGE, plaineNuitEtrange, MOTIFS_NUIT, DUREE_NUIT, 170_000],
+    [NUIT_ETRANGE, plaineNuitEtrange, MOTIFS_NUIT, DUREE_NUIT, 160_000],
   ];
 
   it('se relit sans perte, reste léger et les fichiers de music/ sont à jour', () => {
@@ -209,16 +208,17 @@ describe('la musique de la plaine (src/music/plaine.ts)', () => {
     }
   }, LONG);
 
-  it('la nuit étrange reste en la mineur, avec ses notes de travers (sol dièse, fa dièse), même dans le fondu vers l’aube', () => {
+  it('la nuit étrange reste en la mineur, avec ses notes de travers (sol dièse), même dans le fondu vers l’aube', () => {
     const sr = 11025;
     const etrange = plaineNuitEtrange();
     const { g, d } = rendre(etrange, DUREE_NUIT, sr);
     const mono = Float32Array.from(g, (v, i) => v + d[i]);
-    // Mesuré le 20 décembre 2026 : 99,2 % sur la mineur avec sol dièse et fa dièse, dont 4,6 % de sol dièse et 3,2 % de fa dièse.
+    // Mesuré le 20 décembre 2026 : 99,3 % sur la mineur avec le sol dièse, 99,0 % sur les touches blanches.
     expect(partDe(mono, sr, LA_MINEUR_ETRANGE)).toBeGreaterThan(0.97);
-    const parts = partsDesNotes(mono, sr);
-    expect(parts[8], 'sol dièse').toBeGreaterThan(0.02);
-    expect(parts[6], 'fa dièse').toBeGreaterThan(0.01);
+    // L'accord augmenté (mi, sol dièse, do), deuxième mesure du motif 13 : le sol dièse s'y entend (1,4 % mesuré).
+    const mesure = Math.round(2.4 * sr);
+    const augmente = mono.subarray(27 * mesure, 28 * mesure);
+    expect(partsDesNotes(augmente, sr)[8], 'sol dièse de l’accord augmenté').toBeGreaterThan(0.008);
 
     const aube = plaineAube();
     const avant = 2;
@@ -236,6 +236,14 @@ describe('la musique de la plaine (src/music/plaine.ts)', () => {
       expect(partDe(melange.subarray(debut, debut + lenFondu), sr, LA_MINEUR_ETRANGE), `fondu depuis motif ${ordreDepart}`).toBeGreaterThan(0.95);
     }
   }, LONG);
+
+  it('la nuit étrange est la première nuit, motif pour motif, hors de ses trois couleurs', () => {
+    const premiere = plaineNuit();
+    const etrange = plaineNuitEtrange();
+    // Le chant (voie 4) ne bouge pas : les trois couleurs passent par la basse, la nappe et la voie de droite.
+    const chant = (song: ModSong) => song.patterns.map((p) => p.map((ligne) => [ligne[3].period, ligne[3].effect, ligne[3].param]));
+    expect(chant(etrange)).toEqual(chant(premiere));
+  });
 
   it('l’adresse choisit la nuit : la première, ou l’étrange avec ?nuit=etrange', () => {
     expect(nuitChoisie('')).toBe(MORCEAUX.nuit);

@@ -238,25 +238,25 @@ La mesure (navigateur sans fenêtre, version compilée, 10 décembre) : **0,4 à
 
 **La nuit étrange, à comparer** (20 décembre 2026).
 
-Mathieu aime la première nuit, mais la voudrait entre Shadow of the Beast et l'Étrange Noël de Monsieur Jack. Une deuxième nuit est écrite à côté, sans toucher à la première : `music/plaine-nuit-etrange.mod` (`src/music/plaineEtrange.ts`). On en garde une après l'écoute.
+Mathieu aime la première nuit, mais la voudrait entre Shadow of the Beast et l'Étrange Noël de Monsieur Jack. Une deuxième nuit est écrite à côté, sans toucher à la première : `music/plaine-nuit-etrange.mod`. On en garde une après l'écoute.
 
-- **Ce qui ne change pas** : le tempo, le 6/8, les 24 motifs de 4,8 s, le plan en cinq parties, l'air de la route, la flûte de l'arbre à la lune, l'aube. Le jeu joue l'une ou l'autre sans rien changer d'autre.
-- **Ce qui change** : des notes de travers, mais douces. La basse descend demi-ton par demi-ton au début (la, sol dièse, sol, fa dièse, fa, mi). Le sol dièse revient aux fins de phrase. Un accord diminué (si, ré, fa), un accord augmenté (mi, sol dièse, do).
-- **La valse** : la basse profonde sur le premier temps, le tuba sur le quatrième, le marimba pincé entre les deux, comme un pizzicato. Le chœur tient les accords. Un air neuf au célesta, « la valse des flocons ».
-- **La lune** : le cœur Shadow of the Beast. La basse tenue, la nappe du château, le grand tambour et le tom, lents et doux.
-- **Jamais peur** : tout reste une berceuse qui danse. Les tambours ne frappent qu'à la lune, doucement.
+Un premier essai, en valse (tuba, marimba pincé, célesta), était « un peu trop » (Mathieu). La nuit étrange est donc **la première nuit, note pour note, avec trois couleurs en plus**, choisies par Mathieu dans la valse. Le même code les écrit (`plaineNuit(COULEURS_ETRANGES)`, `src/music/plaine.ts`) ; la flûte et la boîte à musique ne bougent pas.
 
-| Temps | Mesures | Ce qu'on entend |
+- **Le chœur** : un chœur « ouh » très doux, mêlé à la nappe du château (moitié chœur, moitié nappe, `nappeEtChoeur`), tient les accords sous la flûte. Seul, il manquait de corps ; mêlé, la nappe garde ses graves.
+- **Les notes de travers** : le sol dièse aux fins de phrase, sur un accord de mi majeur du chœur ; un accord augmenté (mi, sol dièse, do) sous le solo de boîte à musique ; la lune qui se pose sur mi avant de revenir à la.
+- **Les tambours de la lune** : le grand tambour et le tom de Shadow of the Beast, lents et doux, sous la flûte de l'arbre ; un petit roulement à la fin. Ils prennent la place de la cloche et de l'écho de la lune.
+- **Jamais peur** : les tambours ne frappent qu'à la lune, doucement ; les notes de travers sont des touches, pas une gamme.
+
+| Temps | Motifs | Ce qui change par rapport à la première nuit |
 | --- | --- | --- |
-| 0:00 | 1 à 8 | La boîte à musique « déréglée » sur la basse qui descend ; la nappe du château ; deux cloches. |
-| 0:19 | 9 à 16 | La valse des flocons : basse profonde, tuba, marimba, chœur ; l'air au célesta. |
-| 0:38 | 17 à 24 | L'air de la route en berceuse, à la flûte de Pan, sur la valse. |
-| 0:58 | 25 à 28 | La boîte à musique seule chante la suite, jusqu'à l'accord augmenté. |
-| 1:07 | 29 à 32 | Le célesta finit la phrase. |
-| 1:17 | 33 à 40 | La grande lune : basse, nappe, tambour et tom, la flûte de l'arbre ; un petit roulement à la fin. |
-| 1:36 | 41 à 48 | Le retour : la valse, la fin de l'air de la route ; la boîte à musique relance la boucle. |
+| 0:17 | 3 | Fin de phrase : sol dièse à la boîte à musique, accord de mi majeur au chœur. |
+| 0:19 | 4 à 11 | Le chœur sous la flûte, puis sous l'air de la route ; sol dièse à 0:36. |
+| 1:05 | 13 | L'accord augmenté, sous le solo de boîte à musique. |
+| 1:07 | 14 et 15 | Le chœur revient sous la flûte ; sol dièse et mi majeur à 1:12. |
+| 1:17 | 16 à 19 | La lune : tambour et tom, roulement à 1:34 ; la lune se pose sur mi, puis la. |
+| 1:36 | 20 à 23 | Le chœur sous le retour, jusqu'à la boucle. |
 
-Mesuré seulement (`npm run ecoute`) : −18,3 à −21,2 dB, crête 0,54, graves 12 à 37 %, corps 27 à 39 %, aigus 3 à 17 %. La valse est plus claire que le reste : le célesta y brille (voir [composer.md](composer.md)). Sur la mineur avec sol dièse et fa dièse : 99 % de l'énergie, dont 4,6 % de sol dièse et 3,2 % de fa dièse (un test le vérifie).
+Mesuré seulement (`npm run ecoute`) : −18,0 à −22,4 dB, crête 0,52, graves 19 à 31 %, corps 28 à 40 %, aigus 4 à 8 %, comme la première nuit. Sur la mineur avec le sol dièse : 99,3 % de l'énergie ; le sol dièse s'entend surtout dans l'accord augmenté (1,4 % de sa mesure). Un test vérifie les deux, et que la flûte reste celle de la première nuit.
 
 Pour l'essayer dans le jeu : l'adresse terminée par `?nuit=etrange#plaine` (avec `?aube&nuit=etrange#plaine`, on entend aussi le passage à l'aube). Pour l'écouter seule : `npm run ecoute -- music/plaine-nuit-etrange.mod`.
 
@@ -265,20 +265,20 @@ Le prompt pour la faire écouter à Gemini, avec les deux MP3 :
 ```
 Tu es compositeur et ingénieur du son, spécialiste des musiques de jeux Amiga (David Whittaker, Tim Wright) et des musiques de film de Danny Elfman. Je te fais écouter deux MP3 rendus depuis des modules ProTracker (.mod, 4 voies, 8 bits). Ce sont deux versions de la même musique de nuit, pour une épreuve calme d'un jeu d'hiver : un enfant dort dans une bulle, un dinosaure le porte, des ombres tristes passent. La musique doit rassurer, jamais faire peur.
 
-CE QUE LE COMPOSITEUR VEUT : un croisement entre Shadow of the Beast (nappes graves, basse profonde, flûte, tambours lents, de l'espace) et l'Étrange Noël de Monsieur Jack (valse lente, célesta, chœur « ouh », pizzicato, tuba, notes de travers), sans reprendre aucun air de l'un ou de l'autre. De l'étrange qui fait sourire.
+CE QUE LE COMPOSITEUR VEUT : un croisement entre Shadow of the Beast (nappes graves, basse profonde, flûte, tambours lents, de l'espace) et l'Étrange Noël de Monsieur Jack (chœur « ouh », notes de travers), sans reprendre aucun air de l'un ou de l'autre. De l'étrange qui fait sourire. Une version en valse a été jugée « un peu trop ».
 
-LES DEUX VERSIONS : A = plaine-nuit.mp3 (la première, en touches blanches) ; B = plaine-nuit-etrange.mp3 (la nouvelle).
-B : à 6/8, 75 noires par minute, en la mineur. Voies : 1 gauche, basse profonde et tuba ; 2 droite, nappe ou chœur ; 3 droite, marimba pincé, boîte à musique, tambours ; 4 gauche, célesta, flûte de Pan, flûte douce, cloches.
-PLAN DE B : 0:00 boîte à musique sur une basse qui descend chromatiquement ; 0:19 valse (célesta, chœur) ; 0:38 l'air de la route à la flûte de Pan ; 0:58 boîte à musique seule, accord augmenté à 1:05 ; 1:07 célesta ; 1:17 « la lune », tambour et tom, flûte douce ; 1:36 retour de la valse ; 1:55 la boucle.
-MESURES DE B : −18 à −21 dB, crête 0,54, aigus 12 à 17 % dans la valse, 3 à 7 % ailleurs.
+LES DEUX VERSIONS : A = plaine-nuit.mp3 (la première, en touches blanches) ; C = plaine-nuit-etrange.mp3 (la même, note pour note, avec trois couleurs en plus).
+À 6/8, 75 noires par minute, en la mineur. Voies : 1 gauche, basse profonde ; 2 droite, nappe (dans C : nappe mêlée de chœur) ; 3 droite, boîte à musique, écho, cloches, tambours ; 4 gauche, flûte de Pan, flûte douce, boîte à musique.
+CE QUI CHANGE DANS C : sol dièse et accord de mi majeur au chœur à 0:17, 0:36 et 1:12 ; chœur sous la flûte de 0:19 à 0:58, de 1:07 à 1:17 et de 1:36 à 1:55 ; accord augmenté (mi, sol dièse, do) à 1:05 ; grand tambour et tom de 1:17 à 1:36, petit roulement à 1:34.
+MESURES : −18 à −22 dB, crête 0,52, aigus 4 à 8 %, les mêmes pour A et C.
 LIMITE : pour toi, le fichier est mono à 16 kbps : ne juge pas la stéréo ; « incertain » pour les très hauts aigus et les clics.
 
 CE QUE JE VEUX SAVOIR
 1. Laquelle des deux tient le mieux la demande ? En une phrase, pourquoi.
-2. Dans B, entend-on Shadow of the Beast ? Monsieur Jack ? À quels moments, avec minutage.
-3. Dans B, qu'est-ce qui fait peur, ou sonne faux, ou « fait ordinateur » ? Minutage, voie.
-4. La valse : est-ce qu'elle danse ? le célesta est-il trop brillant ? le chœur s'entend-il ?
-5. Les cinq corrections les plus utiles pour B, en termes de tracker (note, octave, Cxx, effet, instrument).
+2. Dans C, entend-on Shadow of the Beast ? Monsieur Jack ? À quels moments, avec minutage.
+3. Dans C, qu'est-ce qui fait peur, ou sonne faux, ou « fait ordinateur » ? Minutage, voie.
+4. Le chœur s'entend-il ? Les notes de travers sont-elles assez nettes, ou trop ? Les tambours sont-ils doux ?
+5. Les cinq corrections les plus utiles pour C, en termes de tracker (note, octave, Cxx, effet, instrument).
 Pas de compliments généraux.
 ```
 
