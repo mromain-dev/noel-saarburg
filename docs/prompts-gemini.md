@@ -1685,46 +1685,71 @@ Notes par image :
 
 C'est la « partie S » du plan de Noël ([PLAN_NOEL.md](../PLAN_NOEL.md), partie 8) : la lettre S était déjà prise ici (la manette à l'écran), et U, V, W aussi. Écrite par la session N3, avec l'écran du vol ([evasion.md](evasion.md), partie B).
 
-Le vol se joue déjà avec un décor dessiné par code : ces images le remplacent, bande par bande. Une image qui manque ne bloque rien. Trois planches, chacune d'une seule famille de sujets, sur un magenta uni. **Chaque prompt est complet** : le copier en entier, sans rien y ajouter. Le vol se passe la nuit, puis à l'aube : les images se dessinent directement dans leurs couleurs de nuit (S1, S3) ou d'aube (S2, la mer de nuages). Le ciel reste magenta : le jeu peint le sien, avec ses étoiles.
+Le vol se joue déjà avec un décor dessiné par code : ces images le remplacent, bande par bande. Une image qui manque ne bloque rien. Sept planches, chacune d'une seule famille de sujets, sur un magenta uni. **Chaque prompt est complet** : le copier en entier, sans rien y ajouter. Le vol se passe la nuit, puis à l'aube : les images se dessinent directement dans leurs couleurs de nuit (X1, X2, X3, X6, X7) ou d'aube (la mer de nuages de X5, la dernière rangée de X6 et de X7). Le ciel reste magenta : le jeu peint le sien, avec ses étoiles.
 
 Ce que l'enfant reçoit ici : voler, libre, au-dessus de la ville endormie. Rien ne doit faire peur : les ombres sont tristes et têtues, et ce qui vole dans la Sarre, ce sont des bonbons.
 
+**Le ton des décors** (Mathieu, 20 décembre 2026) : un mélange de **mystère**, de **mélancolie** et d'**étrangeté douce**, comme un rêve d'enfant la nuit de Noël.
+
+- **Le mystère** : des lumières dont on ne sait pas qui les a allumées. Une seule fenêtre éclairée en haut d'une tour. Le lointain noyé dans une brume bleue.
+- **La mélancolie** : des choses laissées là, sous la neige. Un banc où personne ne s'assoit, les lampions d'une fête finie, une grande roue arrêtée. Des couleurs froides, et de rares lumières chaudes.
+- **L'étrangeté douce** : des choses un peu à côté du réel, qui ne font pas peur. Une lune trop grande, une porte toute seule dans la forêt, un escalier qui monte dans les nuages.
+- **Toujours** : rien qui fasse peur, aucun visage, aucune silhouette humaine. Et chaque chose étrange porte une lumière chaude : quelqu'un l'a laissée allumée, pour l'enfant qui passe. C'est ce qu'il reçoit ici.
+
+**La profondeur** : chaque temps du vol se compose de plusieurs plans qui défilent chacun à sa vitesse, comme sur l'Amiga.
+
+- **Le lointain** : pâle, bleuté, peu contrasté, noyé de brume. Il va le plus lentement.
+- **Le milieu** : plus net.
+- **Le près** : le plus sombre et le plus contrasté.
+- **Le premier plan** (X6) : des objets qui passent **devant** la navette, plus vite qu'elle, presque en ombre chinoise : un lampadaire, une branche, une guirlande. Ils entrent par le haut ou par le bas de l'écran et ne couvrent jamais le milieu, où l'on joue.
+
+**Une règle de composition** : les bandes se répètent, elles restent donc sobres et régulières (des toits, des sapins, un quai). Les choses étranges sont uniques (X7). Le jeu pose chacune **une seule fois**, dans le plan qui lui va. Répétée, une étrangeté devient un motif ; vue une fois, elle reste un souvenir.
+
 | Ordre | Fichier | Sujet | Disposition | Format | Image à joindre | Taille dans le jeu | État |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| X1 | `vol-bandes-gemini.jpg` | les toits de Saarburg, la forêt au loin, les grands sapins | 3 bandes l'une sous l'autre | 16:9 | `marche-toits-gemini.jpg` (pour les maisons) | 640 × 100, 512 × 76, 640 × 124 | à demander |
-| X2 | `vol-ciel-gemini.jpg` | les nuages de la nuit, les nuages bas, la mer de nuages de l'aube | 3 bandes l'une sous l'autre | 16:9 | aucune | 640 × 34, 512 × 40, 640 × 60 | à demander |
+| X1 | `vol-sarre-gemini.jpg` | la Sarre, du loin au près : les collines et le château, les toits de Saarburg, le quai | 3 bandes l'une sous l'autre | 16:9 | `marche-toits-gemini.jpg` (pour les maisons) | 640 × 74, 640 × 100, 512 × 48 | à demander ; le 20 décembre, refaite par plans, avec le ton des décors |
+| X2 | `vol-sapins-gemini.jpg` | les sapins, du loin au près : les montagnes, la forêt, les grands sapins | 3 bandes l'une sous l'autre | 16:9 | aucune | 640 × 96, 512 × 108, 640 × 124 | à demander ; le 20 décembre, refaite par plans (les nuages sont passés en X5) |
 | X3 | `vol-bonbons-gemini.jpg` | les papillotes et les sucettes, le corbeau et l'ombre, le chapeau | 3 rangées de 4 | 4:3 | `vol-navette-roulis-gemini.jpg` (pour le style) | de 15 × 7 à 32 × 32 | à demander ; en attendant, le jeu les dessine par code |
 | X4 | `vol-navette-roulis-gemini.jpg` | la navette refaite : cinq poses de roulis, le looping, la panne | 5, 4, 4 et 1 | 4:3 | `hub-jouets-canva.png` et `assets/evasion/guides/navette-guide.png` | 48 × 25 à 48 × 36 | reçue le 19 décembre 2026, au premier essai ; convertie (moyenne, le vote donnait du grain sur les canons), dans le jeu ; Gemini a dessiné le roulis 5 et le looping vu presque de dessus, ça passe ; la pose à plat est la deuxième (de profil), choisie par Mathieu le 20 décembre |
+| X5 | `vol-ciel-gemini.jpg` | les nuages de la nuit, les nuages bas, la mer de nuages de l'aube | 3 bandes l'une sous l'autre | 16:9 | aucune | 640 × 34, 512 × 40, 640 × 60 | à demander (l'ancienne X2) |
+| X6 | `vol-premier-plan-gemini.jpg` | le premier plan : ce qui passe devant la navette | 3 rangées de 4 | 4:3 | `vol-navette-roulis-gemini.jpg` (pour le style) | de 27 × 96 à 200 × 40 | à demander ; en attendant, le jeu en dessine six par code |
+| X7 | `vol-etranges-gemini.jpg` | les choses étranges et douces, une seule fois chacune | 3 rangées de 4 | 4:3 | `vol-navette-roulis-gemini.jpg` (pour le style) | de 20 × 32 à 70 × 80 | à demander |
 
-L'ordre compte : la navette d'abord (X4), on la voit tout le temps ; puis les toits et la forêt, qui font l'ambiance pendant presque trois minutes.
+L'ordre compte : la navette d'abord (X4), on la voit tout le temps ; puis la Sarre (X1) et les sapins (X2), qui font l'ambiance pendant presque trois minutes ; puis le premier plan (X6) et les choses étranges (X7) ; les nuages (X5) en dernier.
 
-### X1. Les décors en bandes
+### X1. La Sarre, du loin au près
+
+Trois plans pour la Sarre (et la sortie, qui les partage). Dans le jeu : les collines à la vitesse 0,12, les toits à 0,3, le quai à 0,55 (la navette va à 1). La rivière reste dessinée par code : ses reflets coulent, par cycles de couleurs.
 
 ```text
-Trois longues bandes de décor d'hiver, la nuit, vues de côté, posées l'une sous l'autre, séparées par de larges bandes de magenta. Chaque bande va d'un bord à l'autre de l'image ; son bas est une ligne droite continue ; son bord gauche et son bord droit se raccordent, pour qu'elle se répète sans couture. Même style de maisons que l'image jointe. On les verra défiler sous une navette qui vole.
-1. En haut : les toits d'une vieille petite ville allemande au bord d'une rivière, la nuit de Noël, vus de côté, serrés les uns contre les autres. Des maisons hautes et étroites, à colombages, aux pignons pointus, toutes de hauteurs différentes, les murs bleu nuit, mauve sombre et prune (#232a5c, #2e2450, #3a3050), les colombages presque noirs (#141632). Une neige épaisse et blanche (#eeeeff, ombres #8a98d2) sur chaque toit, comme un édredon. Beaucoup de petites fenêtres allumées, d'un jaune doré chaud (#ffc860) ou orangé (#ff9a3a), quelques-unes éteintes. Quelques cheminées. Une maison sur cinq a une petite guirlande de lumières sous le toit.
-2. Au milieu : une forêt de sapins serrés, vue de loin, d'un bord à l'autre, la cime des sapins irrégulière, vert très sombre (#0e2230, #173040), de la neige sur les branches (#8a98d2). Au pied, une bande de sol sombre où l'on devine de la neige.
-3. En bas : de grands sapins de près, par petits groupes de un à trois, avec de grands vides entre les groupes, vert sombre (#0a1a26, #163646), chaque étage de branches chargé d'une neige épaisse (#eeeeff, #8a98d2). À leur pied, une longue congère de neige ondulée, blanche et bleutée, d'un bord à l'autre.
-Aucun personnage, aucun animal, aucune voiture, aucun texte. Rien qui fasse peur : une ville et une forêt endormies, douces, où l'on aimerait vivre.
+Trois longues bandes de décor d'hiver, la nuit de Noël, vues de côté, posées l'une sous l'autre, séparées par de larges bandes de magenta. Ce sont trois plans d'un même paysage, du plus loin au plus près, pour un défilement en parallaxe. Chaque bande va d'un bord à l'autre de l'image ; son bas est une ligne droite continue ; son bord gauche et son bord droit se raccordent, pour qu'elle se répète sans couture. Même style de maisons que l'image jointe.
+L'ambiance : un rêve d'enfant, la nuit de Noël. Du mystère, de la mélancolie, une étrangeté douce : une ville endormie et silencieuse, des lumières dont on ne sait pas qui les a allumées, des choses laissées là sous la neige. Rien qui fasse peur. Aucune personne, aucun animal, aucun visage, aucune voiture.
+1. En haut, le plus loin : des collines arrondies sous la neige, très pâles et bleutées, noyées dans la brume, presque sans détails (#26306a, #3a4a8a, #7a88c4). Sur une colline, un vieux château en ruine sur son rocher, avec une tour ronde ; tout en haut de la tour, une seule petite fenêtre allumée, dorée (#ffc860). Au loin, la pointe fine d'un clocher.
+2. Au milieu : les toits d'une vieille petite ville allemande au bord d'une rivière, vus de côté, serrés les uns contre les autres. Des maisons hautes et étroites, à colombages, aux pignons pointus, de hauteurs toutes différentes. Les murs bleu nuit, mauve sombre et prune (#232a5c, #2e2450, #3a3050), les colombages presque noirs (#141632). Une neige épaisse et blanche (#eeeeff, ombres #8a98d2) sur chaque toit, comme un édredon. Beaucoup de petites fenêtres allumées, d'un jaune doré chaud (#ffc860) ou orangé (#ff9a3a), d'autres éteintes. Quelques cheminées. Quelques girouettes. Une maison sur cinq a une petite guirlande de lumières sous le toit. Plus net que les collines, mais encore un peu voilé.
+3. En bas, le plus près : le quai de la rivière, vu de côté, sur une bande basse. Un garde-corps de fer forgé sous la neige, d'un bord à l'autre. De vieux lampadaires de fonte, espacés, leurs lanternes allumées, d'une lumière dorée ; un lampadaire sur quatre est éteint. Entre eux, des tilleuls taillés, aux branches nues et droites, chargées de neige. Un banc couvert de neige, où personne ne s'assoit. Le plus sombre et le plus contrasté des trois plans (#0a0c24, #1a1c3e), la neige bien blanche (#eeeeff).
+Chaque plan a sa propre ligne de crête, bien différente des autres. Le plus loin est le plus pâle et le plus flou, le plus près est le plus sombre et le plus net.
 
 Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Le ciel au-dessus de chaque bande et les bandes entre elles : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 16:9.
 ```
 
-À vérifier : trois bandes ; chacune se raccorde à gauche et à droite ; le magenta uni jusqu'au bord des toits et des cimes ; les fenêtres bien allumées ; les maisons se lisent en petit (100 pixels de haut dans le jeu : des formes simples).
+À vérifier : trois bandes ; chacune se raccorde à gauche et à droite ; le magenta uni jusqu'au bord des toits et des lampadaires ; le loin pâle, le près sombre ; les fenêtres bien allumées ; les maisons se lisent en petit (100 pixels de haut dans le jeu : des formes simples) ; rien d'unique et d'étrange dans les bandes, sauf le château (les choses étranges viennent en X7).
 
-### X2. Les nuages et le ciel
+### X2. Les sapins, du loin au près
+
+Trois plans pour les sapins. Dans le jeu : les montagnes à 0,1, la forêt à 0,3, les grands sapins à 0,6. Les nuages bas passent entre les montagnes et la forêt (X5).
 
 ```text
-Trois longues bandes de nuages, vues de face, posées l'une sous l'autre, séparées par de larges bandes de magenta. Chaque bande va d'un bord à l'autre de l'image ; son bord gauche et son bord droit se raccordent, pour qu'elle se répète sans couture. Des nuages de dessin animé : le dessus rond et bosselé, avec des trous de ciel magenta entre eux. Trois teintes par bande, pas plus.
-1. En haut : de longs nuages de nuit, minces et plats, comme des traits, en trois teintes de bleu nuit (#10143e, #1a2058, #2c3674).
-2. Au milieu : des nuages bas de la nuit, moyens, le dessous plat, bleu violet (#1c2258, #2a3270, #3e4a8a).
-3. En bas : une mer de nuages vue d'au-dessus, au lever du jour : une grande étendue de nuages ronds et gonflés, serrés, qui remplit tout le bas de la bande, sans trou en bas. Le dessus des bosses éclairé de rose et de pêche par le soleil qui se lève (#ffd8d0, #f4c0c8), le corps mauve rose (#c8a0cc, #b48ac4), les creux lilas (#9a88c0). Une mer de nuages douce, où l'on aimerait se poser.
-Des nuages calmes, sans orage, sans éclair, sans visage.
+Trois longues bandes de décor d'hiver, la nuit, vues de côté, posées l'une sous l'autre, séparées par de larges bandes de magenta. Ce sont trois plans d'un même paysage de montagne, du plus loin au plus près, pour un défilement en parallaxe. Chaque bande va d'un bord à l'autre de l'image ; son bas est une ligne droite continue ; son bord gauche et son bord droit se raccordent, pour qu'elle se répète sans couture.
+L'ambiance : un rêve d'enfant, une nuit d'hiver dans une grande forêt. Du mystère, de la mélancolie, une étrangeté douce : une forêt silencieuse et profonde, où brillent quelques lumières, sans qu'on sache qui les a allumées. Rien qui fasse peur : une forêt de conte, pas une forêt sombre. Aucune personne, aucun animal, aucun visage.
+1. En haut, le plus loin : des montagnes rondes sous la neige, très pâles, noyées dans la brume bleue (#1a2456, #26326e, #7a8ac4, #c8d0ee), presque sans détails. Sur un sommet, un tout petit refuge, une seule fenêtre allumée (#ffc860). Sur un flanc, une cascade gelée, immobile, comme du verre bleu pâle.
+2. Au milieu : une forêt de sapins serrés, vue d'un peu loin, d'un bord à l'autre, la cime des sapins irrégulière, vert très sombre (#0e2230, #173040), de la neige sur les branches (#8a98d2). Le sol de la forêt est haut : il remplit tout le bas de la bande, sombre, semé de neige. Entre les troncs, ici et là, deux ou trois petites lanternes posées dans la neige, allumées (#ffc860), sans personne autour. Un chemin blanc qui entre dans la forêt et se perd.
+3. En bas, le plus près : de grands sapins, par petits groupes de un à trois, avec de grands vides entre les groupes, vert sombre (#0a1a26, #163646), chaque étage de branches chargé d'une neige épaisse (#eeeeff, #8a98d2). À leur pied, une longue congère de neige ondulée, blanche et bleutée, d'un bord à l'autre. Le plus sombre et le plus contrasté des trois plans.
+Chaque plan a sa propre ligne de crête, bien différente des autres. Le plus loin est le plus pâle et le plus flou, le plus près est le plus sombre et le plus net.
 
-Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Le fond, les trous entre les nuages et les bandes entre les rangées : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 16:9.
+Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Le ciel au-dessus de chaque bande et les bandes entre elles : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 16:9.
 ```
 
-À vérifier : trois bandes ; trois teintes par bande, sans dégradé doux ; la mer de nuages pleine en bas, sans trou de magenta sous les bosses. Le jeu se sert de la mer de nuages trois fois, à trois tailles (les plans du loin, du milieu et de près).
+À vérifier : trois bandes ; chacune se raccorde à gauche et à droite ; le magenta uni jusqu'aux cimes ; le loin pâle, le près sombre ; les lanternes de la forêt bien petites (la bande fait 108 pixels de haut dans le jeu) ; la forêt douce, pas inquiétante.
 
 ### X3. Les bonbons volants et les ombres à chapeau
 
@@ -1771,7 +1796,76 @@ Style : sprite de jeu de tir horizontal des années 1990, sur Amiga 1200. Gros p
 
 Conversion : `npm run couches -- assets/evasion/couches.json` (la planche y est déjà, avec la hauteur de chaque rangée, à retoucher à la réception si la navette sort trop grande ou trop petite). L'écran prend alors la planche à la place de la navette calculée ; `?dessins` garde la navette calculée, pour comparer.
 
+### X5. Les nuages et le ciel
+
+L'ancienne X2, sans changement de sujet ; le ton des décors y entre par la mer de nuages. Dans le jeu : les nuages hauts de la nuit à 0,05, les nuages bas à 0,2 ; dans « Le ciel », la mer de nuages sur trois plans, à 0,15, 0,35 et 0,7.
+
+```text
+Trois longues bandes de nuages, vues de face, posées l'une sous l'autre, séparées par de larges bandes de magenta. Chaque bande va d'un bord à l'autre de l'image ; son bord gauche et son bord droit se raccordent, pour qu'elle se répète sans couture. Des nuages de dessin animé : le dessus rond et bosselé, avec des trous de ciel magenta entre eux. Trois teintes par bande, pas plus.
+1. En haut : de longs nuages de nuit, minces et plats, comme des traits, en trois teintes de bleu nuit (#10143e, #1a2058, #2c3674).
+2. Au milieu : des nuages bas de la nuit, moyens, le dessous plat, bleu violet (#1c2258, #2a3270, #3e4a8a).
+3. En bas : une mer de nuages vue d'au-dessus, au lever du jour : une grande étendue de nuages ronds et gonflés, serrés, qui remplit tout le bas de la bande, sans trou en bas. Le dessus des bosses éclairé de rose et de pêche par le soleil qui se lève (#ffd8d0, #f4c0c8), le corps mauve rose (#c8a0cc, #b48ac4), les creux lilas (#9a88c0). Une mer de nuages douce et silencieuse, où l'on aimerait se poser, comme un rêve qui finit bien.
+Des nuages calmes, sans orage, sans éclair, sans visage.
+
+Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Le fond, les trous entre les nuages et les bandes entre les rangées : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format 16:9.
+```
+
+À vérifier : trois bandes ; trois teintes par bande, sans dégradé doux ; la mer de nuages pleine en bas, sans trou de magenta sous les bosses. Le jeu se sert de la mer de nuages trois fois, à trois tailles (les plans du loin, du milieu et de près).
+
+### X6. Le premier plan : ce qui passe devant la navette
+
+Des objets qui passent devant la navette, plus vite qu'elle (1,6 fois sa vitesse), une fois toutes les quatre ou cinq secondes. Ils entrent par le haut ou par le bas de l'écran et n'en couvrent que le bord. Presque en ombre chinoise, à contre-jour : ils disent la profondeur sans voler la vue. Seules leurs lumières sont vives ; le jeu leur ajoute un halo.
+
+En attendant la planche, le jeu en dessine six par code (`premierPlanDuVol`, `src/evasion/vol/dessins.ts`) : le lampadaire, les lampions, la branche, le rameau de sapin, la cime, la lanterne.
+
+```text
+Une planche de douze images sur fond magenta, en trois rangées de quatre, bien séparées. C'est une planche de sprites pour le premier plan d'un jeu vidéo à défilement horizontal : des objets qui passent tout près de la caméra, devant l'action. Les images sont rangées en grille, exactement dans l'ordre demandé, chacune seule dans sa case. De larges bandes de magenta les séparent (au moins un vingtième de la largeur de l'image) : aucune image ne touche une autre image ni le bord. Aucune ombre portée, aucun sol, aucun décor derrière. Même style pixel art que l'image jointe. Tout est vu de côté.
+Chaque objet entre dans l'écran par le haut ou par le bas : il est coupé net par une ligne droite horizontale, en haut pour ce qui pend, en bas pour ce qui monte, comme s'il continuait hors du cadre.
+Le style : presque en ombre chinoise, à contre-jour, la nuit. Le corps des objets très sombre (#04061a), avec un liseré bleu de lune d'un ou deux pixels sur les bords du haut et de gauche (#323e7c), une neige épaisse et blanche posée dessus (#dde4ff, ombre #7a88c4). Seules les lumières sont vives et chaudes (#ffc860, cœur #fff4c0). Des formes grandes, simples et pleines, lisibles d'un coup d'œil.
+L'ambiance : un rêve d'enfant, la nuit de Noël, du mystère, de la mélancolie, une étrangeté douce. Rien qui fasse peur, aucun visage, aucune personne.
+Rangée 1, la ville : 1. le haut d'un vieux lampadaire de fonte, qui monte du bas, sa lanterne à quatre vitres allumée, de la neige sur son chapeau ; 2. une guirlande de lampions de papier, tendue en travers et qui pend en arc, qui pend du haut : des lampions ronds rouges, orange, verts et bleus, allumés de l'intérieur, et deux lampions éteints, gris sombre (la fête est finie) ; 3. une grosse branche nue de tilleul, qui descend du haut en biais, chargée de neige, de petits glaçons dessous ; 4. le haut d'un toit pointu sous la neige, qui monte du bas, avec une cheminée et une girouette en forme de poisson.
+Rangée 2, la forêt : 1. un grand rameau de sapin qui pend du haut, ses touffes d'aiguilles qui retombent, des paquets de neige dessus ; 2. la cime d'un grand sapin enneigé, qui monte du bas ; 3. un rameau de sapin qui pend du haut, d'où pend au bout d'une ficelle une petite lanterne allumée ; 4. une branche de sapin qui pend du haut, où s'est pris un cerf-volant d'enfant, rouge et jaune, sa queue de petits nœuds qui pend.
+Rangée 3, la grande maison et le matin : 1. des glaçons qui pendent sous une corniche de pierre, qui pend du haut ; 2. une enseigne de fer forgé en forme d'étoile, pendue à sa potence, qui pend du haut, un peu de neige sur l'étoile ; 3. un fil à linge tendu en arc, qui pend du haut, où sèchent, gelés et raides, deux moufles, une écharpe et un petit pull d'enfant ; 4. une longue mèche de nuage du matin, plate et effilée, rose et pêche (#f4c0c8, #ffd8d0, #c8a0cc) : la seule image sans ombre chinoise.
+
+Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Fond : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format paysage 4:3.
+```
+
+À vérifier : douze images, quatre par rangée ; chacune coupée net en haut ou en bas ; des silhouettes sombres au liseré bleu, pas des objets en couleurs pleines (sauf la mèche de nuage) ; les lumières chaudes et vives ; des formes simples. Dans le jeu : le lampadaire fait 27 × 96, les lampions 180 × 46, la branche 170 × 74, le rameau 160 × 64, la cime 76 × 98, la lanterne 110 × 86 ; les autres, de 50 × 60 (l'enseigne) à 200 × 40 (la mèche de nuage).
+
+### X7. Les choses étranges et douces
+
+Douze choses uniques. Le jeu pose chacune **une seule fois**, dans un plan du décor, comme déjà le sapin suspendu et la bouteille : elle passe, on la voit, elle ne revient pas. Chacune porte une lumière chaude.
+
+| Image | Où, dans le jeu | Le plan |
+| --- | --- | --- |
+| la lune trop grande | la Sarre, du début à la fin, presque immobile | le ciel (0,02) |
+| la grande roue arrêtée | la Sarre, vers le premier tiers | les collines (0,12) |
+| la barque à la lanterne | la Sarre, vers la moitié | la rivière (0,6) |
+| le manège arrêté | la Sarre, vers les deux tiers | le quai (0,55) |
+| la roulotte | les sapins, au début | les grands sapins (0,6) |
+| la porte toute seule | les sapins, vers la moitié | la forêt (0,3) |
+| le cheval à bascule | les sapins, vers les deux tiers | les grands sapins (0,6) |
+| le bonhomme de neige à la lanterne | les sapins, à la fin | les grands sapins (0,6) |
+| le clocher dans les nuages | le ciel, au début | la mer de loin (0,15) |
+| le phare | le ciel, vers le premier tiers | la mer du milieu (0,35) |
+| l'escalier dans les nuages | le ciel, vers la moitié | la mer du milieu (0,35) |
+| la montgolfière | le ciel, vers la fin, en dérivant | le ciel (0,08) |
+
+```text
+Une planche de douze images sur fond magenta, en trois rangées de quatre, bien séparées. C'est une planche de sprites pour un jeu vidéo : douze choses uniques qu'on croise une seule fois dans le décor. Les images sont rangées en grille, exactement dans l'ordre demandé, chacune seule dans sa case. De larges bandes de magenta les séparent (au moins un vingtième de la largeur de l'image) : aucune image ne touche une autre image ni le bord. Aucune ombre portée, aucun sol sauf quand il est demandé, aucun décor derrière. Même style pixel art que l'image jointe. Tout est vu de côté.
+L'ambiance : un rêve d'enfant, la nuit de Noël. Des choses un peu à côté du réel, mystérieuses et un peu mélancoliques, mais douces : jamais inquiétantes. Chacune porte une petite lumière chaude, dorée (#ffc860, cœur #fff4c0), comme si quelqu'un l'avait laissée allumée pour un enfant qui passe. Aucune personne, aucun animal, aucun visage, aucun œil. Les couleurs de la nuit : bleus profonds et violets (#0a0c24, #232a5c, #3a3050), la neige blanche (#eeeeff, ombre #8a98d2).
+Rangée 1, au-dessus de la rivière : 1. une lune énorme, ronde, pâle et douce (#f0ecd8, #c8c4e0), un peu voilée de brume, ses taches à peine marquées ; 2. une grande roue de fête foraine arrêtée sous la neige, vue de loin, toute bleue de nuit, toutes ses nacelles éteintes sauf une, allumée ; 3. une petite barque de bois amarrée, couverte de neige, une lanterne allumée à la proue, posée sur une ligne d'eau sombre ; 4. un petit manège de chevaux de bois arrêté sous la neige, son toit rond rayé blanc et rouge passé, ses chevaux immobiles, une seule ampoule allumée.
+Rangée 2, dans la forêt : 1. une roulotte de bois peinte, vert sombre et rouge passé, perdue dans la neige, sa petite fenêtre allumée, un filet de fumée qui sort de sa cheminée ; 2. une porte ronde en bois peinte en vert, toute seule, debout dans la neige, sans maison autour, une couronne de houx dessus, une lumière chaude qui passe dessous et par le trou de la serrure : on aimerait l'ouvrir ; 3. un cheval à bascule de bois, à moitié dans la neige, un ruban rouge au cou, un petit tas de neige sur la tête comme un bonnet ; 4. un bonhomme de neige tout rond, sans visage, une écharpe rouge, qui tient une lanterne allumée au bout d'une branche, comme pour éclairer le chemin.
+Rangée 3, au-dessus des nuages, au lever du jour, les couleurs de l'aube (rose #f4c0c8, pêche #ffd8d0, mauve #b48ac4, lilas #9a88c0) : 1. la pointe d'un clocher d'ardoise, avec son coq doré, qui sort d'une mer de nuages ; 2. un phare blanc et rouge qui sort d'une mer de nuages, sa lanterne allumée, son rayon doux ; 3. un escalier de bois en colimaçon qui monte tout seul d'une mer de nuages et s'arrête dans le ciel, une petite lanterne sur sa dernière marche ; 4. une montgolfière ronde à rayures roses et crème, au loin, une petite lanterne sous sa nacelle.
+Les bas des images de la rangée 3 sont des nuages, coupés net par une ligne droite horizontale.
+
+Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, un trait sombre d'un pixel autour de chaque image, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Fond : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format paysage 4:3.
+```
+
+À vérifier : douze images ; rien d'inquiétant (la porte invite, le bonhomme n'a pas de visage, la grande roue n'est pas une ruine) ; une lumière chaude dans chacune ; des formes simples, lisibles en petit. Dans le jeu : la lune fait 64 × 64, la grande roue 70 × 80, la barque 48 × 20, le manège 50 × 44, la roulotte 56 × 40, la porte 20 × 32, le cheval 30 × 28, le bonhomme 22 × 36, le clocher 30 × 60, le phare 26 × 64, l'escalier 30 × 80, la montgolfière 30 × 42.
+
 ### La conversion
 
 - **X3** se découpe seule : la planche est déjà dans `assets/evasion/couches.json`, sur la palette de la marche, comme la navette (une planche pas encore reçue est sautée). `npm run couches -- assets/evasion/couches.json` écrit `assets/evasion/vol-papillote-1.png`… ; l'écran les charge déjà (`evasion-<nom>`). Le rendu les prendra à la place des lutins de `src/evasion/vol/dessins.ts` (`lutinsDuVol`), à la même taille ; les autres couleurs de bonbons se tireront des images reçues.
-- **X1 et X2** sont des bandes : elles se découpent par leur `zone` dans la planche, relevée à la réception, comme la plaine. Les mettre dans un fichier à part, `assets/evasion/decor-couches.json`, avec sa propre palette (`assets/evasion/vol.palette.json`, 200 couleurs : celle de la marche manque de verts et de roses), `"fixes": ["#eeeeff"]`. Les noms : `toits` (640 × 100), `foret` (512 × 76, le jeu prolonge son sol jusqu'en bas), `grands-sapins` (640 × 124), `nuages-hauts` (640 × 34), `nuages-bas` (512 × 40), `mer-loin` (512 × 46), `mer-milieu` (640 × 52), `mer-pres` (640 × 60), les trois dernières tirées de la même mer de nuages. Chaque image remplace la toile de même nom dans `decorDuVol` (`src/evasion/vol/dessins.ts`) : même haut à l'écran, même vitesse. La Sarre, la sortie (le mur, la fenêtre, la cascade, le pont), les collines et le château, les montagnes restent dessinés par code : l'eau qui coule et les guirlandes tournent par cycles de couleurs.
+- **X1, X2 et X5** sont des bandes : elles se découpent par leur `zone` dans la planche, relevée à la réception, comme la plaine. Les mettre dans un fichier à part, `assets/evasion/decor-couches.json`, avec sa propre palette (`assets/evasion/vol.palette.json`, 200 couleurs : celle de la marche manque de verts et de roses), `"fixes": ["#eeeeff"]`. Les noms : `collines` (640 × 74), `toits` (640 × 100), `quai` (512 × 48), `montagnes` (640 × 96), `foret` (512 × 108, le jeu prolonge son sol jusqu'en bas), `grands-sapins` (640 × 124), `nuages-hauts` (640 × 34), `nuages-bas` (512 × 40), `mer-loin` (512 × 46), `mer-milieu` (640 × 52), `mer-pres` (640 × 60), les trois dernières tirées de la même mer de nuages. Chaque image remplace la toile de même nom dans `decorDuVol` (`src/evasion/vol/dessins.ts`) : même haut à l'écran, même vitesse. La Sarre, la sortie (le mur, la fenêtre, la cascade, le pont), les nuées du matin restent dessinées par code : l'eau qui coule et les guirlandes tournent par cycles de couleurs. Les lampes du quai gardent leur halo : relever leurs places dans l'image (`lueurs`).
+- **X6 et X7** sont des planches de sprites, dans le même fichier et sur la même palette que les bandes (tout le décor d'un écran partage sa palette). Les noms : `devant-lampadaire`, `devant-lampions`, `devant-branche`, `devant-toit`, `devant-rameau`, `devant-cime`, `devant-lanterne`, `devant-cerf-volant`, `devant-glacons`, `devant-enseigne`, `devant-linge`, `devant-nuage` ; `etrange-lune`, `etrange-grande-roue`, `etrange-barque`, `etrange-manege`, `etrange-roulotte`, `etrange-porte`, `etrange-cheval`, `etrange-bonhomme`, `etrange-clocher`, `etrange-phare`, `etrange-escalier`, `etrange-montgolfiere`. Les images de X6 remplacent les objets de `premierPlanDuVol` (même nom, même bord), avec la place de leurs lampes ; la sortie prend les glaçons, l'enseigne et le linge, le ciel la mèche de nuage. Celles de X7 se posent une fois chacune, comme le sapin suspendu (`UNE_FOIS`, `rendu.ts`), d'après le tableau de X7.
