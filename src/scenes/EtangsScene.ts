@@ -7,8 +7,8 @@ import { audio } from '../audio/audio';
 import { DUREE_DE_LA_FIN, type EtatDesEtangs, GRAINE_DES_ETANGS, avancer, etatDeDepart, ouvrirLEtang, vitesse } from '../etangs/etat';
 import { ecranX, ecranY } from '../etangs/iso';
 import { type CommandeDeGlisse, reglagesDuJeu } from '../etangs/glisse';
-import { type ImageEnCouleurs, type ImagesDesEtangs, NOMS_IMAGES_ETANGS, imagesDesEtangs } from '../etangs/images';
-import { RenduDesEtangs } from '../etangs/rendu';
+import { type ImageEnCouleurs, type ImagesDesEtangs, NOMS_IMAGES_ETANGS, NOMS_MATIERES, type NomDeMatiere, imagesDesEtangs } from '../etangs/images';
+import { MATIERES_CHOISIES, RenduDesEtangs } from '../etangs/rendu';
 import { pollPads, rumble } from '../input/gamepad';
 import { DISPOSITIONS } from '../input/manetteAEcran';
 import { montrerLaManetteAEcran } from '../input/manetteAEcranPage';
@@ -28,6 +28,8 @@ export class EtangsScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
   etat!: EtatDesEtangs;
   private rendu!: RenduDesEtangs;
+  /** Les matières prises dans les images (`?matieres=`). */
+  private matieres: readonly NomDeMatiere[] = MATIERES_CHOISIES;
   private images?: ImagesDesEtangs;
   private memoire = memoireDeGlisse();
   private readonly commande: CommandeDeGlisse = { x: 0, y: 0, pirouette: false };
@@ -74,7 +76,8 @@ export class EtangsScene extends Phaser.Scene {
     this.surcouche = this.textures.addCanvas('etangs', canvas)!;
     this.add.image(0, 0, 'etangs').setOrigin(0);
     this.images = params.has('dessins') ? undefined : this.lireLesImages();
-    this.rendu = new RenduDesEtangs(this.etat, this.images);
+    this.matieres = matieresDemandees(params.get('matieres'));
+    this.rendu = new RenduDesEtangs(this.etat, this.images, { matieres: this.matieres });
     this.rendu.preparerLesFonds();
 
     if (params.has('banc')) {
@@ -134,7 +137,7 @@ export class EtangsScene extends Phaser.Scene {
   /** Repart du début sur le petit étang, avec toutes les étoiles. */
   private recommencer(): void {
     this.etat = etatDeDepart(this.etat.graine, this.etat.reglages);
-    this.rendu = new RenduDesEtangs(this.etat, this.images);
+    this.rendu = new RenduDesEtangs(this.etat, this.images, { matieres: this.matieres });
     this.rendu.preparerLesFonds();
   }
 
@@ -194,4 +197,16 @@ export class EtangsScene extends Phaser.Scene {
     this.ctx.putImageData(this.pixels, 0, 0);
     this.surcouche.refresh();
   }
+}
+
+/**
+ * Les matières en images demandées par l'adresse, pour comparer à l'œil : `?matieres=toutes`, `?matieres=aucune`,
+ * ou une liste (`?matieres=neige,glace`). Sans rien : celles retenues (MATIERES_CHOISIES).
+ */
+function matieresDemandees(valeur: string | null): readonly NomDeMatiere[] {
+  if (valeur === null) return MATIERES_CHOISIES;
+  const toutes = Object.keys(NOMS_MATIERES) as NomDeMatiere[];
+  if (valeur === 'toutes') return toutes;
+  if (valeur === 'aucune') return [];
+  return valeur.split(',').filter((n): n is NomDeMatiere => (toutes as string[]).includes(n));
 }

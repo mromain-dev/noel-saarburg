@@ -22,7 +22,7 @@ import { type Case, type Matiere, type NomDeDecor, type Tableau, caseDu, hauteur
 import { DUREE_DE_LA_FIN, type EtatDesEtangs, FINESSE, FLOCONS, TRAITS_L, lireLesTraitsNeufs } from './etat';
 import { ETOILES_TOTAL } from './etoiles';
 import { tourDeLaPirouette } from './glisse';
-import type { ImagesDesEtangs, LutinEnImage } from './images';
+import type { ImagesDesEtangs, LutinEnImage, MatieresEnImages, NomDeMatiere } from './images';
 import { BANDEAU, COLONNES, DEMI_H, DEMI_L, MARCHE, ORIGINE_X, ORIGINE_Y, RANGEES, ecranX, ecranY } from './iso';
 
 /** Une couleur 0xrrggbb en un mot de tampon RGBA lu en 32 bits (petit-boutiste). */
@@ -225,7 +225,16 @@ const FORME_ETOILE = ['....a....', '....b....', '.c..b..c.', '...bcb...', 'abbcd
 export interface OptionsDuRendu {
   /** Les effets calculés (la lueur, la neige qui tombe) ; faux pour compter le pixel art seul. */
   effets?: boolean;
+  /** Les matières prises dans les images (si elles sont là) ; les autres sont dessinées par le code. */
+  matieres?: readonly NomDeMatiere[];
 }
+
+/**
+ * Les matières en images retenues, à l'œil, le 20 décembre 2026 : la neige, le bois et la pierre de Gemini (Z1).
+ * La glace reste au code : la fêlure de Gemini se répétait sur chaque case, et le reflet de la lune y faisait du bruit.
+ * Les tranches restent au code aussi : la terre brune en couches de la maquette (Z0).
+ */
+export const MATIERES_CHOISIES: readonly NomDeMatiere[] = ['neige', 'bois', 'pierre'];
 
 export class RenduDesEtangs {
   /** Le fond de chaque tableau (fait à la première visite) et sa profondeur. */
@@ -233,6 +242,8 @@ export class RenduDesEtangs {
   private readonly profondeurs: (Float32Array | null)[];
   private readonly ciel = new Uint32Array(W * H);
   private readonly effets: boolean;
+  /** Les matières en images à utiliser (celles qui sont là et retenues). */
+  private readonly tex: MatieresEnImages;
   private readonly enfantImages: { directions: LutinEnImage[]; pirouette: LutinEnImage[]; pouf: LutinEnImage };
   private readonly decor = new Map<NomDeDecor, LutinEnImage>();
   /** La neige qui tombe : des flocons à l'écran, en tableaux faits une fois. */
@@ -251,6 +262,11 @@ export class RenduDesEtangs {
     options: OptionsDuRendu = {},
   ) {
     this.effets = options.effets ?? true;
+    this.tex = {};
+    for (const nom of options.matieres ?? MATIERES_CHOISIES) {
+      const img = images?.matieres?.[nom];
+      if (img) this.tex[nom] = img;
+    }
     this.fonds = etat.etangs.map(() => null);
     this.profondeurs = etat.etangs.map(() => null);
     const e = images?.enfant;
@@ -334,10 +350,10 @@ export class RenduDesEtangs {
   private dessus(c: Case, X: number, Y: number, u: number, v: number, px: number, py: number, reflet: number): number {
     const lumiere = LUMIERE_DE_PENTE[c.pente];
     const joint = u < 0.04 || v < 0.04;
-    const tex = this.images?.matieres;
+    const tex = this.tex;
     switch (c.matiere) {
       case 'glace': {
-        const img = tex?.glace;
+        const img = tex.glace;
         if (img) {
           const k = img.px[Math.min(img.h - 1, (v * img.h) | 0) * img.l + Math.min(img.l - 1, (u * img.l) | 0)];
           if (reflet > 0 && bayer(px, py) < reflet * 0.7) return GLACE[6];
@@ -350,7 +366,7 @@ export class RenduDesEtangs {
         return tramee(GLACE, val, px, py);
       }
       case 'neige': {
-        const img = tex?.neige;
+        const img = tex.neige;
         if (img && c.pente === 0) return img.px[Math.min(img.h - 1, (v * img.h) | 0) * img.l + Math.min(img.l - 1, (u * img.l) | 0)];
         if (hache((X * 32) | 0, (Y * 32 + 7) | 0) > 0.992) return NEIGE[6];
         let val = 4.1 + bruit(X * 2.1 + 9, Y * 2.1) * 0.9 + lumiere * 1.4;
@@ -358,7 +374,7 @@ export class RenduDesEtangs {
         return tramee(NEIGE, val, px, py);
       }
       case 'bois': {
-        const img = tex?.bois;
+        const img = tex.bois;
         if (img) return img.px[Math.min(img.h - 1, (v * img.h) | 0) * img.l + Math.min(img.l - 1, (u * img.l) | 0)];
         const planche = Math.floor(v * 5);
         const dans = v * 5 - planche;
@@ -369,7 +385,7 @@ export class RenduDesEtangs {
         return tramee(BOIS, val, px, py);
       }
       default: {
-        const img = tex?.pierre;
+        const img = tex.pierre;
         if (img) return img.px[Math.min(img.h - 1, (v * img.h) | 0) * img.l + Math.min(img.l - 1, (u * img.l) | 0)];
         const fu = (u * 2) % 1;
         const fv = (v * 2) % 1;
@@ -397,12 +413,14 @@ export class RenduDesEtangs {
     const sombre = droite ? 1.1 : 0;
     // Le socle de terre brune, en couches, sous tout le petit monde ; quelques cailloux pris dedans.
     if (z < -0.45) return this.terre(-z, sombre, px, py);
-    const tex = this.images?.matieres;
+    const tex = this.tex;
     const matiere: Matiere = c.matiere === 'bois' && z < 0 ? 'glace' : c.matiere;
     if (matiere === 'neige' || matiere === 'pierre') {
-      const img = matiere === 'neige' ? tex?.trancheBerge : tex?.tranchePierre;
+      const img = matiere === 'neige' ? tex.trancheBerge : tex.tranchePierre;
       if (img) {
-        const k = img.px[Math.min(img.h - 1, ((d % 1) * img.h) | 0) * img.l + Math.min(img.l - 1, (a * img.l) | 0)];
+        // Le haut de l'image (le bourrelet) au premier niveau ; plus bas, sa partie basse se répète.
+        const v = d < 1 ? d : 0.4 + ((d - 1) % 1) * 0.6;
+        const k = img.px[Math.min(img.h - 1, (v * img.h) | 0) * img.l + Math.min(img.l - 1, (a * img.l) | 0)];
         return droite ? ombre(k) : k;
       }
       if (matiere === 'neige') {
@@ -432,7 +450,7 @@ export class RenduDesEtangs {
       return tramee(PIERRE, 3.3 + variation - sombre + (fd < 0.3 ? 0.6 : 0), px, py);
     }
     if (matiere === 'bois') {
-      const img = tex?.trancheBois;
+      const img = tex.trancheBois;
       if (img) {
         const k = img.px[Math.min(img.h - 1, ((d % 1) * img.h) | 0) * img.l + Math.min(img.l - 1, (a * img.l) | 0)];
         return droite ? ombre(k) : k;
@@ -443,7 +461,7 @@ export class RenduDesEtangs {
       return tramee(BOIS, 3.4 - sombre, px, py);
     }
     // La glace : un bloc translucide, clair en haut, sombre en bas, quelques bulles.
-    const img = tex?.trancheGlace;
+    const img = tex.trancheGlace;
     if (img) {
       const k = img.px[Math.min(img.h - 1, ((d % 1) * img.h) | 0) * img.l + Math.min(img.l - 1, (a * img.l) | 0)];
       return droite ? ombre(k) : k;

@@ -18,7 +18,7 @@ import {
 } from '../src/etangs/etat';
 import { DELAI_AIDE, ETOILES_FIN_LUNE, ETOILES_TOTAL } from '../src/etangs/etoiles';
 import { type CommandeDeGlisse, GLISSE, IMMOBILE, type ReglagesDeLaGlisse, reglagesDuJeu } from '../src/etangs/glisse';
-import { type ImageEnCouleurs, NOMS_IMAGES_ETANGS, imagesDesEtangs } from '../src/etangs/images';
+import { type ImageEnCouleurs, NOMS_IMAGES_ETANGS, NOMS_MATIERES, type NomDeMatiere, imagesDesEtangs } from '../src/etangs/images';
 import { COLONNES, RANGEES, ecranX, ecranY, profondeurDe, versLEcran, versLeMonde } from '../src/etangs/iso';
 import { RenduDesEtangs } from '../src/etangs/rendu';
 import type { PadState } from '../src/input/gamepad';
@@ -789,14 +789,17 @@ describe('les étangs : l’image', () => {
       expect(imgs.enfant).toBeDefined();
       expect(imgs.enfant!.directions).toHaveLength(8);
       expect(imgs.peter).toBeDefined();
+      expect(Object.keys(imgs.matieres ?? {})).toHaveLength(Object.keys(NOMS_MATIERES).length);
 
       const e = etatDeDepart(1986);
       const renduImages = new RenduDesEtangs(e, imgs, { effets: false });
+      const renduToutes = new RenduDesEtangs(e, imgs, { effets: false, matieres: Object.keys(NOMS_MATIERES) as NomDeMatiere[] });
       const renduCode = new RenduDesEtangs(e, undefined, { effets: false });
       const motsImg = new Uint32Array(W * H);
       const motsCode = new Uint32Array(W * H);
       for (let idx = 0; idx < 3; idx++) {
         ouvrirLEtang(e, idx);
+        compter(renduToutes, e, motsImg, `étang ${idx}, toutes les matières en images`);
         compter(renduImages, e, motsImg, `étang ${idx} en images`);
         renduCode.dessiner(motsCode);
         let diff = 0;
