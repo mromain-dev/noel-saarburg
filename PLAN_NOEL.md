@@ -56,8 +56,8 @@ Une session fait une ligne, et seulement elle. Les lignes d'un même jour avance
 | N8 | lun. 21 – mar. 22 | **Les étangs finis** (étapes 3 à 6, réduites, sessions D3 et D4) : l'écran complet, les traits des patins, l'enfant en images, la vue d'ensemble de la fin, le son, sa ligne dans `SCENES`. **Palier 3.** | N5 | **faite** (20 déc.) : tout l'écran refait en losange, les images de Gemini (Z0 à Z3), sa ligne dans `SCENES` |
 | N9 | lun. 21 | **La musique des étangs** (E3). | | **faite** (20 déc.) : « La valse des étangs », en do majeur, dans l'esprit de Martin Walker (Spindizzy Worlds), elle cite l'air de la route en majeur ; pas encore écoutée par Gemini |
 | N10 | mar. 22 | **Le regard sur la chambre** : l'image fixe et le fondu de palette dans le passage (si Mathieu dit oui). | | faite (20 déc.) : `src/passage/regard.ts`, `assets/chambre/` |
-| N11 | mar. 22 au soir | **La recette** (F1) : un test qui joue tout le fil, de la ville à la fin, sans erreur ; la mesure de chaque écran sur PC et en téléphone ; les 256 couleurs par ligne ; le jeu publié vérifié. | tout | à faire |
-| N12 | mer. 23 | **Les corrections** (F2) des retours de Mathieu. | N11 | à faire |
+| N11 | mar. 22 au soir | **La recette** (F1) : un test qui joue tout le fil, de la ville à la fin, sans erreur ; la mesure de chaque écran sur PC et en téléphone ; les 256 couleurs par ligne ; le jeu publié vérifié. | tout | **faite** (20 déc.) : [docs/recette.md](docs/recette.md) ; le jeu se joue en entier sans erreur, compilé et publié ; la ville en téléphone (13 images par seconde) va à N12 |
+| N12 | mer. 23 | **Les corrections** (F2) des retours de Mathieu. D'abord, si elle saccade sur son Android : la ville en téléphone ([docs/recette.md](docs/recette.md), « Ce que la recette a trouvé »). | N11 | à faire |
 
 ### Le calendrier serré
 

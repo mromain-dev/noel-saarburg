@@ -1,9 +1,12 @@
 import type { ModSong } from '../audio/mod/format.ts';
+import type { Instrument } from '../audio/mod/instruments.ts';
 import { PatternWriter, SongBuilder } from '../audio/mod/builder.ts';
 import { disquette } from '../audio/mod/disquettes.ts';
+import { echantillon } from '../audio/mod/echantillons.ts';
 import { sotb } from '../audio/mod/sotb.ts';
 import { LIGNES_PAR_MOTIF, MOTIFS_AUBE, MOTIFS_NUIT, TEMPO } from '../plaine/musique.ts';
-import { accordEchantillonne } from './route.ts';
+import { adouci } from './evasion.ts';
+import { accordEchantillonne, raccourci } from './route.ts';
 import { accorder } from './ville.ts';
 
 /**
@@ -22,6 +25,11 @@ import { accorder } from './ville.ts';
  *   2. (droite) la nappe (sotb/chateau-7 pour les mineurs/7e maj ; cordes majeures de sotb/ii-jeu-bis-1 à l'aube) ;
  *   3. (droite) la boîte à musique (st-02/Glockenspiel), l'écho des flûtes, la cloche lointaine (sotb/ii-jeu-bis-8) ;
  *   4. (gauche) le chant : flûte de Pan (st-01/PanFlute), flûte douce (sotb/arbre-4), boîte à musique en solo.
+ *
+ * La nuit a trois couleurs de plus depuis le 20 décembre 2026, choisies par Mathieu dans un essai entre Shadow of the Beast
+ * et l'Étrange Noël de Monsieur Jack (`CouleursDeLaNuit`) : les tambours de la lune, les notes de travers, le chœur sous
+ * la flûte. L'essai avait aussi une valse : « un peu trop ». Sans ses couleurs (`SANS_COULEURS`), on retrouve la première
+ * nuit, octet pour octet.
  *
  * Le filtre « LED » de l'Amiga reste éteint (E01) pour garder le cristal du peigne de boîte à musique.
  * Tous les sons de Shadow of the Beast sont utilisés seuls (avec autorisation), jamais leurs mélodies.
@@ -68,6 +76,7 @@ export function ecriteSur(h: number, midiSurC2: number): string {
  * - PanFlute / Glockenspiel : do 5 (-12 c / -6 c)
  * - arbre-4 réaccordée -12 c : la 3 (-6 c)
  * - ii-jeu-bis-8 réaccordée -20 c : sol# 3 (-6 c)
+ * - chœur CC0 en accord (les couleurs de la nuit) : do 3 ; chateau-3 (le grand tambour) : la 0 ; ii-jeu-bis-3 réaccordée +27 c (le tom) : fa# 2
  */
 const MIDI_C2 = {
   basse: 21,
@@ -77,6 +86,9 @@ const MIDI_C2 = {
   boite: 72,
   arbre: 57,
   cloche: 56,
+  choeur: 48,
+  tambour: 21,
+  tom: 42,
 } as const;
 
 /** Accords disponibles : note de basse réelle et accord de nappe (sur `chateau-7` en mineur, ou `cordes-maj` à l'aube). */
@@ -215,10 +227,13 @@ const VOLUMES = {
   flute: 44,
   arbre: 42,
   cloche: 36,
+  choeur: 40,
+  tambour: 44,
+  tom: 40,
 } as const;
 
 /** Une partition écrite sur une ligne de temps continue, coupée en motifs de 24 lignes. */
-class Partition {
+export class Partition {
   readonly motifs: PatternWriter[];
   private readonly nombre: number;
 
@@ -284,15 +299,21 @@ function ecrireFond(
   plan: readonly AccordDeLaPlaine[],
   ins: { basse: number; basseDouce?: number; nappeAm: number; cordesMaj?: number },
   volumeNappe: (motif: number) => { depart: number; gonfle: number; douce?: boolean },
+  autreNappe?: (motif: number, accord: AccordDeLaPlaine) => { note: string; inst: number; depart: number; gonfle: number } | null,
 ): void {
   plan.forEach((accord, m) => {
     const l = m * LIGNES_PAR_MOTIF;
-    const { depart, gonfle, douce } = volumeNappe(m);
+    const { depart, douce } = volumeNappe(m);
+    let { gonfle } = volumeNappe(m);
     const instBasse = douce && ins.basseDouce ? ins.basseDouce : ins.basse;
     p.put(l, BASSE, ecriteSur(hauteurReelle(accord.basse), MIDI_C2.basse), instBasse);
     const instNappe = accord.majeure && ins.cordesMaj ? ins.cordesMaj : ins.nappeAm;
     const refNappe = accord.majeure && ins.cordesMaj ? MIDI_C2.cordesMaj : MIDI_C2.nappeAm;
-    p.put(l, NAPPE, ecriteSur(hauteurReelle(accord.nappe), refNappe), instNappe, 0xc, depart);
+    const autre = autreNappe?.(m, accord);
+    if (autre) {
+      p.put(l, NAPPE, autre.note, autre.inst, 0xc, autre.depart);
+      gonfle = autre.gonfle;
+    } else p.put(l, NAPPE, ecriteSur(hauteurReelle(accord.nappe), refNappe), instNappe, 0xc, depart);
     for (let k = 1; k <= gonfle; k++) p.put(l + k, NAPPE, null, 0, 0xa, 0x10);
     p.put(l + LIGNES_PAR_MOTIF - 2, NAPPE, null, 0, 0xa, 0x02);
     p.put(l + LIGNES_PAR_MOTIF - 1, NAPPE, null, 0, 0xa, 0x02);
@@ -332,25 +353,135 @@ function accent68(pas: number, base: number): number {
   return base - 4;
 }
 
-/** « La plaine, la nuit » : berceuse douce et étrange en la mineur modal (24 motifs, 115,2 s). */
-export function plaineNuit(): ModSong {
+/**
+ * Les trois couleurs de la nuit (choisies par Mathieu le 20 décembre 2026, d'après un essai entre Shadow of the Beast
+ * et l'Étrange Noël de Monsieur Jack).
+ */
+export interface CouleursDeLaNuit {
+  /** À la lune (m16..19) : le grand tambour et le tom de Shadow of the Beast, lents, à la place de la cloche et de l'écho. */
+  tambours: boolean;
+  /**
+   * Des notes de travers, douces : le sol dièse aux fins de phrase (mi majeur en m3, m7 et m15),
+   * l'accord augmenté (mi, sol dièse, do) sous la boîte à musique seule (m13), mi à la basse avant la fin de la lune (m19).
+   */
+  travers: boolean;
+  /** Le chœur, très doux, mêlé à la nappe du château sous la flûte (m4..11, m14..15, m20..22). */
+  choeur: boolean;
+}
+
+export const SANS_COULEURS: CouleursDeLaNuit = { tambours: false, travers: false, choeur: false };
+export const COULEURS_ETRANGES: CouleursDeLaNuit = { tambours: true, travers: true, choeur: true };
+
+/**
+ * Les motifs où le chœur chante sous la flûte. Pas le dernier (m23) : la boucle rejoue le même accord de la au motif 0,
+ * et le chœur s'y couperait net, au milieu de la note (entendu par Mathieu, 20 décembre 2026). Il se tait au changement
+ * d'accord d'avant, et la boucle est celle de la première nuit.
+ */
+const MOTIFS_DU_CHOEUR = new Set([4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 20, 21, 22]);
+
+/**
+ * La nappe du château et le chœur mêlés en un seul son, comme les échantillons mélangés de l'époque : la nappe garde
+ * son corps, le chœur (un accord mineur, la mineur sur C-2, comme la nappe) s'y ajoute plus bas, à `part` de sa force.
+ * Le mélange boucle sur la boucle de la nappe, fondue sur 0,2 s : pas de clic.
+ */
+export function nappeEtChoeur(nappe: Instrument, choeur: Instrument, nom: string, volume: number, part: number): Instrument {
+  const lire = (inst: Instrument, position: number) => {
+    const { data, loopStart, loopLength } = inst;
+    let q = position;
+    if (loopLength > 2 && q >= loopStart + loopLength) q = loopStart + ((q - loopStart) % loopLength);
+    if (q >= data.length - 1) return 0;
+    const i = Math.floor(q);
+    return data[i] * (1 - (q - i)) + data[i + 1] * (q - i);
+  };
+  const n = nappe.loopStart + nappe.loopLength;
+  // Le chœur, accord de do mineur sur C-2, lu trois demi-tons plus bas : la mineur, comme la nappe.
+  const r = Math.pow(2, -3 / 12);
+  const mix = Float32Array.from({ length: n }, (_, i) => lire(nappe, i) + part * lire(choeur, i * r));
+  const fondu = Math.floor(0.2 * 8287);
+  for (let k = 0; k < fondu; k++) {
+    const a = k / fondu;
+    mix[n - fondu + k] = mix[n - fondu + k] * (1 - a) + mix[nappe.loopStart - fondu + k] * a;
+  }
+  let pic = 1e-9;
+  for (const v of mix) pic = Math.max(pic, Math.abs(v));
+  return { name: nom, data: Int8Array.from(mix, (v) => Math.round((v / pic) * 124)), volume, loopStart: nappe.loopStart, loopLength: nappe.loopLength };
+}
+
+/** Le chœur seul, aux notes de travers : doux, mais assez pour qu'on entende le sol dièse passer. */
+const CHOEUR_DOUX = 0x18;
+
+/**
+ * « La plaine, la nuit » : berceuse douce et étrange en la mineur modal (24 motifs, 115,2 s), avec ses trois couleurs
+ * (`COULEURS_ETRANGES`) ; `SANS_COULEURS` redonne la première nuit.
+ */
+export function plaineNuit(couleurs: CouleursDeLaNuit = COULEURS_ETRANGES): ModSong {
   const s = new SongBuilder(TITRE_NUIT);
   const ins = instrumentsDeLaPlaine(s, false);
   const p = new Partition(MOTIFS_NUIT);
+  const L = LIGNES_PAR_MOTIF;
+  // Les sons des trois couleurs, ajoutés après les autres : sans couleurs, la première nuit ne change pas d'un octet.
+  // Le chœur adouci (passe-bas à 900 Hz) : un « ouh » plutôt qu'un « aah », qui colore sans briller.
+  const voix = couleurs.choeur || couleurs.travers ? adouci(echantillon('choeur', 64), 'choeur', 64, 900) : null;
+  const choeur = (nom: string, intervalles: readonly number[]) =>
+    voix ? s.add(accordEchantillonne(voix, nom, VOLUMES.choeur, intervalles, true, 1.2)) : 0;
+  const nappeChantee = voix && couleurs.choeur
+    ? s.add(nappeEtChoeur(sotb('chateau-7', 64), accordEchantillonne(voix, 'choeur mineur', 64, [0, 3, 7], true, 1.2), 'chateau et choeur', VOLUMES.nappeAm, 0.5))
+    : 0;
+  const choeurMajeur = couleurs.travers ? choeur('choeur majeur', [0, 4, 7]) : 0;
+  const choeurAugmente = couleurs.travers ? choeur('choeur augmente', [0, 4, 8]) : 0;
+  const tambour = couleurs.tambours ? s.add(raccourci(sotb('chateau-3', VOLUMES.tambour), 6000)) : 0;
+  const tom = couleurs.tambours ? s.add(accorder(sotb('ii-jeu-bis-3', VOLUMES.tom), 27)) : 0;
+  const choeurSur = (note: string) => ecriteSur(hauteurReelle(note), MIDI_C2.choeur);
+  /** Un accord de chœur au milieu d'un motif (`ligne`), qui gonfle un peu. */
+  const accordDuChoeur = (ligne: number, inst: number, note: string, depart: number) => {
+    p.put(ligne, NAPPE, choeurSur(note), inst, 0xc, depart);
+    for (let k = 1; k <= 2; k++) p.put(ligne + k, NAPPE, null, 0, 0xa, 0x10);
+  };
+
+  // Mi à la basse avant la fin de la lune (m19) : la basse et la nappe changent au milieu du motif.
+  const plan = couleurs.travers ? PLAN_NUIT.map((a, m) => (m === 19 ? { ...a, basse: 'E1', nappe: 'E3' } : a)) : PLAN_NUIT;
 
   // Basse et nappe : retenues sous la boîte à musique seule (m0..3, m12..13), plus pleines sous la flûte.
-  ecrireFond(p, PLAN_NUIT, ins, (m) => {
-    if (m <= 3 || m === 12 || m === 13) return { depart: 0x13, gonfle: 3, douce: true };
-    if (m >= 16 && m <= 19) return { depart: 0x1a, gonfle: 4 };
-    return { depart: 0x18, gonfle: 4 };
-  });
+  ecrireFond(
+    p,
+    plan,
+    ins,
+    (m) => {
+      if (m <= 3 || m === 12 || m === 13) return { depart: 0x13, gonfle: 3, douce: true };
+      if (m >= 16 && m <= 19) return { depart: 0x1a, gonfle: 4 };
+      return { depart: 0x18, gonfle: 4 };
+    },
+    (m, accord) => {
+      if (couleurs.travers && m === 15) return { note: choeurSur('E3'), inst: choeurMajeur, depart: CHOEUR_DOUX, gonfle: 2 };
+      if (couleurs.choeur && MOTIFS_DU_CHOEUR.has(m)) return { note: ecriteSur(hauteurReelle(accord.nappe), MIDI_C2.nappeAm), inst: nappeChantee, depart: 0x18, gonfle: 4 };
+      return null;
+    },
+  );
+
+  if (couleurs.travers) {
+    // Mi majeur à la fin des phrases : le chœur entre en m3 et chante en m7 ; mi mineur revient en m15 (deuxième mesure).
+    accordDuChoeur(3 * L + 12, choeurMajeur, 'E3', 0x14);
+    accordDuChoeur(7 * L + 12, choeurMajeur, 'E3', CHOEUR_DOUX);
+    p.put(15 * L + 12, NAPPE, ecriteSur(hauteurReelle('E3'), MIDI_C2.nappeAm), couleurs.choeur ? nappeChantee : ins.nappeAm, 0xc, 0x14);
+    for (let k = 1; k <= 2; k++) p.put(15 * L + 12 + k, NAPPE, null, 0, 0xa, 0x10);
+    // L'accord augmenté sous la boîte à musique seule (m13, deuxième mesure) : mi à la basse, le chœur, la boîte à musique.
+    p.put(13 * L + 12, BASSE, ecriteSur(hauteurReelle('E1'), MIDI_C2.basse), ins.basseDouce);
+    accordDuChoeur(13 * L + 12, choeurAugmente, 'E3', 0x14);
+    // La fin de la lune (m19) : la, à la basse et à la nappe, pour la deuxième mesure.
+    p.put(19 * L + 10, NAPPE, null, 0, 0xa, 0x02);
+    p.put(19 * L + 11, NAPPE, null, 0, 0xa, 0x02);
+    p.put(19 * L + 12, BASSE, ecriteSur(hauteurReelle('A1'), MIDI_C2.basse), ins.basse);
+    p.put(19 * L + 12, NAPPE, ecriteSur(hauteurReelle('A3'), MIDI_C2.nappeAm), ins.nappeAm, 0xc, 0x1a);
+    for (let k = 1; k <= 3; k++) p.put(19 * L + 12 + k, NAPPE, null, 0, 0xa, 0x10);
+  }
 
   // — I et V (m0..3 et m23) : l'ostinato hypnotique de boîte à musique à droite —
   for (const [mStr, notes] of Object.entries(OSTINATO_BOITE)) {
     const m = Number(mStr);
     const l0 = m * LIGNES_PAR_MOTIF;
     const base = m <= 3 ? 0x22 : 0x1e;
-    notes.forEach((n, k) => {
+    notes.forEach((note, k) => {
+      const n = couleurs.travers && m === 3 && note === 'G5' ? 'G#5' : note;
       const l = l0 + k * 2;
       if (n === '.') {
         if (k === 9) p.put(l, DROITE, null, 0, 0xc, 0);
@@ -363,7 +494,7 @@ export function plaineNuit(): ModSong {
   // — Cloches lointaines de la nuit : douces, toutes sur des notes de la mineur (C5 et G4) —
   p.put(0, GAUCHE, ecriteSur(hauteurReelle('C5'), MIDI_C2.cloche), ins.cloche, 0xc, 0x16);
   p.put(3 * LIGNES_PAR_MOTIF, GAUCHE, ecriteSur(hauteurReelle('G4'), MIDI_C2.cloche), ins.cloche, 0xc, 0x14);
-  p.put(16 * LIGNES_PAR_MOTIF, DROITE, ecriteSur(hauteurReelle('C5'), MIDI_C2.cloche), ins.cloche, 0xc, 0x16);
+  if (!couleurs.tambours) p.put(16 * LIGNES_PAR_MOTIF, DROITE, ecriteSur(hauteurReelle('C5'), MIDI_C2.cloche), ins.cloche, 0xc, 0x16);
 
   // — II (m4..7) : le chant de la plaine (flûte de Pan à gauche, boîte aérée à droite) —
   p.chanter(GAUCHE, ins.flute, MIDI_C2.panFlute, THEME_PLAINE, 4 * LIGNES_PAR_MOTIF, 0x26, 0x23);
@@ -385,7 +516,7 @@ export function plaineNuit(): ModSong {
   );
   const accBoiteSolo: readonly (readonly [number, readonly string[]])[] = [
     [12, ['A4', 'E5', 'C5', 'E5', 'A4', 'E5', 'A4', 'C5']],
-    [13, ['F4', 'C5', 'A4', 'C5', 'F4', 'C5', 'A4', 'C5']],
+    [13, couleurs.travers ? ['F4', 'C5', 'A4', 'C5', 'E4', 'C5', 'G#4', 'C5'] : ['F4', 'C5', 'A4', 'C5', 'F4', 'C5', 'A4', 'C5']],
   ];
   const tempsAerés = [0, 4, 6, 10, 12, 16, 18, 22];
   for (const [m, notes] of accBoiteSolo) {
@@ -396,17 +527,32 @@ export function plaineNuit(): ModSong {
 
   // — Boîte à musique aérée sous les sections II, IIIb (fin) et V —
   for (const [mStr, coups] of Object.entries(BOITE_AEREE)) {
-    const l0 = Number(mStr) * LIGNES_PAR_MOTIF;
-    coups.forEach(([pos, n], idx) =>
-      p.put(l0 + pos, DROITE, ecriteSur(hauteurReelle(n), MIDI_C2.boite), ins.boite, 0xc, idx % 4 === 0 ? 0x1c : 0x16),
-    );
+    const m = Number(mStr);
+    const l0 = m * LIGNES_PAR_MOTIF;
+    coups.forEach(([pos, note], idx) => {
+      const enMiMajeur = couleurs.travers && ((m === 7 && pos >= 12) || (m === 15 && pos < 12));
+      const n = enMiMajeur && note === 'G5' ? 'G#5' : note;
+      p.put(l0 + pos, DROITE, ecriteSur(hauteurReelle(n), MIDI_C2.boite), ins.boite, 0xc, idx % 4 === 0 ? 0x1c : 0x16);
+    });
   }
 
   // — IV (m16..19) : la grande lune, cœur Shadow of the Beast (`arbre-4` à gauche et son écho à droite) —
   p.chanter(GAUCHE, ins.arbre, MIDI_C2.arbre, PONT_LUNE, 16 * LIGNES_PAR_MOTIF, 0x24, 0x22);
-  // L'écho part à +3 lignes (l=3 de m16), donc ne touche pas la cloche à l=0 de m16 ; coupé à la dernière ligne de m19.
-  p.chanter(DROITE, ins.arbre, MIDI_C2.arbre, PONT_LUNE, 16 * LIGNES_PAR_MOTIF + 3, 0x0f, 0, 20 * LIGNES_PAR_MOTIF - 1);
-  p.put(19 * LIGNES_PAR_MOTIF + LIGNES_PAR_MOTIF - 1, DROITE, null, 0, 0xc, 0);
+  if (couleurs.tambours) {
+    // Le grand tambour sur chaque mesure, le tom qui répond, lents et doux ; la dernière mesure roule vers le retour,
+    // note à note, en alternant deux hauteurs (docs/composer.md, « Percussions »).
+    for (let mesure = 0; mesure < 8; mesure++) {
+      const l = 16 * L + mesure * 12;
+      p.put(l, DROITE, ecriteSur(hauteurReelle('A1'), MIDI_C2.tambour), tambour, 0xc, 0x2c);
+      const coups: readonly (readonly [number, string, number])[] =
+        mesure < 7 ? [[6, 'E2', 0x1a], [10, 'A2', 0x10]] : [[4, 'A2', 0x12], [6, 'E2', 0x16], [8, 'A2', 0x1a], [10, 'E2', 0x1e]];
+      for (const [k, note, v] of coups) p.put(l + k, DROITE, ecriteSur(hauteurReelle(note), MIDI_C2.tom), tom, 0xc, v);
+    }
+  } else {
+    // L'écho part à +3 lignes (l=3 de m16), donc ne touche pas la cloche à l=0 de m16 ; coupé à la dernière ligne de m19.
+    p.chanter(DROITE, ins.arbre, MIDI_C2.arbre, PONT_LUNE, 16 * LIGNES_PAR_MOTIF + 3, 0x0f, 0, 20 * LIGNES_PAR_MOTIF - 1);
+    p.put(19 * LIGNES_PAR_MOTIF + LIGNES_PAR_MOTIF - 1, DROITE, null, 0, 0xc, 0);
+  }
 
   // — V (m20..23) : le retour apaisé, inspiré d'AIR_B ; au m23, l'ostinato retrouve le motif 0 —
   p.chanter(GAUCHE, ins.flute, MIDI_C2.panFlute, CITATION_ROUTE_B, 20 * LIGNES_PAR_MOTIF, 0x25, 0x23);

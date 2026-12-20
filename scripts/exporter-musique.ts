@@ -29,7 +29,7 @@ const MORCEAUX: [string, () => ReturnType<typeof sapinDeSaarburg>][] = [
   ['meditation.mod', meditation],
   ['ville-la-nuit.mod', villeLaNuit],
   ['ville-danger.mod', villeDanger],
-  [PLAINE.nuit, plaineNuit],
+  [PLAINE.nuit, () => plaineNuit()],
   [PLAINE.aube, plaineAube],
   [VOL, evasionVol],
   [ETANGS, valseDesEtangs],
