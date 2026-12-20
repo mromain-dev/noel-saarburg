@@ -1869,3 +1869,66 @@ Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien net
 - **X3** se découpe seule : la planche est déjà dans `assets/evasion/couches.json`, sur la palette de la marche, comme la navette (une planche pas encore reçue est sautée). `npm run couches -- assets/evasion/couches.json` écrit `assets/evasion/vol-papillote-1.png`… ; l'écran les charge déjà (`evasion-<nom>`). Le rendu les prendra à la place des lutins de `src/evasion/vol/dessins.ts` (`lutinsDuVol`), à la même taille ; les autres couleurs de bonbons se tireront des images reçues.
 - **X1, X2 et X5** sont des bandes : elles se découpent par leur `zone` dans la planche, relevée à la réception, comme la plaine. Les mettre dans un fichier à part, `assets/evasion/decor-couches.json`, avec sa propre palette (`assets/evasion/vol.palette.json`, 200 couleurs : celle de la marche manque de verts et de roses), `"fixes": ["#eeeeff"]`. Les noms : `collines` (640 × 74), `toits` (640 × 100), `quai` (512 × 48), `montagnes` (640 × 96), `foret` (512 × 108, le jeu prolonge son sol jusqu'en bas), `grands-sapins` (640 × 124), `nuages-hauts` (640 × 34), `nuages-bas` (512 × 40), `mer-loin` (512 × 46), `mer-milieu` (640 × 52), `mer-pres` (640 × 60), les trois dernières tirées de la même mer de nuages. Chaque image remplace la toile de même nom dans `decorDuVol` (`src/evasion/vol/dessins.ts`) : même haut à l'écran, même vitesse. La Sarre, la sortie (le mur, la fenêtre, la cascade, le pont), les nuées du matin restent dessinées par code : l'eau qui coule et les guirlandes tournent par cycles de couleurs. Les lampes du quai gardent leur halo : relever leurs places dans l'image (`lueurs`).
 - **X6 et X7** sont des planches de sprites, dans le même fichier et sur la même palette que les bandes (tout le décor d'un écran partage sa palette). Les noms : `devant-lampadaire`, `devant-lampions`, `devant-branche`, `devant-toit`, `devant-rameau`, `devant-cime`, `devant-lanterne`, `devant-cerf-volant`, `devant-glacons`, `devant-enseigne`, `devant-linge`, `devant-nuage` ; `etrange-lune`, `etrange-grande-roue`, `etrange-barque`, `etrange-manege`, `etrange-roulotte`, `etrange-porte`, `etrange-cheval`, `etrange-bonhomme`, `etrange-clocher`, `etrange-phare`, `etrange-escalier`, `etrange-montgolfiere`. Les images de X6 remplacent les objets de `premierPlanDuVol` (même nom, même bord), avec la place de leurs lampes ; la sortie prend les glaçons, l'enseigne et le linge, le ciel la mèche de nuage. Celles de X7 se posent une fois chacune, comme le sapin suspendu (`UNE_FOIS`, `rendu.ts`), d'après le tableau de X7.
+
+## Y. Les étangs : les trois étangs et leurs bords (20 décembre 2026)
+
+C'est la « partie T » du plan de Noël ([PLAN_NOEL.md](../PLAN_NOEL.md), partie 8) : la lettre T était déjà prise ici (les trois héros, dont T3 `etangs-enfant-gemini.jpg`). Écrite par la session N5, avec la carte réduite des étangs ([etangs.md](etangs.md)).
+
+Les étangs se jouent déjà avec un décor dessiné par code : ces deux planches le remplaceront, sujet par sujet. Une image qui manque ne bloque rien. Deux planches entières sur un magenta pur `#ff00ff` uni, à découper par `npm run couches` :
+1. les trois étangs vus de dessus (la glace en magenta uni : le jeu la peint avec ses reflets et les traits des patins) ;
+2. leurs bords (douze sujets : quatre arbres enneigés, quatre congères/rochers/buissons, et Peter sur la rive avec sa lanterne en quatre directions).
+
+Ce que l'enfant reçoit ici : le droit de jouer, pour rien, dans une nuit claire et rassurante, avec Peter qui veille sur la rive. Rien ne doit faire peur.
+
+| Ordre | Fichier | Sujet | Disposition | Format | Image à joindre | Taille dans le jeu | État |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Y1 | `etangs-cartes-gemini.jpg` | les trois étangs vus de dessus (petit, grand avec île, lune), la glace en magenta | 2 rangées (2 puis 1) | 16:9 | aucune | 456 × 256 chacun (recadrés) | à demander |
+| Y2 | `etangs-bords-gemini.jpg` | sapins et bouleaux, congères et rochers, Peter sur la rive (4 directions) | 3 rangées de 4 | 4:3 | `peter-v2-gemini.jpg` (si souhaité, pour Peter) | de 14 × 12 à 32 × 32 (Peter 16 × 24) | à demander |
+
+### Y1. Les trois étangs vus de dessus
+
+```text
+Une planche de trois décors d'étangs gelés d'hiver la nuit, vus de dessus un peu penchés (comme un jeu d'aventure 16 bits vu de haut), posés sur fond magenta pur #ff00ff uni, sans aucune variation. Deux rangées bien séparées par de larges bandes de magenta (au moins un vingtième de l'image) : aucun étang ne touche un autre étang ni le bord.
+IMPORTANT : l'intérieur gelé de chaque étang (toute la glace où l'on patine) est peint d'un aplat magenta pur #ff00ff uni, sans aucun reflet ni dégradé, car le jeu peint lui-même la glace, la lune et les traits des patins. Les bords autour de chaque trou de glace sont une épaisse couronne de neige blanche et bleutée (#eeeeff, #d6dcf6, #bcc6ec, #9eaadc, #7f8cc6), bordée de petits sapins vert très sombre chargés de neige (#0b1c2c, #143040, #1e4650, neige #eeeeff) et de bouleaux fins à l'écorce claire. Chaque étang laisse la bande du haut dégagée (de la neige simple, sans grands sapins).
+Rangée 1, deux étangs côte à côte :
+1. En haut à gauche, le petit étang : un ovale un peu bosselé, entouré de neige et de sapins, avec une large ouverture (un chenal de glace magenta) qui sort tout droit par le bord droit, un peu au-dessus du milieu.
+2. En haut à droite, le grand étang : un grand ovale large, avec au centre une petite île ronde enneigée portant deux sapins (entourée de glace magenta tout autour), une large ouverture de chenal sur le bord gauche (un peu au-dessus du milieu) et une autre large ouverture de chenal sur le bord droit (un peu au-dessous du milieu).
+Rangée 2, centré en bas :
+3. L'étang de la lune : un rond presque parfait, calme et dégagé, avec quelques bouleaux blancs et sapins autour, et une large ouverture de chenal sur le bord gauche (un peu au-dessous du milieu).
+Aucun personnage, aucune étoile, aucun texte, aucune fêlure, aucun reflet sur le magenta. Une clairière douce et endormie au clair de lune, dans le massif des Vosges / Mille Étangs.
+
+Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées, lumière froide de lune venant du haut à gauche. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Fond et glace des étangs : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format paysage 16:9.
+```
+
+À vérifier : trois étangs bien séparés (2 en haut, 1 en bas) ; la glace est bien un magenta `#ff00ff` pur et uni jusqu'aux ouvertures des chenaux ; le grand étang a bien son île centrale enneigée ; les chenaux sortent bien du bon côté (petit : droite un peu haut ; grand : gauche un peu haut et droite un peu bas ; lune : gauche un peu bas).
+
+### Y2. Les bords des étangs : arbres, congères et Peter sur la rive
+
+```text
+Une planche de douze images sur fond magenta, en trois rangées de quatre, bien séparées. C'est une planche de sprites pour un jeu vidéo d'hiver la nuit. Les images sont rangées en grille, exactement dans l'ordre demandé, chacune seule dans sa case. De larges bandes de magenta les séparent (au moins un vingtième de la largeur de l'image) : aucune image ne touche une autre image ni le bord. Aucune ombre portée au sol, aucun décor derrière. Tout est vu de dessus, un peu penché, lumière de lune venant du haut à gauche.
+Rangée 1, quatre arbres enneigés :
+1. un petit sapin bien rond chargé de neige (#0b1c2c, #143040, #1e4650, neige épaisse #eeeeff, #bcc6ec) ;
+2. un grand sapin à trois étages de branches couverts de neige ;
+3. un bouleau fin à l'écorce blanche et noire (#d6dcf6, #4a4c5e), aux petites branches nues et givrées ;
+4. un duo de deux jeunes sapins serrés et enneigés.
+Rangée 2, quatre éléments de berge :
+1. une congère ronde et molle de neige tassée (#eeeeff, #d6dcf6, #9eaadc) ;
+2. une longue congère allongée, comme une petite crête de neige ;
+3. un petit buisson d'hiver couvert de givre et de neige, avec quelques branches brun sombre (#3e2c22) ;
+4. un rocher gris bleu (#525c7a, #323a54) coiffé d'un épais coussin de neige blanche (#eeeeff).
+Rangée 3, Peter sur la rive (un adulte doux en manteau sombre d'hiver, bonnet ou cheveux bruns, tenant une lanterne de laiton allumée à bout de bras, dont le verre brille d'un jaune doré chaud #ffc860, #fff4b0) :
+1. Peter vu de face (tourné vers le bas), la lanterne levée ;
+2. Peter vu de dos (tourné vers le haut), la lanterne tenue sur le côté ;
+3. Peter vu de profil vers la droite, la lanterne tendue devant lui ;
+4. Peter vu de profil vers la gauche, la lanterne tendue devant lui.
+Même taille pour les quatre poses de Peter. Aucun personnage effrayant : Peter a une silhouette calme et rassurante, bien visible grâce à sa lanterne chaude.
+
+Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Fond : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format paysage 4:3.
+```
+
+À vérifier : douze images en grille 3 × 4, aucune collée à une autre ; les sapins, le bouleau et les congères dans les mêmes teintes froides que Y1 ; la lanterne de Peter bien jaune doré chaud (`#ffc860`, `#fff4b0`) sans halo flou (le jeu dessine la lueur).
+
+### La conversion
+
+Les deux planches se rangeront dans `assets/sources/` puis se découperont dans `assets/etangs/couches.json` (par `npm run couches -- assets/etangs/couches.json`, avec une palette commune aux étangs `assets/etangs/etangs.palette.json` gardant le blanc `#eeeeff` et au moins huit teintes chaudes pour les étoiles et la lanterne). L'intégration à l'écran se fera à la session N8.
+
