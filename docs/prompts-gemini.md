@@ -1694,7 +1694,7 @@ Ce que l'enfant reçoit ici : voler, libre, au-dessus de la ville endormie. Rien
 | X1 | `vol-bandes-gemini.jpg` | les toits de Saarburg, la forêt au loin, les grands sapins | 3 bandes l'une sous l'autre | 16:9 | `marche-toits-gemini.jpg` (pour les maisons) | 640 × 100, 512 × 76, 640 × 124 | à demander |
 | X2 | `vol-ciel-gemini.jpg` | les nuages de la nuit, les nuages bas, la mer de nuages de l'aube | 3 bandes l'une sous l'autre | 16:9 | aucune | 640 × 34, 512 × 40, 640 × 60 | à demander |
 | X3 | `vol-jouets-gemini.jpg` | les hélices et les ballons, le corbeau et l'ombre, le chapeau et les pièces | 3 rangées de 4 | 4:3 | `vol-navette-gemini.jpg` (pour le style) | de 6 × 7 à 32 × 32 | à demander |
-| X4 | `vol-navette-roulis-gemini.jpg` | la navette refaite : cinq poses de roulis, le looping, la panne | 5, 4, 4 et 1 | 4:3 | `hub-jouets-canva.png` et `assets/evasion/guides/navette-guide.png` | 48 × 25 à 48 × 36 | reçue le 19 décembre 2026, au premier essai ; convertie (moyenne, le vote donnait du grain sur les canons), dans le jeu ; Gemini a dessiné le roulis 5 et le looping vu presque de dessus, ça passe |
+| X4 | `vol-navette-roulis-gemini.jpg` | la navette refaite : cinq poses de roulis, le looping, la panne | 5, 4, 4 et 1 | 4:3 | `hub-jouets-canva.png` et `assets/evasion/guides/navette-guide.png` | 48 × 25 à 48 × 36 | reçue le 19 décembre 2026, au premier essai ; convertie (moyenne, le vote donnait du grain sur les canons), dans le jeu ; Gemini a dessiné le roulis 5 et le looping vu presque de dessus, ça passe ; la pose à plat est la deuxième (de profil), choisie par Mathieu le 20 décembre |
 
 L'ordre compte : la navette d'abord (X4), on la voit tout le temps ; puis les toits et la forêt, qui font l'ambiance pendant presque trois minutes.
 

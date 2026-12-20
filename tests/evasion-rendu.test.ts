@@ -158,9 +158,19 @@ describe('Le vol : l’écran dessiné par code', () => {
   it('la navette en images : ses poses suivent le roulis, et le looping tourne d’un huitième par image', () => {
     const n = navette()!;
     expect(n.roulis).toHaveLength(5);
-    expect(imageDeLaPose(n, 'droite', 0, 0)).toBe(n.roulis[2]);
+    // À plat : la deuxième pose de la planche (de profil), choisie par Mathieu.
+    expect(n.aPlat).toBe(1);
+    expect(imageDeLaPose(n, 'droite', 0, 0)).toBe(n.roulis[1]);
+    // En montant, elle passe par les trois poses d'après ; en descendant, par celle d'avant.
+    expect(imageDeLaPose(n, 'monte', 0.5, 0)).toBe(n.roulis[2]);
+    expect(imageDeLaPose(n, 'monte', 1.2, 0)).toBe(n.roulis[3]);
     expect(imageDeLaPose(n, 'monte', 2, 0)).toBe(n.roulis[4]);
     expect(imageDeLaPose(n, 'descend', -2, 0)).toBe(n.roulis[0]);
+    // La navette calculée garde sa pose à plat au milieu.
+    const c = calculerLaNavette();
+    expect(imageDeLaPose(c, 'droite', 0, 0)).toBe(c.roulis[2]);
+    expect(imageDeLaPose(c, 'monte', 1, 0)).toBe(c.roulis[3]);
+    expect(imageDeLaPose(c, 'descend', -2, 0)).toBe(c.roulis[0]);
     expect(imageDeLaPose(n, 'penche', 0, 0)).toBe(n.penche);
     expect(rangDuLooping(0)).toBe(0);
     expect(rangDuLooping(-Math.PI / 2)).toBe(2);

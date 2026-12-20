@@ -13,7 +13,7 @@
  */
 
 import { H, W } from '../../config';
-import { AILES, type Ennemi, type EtatDuVol, poseDe, rangDu, rangDuRoulis } from './etat';
+import { AILES, type Ennemi, type EtatDuVol, poseDe, rangDu } from './etat';
 import { type Bande, BARREAUX, type Cycle, type DecorDuVol, FENETRE, GUIRLANDES, H_RIVIERE, type Lutin, type LutinsDuVol, decorDuVol, entreDose, lutinsDuVol, mot, type Toile } from './dessins';
 import { type NavetteEnImages, type PoseDeLaNavette, imageDeLaPose } from './images';
 import { calculerLaNavette } from './navette3d';
@@ -424,7 +424,7 @@ export class RenduDuVol {
           if (xx >= 0 && yy >= 0 && yy < H) eclairer(pixels, yy * W + xx, 255, 170, 80, ((v * (long - i)) / long) >> (j === 0 ? 0 : 2));
         }
     }
-    this.poserLaPose(pixels, imageDeLaPose(this.navette, pose, rangDuRoulis(n), n.angle), x, y);
+    this.poserLaPose(pixels, imageDeLaPose(this.navette, pose, n.roulis, n.angle), x, y);
   }
 
   private poserLaPose(pixels: Uint32Array, p: PoseDeLaNavette, cx: number, cy: number): void {
