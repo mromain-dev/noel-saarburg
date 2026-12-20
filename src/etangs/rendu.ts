@@ -12,6 +12,7 @@ import { H, PAS, W } from '../config';
 import { melange, pasDuHasard } from '../core/hasard';
 import { bayer, rgb } from '../gfx/palette';
 import { type EtatDesEtangs, FLOCONS, lireLesTraitsNeufs } from './etat';
+import { ETOILES_TOTAL, directionVersEtang } from './etoiles';
 import { profondeur, tourDeLaPirouette } from './glisse';
 
 /** Une couleur en un nombre, rangée comme dans un tampon RGBA lu en mots de 32 bits (petit-boutiste). */
@@ -30,6 +31,9 @@ export const COULEURS = {
   sapin: ['#0b1c2c', '#143040', '#1e4650'],
   /** Les traits des patins : la glace rayée devient plus claire. */
   rayure: '#c8e0fa',
+  /** Les étoiles sur la glace et en haut de l'écran. */
+  etoile: ['#d89628', '#f5c451', '#fff4b0'],
+  etoileVide: '#2a4478',
   /** L'enfant. */
   bonnet: '#d23c3c',
   pompon: '#eeeeff',
@@ -168,6 +172,12 @@ export class RenduDesEtangs {
   private readonly rayure = mot(COULEURS.rayure);
   private readonly blanc = mot(COULEURS.neige[0]);
   private readonly ombreDeFlocon = mot(COULEURS.neige[3]);
+  private readonly etoileSombre = mot(COULEURS.etoile[0]);
+  private readonly etoileClair = mot(COULEURS.etoile[1]);
+  private readonly etoileBrille = mot(COULEURS.etoile[2]);
+  private readonly etoileVide = mot(COULEURS.etoileVide);
+  /** L'étang actuellement peint dans `nu` et `fond`. */
+  private etangDessine = -1;
   /** La fonction qui pose un trait neuf, faite une fois. */
   private readonly poserUnTrait: (i: number, fois: number) => void;
 
@@ -180,12 +190,18 @@ export class RenduDesEtangs {
       profil: faireLutin(POSES.profil, false),
       profilGauche: faireLutin(POSES.profil, true),
     };
-    this.peindreLeFond();
-    this.fond.set(this.nu);
     this.poserUnTrait = (i, fois) => {
       this.fond[i] = this.couleurRayee(i, fois);
     };
+    this.preparerLEtang();
+  }
+
+  /** Repeint le fond et relit tous les traits de l'étang courant. */
+  private preparerLEtang(): void {
+    this.peindreLeFond();
+    this.fond.set(this.nu);
     this.relireLesTraits();
+    this.etangDessine = this.etat.etangIndex;
   }
 
   /** La glace rayée : plus claire à chaque passage, jusqu'à trois. */
@@ -194,7 +210,7 @@ export class RenduDesEtangs {
     return entre(this.nu[i], this.rayure, Math.min(3, fois) * 0.2 + 0.1);
   }
 
-  /** Relit tous les traits (au départ, ou après trop de traits d'un coup). */
+  /** Relit tous les traits (au départ, changement d'étang, ou après trop de traits d'un coup). */
   private relireLesTraits(): void {
     const t = this.etat.traits;
     for (let i = 0; i < t.length; i++) this.fond[i] = t[i] ? this.couleurRayee(i, t[i]) : this.nu[i];
@@ -202,7 +218,7 @@ export class RenduDesEtangs {
     this.etat.toutRelire = false;
   }
 
-  /** Le fond : neige et sapins, congère, glace et reflet de la lune, quelques fêlures. Fait une fois. */
+  /** Le fond : neige et sapins, congère, glace et reflet de la lune, quelques fêlures. Fait une fois par étang. */
   private peindreLeFond(): void {
     const e = this.etat;
     const f = e.forme;
@@ -219,11 +235,13 @@ export class RenduDesEtangs {
           const ux = (x - f.cx) / f.a;
           const uy = (y - f.cy) / f.b;
           let u = 0.18 + 0.22 * Math.min(1, (p - neigeEp) / 30) - uy * 0.08;
-          // Le reflet de la lune : une tache longue et douce, en haut à gauche.
-          const rx = (ux + 0.38) / 0.32;
-          const ry = (uy + 0.42) / 0.16;
+          // Le reflet de la lune : une tache longue et douce, en haut à gauche (plus large sur l'étang de la lune).
+          const decX = e.etangIndex === 2 ? 0.12 : 0.38;
+          const decY = e.etangIndex === 2 ? 0.22 : 0.42;
+          const rx = (ux + decX) / (e.etangIndex === 2 ? 0.55 : 0.32);
+          const ry = (uy + decY) / (e.etangIndex === 2 ? 0.34 : 0.16);
           const reflet = Math.max(0, 1 - Math.sqrt(rx * rx + ry * ry));
-          u += reflet * reflet * 0.75;
+          u += reflet * reflet * (e.etangIndex === 2 ? 0.8 : 0.75);
           // Près de la neige, la glace s'éclaire un peu (la neige renvoie la lune).
           u += Math.max(0, 1 - (p - neigeEp) / 6) * 0.12;
           c = rampe(this.glace, u, x, y);
@@ -241,13 +259,17 @@ export class RenduDesEtangs {
         this.nu[i] = c;
       }
     this.peindreLesFelures();
-    for (const s of sapins) this.peindreUnSapin(s.x, s.y, s.r);
+    for (let i = 0; i < sapins.length; i++) this.peindreUnSapin(sapins[i].x, sapins[i].y, sapins[i].r);
+    if (f.ile) {
+      this.peindreUnSapin(f.ile.cx - 8, f.ile.cy - 2, 11);
+      this.peindreUnSapin(f.ile.cx + 10, f.ile.cy + 3, 9);
+    }
   }
 
-  /** Quelques fêlures claires dans la glace, tirées de la graine. */
+  /** Quelques fêlures claires dans la glace, tirées de la graine de l'étang. */
   private peindreLesFelures(): void {
     const e = this.etat;
-    let h = melange(e.graine, 7);
+    let h = melange(e.graine + e.etangIndex * 31, 7);
     const t = () => (h = pasDuHasard(h)) / 4294967296;
     const clair = this.glace[4];
     for (let k = 0; k < 9; k++) {
@@ -268,18 +290,20 @@ export class RenduDesEtangs {
     }
   }
 
-  /** Des sapins sur la neige, loin de la glace. */
+  /** Des sapins sur la neige, loin de la glace et sous la bande des treize lumières. */
   private placerLesSapins(): { x: number; y: number; r: number }[] {
     const e = this.etat;
-    let h = melange(e.graine, 5);
+    let h = melange(e.graine + e.etangIndex * 31, 5);
     const t = () => (h = pasDuHasard(h)) / 4294967296;
     const out: { x: number; y: number; r: number }[] = [];
     const cible = Math.round((26 * W) / 320);
     for (let essai = 0; essai < 700 && out.length < cible; essai++) {
       const x = t() * W;
-      const y = t() * H;
+      const y = 26 + t() * (H - 26);
       const r = 6 + t() * 8;
+      if (y - r * 1.6 < 22) continue;
       if (profondeur(e.forme, x, y + r) > -r - 6) continue;
+      if (profondeur(e.forme, x, y - r * 0.5) > -r - 4) continue;
       if (out.some((s) => Math.hypot(s.x - x, s.y - y) < (s.r + r) * 0.9)) continue;
       out.push({ x, y, r });
     }
@@ -318,14 +342,94 @@ export class RenduDesEtangs {
     }
   }
 
+  /** Un pixel opaque posé dans les bornes de l'écran. */
+  private pixel(pixels: Uint32Array, x: number, y: number, c: number): void {
+    if (x >= 0 && y >= 0 && x < W && y < H) pixels[y * W + x] = c;
+  }
+
+  /** Une étoile à quatre branches qui scintille sur la glace. */
+  private dessinerEtoile(pixels: Uint32Array, cx: number, cy: number, phase: number, aidee: boolean): void {
+    const pulse = (phase & 31) < 16;
+    const rayon = aidee ? (pulse ? 7 : 5) : pulse ? 5 : 4;
+    const bord = aidee ? this.etoileClair : this.etoileSombre;
+    const coeur = aidee ? this.etoileBrille : this.etoileClair;
+    for (let i = -rayon; i <= rayon; i++) {
+      const c = Math.abs(i) <= 1 ? this.etoileBrille : Math.abs(i) <= rayon - 2 ? coeur : bord;
+      this.pixel(pixels, cx + i, cy, c);
+      this.pixel(pixels, cx, cy + i, c);
+    }
+    this.pixel(pixels, cx - 1, cy - 1, coeur);
+    this.pixel(pixels, cx + 1, cy - 1, coeur);
+    this.pixel(pixels, cx - 1, cy + 1, coeur);
+    this.pixel(pixels, cx + 1, cy + 1, coeur);
+    if (aidee) {
+      this.pixel(pixels, cx - 2, cy - 2, bord);
+      this.pixel(pixels, cx + 2, cy - 2, bord);
+      this.pixel(pixels, cx - 2, cy + 2, bord);
+      this.pixel(pixels, cx + 2, cy + 2, bord);
+    }
+  }
+
+  /** Le bandeau des treize lumières en haut de l'écran : rien d'autre. */
+  private dessinerBandeau(pixels: Uint32Array): void {
+    const pasX = 12;
+    const debutX = Math.round(W / 2 - ((ETOILES_TOTAL - 1) * pasX) / 2);
+    const y = 10;
+    const ramassees = this.etat.etoilesRamassees;
+    for (let k = 0; k < ETOILES_TOTAL; k++) {
+      const cx = debutX + k * pasX;
+      if (k < ramassees) {
+        this.pixel(pixels, cx, y - 2, this.etoileClair);
+        this.pixel(pixels, cx, y + 2, this.etoileClair);
+        this.pixel(pixels, cx - 2, y, this.etoileClair);
+        this.pixel(pixels, cx + 2, y, this.etoileClair);
+        this.pixel(pixels, cx - 1, y, this.etoileClair);
+        this.pixel(pixels, cx + 1, y, this.etoileClair);
+        this.pixel(pixels, cx, y - 1, this.etoileClair);
+        this.pixel(pixels, cx, y + 1, this.etoileClair);
+        this.pixel(pixels, cx, y, this.etoileBrille);
+      } else {
+        this.pixel(pixels, cx - 1, y, this.etoileVide);
+        this.pixel(pixels, cx + 1, y, this.etoileVide);
+        this.pixel(pixels, cx, y - 1, this.etoileVide);
+        this.pixel(pixels, cx, y + 1, this.etoileVide);
+        this.pixel(pixels, cx, y, this.glace[3]);
+      }
+    }
+  }
+
   /**
-   * Dessine l'image dans `pixels` (mots de 32 bits RGBA, 320 × 256).
+   * Dessine l'image dans `pixels` (mots de 32 bits RGBA, 456 × 256).
    * `fraction` : la part du pas entamée, pour placer l'enfant entre deux pas.
    */
   dessiner(pixels: Uint32Array, fraction = 0): void {
     const e = this.etat;
-    if (!lireLesTraitsNeufs(e, this.poserUnTrait)) this.relireLesTraits();
+    if (e.etangIndex !== this.etangDessine) this.preparerLEtang();
+    else if (!lireLesTraitsNeufs(e, this.poserUnTrait)) this.relireLesTraits();
     pixels.set(this.fond);
+
+    // Les étoiles non ramassées de l'étang courant.
+    for (let i = 0; i < e.etoiles.length; i++) {
+      const s = e.etoiles[i];
+      if (s.ramassee || s.etang !== e.etangIndex) continue;
+      this.dessinerEtoile(pixels, s.x, s.y, e.pas + s.id * 9, s.id === e.etoileAidee);
+    }
+
+    // Aide discrète : un scintillement doré à l'entrée du chenal qui mène à l'étoile aidée.
+    if (e.etoileAidee >= 0 && e.etoileAidee < e.etoiles.length) {
+      const cible = e.etoiles[e.etoileAidee];
+      if (!cible.ramassee && cible.etang !== e.etangIndex) {
+        const dir = directionVersEtang(e.etangIndex, cible.etang);
+        const chenaux = e.etangs[e.etangIndex].chenaux;
+        for (let i = 0; i < chenaux.length; i++) {
+          const ch = chenaux[i];
+          if (ch.cote !== dir) continue;
+          const cx = ch.cote === 'est' ? W - 18 : ch.cote === 'ouest' ? 18 : ch.position;
+          const cy = ch.cote === 'sud' ? H - 18 : ch.cote === 'nord' ? 18 : ch.position;
+          this.dessinerEtoile(pixels, cx, cy, e.pas, true);
+        }
+      }
+    }
 
     const p = e.enfant;
     const x = p.x + p.vx * PAS * fraction;
@@ -366,6 +470,7 @@ export class RenduDesEtangs {
     }
 
     this.dessinerLesFlocons(pixels, y, true);
+    this.dessinerBandeau(pixels);
   }
 
   /** La pose qui regarde le plus près de cet angle. */
