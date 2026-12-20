@@ -1,0 +1,15 @@
+{
+  "palette": "assets/etangs/iso.palette.json",
+  "total": 56,
+  "chaudes": 14,
+  "couches": [
+    { "nom": "iso-glace", "source": "assets/sources/etangs-iso-matieres-gemini.jpg", "zone": [160, 187, 440, 440], "largeur": 32, "hauteur": 32 },
+    { "nom": "iso-neige", "source": "assets/sources/etangs-iso-matieres-gemini.jpg", "zone": [765, 187, 440, 440], "largeur": 32, "hauteur": 32 },
+    { "nom": "iso-bois", "source": "assets/sources/etangs-iso-matieres-gemini.jpg", "zone": [1370, 187, 440, 440], "largeur": 32, "hauteur": 32 },
+    { "nom": "iso-pierre", "source": "assets/sources/etangs-iso-matieres-gemini.jpg", "zone": [1975, 187, 440, 440], "largeur": 32, "hauteur": 32 },
+    { "nom": "iso-tranche-berge", "source": "assets/sources/etangs-iso-matieres-gemini.jpg", "zone": [160, 820, 440, 441], "largeur": 32, "hauteur": 32 },
+    { "nom": "iso-tranche-glace", "source": "assets/sources/etangs-iso-matieres-gemini.jpg", "zone": [765, 820, 440, 441], "largeur": 32, "hauteur": 32 },
+    { "nom": "iso-tranche-bois", "source": "assets/sources/etangs-iso-matieres-gemini.jpg", "zone": [1370, 820, 440, 441], "largeur": 32, "hauteur": 32 },
+    { "nom": "iso-tranche-pierre", "source": "assets/sources/etangs-iso-matieres-gemini.jpg", "zone": [1975, 820, 440, 441], "largeur": 32, "hauteur": 32 }
+  ]
+}

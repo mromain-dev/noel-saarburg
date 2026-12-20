@@ -1,0 +1,41 @@
+{
+  "palette": "assets/etangs/iso-personnages.palette.json",
+  "total": 64,
+  "chaudes": 18,
+  "fondLarge": true,
+  "planches": [
+    {
+      "source": "assets/sources/etangs-iso-peter-gemini.jpg",
+      "rangees": [
+        {
+          "noms": [
+            "iso-peter-se",
+            "iso-peter-so",
+            "iso-peter-ne",
+            "iso-peter-no"
+          ],
+          "hauteur": 24
+        },
+        {
+          "noms": [
+            "iso-peter-se-pas",
+            "iso-peter-so-pas",
+            "iso-peter-ne-pas",
+            "iso-peter-no-pas"
+          ],
+          "hauteur": 24
+        },
+        {
+          "noms": [
+            "iso-enfant-saut-face",
+            "iso-enfant-saut-dos",
+            "iso-enfant-file-se",
+            "iso-enfant-file-so"
+          ],
+          "hauteur": 17
+        }
+      ]
+    }
+  ],
+  "couches": []
+}

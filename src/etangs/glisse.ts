@@ -1,63 +1,84 @@
 /**
- * La glisse de l'enfant sur la glace (docs/etangs.md, étape 1) : l'élan, le virage, la pirouette, la congère.
- * Sans Phaser, sans hasard : les mêmes commandes donnent toujours le même trajet.
+ * La glisse de l'enfant dans les étangs en isométrique (docs/etangs.md) : l'élan, le virage, la pirouette,
+ * les pentes, les marches, les sauts. Sans Phaser, sans hasard : les mêmes commandes donnent toujours le même trajet.
  *
- * - **Glisser.** La direction donne une poussée, pas une vitesse. Sans rien toucher, on file tout droit, longtemps.
- * - **Virer.** Pousser de côté courbe le trajet sans rien perdre de l'élan. Plus on va vite, plus le virage est large
- *   (le rayon vaut vitesse² / virage).
+ * - **Glisser.** Sur la glace, la direction donne une poussée, pas une vitesse. Sans rien toucher, on file longtemps.
+ * - **Virer.** Pousser de côté courbe le trajet sans rien perdre de l'élan. Plus on va vite, plus le virage est large.
  * - **Pas de frein.** Pousser en arrière ne fait que retenir un peu (`retenue`).
- * - **La congère.** Le bord de l'étang est de la neige tassée sur la glace : on s'y enfonce, elle amortit, on s'arrête.
- *   Jamais de chute, jamais de rebond brutal. On ne passe jamais le bord.
- * - **La pirouette.** Agir fait tourner l'enfant sur lui-même : il garde toute sa vitesse et part d'un coup
- *   dans l'autre sens (ou vers où l'on pousse).
+ * - **La neige** tient les patins : on y marche, lentement, on s'y arrête vite. On y tombe en riant (« pouf »).
+ * - **Les pentes** font prendre de l'élan en descendant ; on les monte en poussant, plus vite avec de l'élan.
+ * - **Les marches** : une case plus haute d'un niveau est un mur, l'enfant y rebondit doucement.
+ *   Une case plus basse : il saute, et retombe plus loin. Le haut d'une pente qui s'arrête net est un tremplin.
+ * - **La pirouette.** Agir fait tourner l'enfant sur lui-même avec un petit saut : il garde toute sa vitesse
+ *   et part d'un coup dans l'autre sens (ou vers où l'on pousse). C'est la toupie.
+ * - **Jamais de chute dans le vide**, jamais de mal : le bord d'un tableau ne se passe pas, sauf par un chenal.
  *
- * Tout se mesure en pixels de l'écran (320 × 256) et en secondes ; la logique avance par pas de 1/50 de seconde.
+ * Tout se mesure dans le monde : en cases et en niveaux, en secondes ; la logique avance par pas de 1/50 de seconde.
  */
 
-import { PAS, W, H } from '../config';
+import { PAS } from '../config';
+import { type Matiere, type Tableau, MUR, caseEn, sol, tableauEn } from './carte';
 
 /** Les réglages de la glisse. Tous ici, pour les changer d'un coup (et sur le banc, adresse « ?banc#etangs »). */
 export interface ReglagesDeLaGlisse {
-  /** La poussée, en pixels par seconde² : l'élan qu'on prend. */
+  /** La poussée sur la glace, en cases par seconde² : l'élan qu'on prend. */
   elan: number;
-  /** La part de la vitesse gardée après une seconde sans commande (0,92 : on file longtemps). */
+  /** La part de la vitesse gardée après une seconde sans commande, sur la glace (0,92 : on file longtemps). */
   garde: number;
-  /** La force du virage, en pixels par seconde² : plus elle est grande, plus la courbe est serrée. */
+  /** La force du virage, en cases par seconde² : plus elle est grande, plus la courbe est serrée. */
   virage: number;
   /** Le virage le plus serré, en tours par seconde, même tout doucement. */
   virageMax: number;
-  /** La vitesse au-delà de laquelle pousser n'accélère plus, en pixels par seconde. */
+  /** La vitesse au-delà de laquelle pousser sur la glace n'accélère plus, en cases par seconde. */
   vitesseMax: number;
   /** Sous cette vitesse, la poussée lance l'enfant droit où l'on pousse, sans courbe. */
   vitesseDeDepart: number;
   /** Pousser à l'envers : la part de la poussée qui retient (pas de frein : un peu seulement). */
   retenue: number;
-  /** L'épaisseur de la congère sur le bord de la glace, en pixels. */
+  /** L'élan que donne une pente, en cases par seconde², vers le bas. */
+  pente: number;
+  /** La part de la vitesse gardée après une seconde sur la neige (presque rien : on s'arrête). */
   neige: number;
-  /** Combien la neige amortit, par seconde, au fond de la congère. */
-  amorti: number;
-  /** La vitesse au-dessus de laquelle la congère fait « pouf ». */
+  /** La vitesse de la marche dans la neige, en cases par seconde. */
+  vitesseNeige: number;
+  /** La part de la vitesse gardée après une seconde sur le bois et la pierre. */
+  gardeSol: number;
+  /** La vitesse de la marche sur le bois et la pierre. */
+  vitesseSol: number;
+  /** La part de la vitesse rendue par un mur de glace ou de bois (un rebond doux). */
+  rebond: number;
+  /** La vitesse au-dessus de laquelle la neige fait « pouf », en cases par seconde. */
   vitessePouf: number;
   /** La durée de la pirouette, en secondes. */
   pirouette: number;
   /** Le nombre de tours de la pirouette. */
   tours: number;
+  /** Le petit saut de la pirouette, en niveaux par seconde, vers le haut. */
+  saut: number;
+  /** La pesanteur, en niveaux par seconde². */
+  pesanteur: number;
 }
 
 /** Les réglages du jeu. Une copie se règle sur le banc ; celle-ci ne change pas. */
 export const GLISSE: Readonly<ReglagesDeLaGlisse> = {
-  elan: 150,
+  elan: 5,
   garde: 0.92,
-  virage: 170,
+  virage: 6,
   virageMax: 0.75,
-  vitesseMax: 150,
-  vitesseDeDepart: 18,
+  vitesseMax: 4.6,
+  vitesseDeDepart: 0.6,
   retenue: 0.3,
-  neige: 10,
-  amorti: 9,
-  vitessePouf: 22,
+  pente: 4,
+  neige: 0.03,
+  vitesseNeige: 1.7,
+  gardeSol: 0.25,
+  vitesseSol: 3,
+  rebond: 0.4,
+  vitessePouf: 1.3,
   pirouette: 0.5,
   tours: 2,
+  saut: 3.2,
+  pesanteur: 30,
 };
 
 /** Une copie des réglages du jeu, à régler. */
@@ -65,9 +86,9 @@ export function reglagesDuJeu(): ReglagesDeLaGlisse {
   return { ...GLISSE };
 }
 
-/** Ce que le joueur demande à un pas. */
+/** Ce que le joueur demande à un pas, déjà tourné vers le monde (src/etangs/iso.ts, `versLeMonde`). */
 export interface CommandeDeGlisse {
-  /** La poussée, de −1 à 1 sur chaque axe (x vers la droite, y vers le bas) ; sa longueur ne dépasse pas 1. */
+  /** La poussée, de −1 à 1 sur chaque axe du monde ; sa longueur ne dépasse pas 1. */
   x: number;
   y: number;
   /** Un appui sur « agir », ce pas-ci : la pirouette. */
@@ -76,265 +97,285 @@ export interface CommandeDeGlisse {
 
 export const IMMOBILE: Readonly<CommandeDeGlisse> = { x: 0, y: 0, pirouette: false };
 
-/** Un côté de l'écran, où un chenal peut ouvrir vers un étang voisin. */
-export type Cote = 'nord' | 'sud' | 'est' | 'ouest';
-
-/** Une ouverture de chenal sur le bord d'un étang. */
-export interface OuvertureDeChenal {
-  cote: Cote;
-  /** Centre du chenal sur l'axe perpendiculaire (y pour est/ouest, x pour nord/sud). */
-  position: number;
-  /** Demi-largeur totale du chenal (glace + congères), en pixels. */
-  demiLargeur: number;
-}
-
-/**
- * La forme d'un étang : un ovale aux bords un peu bosselés.
- * `bosses` : pour chaque harmonique k (1, 2, 3…), son ampleur et sa phase ; le bord est à `rayon(θ) = 1 + Σ a·sin(kθ + φ)`.
- */
-export interface FormeDeLEtang {
-  cx: number;
-  cy: number;
-  /** Les demi-axes, en pixels. */
-  a: number;
-  b: number;
-  bosses: readonly { k: number; ampleur: number; phase: number }[];
-  /** Optionnel : une île au milieu (on glisse autour, avec sa propre congère). */
-  ile?: FormeDeLEtang;
-  /** Optionnel : ouvertures vers les étangs voisins. */
-  chenaux?: readonly OuvertureDeChenal[];
-}
-
-/** Le bord rapporté au centre : 1 sur le bord, moins de 1 dedans. */
-function rapport(f: FormeDeLEtang, x: number, y: number): number {
-  const u = (x - f.cx) / f.a;
-  const v = (y - f.cy) / f.b;
-  const rho = Math.sqrt(u * u + v * v);
-  const theta = Math.atan2(v, u);
-  let r = 1;
-  for (let i = 0; i < f.bosses.length; i++) {
-    const b = f.bosses[i];
-    r += b.ampleur * Math.sin(b.k * theta + b.phase);
-  }
-  return rho / r;
-}
-
-/** La distance signée au bord de l'ovale seul : positive dedans, négative dehors. */
-function profondeurOvale(f: FormeDeLEtang, x: number, y: number): number {
-  const r = rapport(f, x, y);
-  const gx = rapport(f, x + 0.5, y) - rapport(f, x - 0.5, y);
-  const gy = rapport(f, x, y + 0.5) - rapport(f, x, y - 0.5);
-  const g = Math.sqrt(gx * gx + gy * gy) || 1e-6;
-  return (1 - r) / g;
-}
-
-/** Union douce de deux distances signées, pour raccorder un chenal sans angle sec. */
-function smax(a: number, b: number, k: number): number {
-  const h = Math.max(k - Math.abs(a - b), 0) / k;
-  return Math.max(a, b) + h * h * k * 0.25;
-}
-
-/** Distance signée d'un point à la glace d'un chenal : positive dedans, négative dehors. */
-function profondeurChenal(f: FormeDeLEtang, c: OuvertureDeChenal, x: number, y: number): number {
-  let dx = 0;
-  let dy = 0;
-  if (c.cote === 'est') {
-    dx = Math.max(f.cx - x, 0, x - (W + 40));
-    dy = Math.abs(y - c.position);
-  } else if (c.cote === 'ouest') {
-    dx = Math.max(x - f.cx, 0, -40 - x);
-    dy = Math.abs(y - c.position);
-  } else if (c.cote === 'sud') {
-    dx = Math.abs(x - c.position);
-    dy = Math.max(f.cy - y, 0, y - (H + 40));
-  } else {
-    dx = Math.abs(x - c.position);
-    dy = Math.max(y - f.cy, 0, -40 - y);
-  }
-  return c.demiLargeur - Math.sqrt(dx * dx + dy * dy);
-}
-
-/** Distance signée complète : ovale, union douce des chenaux, moins l'île éventuelle. */
-function profondeurBrute(f: FormeDeLEtang, x: number, y: number): number {
-  let d = profondeurOvale(f, x, y);
-  const chenaux = f.chenaux;
-  if (chenaux) {
-    for (let i = 0; i < chenaux.length; i++) d = smax(d, profondeurChenal(f, chenaux[i], x, y), 12);
-  }
-  if (f.ile) {
-    const dIle = -profondeurOvale(f.ile, x, y);
-    if (dIle < d) d = dIle;
-  }
-  return d;
-}
-
-/** Un vecteur rendu par `normale`, réutilisé (aucune mémoire jetée à chaque pas). */
-export interface Vecteur {
-  x: number;
-  y: number;
-}
-
-/**
- * La profondeur d'un point dans l'étang, en pixels : positive sur la glace, nulle sur le bord, négative dehors.
- * Une approximation de la distance au bord, juste tout près du bord (c'est là qu'elle sert).
- * Si `n` est donné, il reçoit la normale du bord, tournée vers l'extérieur de la glace.
- */
-export function profondeur(f: FormeDeLEtang, x: number, y: number, n?: Vecteur): number {
-  if (!f.ile && (!f.chenaux || f.chenaux.length === 0)) {
-    const r = rapport(f, x, y);
-    const gx = rapport(f, x + 0.5, y) - rapport(f, x - 0.5, y);
-    const gy = rapport(f, x, y + 0.5) - rapport(f, x, y - 0.5);
-    const g = Math.sqrt(gx * gx + gy * gy) || 1e-6;
-    if (n) {
-      n.x = gx / g;
-      n.y = gy / g;
-    }
-    return (1 - r) / g;
-  }
-  const d = profondeurBrute(f, x, y);
-  if (n) {
-    const nx = profondeurBrute(f, x - 0.5, y) - profondeurBrute(f, x + 0.5, y);
-    const ny = profondeurBrute(f, x, y - 0.5) - profondeurBrute(f, x, y + 0.5);
-    const g = Math.sqrt(nx * nx + ny * ny) || 1e-6;
-    n.x = nx / g;
-    n.y = ny / g;
-  }
-  return d;
-}
-
-/** L'enfant sur la glace. Sa position est celle de ses patins. */
+/** L'enfant. Sa position est celle de ses patins, dans le monde. */
 export interface Patineur {
   x: number;
   y: number;
-  /** La vitesse, en pixels par seconde. */
+  /** La hauteur de ses patins, en niveaux. */
+  z: number;
+  /** La vitesse, en cases par seconde. */
   vx: number;
   vy: number;
-  /** Où il regarde, en radians (0 : vers la droite, π/2 : vers le bas). */
+  /** La vitesse verticale, en niveaux par seconde. */
+  vz: number;
+  /** Il est en l'air (un saut, une marche descendue). */
+  enLAir: boolean;
+  /** Où il regarde, dans le monde, en radians (0 : vers +x). */
   cap: number;
   /** Les pas qui restent à la pirouette (0 : il ne tourne pas). */
   pirouette: number;
-  /** Il est dans la congère. */
+  /** Il est sur la neige. */
   dansLaNeige: boolean;
-  /** De combien il penche dans le virage, de −1 (à gauche) à 1 (à droite), pour l'image. */
+  /** Il est sur la glace, au sol : ses patins laissent un trait. */
+  surLaGlace: boolean;
+  /** De combien il penche dans le virage, de −1 à 1, pour l'image. */
   penche: number;
+  /** La vitesse verticale du sol sous lui au dernier pas (sur une pente) : elle le lance s'il quitte le sol. */
+  vzSol: number;
 }
 
 /** Ce qui arrive à un pas, pour le son et l'image. */
-export type EvenementDeGlisse = 'pouf' | 'pirouette' | 'vite';
+export type EvenementDeGlisse = 'pouf' | 'pirouette' | 'vite' | 'choc' | 'saut' | 'atterrit';
 
-/** La vitesse où l'enfant « va vite » (il rira, plus tard, dans le poste). */
-export const VITE = 110;
+/** La vitesse où l'enfant « va vite » (il rit, dans le poste). */
+export const VITE = 3.4;
 
-const n = { x: 0, y: 0 };
+/** Le rayon de l'enfant, en cases : ce qu'il occupe sur la glace. */
+export const RAYON = 0.2;
+
+/** Ce qu'on monte sans s'en apercevoir, en niveaux. Au-delà, c'est un mur. */
+const FRANCHI = 0.35;
+
+/** Le départ, immobile, à ce point du monde. */
+export function patineurEn(tableaux: readonly Tableau[], x: number, y: number): Patineur {
+  return {
+    x,
+    y,
+    z: sol(tableaux, x, y),
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    enLAir: false,
+    cap: -Math.PI * 0.75,
+    pirouette: 0,
+    dansLaNeige: false,
+    surLaGlace: true,
+    penche: 0,
+    vzSol: 0,
+  };
+}
+
+/** La matière sous un point du monde (la glace hors des tableaux, qu'on n'atteint jamais). */
+function matiereEn(tableaux: readonly Tableau[], x: number, y: number): Matiere {
+  const c = caseEn(tableaux, x, y);
+  return c ? c.matiere : 'glace';
+}
+
+/** La case sous l'enfant monte-t-elle ? Rend la poussée de la pente dans `pousseePente` (vers le bas). */
+const pousseePente = { x: 0, y: 0 };
+function penteSous(tableaux: readonly Tableau[], x: number, y: number): void {
+  pousseePente.x = 0;
+  pousseePente.y = 0;
+  const c = caseEn(tableaux, x, y);
+  if (!c || c.bloquee) return;
+  if (c.pente === 1) pousseePente.y = 1;
+  else if (c.pente === 2) pousseePente.x = -1;
+  else if (c.pente === 3) pousseePente.y = -1;
+  else if (c.pente === 4) pousseePente.x = 1;
+}
+
+/** Ce que le dernier choc contre un mur a touché, pour le « pouf » ou le petit bruit. */
+let chocMatiere: Matiere | null = null;
+let chocVitesse = 0;
+
+/** Le tableau où se trouve l'enfant au début du demi-pas (sur un axe). */
+let tableauDeLEnfant = -1;
+
+/**
+ * Un mur devant ce point ? La hauteur du sol y dépasse ce qu'on franchit depuis z. Le bord d'un tableau
+ * est un mur aussi, sauf là où la glace continue dans le tableau voisin : les chenaux.
+ */
+function murEn(tableaux: readonly Tableau[], x: number, y: number, z: number): boolean {
+  if (sol(tableaux, x, y) > z + FRANCHI) return true;
+  const ailleurs = tableauEn(tableaux, x, y);
+  return ailleurs !== tableauDeLEnfant && matiereEn(tableaux, x, y) !== 'glace';
+}
+
+/**
+ * Avance d'un demi-pas sur un axe, en rebondissant sur les murs : le bord de devant de l'enfant (au rayon)
+ * et ses deux côtés sont regardés.
+ */
+function avancerSurX(p: Patineur, t: readonly Tableau[], h: number, r: ReglagesDeLaGlisse): void {
+  if (p.vx === 0) return;
+  tableauDeLEnfant = tableauEn(t, p.x, p.y);
+  const nx = p.x + p.vx * h;
+  const bord = nx + (p.vx > 0 ? RAYON : -RAYON);
+  const z = p.z;
+  if (murEn(t, bord, p.y, z) || murEn(t, bord, p.y - RAYON * 0.6, z) || murEn(t, bord, p.y + RAYON * 0.6, z)) {
+    chocMatiere = matiereEn(t, bord, p.y);
+    chocVitesse = Math.max(chocVitesse, Math.abs(p.vx));
+    p.vx = -p.vx * (chocMatiere === 'neige' ? r.rebond * 0.35 : r.rebond);
+    return;
+  }
+  p.x = nx;
+}
+
+function avancerSurY(p: Patineur, t: readonly Tableau[], h: number, r: ReglagesDeLaGlisse): void {
+  if (p.vy === 0) return;
+  tableauDeLEnfant = tableauEn(t, p.x, p.y);
+  const ny = p.y + p.vy * h;
+  const bord = ny + (p.vy > 0 ? RAYON : -RAYON);
+  const z = p.z;
+  if (murEn(t, p.x, bord, z) || murEn(t, p.x - RAYON * 0.6, bord, z) || murEn(t, p.x + RAYON * 0.6, bord, z)) {
+    chocMatiere = matiereEn(t, p.x, bord);
+    chocVitesse = Math.max(chocVitesse, Math.abs(p.vy));
+    p.vy = -p.vy * (chocMatiere === 'neige' ? r.rebond * 0.35 : r.rebond);
+    return;
+  }
+  p.y = ny;
+}
 
 /**
  * Avance la glisse d'un pas. Range dans `evenements` ce qui arrive (le tableau est vidé d'abord).
  * Rend l'élan du « pouf », de 0 à 1, s'il y en a un, pour la neige qui vole.
  */
-export function glisser(p: Patineur, c: CommandeDeGlisse, f: FormeDeLEtang, r: ReglagesDeLaGlisse, evenements: EvenementDeGlisse[]): number {
+export function glisser(p: Patineur, c: CommandeDeGlisse, t: readonly Tableau[], r: ReglagesDeLaGlisse, evenements: EvenementDeGlisse[]): number {
   evenements.length = 0;
   const dt = PAS;
-  const vitesseAvant = Math.hypot(p.vx, p.vy);
+  const vitesseAvant = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
+  const dansLaNeigeAvant = p.dansLaNeige;
+  let pouf = 0;
 
   // La poussée, jamais plus longue que 1.
   let px = c.x;
   let py = c.y;
-  const lp = Math.hypot(px, py);
+  const lp = Math.sqrt(px * px + py * py);
   if (lp > 1) {
     px /= lp;
     py /= lp;
   }
 
-  // La pirouette : on garde l'élan, on part dans l'autre sens, ou vers où l'on pousse.
+  // La pirouette : on garde l'élan, on part dans l'autre sens, ou vers où l'on pousse ; un petit saut.
   if (c.pirouette && p.pirouette === 0) {
     p.pirouette = Math.max(1, Math.round(r.pirouette / dt));
     if (lp > 0.2) {
-      const v = vitesseAvant;
-      p.vx = (px / Math.min(1, lp)) * v;
-      p.vy = (py / Math.min(1, lp)) * v;
+      const l = Math.min(1, lp);
+      p.vx = (px / l) * vitesseAvant;
+      p.vy = (py / l) * vitesseAvant;
     } else {
       p.vx = -p.vx;
       p.vy = -p.vy;
     }
+    if (!p.enLAir) {
+      p.enLAir = true;
+      p.vz = r.saut;
+    }
     evenements.push('pirouette');
   }
 
-  // Pousser.
-  const v = Math.hypot(p.vx, p.vy);
+  const matiere = matiereEn(t, p.x, p.y);
   let penche = 0;
-  if (lp > 0) {
-    // Lancé : la poussée va droit où l'on pousse. En route : elle se partage entre l'élan et le virage.
-    const lance = Math.min(1, v / r.vitesseDeDepart);
-    const droit = 1 - lance;
-    p.vx += px * r.elan * dt * droit;
-    p.vy += py * r.elan * dt * droit;
-    const v2 = Math.hypot(p.vx, p.vy);
-    if (v2 > 1e-6 && lance > 0) {
-      const ux = p.vx / v2;
-      const uy = p.vy / v2;
-      const long = px * ux + py * uy;
-      const cote = -px * uy + py * ux;
-      // L'élan : pousser dans le sens de la marche accélère (moins près de la vitesse la plus grande) ; à l'envers, retient un peu.
-      const gain = long > 0 ? long * r.elan * Math.max(0, 1 - v2 / r.vitesseMax) : long * r.elan * r.retenue;
-      const nv = Math.max(0, v2 + gain * dt * lance);
-      // Le virage : tourner la vitesse sans la perdre.
-      const vMin = Math.max(v2, 1);
-      const omegaMax = r.virageMax * 2 * Math.PI;
-      const omega = Math.max(-omegaMax, Math.min(omegaMax, (cote * r.virage) / vMin)) * lance;
-      const a = Math.atan2(uy, ux) + omega * dt;
-      p.vx = Math.cos(a) * nv;
-      p.vy = Math.sin(a) * nv;
-      penche = Math.max(-1, Math.min(1, (omega * v2) / (r.virage || 1)));
+  if (!p.enLAir && lp > 0) {
+    if (matiere === 'glace') {
+      // Lancé : la poussée va droit où l'on pousse. En route : elle se partage entre l'élan et le virage.
+      const v = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
+      const lance = Math.min(1, v / r.vitesseDeDepart);
+      const droit = 1 - lance;
+      p.vx += px * r.elan * dt * droit;
+      p.vy += py * r.elan * dt * droit;
+      const v2 = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
+      if (v2 > 1e-6 && lance > 0) {
+        const ux = p.vx / v2;
+        const uy = p.vy / v2;
+        const long = px * ux + py * uy;
+        const cote = -px * uy + py * ux;
+        // L'élan : pousser dans le sens de la marche accélère (moins près de la vitesse la plus grande) ; à l'envers, retient un peu.
+        const gain = long > 0 ? long * r.elan * Math.max(0, 1 - v2 / r.vitesseMax) : long * r.elan * r.retenue;
+        const nv = Math.max(0, v2 + gain * dt * lance);
+        // Le virage : tourner la vitesse sans la perdre.
+        const vMin = Math.max(v2, 0.05);
+        const omegaMax = r.virageMax * 2 * Math.PI;
+        const omega = Math.max(-omegaMax, Math.min(omegaMax, (cote * r.virage) / vMin)) * lance;
+        const a = Math.atan2(uy, ux) + omega * dt;
+        p.vx = Math.cos(a) * nv;
+        p.vy = Math.sin(a) * nv;
+        penche = Math.max(-1, Math.min(1, (omega * v2) / (r.virage || 1)));
+      }
+    } else {
+      // Sur la neige, le bois, la pierre : on marche où l'on pousse, sans dépasser sa vitesse.
+      const vmax = matiere === 'neige' ? r.vitesseNeige : r.vitesseSol;
+      const force = r.elan * (matiere === 'neige' ? 1.8 : 1.4);
+      const avant = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
+      p.vx += px * force * dt;
+      p.vy += py * force * dt;
+      const apres = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
+      const plafond = Math.max(avant, vmax);
+      if (apres > plafond) {
+        p.vx *= plafond / apres;
+        p.vy *= plafond / apres;
+      }
     }
   }
   p.penche += (penche - p.penche) * 0.2;
 
-  // La glace : on file, on garde presque tout.
-  const garde = Math.pow(r.garde, dt);
-  p.vx *= garde;
-  p.vy *= garde;
+  if (!p.enLAir) {
+    // La pente : elle pousse vers le bas.
+    penteSous(t, p.x, p.y);
+    p.vx += pousseePente.x * r.pente * dt;
+    p.vy += pousseePente.y * r.pente * dt;
+    // Ce que la matière garde de la vitesse.
+    const garde = Math.pow(matiere === 'glace' ? r.garde : matiere === 'neige' ? r.neige : r.gardeSol, dt);
+    p.vx *= garde;
+    p.vy *= garde;
+  }
 
-  // Avancer.
-  p.x += p.vx * dt;
-  p.y += p.vy * dt;
-
-  // La congère : la neige amortit, d'autant plus qu'on s'y enfonce ; le bord ne se passe jamais.
-  let prof = profondeur(f, p.x, p.y, n);
-  const dedans = prof < r.neige;
-  let pouf = 0;
-  if (dedans) {
-    const s = Math.min(1, 1 - prof / r.neige);
-    const amorti = Math.exp(-r.amorti * s * dt);
-    // Ce qui pousse vers le dehors s'amortit deux fois plus vite.
-    const sortant = p.vx * n.x + p.vy * n.y;
-    p.vx *= amorti;
-    p.vy *= amorti;
-    if (sortant > 0) {
-      const enPlus = sortant * amorti * (1 - amorti);
-      p.vx -= n.x * enPlus;
-      p.vy -= n.y * enPlus;
-    }
-    if (!p.dansLaNeige && vitesseAvant > r.vitessePouf) {
-      pouf = Math.min(1, vitesseAvant / r.vitesseMax);
+  // Avancer, en deux demi-pas, en rebondissant sur les murs.
+  chocMatiere = null;
+  chocVitesse = 0;
+  for (let i = 0; i < 2; i++) {
+    avancerSurX(p, t, dt / 2, r);
+    avancerSurY(p, t, dt / 2, r);
+  }
+  if (chocMatiere !== null && chocVitesse > 0.4) {
+    if (chocMatiere === 'neige' && chocVitesse > r.vitessePouf) {
+      pouf = Math.max(pouf, Math.min(1, chocVitesse / r.vitesseMax));
       evenements.push('pouf');
+    } else evenements.push('choc');
+  }
+
+  // La hauteur : on suit le sol, on saute d'une marche, on retombe.
+  const h = sol(t, p.x, p.y);
+  if (p.enLAir) {
+    p.vz -= r.pesanteur * dt;
+    p.z += p.vz * dt;
+    if (p.z <= h) {
+      const chute = -p.vz;
+      p.z = h;
+      p.vz = 0;
+      p.enLAir = false;
+      p.vzSol = 0;
+      if (chute > 4) {
+        if (matiereEn(t, p.x, p.y) === 'neige') {
+          pouf = Math.max(pouf, Math.min(1, chute / 12));
+          evenements.push('pouf');
+        } else evenements.push('atterrit');
+      }
+    }
+  } else if (h < MUR) {
+    const v = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
+    if (h < p.z - (v * dt * 1.1 + 0.03)) {
+      // Le sol s'en va : une marche, ou le haut d'un tremplin.
+      p.enLAir = true;
+      p.vz = Math.max(0, p.vzSol);
+      if (p.vz > 1.5) evenements.push('saut');
+    } else {
+      p.vzSol = (h - p.z) / dt;
+      p.z = h;
     }
   }
-  p.dansLaNeige = dedans;
-  for (let i = 0; i < 3 && prof < 0; i++) {
-    // Au bord : on reste sur la glace, et ce qui sortait s'arrête.
-    p.x += n.x * (prof - 0.01);
-    p.y += n.y * (prof - 0.01);
-    const sortant = p.vx * n.x + p.vy * n.y;
-    if (sortant > 0) {
-      p.vx -= n.x * sortant;
-      p.vy -= n.y * sortant;
-    }
-    prof = profondeur(f, p.x, p.y, n);
+
+  // La neige : y entrer vite fait « pouf ».
+  const sous = matiereEn(t, p.x, p.y);
+  p.dansLaNeige = !p.enLAir && sous === 'neige';
+  p.surLaGlace = !p.enLAir && sous === 'glace';
+  if (p.dansLaNeige && !dansLaNeigeAvant && vitesseAvant > r.vitessePouf && !evenements.includes('pouf')) {
+    pouf = Math.max(pouf, Math.min(1, vitesseAvant / r.vitesseMax));
+    evenements.push('pouf');
   }
 
   // Où il regarde : là où il va ; pendant la pirouette, il tourne sur lui-même (l'image s'en charge).
-  const vApres = Math.hypot(p.vx, p.vy);
-  if (vApres > 4) p.cap = Math.atan2(p.vy, p.vx);
+  const vApres = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
+  if (vApres > 0.15) p.cap = Math.atan2(p.vy, p.vx);
   else if (lp > 0.2) p.cap = Math.atan2(py, px);
   if (p.pirouette > 0) p.pirouette--;
   if (vitesseAvant < VITE && vApres >= VITE) evenements.push('vite');
@@ -345,8 +386,8 @@ export function glisser(p: Patineur, c: CommandeDeGlisse, f: FormeDeLEtang, r: R
 export function tourDeLaPirouette(p: Patineur, r: ReglagesDeLaGlisse): number {
   if (p.pirouette <= 0) return 0;
   const total = Math.max(1, Math.round(r.pirouette / PAS));
-  const t = 1 - p.pirouette / total;
+  const tt = 1 - p.pirouette / total;
   // Vite au début, plus doux à la fin : comme une toupie qui ralentit.
-  const e = 1 - (1 - t) * (1 - t);
+  const e = 1 - (1 - tt) * (1 - tt);
   return e * r.tours * 2 * Math.PI;
 }
