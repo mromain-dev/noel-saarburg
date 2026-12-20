@@ -15,15 +15,19 @@
 //   docs/hub-couleurs.png   la chambre qui reprend ses couleurs (docs/hub.md, « Les couleurs qui reviennent ») : l'ébauche en noir et blanc
 //                           à l'arrivée, puis après chaque épreuve, à sa bonne heure ; la toupie et la boule à neige dessinées par code.
 //   essais/hub/couleurs-formes.png  les choses de la chambre, chacune de sa teinte, pour relever les formes de MEUBLES.
+//   assets/chambre/regard-0.png à regard-3.png  la chambre en couleur aux quatre heures, pour le regard du passage,
+//                           et assets/chambre/choses.png, la carte des choses (src/passage/regard.ts).
 // Les rectangles de ZONES sont ceux de docs/hub.md : les changer ici, relancer, puis reporter dans le document.
 // Syntaxe TypeScript effaçable uniquement : Node exécute ce fichier.
 
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { crc32 } from 'node:zlib';
 import { PNG } from 'pngjs';
 import { glyphPixels } from '../src/gfx/glyphs.ts';
+import { COULEURS_DU_REGARD, PAS_DE_LA_CARTE } from '../src/passage/regard.ts';
+import { coupeMediane, dedoublonner, plusProche } from './outils-images.mjs';
 import { bayer } from '../src/gfx/palette.ts';
-import { FIL, heure, type Halte } from '../src/jeu/progression.ts';
+import { CHOSES, type Chose, FIL, heure, type Halte, RETOURS } from '../src/jeu/progression.ts';
 
 type Rgb = readonly [number, number, number];
 interface Rect {
@@ -376,31 +380,9 @@ function chat(im: Image, x: number, y: number): void {
  * Les choses de la chambre qui passent du noir et blanc à la couleur (docs/hub.md, « Les couleurs qui reviennent »).
  * La première, la vue par la fenêtre, est toujours en couleur, comme les ondes du poste et la bande du journal.
  */
-const ELEMENTS = [
-  'vue', 'chat', 'parquet', 'poste', 'coffre', 'chevets', 'boule', 'litGauche', 'armoire', 'toupie', 'tapis',
-  'afficheDino', 'dinosaure', 'lampes', 'papier', 'afficheFusee', 'navette', 'fenetre', 'litDroit',
-] as const;
-type Element = (typeof ELEMENTS)[number];
+const ELEMENTS = CHOSES;
+type Element = Chose;
 const numero = (e: Element) => ELEMENTS.indexOf(e);
-
-/**
- * Ce qui reprend ses couleurs quand chaque halte est finie, dans l'ordre du fil. La route (le temps de l'adulte) colore
- * le cadre de la chambre, du sol vers le plafond ; chaque épreuve (le monde de l'enfant), son jouet et ce qui console.
- */
-const RETOURS: readonly (readonly [Halte, readonly Element[]])[] = [
-  ['ville', ['chat']],
-  ['route-1', ['parquet']],
-  ['relais', ['poste']],
-  ['route-2', ['coffre', 'chevets']],
-  ['chalet', ['boule', 'litDroit']],
-  ['route-3', ['armoire']],
-  ['etangs', ['toupie', 'tapis']],
-  ['route-4', ['afficheDino']],
-  ['plaine', ['dinosaure', 'lampes']],
-  ['route-5', ['papier', 'afficheFusee']],
-  ['evasion', ['navette']],
-  ['parc', ['fenetre', 'litGauche']],
-];
 
 type Forme = { poly: readonly (readonly [number, number])[] } | { ellipse: readonly [number, number, number, number] };
 
@@ -911,4 +893,35 @@ if (existsSync(CONVERSION)) {
   const anime = apng(images, W * ZOOM_ANIME, H * ZOOM_ANIME, 1, 10);
   writeFileSync('essais/hub/ebauche-animee.png', anime);
   console.log(`essais/hub/ebauche-animee.png : ${images.length} images, ${Math.round(anime.length / 1024)} Ko, à ouvrir dans un navigateur`);
+
+  // Le regard sur la chambre, dans le passage (docs/hub.md, « Le regard après chaque épreuve ») : l'ébauche en couleur,
+  // à chacune des quatre heures, ramenée à COULEURS_DU_REGARD teintes ; et la carte des choses (le rang de chaque chose
+  // dans CHOSES, fois PAS_DE_LA_CARTE). Le passage grise lui-même ce qui n'est pas encore revenu, et fait le fondu.
+  mkdirSync('assets/chambre', { recursive: true });
+  const carte = new PNG({ width: W, height: IMAGE.hauteur });
+  for (let heureDuRegard = 0; heureDuRegard < 4; heureDuRegard++) {
+    const im = image(290, heureDuRegard, true);
+    const pixels: number[][] = [];
+    for (let i = 0; i < W * IMAGE.hauteur; i++) pixels.push([im.d[i * 3], im.d[i * 3 + 1], im.d[i * 3 + 2]]);
+    const palette = dedoublonner(coupeMediane(pixels, COULEURS_DU_REGARD)) as number[][];
+    const sortie = new PNG({ width: W, height: IMAGE.hauteur });
+    const deja = new Map<number, number>();
+    pixels.forEach(([r, g, b], i) => {
+      const cle = (r << 16) | (g << 8) | b;
+      let k = deja.get(cle);
+      if (k === undefined) {
+        k = plusProche(palette, r, g, b) as number;
+        deja.set(cle, k);
+      }
+      sortie.data.set([...palette[k], 255], i * 4);
+      if (heureDuRegard === 0) {
+        const v = im.proprio[i] * PAS_DE_LA_CARTE;
+        carte.data.set([v, v, v, 255], i * 4);
+      }
+    });
+    writeFileSync(`assets/chambre/regard-${heureDuRegard}.png`, PNG.sync.write(sortie));
+    console.log(`assets/chambre/regard-${heureDuRegard}.png : ${W} × ${IMAGE.hauteur}, ${palette.length} couleurs`);
+  }
+  writeFileSync('assets/chambre/choses.png', PNG.sync.write(carte));
+  console.log(`assets/chambre/choses.png : la carte des ${CHOSES.length} choses`);
 } else console.log(`pas d'ébauche : ${CONVERSION} manque (voir en tête de ce fichier)`);

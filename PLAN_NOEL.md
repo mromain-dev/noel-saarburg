@@ -20,7 +20,7 @@ Les 689 tests passent. Le jeu publié se joue de la bouteille au chat, puis la r
 | La plaine | tout (logique, écran, images, neige qui tombe, lueurs, musique, défaite, fin mise en scène, pilote complet, dans `SCENES`, N2, 19 déc.) | rien |
 | Le vol | tout (logique, écran, toutes les images de Gemini, la lune et l'aube, la neige, la cabine éclairée, musique et looping, la fin dans la lumière, dans `SCENES`, N7, 20 déc.) | rien |
 | Les étangs | refaits en losange le 20 déc. (Mathieu : « c'est de l'isométrique en 2D ») : 3 tableaux à plusieurs hauteurs, les chenaux, les 13 étoiles, Peter et sa lanterne, la vue d'ensemble de la fin, les bruitages ; un joueur de test les finit ; le décor, Peter et l'enfant en losange de Gemini (Z2, Z3) ; dans `SCENES` après l'étape 3 (N8, 20 déc.) ; la valse des étangs (N9, 20 déc.) | rien |
-| La chambre | trois petites images (les sièges, deux traces) ; l'ébauche de Canva | tout le code |
+| La chambre | trois petites images (les sièges, deux traces) ; l'ébauche de Canva ; en image fixe au regard du passage, ses couleurs qui reviennent (N10, 20 déc.) | la chambre jouable (janvier) |
 | La fin | une proposition (partie 3) | le texte de Mathieu, puis tout |
 
 ### Le principe : trois paliers
@@ -55,7 +55,7 @@ Une session fait une ligne, et seulement elle. Les lignes d'un même jour avance
 | N7 | lun. 21 – mar. 22 | **Le vol fini** (étapes 3 à 5, sessions C3 et C4) : le ciel et l'aube, la neige, le looping, la musique, la fin, `halteFinie(this, 'evasion')`, sa ligne dans `SCENES`. **Palier 2.** | N3, N4 | **faite** (20 déc.) |
 | N8 | lun. 21 – mar. 22 | **Les étangs finis** (étapes 3 à 6, réduites, sessions D3 et D4) : l'écran complet, les traits des patins, l'enfant en images, la vue d'ensemble de la fin, le son, sa ligne dans `SCENES`. **Palier 3.** | N5 | **faite** (20 déc.) : tout l'écran refait en losange, les images de Gemini (Z0 à Z3), sa ligne dans `SCENES` |
 | N9 | lun. 21 | **La musique des étangs** (E3). | | **faite** (20 déc.) : « La valse des étangs », en do majeur, dans l'esprit de Martin Walker (Spindizzy Worlds), elle cite l'air de la route en majeur ; pas encore écoutée par Gemini |
-| N10 | mar. 22 | **Le regard sur la chambre** : l'image fixe et le fondu de palette dans le passage (si Mathieu dit oui). | | à faire |
+| N10 | mar. 22 | **Le regard sur la chambre** : l'image fixe et le fondu de palette dans le passage (si Mathieu dit oui). | | faite (20 déc.) : `src/passage/regard.ts`, `assets/chambre/` |
 | N11 | mar. 22 au soir | **La recette** (F1) : un test qui joue tout le fil, de la ville à la fin, sans erreur ; la mesure de chaque écran sur PC et en téléphone ; les 256 couleurs par ligne ; le jeu publié vérifié. | tout | à faire |
 | N12 | mer. 23 | **Les corrections** (F2) des retours de Mathieu. | N11 | à faire |
 

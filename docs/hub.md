@@ -157,7 +157,7 @@ L'image est l'ébauche de Canva, grisée par code (`node --no-warnings scripts/m
 
 - Après le parc, le regard montre la dernière couleur, puis la fin.
 - Une épreuve sautée (pas encore programmée) n'a pas de regard : ses couleurs se voient au regard suivant, ou avec CONTINUER.
-- Tant que la chambre n'existe pas, le passage saute le regard.
+- Tant que la chambre n'existe pas, le regard la montre **en image fixe** (depuis le 20 décembre 2026, pour Noël, [PLAN_NOEL.md](../PLAN_NOEL.md), N10) : l'ébauche de Canva, à l'heure de la halte (`assets/chambre/regard-0` à `regard-3`, 96 couleurs). Une carte en gris (`assets/chambre/choses.png`) dit à quelle chose appartient chaque pixel. Les choses pas encore rapportées sont grises (32 gris) ; celles qui reviennent glissent de leur gris vers leur couleur en une seconde, toutes ensemble : la route d'abord (au pas 20), puis le jouet de l'épreuve (au pas 80). Au premier regard (après les étangs), tout ce qui a été rapporté depuis la ville revient d'un coup. Le code : `src/passage/regard.ts` (testé), la liste des choses et de leurs retours dans `src/jeu/progression.ts` (`CHOSES`, `RETOURS`). Les images se refont avec `node --no-warnings scripts/maquette-chambre.ts`. Pour le voir seul : adresse terminée par `?de=etangs#passage`.
 
 **Dans le jeu.**
 

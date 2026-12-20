@@ -17,6 +17,7 @@ import { IDENTITE, type Point, type Trait, ellipse, remplir, teinte, tracer } fr
 import { A_PLAT, ARRIERE, AVANT, CONTOUR, COTES, type Pose, TAILLE, eclairage, projeter } from './disquette3d';
 import { LIGNES_DU_PAPIER, PAPIER } from './etiquette';
 import { MAIN, MANCHE, type TeinteDeLaMain } from './main';
+import { type ImageDeLaChambre, MINUTAGE_DU_REGARD, type PlanDuRegard, dessinerLaChambre, partsDeCouleur } from './regard';
 import {
   DUREES,
   type EtatDuPassage,
@@ -105,6 +106,13 @@ export class RenduDuPassage {
   /** Le dégradé du fond, une couleur par ligne, calculé une fois. */
   private readonly fond: Uint32Array;
   private px!: Uint8ClampedArray | Uint8Array;
+  /**
+   * Le regard sur la chambre (src/passage/regard.ts) : son image, à la bonne heure, et ce qui revient.
+   * Sans lui, le temps du regard reste noir.
+   */
+  regard: { image: ImageDeLaChambre; plan: PlanDuRegard } | null = null;
+  /** La part de couleur de chaque chose, gardée d'une image à l'autre. */
+  private parts?: Float32Array;
 
   constructor() {
     const hasard = generateur(25121986);
@@ -451,6 +459,16 @@ export class RenduDuPassage {
     const avecDisquette = e.plan.disquette !== null;
     this.leFond(secondes);
     if (!avecDisquette) {
+      const regard = this.regard;
+      const apresLeRegard = regard !== null && e.plan.temps.some((x) => x.nom === 'regard') && (t.nom === 'noir' || e.fini);
+      if (regard && (t.nom === 'regard' || apresLeRegard)) {
+        // La chambre sort du noir ; ce qui revient reprend ses couleurs ; puis elle rentre dans le noir, toute revenue.
+        const pas = t.nom === 'regard' ? e.pas : Infinity;
+        this.parts = partsDeCouleur(regard.plan, pas, this.parts);
+        const lumiere = e.fini ? 0 : t.nom === 'regard' ? Math.min(1, e.pas / MINUTAGE_DU_REGARD.apparition) : 1 - Math.min(1, e.pas / DUREES.noir);
+        dessinerLaChambre(this.px, regard.image, this.parts, lumiere);
+        return;
+      }
       if (t.nom === 'cloche') this.meler(Math.max(0, 1 - e.pas / DUREES.cloche) ** 2 * 0.9);
       else if (t.nom === 'noir') this.meler(-Math.min(1, e.pas / DUREES.noir));
       else if (t.nom === 'regard') this.meler(-1);
