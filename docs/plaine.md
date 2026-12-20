@@ -100,7 +100,7 @@ Peter lance du côté où il regarde. Au doigt, toucher le haut le tourne et lan
 
 ## Le son
 
-- **La musique** : `src/music/plaine.ts` (`music/plaine-nuit.mod` et `music/plaine-aube.mod`), lente, douce et étrange en la mineur modal à 6/8 (boîte à musique, nappes de Shadow of the Beast, flûte de Pan), qui cite l'air de la route en berceuse et s'ouvre en do majeur à l'aube. Pilotée par `src/plaine/musique.ts`, branchée dans `PlaineScene` (`?aube#plaine` place la partie cinq secondes avant l'aube).
+- **La musique** : `src/music/plaine.ts` (`music/plaine-nuit.mod` et `music/plaine-aube.mod`), lente, douce et étrange en la mineur modal à 6/8 (boîte à musique, nappes de Shadow of the Beast, flûte de Pan, et depuis le 20 décembre 2026 le chœur, des notes de travers et les tambours de la lune), qui cite l'air de la route en berceuse et s'ouvre en do majeur à l'aube. Pilotée par `src/plaine/musique.ts`, branchée dans `PlaineScene` (`?aube#plaine` place la partie cinq secondes avant l'aube).
 - **Les bruitages**, calculés : le pas du dinosaure (sourd, la manette tremble un peu), la boule lancée et l'impact (ceux de la ville), l'ombre qui se défait (un souffle), le frémissement (une note de verre), le souffle de l'enfant.
 
 ## Ce qu'on reprend
@@ -231,20 +231,19 @@ La mesure (navigateur sans fenêtre, version compilée, 10 décembre) : **0,4 à
 | Fichier | Ce qu'il fait |
 | --- | --- |
 | `src/plaine/musique.ts` | Le minutage commun (6/8, 75 BPM, motifs de 4,8 s), les fondus, la machine d'états sans allocation (`avancerLaMusique`, `reprendreLaMusique`). |
-| `src/music/plaine.ts` | Compose `music/plaine-nuit.mod` (24 motifs, 115,2 s) et `music/plaine-aube.mod` (8 motifs, 38,4 s) : boîte à musique, `chateau-7`, `basse-profonde`, `PanFlute`, `arbre-4`, cloches `ii-jeu-bis-8`, cordes majeures tirées de `ii-jeu-bis-1`, citation de `AIR_A` et `AIR_B` de la route. |
-| `tests/plaine-musique.test.ts` | Vérifie les `.mod` sur le disque, la boucle, les bandes spectrales, l'harmonie en touches blanches (y compris au fondu nuit → aube) et le suivi du déroulé du jeu. |
+| `src/music/plaine.ts` | Compose `music/plaine-nuit.mod` (24 motifs, 115,2 s) et `music/plaine-aube.mod` (8 motifs, 38,4 s) : boîte à musique, `chateau-7`, `basse-profonde`, `PanFlute`, `arbre-4`, cloches `ii-jeu-bis-8`, cordes majeures tirées de `ii-jeu-bis-1`, citation de `AIR_A` et `AIR_B` de la route ; pour la nuit, ses trois couleurs (`CouleursDeLaNuit`) : le chœur CC0 mêlé à `chateau-7`, le grand tambour `chateau-3`, le tom `ii-jeu-bis-3`. |
+| `tests/plaine-musique.test.ts` | Vérifie les `.mod` sur le disque, la boucle, les bandes spectrales, l'harmonie en touches blanches (y compris au fondu nuit → aube), le sol dièse des notes de travers, la boucle de la nuit pareille à celle de la première nuit, et le suivi du déroulé du jeu. |
 
 `PlaineScene` lance `plaine-nuit.mod` à l'entrée, enchaîne `plaine-aube.mod` au lever du jour (fondu de 3,5 s), coupe en fondu au réveil (avant « Méditation ») et reprend la nuit au motif où elle s'était tue après la défaite. `?aube#plaine` place la partie cinq secondes avant l'aube pour l'écouter aussitôt.
 
-**La nuit étrange, à comparer** (20 décembre 2026).
+**La nuit et ses trois couleurs** (20 décembre 2026).
 
-Mathieu aime la première nuit, mais la voudrait entre Shadow of the Beast et l'Étrange Noël de Monsieur Jack. Une deuxième nuit est écrite à côté, sans toucher à la première : `music/plaine-nuit-etrange.mod`. On en garde une après l'écoute.
-
-Un premier essai, en valse (tuba, marimba pincé, célesta), était « un peu trop » (Mathieu). La nuit étrange est donc **la première nuit, note pour note, avec trois couleurs en plus**, choisies par Mathieu dans la valse. Le même code les écrit (`plaineNuit(COULEURS_ETRANGES)`, `src/music/plaine.ts`) ; la flûte et la boîte à musique ne bougent pas.
+Mathieu aimait la première nuit, mais la voulait entre Shadow of the Beast et l'Étrange Noël de Monsieur Jack. Un premier essai, en valse (tuba, marimba pincé, célesta), était « un peu trop ». Mathieu a gardé la première nuit et y a ajouté trois idées de la valse. C'est la nuit du jeu depuis le 20 décembre 2026 (`music/plaine-nuit.mod`). Le même code écrit la première nuit, sans ses couleurs (`plaineNuit(SANS_COULEURS)`, `src/music/plaine.ts`) ; la flûte et la boîte à musique ne bougent pas.
 
 - **Le chœur** : un chœur « ouh » très doux, mêlé à la nappe du château (moitié chœur, moitié nappe, `nappeEtChoeur`), tient les accords sous la flûte. Seul, il manquait de corps ; mêlé, la nappe garde ses graves.
 - **Les notes de travers** : le sol dièse aux fins de phrase, sur un accord de mi majeur du chœur ; un accord augmenté (mi, sol dièse, do) sous le solo de boîte à musique ; la lune qui se pose sur mi avant de revenir à la.
 - **Les tambours de la lune** : le grand tambour et le tom de Shadow of the Beast, lents et doux, sous la flûte de l'arbre ; un petit roulement à la fin. Ils prennent la place de la cloche et de l'écho de la lune.
+- **La boucle** : le chœur se tait au dernier motif. La boucle rejoue le même accord de la : coupé net au milieu de la note, le chœur accrochait (entendu par Mathieu). La nuit boucle comme la première, et un test le vérifie.
 - **Jamais peur** : les tambours ne frappent qu'à la lune, doucement ; les notes de travers sont des touches, pas une gamme.
 
 | Temps | Motifs | Ce qui change par rapport à la première nuit |
@@ -254,33 +253,9 @@ Un premier essai, en valse (tuba, marimba pincé, célesta), était « un peu tr
 | 1:05 | 13 | L'accord augmenté, sous le solo de boîte à musique. |
 | 1:07 | 14 et 15 | Le chœur revient sous la flûte ; sol dièse et mi majeur à 1:12. |
 | 1:17 | 16 à 19 | La lune : tambour et tom, roulement à 1:34 ; la lune se pose sur mi, puis la. |
-| 1:36 | 20 à 23 | Le chœur sous le retour, jusqu'à la boucle. |
+| 1:36 | 20 à 22 | Le chœur sous le retour ; il se tait à 1:50, au dernier accord. |
 
-Mesuré seulement (`npm run ecoute`) : −18,0 à −22,4 dB, crête 0,52, graves 19 à 31 %, corps 28 à 40 %, aigus 4 à 8 %, comme la première nuit. Sur la mineur avec le sol dièse : 99,3 % de l'énergie ; le sol dièse s'entend surtout dans l'accord augmenté (1,4 % de sa mesure). Un test vérifie les deux, et que la flûte reste celle de la première nuit.
-
-Pour l'essayer dans le jeu : l'adresse terminée par `?nuit=etrange#plaine` (avec `?aube&nuit=etrange#plaine`, on entend aussi le passage à l'aube). Pour l'écouter seule : `npm run ecoute -- music/plaine-nuit-etrange.mod`.
-
-Le prompt pour la faire écouter à Gemini, avec les deux MP3 :
-
-```
-Tu es compositeur et ingénieur du son, spécialiste des musiques de jeux Amiga (David Whittaker, Tim Wright) et des musiques de film de Danny Elfman. Je te fais écouter deux MP3 rendus depuis des modules ProTracker (.mod, 4 voies, 8 bits). Ce sont deux versions de la même musique de nuit, pour une épreuve calme d'un jeu d'hiver : un enfant dort dans une bulle, un dinosaure le porte, des ombres tristes passent. La musique doit rassurer, jamais faire peur.
-
-CE QUE LE COMPOSITEUR VEUT : un croisement entre Shadow of the Beast (nappes graves, basse profonde, flûte, tambours lents, de l'espace) et l'Étrange Noël de Monsieur Jack (chœur « ouh », notes de travers), sans reprendre aucun air de l'un ou de l'autre. De l'étrange qui fait sourire. Une version en valse a été jugée « un peu trop ».
-
-LES DEUX VERSIONS : A = plaine-nuit.mp3 (la première, en touches blanches) ; C = plaine-nuit-etrange.mp3 (la même, note pour note, avec trois couleurs en plus).
-À 6/8, 75 noires par minute, en la mineur. Voies : 1 gauche, basse profonde ; 2 droite, nappe (dans C : nappe mêlée de chœur) ; 3 droite, boîte à musique, écho, cloches, tambours ; 4 gauche, flûte de Pan, flûte douce, boîte à musique.
-CE QUI CHANGE DANS C : sol dièse et accord de mi majeur au chœur à 0:17, 0:36 et 1:12 ; chœur sous la flûte de 0:19 à 0:58, de 1:07 à 1:17 et de 1:36 à 1:55 ; accord augmenté (mi, sol dièse, do) à 1:05 ; grand tambour et tom de 1:17 à 1:36, petit roulement à 1:34.
-MESURES : −18 à −22 dB, crête 0,52, aigus 4 à 8 %, les mêmes pour A et C.
-LIMITE : pour toi, le fichier est mono à 16 kbps : ne juge pas la stéréo ; « incertain » pour les très hauts aigus et les clics.
-
-CE QUE JE VEUX SAVOIR
-1. Laquelle des deux tient le mieux la demande ? En une phrase, pourquoi.
-2. Dans C, entend-on Shadow of the Beast ? Monsieur Jack ? À quels moments, avec minutage.
-3. Dans C, qu'est-ce qui fait peur, ou sonne faux, ou « fait ordinateur » ? Minutage, voie.
-4. Le chœur s'entend-il ? Les notes de travers sont-elles assez nettes, ou trop ? Les tambours sont-ils doux ?
-5. Les cinq corrections les plus utiles pour C, en termes de tracker (note, octave, Cxx, effet, instrument).
-Pas de compliments généraux.
-```
+Mesuré (`npm run ecoute`) : −18,0 à −22,4 dB, crête 0,52, graves 19 à 31 %, corps 28 à 44 %, aigus 3 à 9 %, comme la première nuit. Sur la mineur avec le sol dièse : 99,3 % de l'énergie ; le sol dièse s'entend surtout dans l'accord augmenté (1,4 % de sa mesure). Pour l'écouter comme le jeu la boucle : `npm run ecoute -- music/plaine-nuit.mod 230.4` (deux tours entiers : le fichier boucle sans accroc dans un lecteur).
 
 **Session N2, la plaine finie : faite** (19 décembre 2026).
 

@@ -26,9 +26,10 @@ import { accorder } from './ville.ts';
  *   3. (droite) la boîte à musique (st-02/Glockenspiel), l'écho des flûtes, la cloche lointaine (sotb/ii-jeu-bis-8) ;
  *   4. (gauche) le chant : flûte de Pan (st-01/PanFlute), flûte douce (sotb/arbre-4), boîte à musique en solo.
  *
- * « La plaine, la nuit étrange » (`plaineNuitEtrange`) est la même nuit, avec trois couleurs de plus, choisies par Mathieu
- * le 20 décembre 2026 dans un essai entre Shadow of the Beast et l'Étrange Noël de Monsieur Jack (`CouleursDeLaNuit`) :
- * les tambours de la lune, les notes de travers, le chœur sous la flûte. L'essai avait aussi une valse : « un peu trop ».
+ * La nuit a trois couleurs de plus depuis le 20 décembre 2026, choisies par Mathieu dans un essai entre Shadow of the Beast
+ * et l'Étrange Noël de Monsieur Jack (`CouleursDeLaNuit`) : les tambours de la lune, les notes de travers, le chœur sous
+ * la flûte. L'essai avait aussi une valse : « un peu trop ». Sans ses couleurs (`SANS_COULEURS`), on retrouve la première
+ * nuit, octet pour octet.
  *
  * Le filtre « LED » de l'Amiga reste éteint (E01) pour garder le cristal du peigne de boîte à musique.
  * Tous les sons de Shadow of the Beast sont utilisés seuls (avec autorisation), jamais leurs mélodies.
@@ -37,7 +38,6 @@ import { accorder } from './ville.ts';
 
 export const TITRE_NUIT = 'la plaine, la nuit';
 export const TITRE_AUBE = 'la plaine, l aube';
-export const TITRE_NUIT_ETRANGE = 'plaine, nuit etrange';
 
 /** Une note écrite en notation réelle (« A4 », « C6 », ou « . » pour couper) et sa durée en lignes. */
 export type NoteReelle = readonly [string, number];
@@ -76,7 +76,7 @@ export function ecriteSur(h: number, midiSurC2: number): string {
  * - PanFlute / Glockenspiel : do 5 (-12 c / -6 c)
  * - arbre-4 réaccordée -12 c : la 3 (-6 c)
  * - ii-jeu-bis-8 réaccordée -20 c : sol# 3 (-6 c)
- * - chœur CC0 en accord (la nuit étrange) : do 3 ; chateau-3 (le grand tambour) : la 0 ; ii-jeu-bis-3 réaccordée +27 c (le tom) : fa# 2
+ * - chœur CC0 en accord (les couleurs de la nuit) : do 3 ; chateau-3 (le grand tambour) : la 0 ; ii-jeu-bis-3 réaccordée +27 c (le tom) : fa# 2
  */
 const MIDI_C2 = {
   basse: 21,
@@ -354,8 +354,8 @@ function accent68(pas: number, base: number): number {
 }
 
 /**
- * Les trois couleurs que la nuit étrange ajoute à la nuit (choisies par Mathieu le 20 décembre 2026, d'après un essai
- * entre Shadow of the Beast et l'Étrange Noël de Monsieur Jack).
+ * Les trois couleurs de la nuit (choisies par Mathieu le 20 décembre 2026, d'après un essai entre Shadow of the Beast
+ * et l'Étrange Noël de Monsieur Jack).
  */
 export interface CouleursDeLaNuit {
   /** À la lune (m16..19) : le grand tambour et le tom de Shadow of the Beast, lents, à la place de la cloche et de l'écho. */
@@ -365,15 +365,19 @@ export interface CouleursDeLaNuit {
    * l'accord augmenté (mi, sol dièse, do) sous la boîte à musique seule (m13), mi à la basse avant la fin de la lune (m19).
    */
   travers: boolean;
-  /** Le chœur, très doux, mêlé à la nappe du château sous la flûte (m4..11, m14..15, m20..23). */
+  /** Le chœur, très doux, mêlé à la nappe du château sous la flûte (m4..11, m14..15, m20..22). */
   choeur: boolean;
 }
 
-const SANS_COULEURS: CouleursDeLaNuit = { tambours: false, travers: false, choeur: false };
+export const SANS_COULEURS: CouleursDeLaNuit = { tambours: false, travers: false, choeur: false };
 export const COULEURS_ETRANGES: CouleursDeLaNuit = { tambours: true, travers: true, choeur: true };
 
-/** Les motifs où le chœur chante sous la flûte. */
-const MOTIFS_DU_CHOEUR = new Set([4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 20, 21, 22, 23]);
+/**
+ * Les motifs où le chœur chante sous la flûte. Pas le dernier (m23) : la boucle rejoue le même accord de la au motif 0,
+ * et le chœur s'y couperait net, au milieu de la note (entendu par Mathieu, 20 décembre 2026). Il se tait au changement
+ * d'accord d'avant, et la boucle est celle de la première nuit.
+ */
+const MOTIFS_DU_CHOEUR = new Set([4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 20, 21, 22]);
 
 /**
  * La nappe du château et le chœur mêlés en un seul son, comme les échantillons mélangés de l'époque : la nappe garde
@@ -406,13 +410,16 @@ export function nappeEtChoeur(nappe: Instrument, choeur: Instrument, nom: string
 /** Le chœur seul, aux notes de travers : doux, mais assez pour qu'on entende le sol dièse passer. */
 const CHOEUR_DOUX = 0x18;
 
-/** « La plaine, la nuit » : berceuse douce et étrange en la mineur modal (24 motifs, 115,2 s). */
-export function plaineNuit(couleurs: CouleursDeLaNuit = SANS_COULEURS, titre = TITRE_NUIT): ModSong {
-  const s = new SongBuilder(titre);
+/**
+ * « La plaine, la nuit » : berceuse douce et étrange en la mineur modal (24 motifs, 115,2 s), avec ses trois couleurs
+ * (`COULEURS_ETRANGES`) ; `SANS_COULEURS` redonne la première nuit.
+ */
+export function plaineNuit(couleurs: CouleursDeLaNuit = COULEURS_ETRANGES): ModSong {
+  const s = new SongBuilder(TITRE_NUIT);
   const ins = instrumentsDeLaPlaine(s, false);
   const p = new Partition(MOTIFS_NUIT);
   const L = LIGNES_PAR_MOTIF;
-  // Les sons de la nuit étrange, ajoutés après les autres : la première nuit ne change pas d'un octet.
+  // Les sons des trois couleurs, ajoutés après les autres : sans couleurs, la première nuit ne change pas d'un octet.
   // Le chœur adouci (passe-bas à 900 Hz) : un « ouh » plutôt qu'un « aah », qui colore sans briller.
   const voix = couleurs.choeur || couleurs.travers ? adouci(echantillon('choeur', 64), 'choeur', 64, 900) : null;
   const choeur = (nom: string, intervalles: readonly number[]) =>
@@ -551,14 +558,6 @@ export function plaineNuit(couleurs: CouleursDeLaNuit = SANS_COULEURS, titre = T
   p.chanter(GAUCHE, ins.flute, MIDI_C2.panFlute, CITATION_ROUTE_B, 20 * LIGNES_PAR_MOTIF, 0x25, 0x23);
 
   return construire(s, p);
-}
-
-/**
- * « La plaine, la nuit étrange » : la même nuit, motif pour motif, avec les tambours de la lune, les notes de travers
- * et le chœur sous la flûte (`COULEURS_ETRANGES`). À comparer : `?nuit=etrange#plaine`.
- */
-export function plaineNuitEtrange(): ModSong {
-  return plaineNuit(COULEURS_ETRANGES, TITRE_NUIT_ETRANGE);
 }
 
 /** « La plaine, l'aube » : ouverture radieuse en do majeur (8 motifs, 38,4 s). */

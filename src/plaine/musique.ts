@@ -16,17 +16,6 @@
 export const MORCEAUX = { nuit: 'plaine-nuit.mod', aube: 'plaine-aube.mod' } as const;
 export type MorceauDeLaPlaine = keyof typeof MORCEAUX;
 
-/**
- * Une autre couleur pour la nuit, à comparer à la première (src/music/plaineEtrange.ts) : même tempo, même plan,
- * même durée, motif pour motif. Le jeu la joue à la place de la nuit avec l'adresse terminée par `?nuit=etrange#plaine`.
- */
-export const NUIT_ETRANGE = 'plaine-nuit-etrange.mod';
-
-/** Le morceau de la nuit à jouer, d'après la fin de l'adresse (`?nuit=etrange`). */
-export function nuitChoisie(recherche: string): string {
-  return new URLSearchParams(recherche).get('nuit') === 'etrange' ? NUIT_ETRANGE : MORCEAUX.nuit;
-}
-
 /** 75 noires par minute (la moitié des 150 de la route), vitesse 6 : une ligne dure 0,2 s. */
 export const TEMPO = 75;
 export const VITESSE = 6;

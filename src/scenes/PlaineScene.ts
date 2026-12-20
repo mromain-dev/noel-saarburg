@@ -37,7 +37,6 @@ import {
   MORCEAUX,
   avancerLaMusique,
   musiqueNeuve,
-  nuitChoisie,
   ordreA,
   reprendreLaMusique,
   tempsDeLOrdre,
@@ -75,8 +74,6 @@ export class PlaineScene extends Phaser.Scene {
   private finie = false;
   private etatMusique: EtatMusiqueDeLaPlaine = musiqueNeuve();
   private ordreDeReprise = 0;
-  /** Le morceau de la nuit : la première, ou l'étrange avec `?nuit=etrange` (à comparer). */
-  private nuit: string = MORCEAUX.nuit;
   /** Le temps moyen de calcul d'une image, en millisecondes, et le plus long depuis le début. */
   tempsDeLImage = 0;
   tempsLePlusLong = 0;
@@ -91,7 +88,6 @@ export class PlaineScene extends Phaser.Scene {
     audio.precharger();
     const params = new URLSearchParams(window.location.search);
     const graine = Number(params.get('graine')) || 1;
-    this.nuit = nuitChoisie(window.location.search);
     this.horloge = new PasFixe(PAS);
     this.memoire = memoireDesCommandes();
     this.touches.clear();
@@ -281,7 +277,7 @@ export class PlaineScene extends Phaser.Scene {
     }
     if (this.etatMusique.silence) return;
     const cible = consigne && 'jouer' in consigne ? consigne.jouer : this.etatMusique.morceau;
-    const nom = cible === 'nuit' ? this.nuit : MORCEAUX[cible];
+    const nom = MORCEAUX[cible];
     if (musique.courant === nom) return;
     const fondu = consigne && 'jouer' in consigne ? consigne.fondu : FONDUS.entree;
     const ordre = cible === 'nuit' ? this.ordreDeReprise : 0;
@@ -289,7 +285,7 @@ export class PlaineScene extends Phaser.Scene {
   }
 
   private ordreDeLaPlaine(): number | null {
-    if (musique.courant === this.nuit) return ordreA(musique.position());
+    if (musique.courant === MORCEAUX.nuit) return ordreA(musique.position());
     return null;
   }
 
