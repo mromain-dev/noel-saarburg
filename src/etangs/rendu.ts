@@ -211,9 +211,70 @@ function decorDeCode(nom: NomDeDecor): LutinEnImage {
       return tasDeCode(18, 12, [PIERRE[1], PIERRE[3], PIERRE[5], NEIGE[5]]);
     case 'buisson':
       return tasDeCode(16, 12, [SAPIN[0], SAPIN[1], SAPIN[2], NEIGE[4]]);
+    case 'souche':
+    case 'buches':
+    case 'luge':
+      return tasDeCode(16, nom === 'luge' ? 8 : 11, [BOIS[0], BOIS[2], BOIS[4], NEIGE[4]]);
+    case 'lanterne': {
+      // Un poteau de bois et une lanterne allumée, en haut à droite.
+      const l = 11;
+      const h = 24;
+      const px = new Uint32Array(l * h);
+      for (let y = 0; y < h; y++) px[y * l + 2] = px[y * l + 3] = BOIS[y < 2 ? 4 : 2];
+      for (let x = 2; x < l - 1; x++) px[2 * l + x] = BOIS[3];
+      for (let y = 8; y < 13; y++) for (let x = 6; x < 10; x++) px[y * l + x] = y === 8 || y === 12 ? BOIS[0] : couleur(0xffd070);
+      return { l, h, px };
+    }
     default:
       return tasDeCode(nom === 'congere-longue' ? 24 : 18, 10, [NEIGE[1], NEIGE[3], NEIGE[5]]);
   }
+}
+
+/** Les objets du décor presque tout blancs, qui se perdraient sur la neige. */
+const BLANCS: ReadonlySet<NomDeDecor> = new Set<NomDeDecor>(['bonhomme', 'congere-ronde', 'congere-longue']);
+
+/**
+ * Un cerne d'un pixel autour des parties claires d'une image, sur les côtés et en haut (pas en bas : l'objet reste
+ * posé sur la neige). L'image grandit d'un pixel à gauche, à droite et en haut.
+ */
+function cerne(img: LutinEnImage, teinte: number): LutinEnImage {
+  const l = img.l + 2;
+  const h = img.h + 1;
+  const px = new Uint32Array(l * h);
+  for (let y = 0; y < img.h; y++) for (let x = 0; x < img.l; x++) px[(y + 1) * l + x + 1] = img.px[y * img.l + x];
+  const clair = (x: number, y: number): boolean => {
+    if (x < 0 || y < 0 || x >= img.l || y >= img.h) return false;
+    const k = img.px[y * img.l + x];
+    return k !== 0 && (k & 255) + ((k >>> 8) & 255) + ((k >>> 16) & 255) > 560;
+  };
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < l; x++) {
+      if (px[y * l + x]) continue;
+      const ix = x - 1;
+      const iy = y - 1;
+      if (clair(ix - 1, iy) || clair(ix + 1, iy) || clair(ix, iy + 1) || (iy > 0 && clair(ix, iy - 1))) px[y * l + x] = teinte;
+    }
+  return { l, h, px };
+}
+
+/** Le cœur allumé d'une lanterne : le milieu de ses pixels chauds et clairs (le haut de l'image s'il n'y en a pas). */
+function flammeDe(img: LutinEnImage): readonly [number, number] {
+  let sx = 0;
+  let sy = 0;
+  let n = 0;
+  for (let y = 0; y < img.h; y++)
+    for (let x = 0; x < img.l; x++) {
+      const k = img.px[y * img.l + x];
+      if (!k) continue;
+      const r = k & 255;
+      const g = (k >>> 8) & 255;
+      const b = (k >>> 16) & 255;
+      if (r < 170 || g < 110 || b > r * 0.75) continue;
+      sx += x;
+      sy += y;
+      n++;
+    }
+  return n ? [sx / n, sy / n] : [img.l / 2, 2];
 }
 
 /** Les cinq étoiles qui tournent sur le tableau : 9 × 9, quatre branches et quatre petites, qui scintillent. */
@@ -246,6 +307,8 @@ export class RenduDesEtangs {
   private readonly tex: MatieresEnImages;
   private readonly enfantImages: { directions: LutinEnImage[]; pirouette: LutinEnImage[]; pouf: LutinEnImage };
   private readonly decor = new Map<NomDeDecor, LutinEnImage>();
+  /** Les lanternes des poteaux de chaque tableau, à l'écran : là où leur lueur se pose. */
+  private readonly lampes: { x: number; y: number }[][];
   /** La neige qui tombe : des flocons à l'écran, en tableaux faits une fois. */
   private readonly neigeX = new Float32Array(90);
   private readonly neigeY = new Float32Array(90);
@@ -268,6 +331,7 @@ export class RenduDesEtangs {
       if (img) this.tex[nom] = img;
     }
     this.fonds = etat.etangs.map(() => null);
+    this.lampes = etat.etangs.map(() => []);
     this.profondeurs = etat.etangs.map(() => null);
     const e = images?.enfant;
     if (e) this.enfantImages = e;
@@ -295,7 +359,9 @@ export class RenduDesEtangs {
   private imageDuDecor(nom: NomDeDecor): LutinEnImage {
     let l = this.decor.get(nom);
     if (!l) {
-      l = this.images?.bords?.[nom] ?? decorDeCode(nom);
+      const image = this.images?.bords?.[nom];
+      // Le blanc sur le blanc : un fin cerne bleuté détache le bonhomme et la congère de la neige.
+      l = image ? (BLANCS.has(nom) ? cerne(image, NEIGE[1]) : image) : decorDeCode(nom);
       this.decor.set(nom, l);
     }
     return l;
@@ -570,6 +636,10 @@ export class RenduDesEtangs {
       const z = c.niveau;
       const bx = Math.round(ecranX(X, Y) - img.l / 2);
       const by = Math.round(ecranY(X, Y, z)) + 2;
+      if (d.nom === 'lanterne') {
+        const [lx, ly] = flammeDe(img);
+        this.lampes[index].push({ x: bx + lx, y: by - img.h + ly });
+      }
       for (let y = 0; y < img.h; y++)
         for (let x = 0; x < img.l; x++) {
           const k = img.px[y * img.l + x];
@@ -920,6 +990,14 @@ export class RenduDesEtangs {
     const t = e.etangs[index];
 
     if (this.effets) this.dessinerLaNeigeQuiTombe(pixels, prof, false);
+
+    // Les lanternes des poteaux : une lueur chaude qui respire à peine.
+    if (this.effets)
+      for (let k = 0; k < this.lampes[index].length; k++) {
+        const l = this.lampes[index][k];
+        const souffle = 0.03 * Math.sin(e.pas * 0.09 + k * 2.1) + 0.015 * Math.sin(e.pas * 0.31 + k);
+        this.poserLueur(pixels, prof, l.x, l.y + 3, 24, 0.46 + souffle);
+      }
 
     // Peter, sa lanterne et sa lueur.
     const peter = e.peter;

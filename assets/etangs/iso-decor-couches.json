@@ -1,0 +1,59 @@
+{
+  "palette": "assets/etangs/iso-decor.palette.json",
+  "total": 72,
+  "chaudes": 24,
+  "fondLarge": true,
+  "planches": [
+    {
+      "source": "assets/sources/etangs-iso-decor-gemini.jpg",
+      "rangees": [
+        {
+          "noms": [
+            "iso-sapin-petit",
+            "iso-sapin-grand",
+            "iso-bouleau",
+            "iso-roseaux"
+          ],
+          "hauteur": 30,
+          "hauteurs": {
+            "iso-sapin-petit": 20,
+            "iso-sapin-grand": 30,
+            "iso-bouleau": 28,
+            "iso-roseaux": 22
+          }
+        },
+        {
+          "noms": [
+            "iso-rocher",
+            "iso-souche",
+            "iso-bonhomme",
+            "iso-luge"
+          ],
+          "hauteur": 18,
+          "hauteurs": {
+            "iso-rocher": 14,
+            "iso-souche": 13,
+            "iso-bonhomme": 18,
+            "iso-luge": 10
+          }
+        },
+        {
+          "noms": [
+            "iso-lanterne",
+            "iso-congere",
+            "iso-buches",
+            "iso-buisson"
+          ],
+          "hauteur": 26,
+          "hauteurs": {
+            "iso-lanterne": 26,
+            "iso-congere": 11,
+            "iso-buches": 13,
+            "iso-buisson": 16
+          }
+        }
+      ]
+    }
+  ],
+  "couches": []
+}

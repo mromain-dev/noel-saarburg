@@ -95,7 +95,7 @@ Les prompts : [prompts-gemini.md](prompts-gemini.md), partie Z (en losange, le 2
 | --- | --- | --- |
 | La maquette (Z0), pour le ton | pas dans le jeu | reçue ; le dessin par code la suit |
 | Les matières en carrés (Z1) | 32 × 32 | reçues ; la neige, le bois, la pierre dans le jeu |
-| Le décor posé sur les cases (Z2) | 16 à 32 de haut | à faire ; en attendant, les bords de la partie Y |
+| Le décor posé sur les cases (Z2) | 10 à 30 de haut | reçu le 20 décembre : sapins, bouleau, rocher, souche, bonhomme de neige, luge, poteau-lanterne, congère, bûches, buisson (`iso-decor-couches.json`) ; les roseaux restent de côté |
 | Peter en diagonale, l'enfant qui saute et qui file (Z3) | 24 et 16 de haut | à faire ; en attendant, la partie Y et l'enfant de la partie T |
 | L'enfant en patins : huit directions, la pirouette, le « pouf » | 12 × 16 | dans le jeu |
 
@@ -129,7 +129,7 @@ L'enfant garde ses couleurs de l'intro (cheveux châtain clair).
 - **Le losange** (`src/etangs/iso.ts`) : la projection, la profondeur, et la poussée tournée de l'écran vers le monde (la flèche du haut pousse vers le fond).
 - **La glisse** (`src/etangs/glisse.ts`) : sur la glace, l'élan et le virage d'avant ; sur la neige, le bois, la pierre, on marche où l'on pousse ; la pente pousse vers le bas ; une marche de plus de 0,35 niveau est un mur, qui renvoie doucement (presque rien dans la neige, avec un « pouf ») ; le sol qui s'en va lance l'enfant (le tremplin) ; la pirouette fait un petit saut. Entre deux tableaux, on ne passe que par la glace (les chenaux).
 - **L'état** (`src/etangs/etat.ts`) : les traits des patins par tableau (16 points par case), Peter qui suit l'enfant le long de son chemin de berge, les étoiles, l'aide, la fin.
-- **L'image** (`src/etangs/rendu.ts`) : le fond de chaque tableau fait une fois à l'ouverture (environ 70 ms chacun), avec sa profondeur ; puis 0,5 ms par image. Les lutins se cachent derrière ce qui est devant eux. Les matières en images retenues : `MATIERES_CHOISIES`.
+- **L'image** (`src/etangs/rendu.ts`) : le fond de chaque tableau fait une fois à l'ouverture (environ 70 ms chacun), avec sa profondeur ; puis 0,5 ms par image. Les lutins se cachent derrière ce qui est devant eux. Les matières en images retenues : `MATIERES_CHOISIES`. Le décor en losange (Z2) : un bonhomme de neige, une luge, une souche, des bûches dans chaque tableau ; un poteau-lanterne à chaque chenal, dont la lueur chaude respire à peine (un effet) : de la lumière là où l'on passe d'un étang à l'autre.
 - **Les sons** (`EtangsScene`) : la lame sur la glace, le « pouf », le petit choc, l'atterrissage, une note de cloche par étoile ; la fin rend la main au fil (`halteFinie`).
 - **Les adresses** : `#etangs` ; `?etang=0|1|2` ouvre un tableau ; `?dessins` tout dessiné par code ; `?matieres=toutes|aucune|neige,glace…` pour comparer les matières ; `?banc` pour régler la glisse.
 - **Les tests** (`tests/etangs.test.ts`, 32 tests) : un joueur de test cherche son chemin de case en case et prend les treize étoiles (en partant de chacun des trois tableaux), de chaque case on rejoint le départ (aucun piège), et l'enfant y arrive vraiment ; jamais de mur traversé ni de sortie des tableaux (6 000 pas au hasard, réglages les plus forts du banc compris) ; la glisse (90 % gardés, la poussée, le virage, la neige, la pente, le tremplin, la marche, la pirouette) ; une étoile en hauteur ne se prend pas d'en bas ; les commandes (le doigt pousse droit vers lui) ; l'image sous 256 couleurs par ligne, avec les vraies images.

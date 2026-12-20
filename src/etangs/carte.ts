@@ -40,7 +40,13 @@ export type NomDeDecor =
   | 'congere-ronde'
   | 'congere-longue'
   | 'buisson'
-  | 'rocher';
+  | 'rocher'
+  | 'souche'
+  | 'bonhomme'
+  | 'luge'
+  | 'buches'
+  /** Un poteau et sa lanterne allumée : une lueur chaude sur la berge, près des chenaux. */
+  | 'lanterne';
 
 /** Un objet du décor, posé au milieu de sa case. */
 export interface Decor {
@@ -135,6 +141,10 @@ const PLANS: readonly Plan[] = [
       ['congere-ronde', 7, 9],
       ['buisson', 11, 8],
       ['congere-longue', 11, 6],
+      ['bonhomme', 10, 8],
+      ['luge', 1, 8],
+      ['souche', 9, 9],
+      ['lanterne', 11, 3],
     ],
     etoiles: [
       [4.5, 3.5],
@@ -177,6 +187,11 @@ const PLANS: readonly Plan[] = [
       ['rocher', 4, 9],
       ['buisson', 8, 9],
       ['congere-ronde', 11, 9],
+      ['bonhomme', 2, 9],
+      ['souche', 6, 9],
+      ['buches', 11, 8],
+      ['lanterne', 10, 0],
+      ['lanterne', 0, 6],
     ],
     etoiles: [
       [1.5, 1.5],
@@ -222,6 +237,10 @@ const PLANS: readonly Plan[] = [
       ['rocher', 3, 9],
       ['congere-longue', 6, 9],
       ['buisson', 11, 9],
+      ['bonhomme', 2, 7],
+      ['luge', 4, 8],
+      ['buches', 1, 1],
+      ['lanterne', 7, 8],
     ],
     etoiles: [
       [3.5, 4.5],
