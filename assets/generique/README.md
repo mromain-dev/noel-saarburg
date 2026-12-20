@@ -42,7 +42,7 @@ Une ligne par bloc, dans l'ordre où ils passeront. La session N6 en fera `credi
 | Capture | Titre | Studio | Année | Rôles imaginaires et leurs noms (au centre) | Photo (nom du développeur) |
 | --- | --- | --- | --- | --- | --- |
 | `jeu-shadow-of-the-beast` | Shadow of the Beast | Reflections / Psygnosis | 1989 | | |
-| `jeu-lotus-elan` | Lotus (à confirmer : Lotus Turbo Challenge 2 ou Lotus III) | Magnetic Fields / Gremlin | 1991 ou 1992 | | |
+| `jeu-lotus-elan` | Lotus Turbo Challenge 2 | Magnetic Fields / Gremlin | 1991 | | |
 | `jeu-spindizzy-worlds` | Spindizzy Worlds | Activision | 1990 | | |
 | `jeu-dyna-blaster` | Dyna Blaster | Hudson Soft / Ubi Soft | 1991 | | |
 | `jeu-turrican-2` | Turrican 2 | Factor 5 / Rainbow Arts | 1991 | | |
@@ -55,7 +55,7 @@ Six captures envoyées par Mathieu le 20 décembre 2026, rangées telles quelles
 | Fichier | Taille | Ce qu'on voit | Conversion |
 | --- | --- | --- | --- |
 | `jeu-shadow-of-the-beast` | 320 × 223 | la plaine, le héros face à la bête, la lune dans les nuages | `--entiere 1 --hauteur 223` (une photo d'écran en 405 × 282) |
-| `jeu-lotus-elan` | 320 × 200 | la Lotus jaune vue de face, sur fond noir | `--entiere 1 --hauteur 200`, la barre de défilement du téléphone effacée (`--effacer`, `--recopier`) |
+| `jeu-lotus-elan` | 320 × 200 | la Lotus jaune de Lotus Turbo Challenge 2 vue de face, sur fond noir (confirmé par Mathieu) | `--entiere 1 --hauteur 200`, la barre de défilement du téléphone effacée (`--effacer`, `--recopier`) |
 | `jeu-spindizzy-worlds` | 320 × 256 | le tutoriel, les dalles et les colonnes dorées | telle quelle |
 | `jeu-dyna-blaster` | 320 × 256 | l'écran titre, le château et ses bombes | telle quelle |
 | `jeu-turrican-2` | 304 × 227 | le héros sur les rochers orange, sous l'arche | `--entiere 1 --largeur 304 --hauteur 227` (la capture était doublée) |
