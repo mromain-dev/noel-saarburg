@@ -5,7 +5,16 @@ import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
 import { commandesVides, type DoigtDuVol, lireLesCommandes } from '../evasion/vol/commandes';
 import { type EtatDuVol, volNeuf } from '../evasion/vol/etat';
-import { type ImageEnCouleurs, NOMS_DE_LA_NAVETTE, NOMS_DU_DECOR, type NomDeLaNavette, type NomDuDecor, type NavetteEnImages, navetteEnImages } from '../evasion/vol/images';
+import {
+  type ImageEnCouleurs,
+  type ImagesDuVol,
+  NOMS_DE_LA_NAVETTE,
+  NOMS_DES_LUTINS,
+  NOMS_DU_DECOR,
+  type NavetteEnImages,
+  type NomDeLaNavette,
+  navetteEnImages,
+} from '../evasion/vol/images';
 import { RenduDuVol } from '../evasion/vol/rendu';
 import { RECIT_DE_LA_DEFAITE } from '../evasion/vol/textes';
 import { LES_TEMPS, type Temps } from '../evasion/vol/vagues';
@@ -75,7 +84,7 @@ export class EvasionScene extends Phaser.Scene {
     this.surcouche = this.textures.addCanvas('evasion', canvas)!;
     this.add.image(0, 0, 'evasion').setOrigin(0);
     const dessins = params.has('dessins');
-    this.rendu = new RenduDuVol(this.etat, dessins ? null : this.navetteEnImages(), dessins ? null : this.decorEnImages());
+    this.rendu = new RenduDuVol(this.etat, dessins ? null : this.navetteEnImages(), dessins ? null : this.imagesDuVol());
 
     // Le clavier se lit par place de touche (AZERTY et QWERTY jouent pareil).
     const bas = (e: KeyboardEvent) => {
@@ -122,14 +131,17 @@ export class EvasionScene extends Phaser.Scene {
     return navetteEnImages(images);
   }
 
-  /** Les bandes du décor dont l'image est convertie (les autres restent dessinées par code). */
-  private decorEnImages(): Partial<Record<NomDuDecor, ImageEnCouleurs>> {
-    const images: Partial<Record<NomDuDecor, ImageEnCouleurs>> = {};
-    for (const nom of NOMS_DU_DECOR) {
-      const img = this.lireLImage(`evasion-decor-${nom}`);
-      if (img) images[nom] = img;
-    }
-    return images;
+  /** Les images converties du décor et des lutins (ce qui manque reste dessiné par code). */
+  private imagesDuVol(): ImagesDuVol {
+    const lire = <N extends string>(noms: readonly N[], prefixe: string): Partial<Record<N, ImageEnCouleurs>> => {
+      const images: Partial<Record<N, ImageEnCouleurs>> = {};
+      for (const nom of noms) {
+        const img = this.lireLImage(`evasion-${prefixe}${nom}`);
+        if (img) images[nom] = img;
+      }
+      return images;
+    };
+    return { decor: lire(NOMS_DU_DECOR, 'decor-'), lutins: lire(NOMS_DES_LUTINS, 'vol-') };
   }
 
   /** Une image chargée, en mots de couleur ; rien si elle n'est pas là. */

@@ -5,18 +5,40 @@
     {
       "source": "assets/sources/vol-navette-roulis-gemini.jpg",
       "rangees": [
-        { "noms": ["navette-roulis-1", "navette-roulis-2", "navette-roulis-3", "navette-roulis-4", "navette-roulis-5"], "hauteur": 36 },
-        { "noms": ["navette-looping-1", "navette-looping-2", "navette-looping-3", "navette-looping-4"], "hauteur": 48 },
-        { "noms": ["navette-looping-5", "navette-looping-6", "navette-looping-7", "navette-looping-8"], "hauteur": 47 },
-        { "noms": ["navette-panne"], "hauteur": 29 }
-      ]
-    },
-    {
-      "source": "assets/sources/vol-bonbons-gemini.jpg",
-      "rangees": [
-        { "noms": ["vol-papillote-1", "vol-papillote-2", "vol-sucette-1", "vol-sucette-2"], "hauteur": 30, "hauteurs": { "vol-papillote-1": 14, "vol-papillote-2": 14 } },
-        { "noms": ["vol-corbeau-1", "vol-corbeau-2", "vol-ombre", "vol-ombre-nue"], "hauteur": 32, "hauteurs": { "vol-corbeau-1": 18, "vol-corbeau-2": 18 } },
-        { "noms": ["vol-chapeau", "vol-papillote-verte-1", "vol-papillote-verte-2", "vol-sucette-rouge"], "hauteur": 14, "hauteurs": { "vol-chapeau": 7, "vol-sucette-rouge": 30 } }
+        {
+          "noms": [
+            "navette-roulis-1",
+            "navette-roulis-2",
+            "navette-roulis-3",
+            "navette-roulis-4",
+            "navette-roulis-5"
+          ],
+          "hauteur": 36
+        },
+        {
+          "noms": [
+            "navette-looping-1",
+            "navette-looping-2",
+            "navette-looping-3",
+            "navette-looping-4"
+          ],
+          "hauteur": 48
+        },
+        {
+          "noms": [
+            "navette-looping-5",
+            "navette-looping-6",
+            "navette-looping-7",
+            "navette-looping-8"
+          ],
+          "hauteur": 47
+        },
+        {
+          "noms": [
+            "navette-panne"
+          ],
+          "hauteur": 29
+        }
       ]
     }
   ]

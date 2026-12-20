@@ -35,7 +35,7 @@ import {
   premierPlanDuVol,
   type Toile,
 } from './dessins';
-import { type ImageEnCouleurs, type NavetteEnImages, type NomDuDecor, type PoseDeLaNavette, decorEnImages, imageDeLaPose } from './images';
+import { type ImagesDuVol, type NavetteEnImages, type PoseDeLaNavette, decorEnImages, imageDeLaPose, lutinsEnImages } from './images';
 import { calculerLaNavette } from './navette3d';
 import { DEFILEMENT, DUREE_DE_L_ECLAT } from './vol';
 import { DUREE, LES_TEMPS, type Temps } from './vagues';
@@ -266,12 +266,13 @@ export class RenduDuVol {
   constructor(
     private readonly etat: EtatDuVol,
     images: NavetteEnImages | null = null,
-    imagesDuDecor: Partial<Record<NomDuDecor, ImageEnCouleurs>> | null = null,
+    autres: ImagesDuVol | null = null,
   ) {
     this.decor = decorDuVol();
-    if (imagesDuDecor) decorEnImages(this.decor, imagesDuDecor);
+    if (autres?.decor) decorEnImages(this.decor, autres.decor);
     this.devant = premierPlanDuVol();
     this.lutins = lutinsDuVol();
+    if (autres?.lutins) lutinsEnImages(this.lutins, autres.lutins);
     this.navette = images ?? calculerLaNavette();
     for (let i = 0; i < ETOILES; i++) {
       this.etoiles[i * 2] = hache(i * 2 + 1) % W;
@@ -536,12 +537,24 @@ export class RenduDuVol {
         return;
       }
       if (en.sorte === 'papillote') {
-        const p = L.papillote[(en.age >> 2) & 1];
-        poserLaToile(pixels, p.toile, COULEURS_DES_PAPILLOTES[rang & 3], x, y, false, blanc);
+        const images = L.papillotes;
+        if (images) {
+          const p = images[rang % images.length][(en.age >> 2) & 1];
+          poserLaToile(pixels, p.toile, p.teintes, x, y, false, blanc);
+        } else {
+          const p = L.papillote[(en.age >> 2) & 1];
+          poserLaToile(pixels, p.toile, COULEURS_DES_PAPILLOTES[rang & 3], x, y, false, blanc);
+        }
       } else {
         // La sucette se pose par son disque : le bâton pend dessous.
-        const p = L.sucette[(en.age >> 3) & 3];
-        poserLaToile(pixels, p.toile, COULEURS_DES_SUCETTES[rang % 3], x, y + 5, false, blanc);
+        const images = L.sucettes;
+        if (images) {
+          const p = images[rang % images.length][(en.age >> 3) & 3];
+          poserLaToile(pixels, p.toile, p.teintes, x, y + 5, false, blanc);
+        } else {
+          const p = L.sucette[(en.age >> 3) & 3];
+          poserLaToile(pixels, p.toile, COULEURS_DES_SUCETTES[rang % 3], x, y + 5, false, blanc);
+        }
       }
       return;
     }

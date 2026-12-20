@@ -4,15 +4,18 @@ import { describe, expect, it } from 'vitest';
 import { H, W } from '../src/config';
 import { premierEcran } from '../src/core/depart';
 import { commandesVides, lireLesCommandes } from '../src/evasion/vol/commandes';
-import { decorDuVol, premierPlanDuVol } from '../src/evasion/vol/dessins';
+import { decorDuVol, lutinsDuVol, premierPlanDuVol } from '../src/evasion/vol/dessins';
 import { type EtatDuVol, entrerDansLeTemps, rangDuRoulis, volNeuf } from '../src/evasion/vol/etat';
 import {
   type ImageEnCouleurs,
   NOMS_DE_LA_NAVETTE,
+  NOMS_DES_LUTINS,
   NOMS_DU_DECOR,
   type NomDeLaNavette,
   type NomDuDecor,
+  type NomDuLutin,
   decorEnImages,
+  lutinsEnImages,
   imageDeLaPose,
   navetteEnImages,
   rangDuLooping,
@@ -66,6 +69,13 @@ function imagesDuDecor(): Partial<Record<NomDuDecor, ImageEnCouleurs>> {
   return images;
 }
 
+/** Les bonbons, les corbeaux et les ombres en images (assets/evasion/vol-*.png, de la planche X3). */
+function imagesDesLutins(): Partial<Record<NomDuLutin, ImageEnCouleurs>> {
+  const images: Partial<Record<NomDuLutin, ImageEnCouleurs>> = {};
+  for (const nom of NOMS_DES_LUTINS) images[nom] = lirePng(`assets/evasion/vol-${nom}.png`);
+  return images;
+}
+
 /** Remplit l'écran : un bonbon de chaque sorte, une ombre qui guette, une ombre défaite, un bonbon qui éclate, des tirs. */
 function remplir(e: EtatDuVol): void {
   const poser = (i: number, sorte: 'papillote' | 'sucette' | 'ombre', phase: EtatDuVol['ennemis'][number]['phase'], x: number, y: number) =>
@@ -96,12 +106,13 @@ describe('Le vol : l’écran dessiné par code', () => {
       const poses = navette();
       expect(poses).not.toBeNull();
       const decor = imagesDuDecor();
+      const lutins = imagesDesLutins();
       for (const avecImages of [true, false])
         for (const temps of LES_TEMPS)
           for (const dans of [0, 10, ATTENTE_DE_LA_SORTIE + 30, Math.floor(DUREE[temps] / 2), DUREE[temps] - 1]) {
             const e = auTemps(temps, dans);
             if (temps !== 'ciel') remplir(e);
-            const rendu = new RenduDuVol(e, avecImages ? poses : null, avecImages ? decor : null);
+            const rendu = new RenduDuVol(e, avecImages ? poses : null, avecImages ? { decor, lutins } : null);
             const { mots, octets } = image();
             rendu.dessiner(mots, 0.5);
             for (let i = 0; i < COTE; i++) if (mots[i] >>> 24 !== 255) throw new Error(`pixel vide en ${i % W}, ${Math.floor(i / W)} (${temps}, ${dans})`);
@@ -225,6 +236,31 @@ describe('Le vol : l’écran dessiné par code', () => {
     const coupes = toits.coupes!.reduce((n, c) => n + c, 0);
     expect(coupes).toBeGreaterThan(10);
     expect(coupes).toBeLessThan(toits.toile.l / 2);
+  });
+
+  it('les bonbons en images : trois couleurs de papillotes et de sucettes, chacune à sa place ; les ombres, les corbeaux', () => {
+    const L = lutinsDuVol();
+    const dessinees = { corbeau: L.corbeau, ombre: L.ombre, chapeau: L.chapeau };
+    lutinsEnImages(L, imagesDesLutins());
+    expect(L.papillotes!.length).toBe(3);
+    expect(L.sucettes!.length).toBe(3);
+    for (const v of L.papillotes!) expect(v.length).toBe(2);
+    for (const v of L.sucettes!) expect(v.length).toBe(4);
+    expect(L.corbeau).not.toBe(dessinees.corbeau);
+    expect(L.ombre).not.toBe(dessinees.ombre);
+    expect(L.chapeau.length).toBe(8);
+    // La papillote violette est la rouge, tournée sur le cercle des couleurs : même dessin, d'autres teintes.
+    expect(L.papillotes![2][0].toile).toBe(L.papillotes![0][0].toile);
+    expect(Array.from(L.papillotes![2][0].teintes)).not.toEqual(Array.from(L.papillotes![0][0].teintes));
+    // Deux papillotes voisines n'ont pas la même couleur à l'écran.
+    const e = auTemps('sarre', 100);
+    const poser = (i: number, x: number) => Object.assign(e.ennemis[i], { actif: true, sorte: 'papillote', phase: 'vole', x, y: 100, y0: 100, age: 0, compte: 0, touche: 0 });
+    poser(0, 200);
+    poser(1, 260);
+    const rendu = new RenduDuVol(e, null, { lutins: imagesDesLutins() });
+    const { mots } = image();
+    rendu.dessiner(mots);
+    expect(mots[100 * W + 200]).not.toBe(mots[100 * W + 260]);
   });
 
   it('dans « Le ciel », le jour se lève : le haut du ciel s’éclaircit et bleuit', () => {

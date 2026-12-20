@@ -9,7 +9,7 @@
  * au nez en bas à droite (8), en passant par le haut et sur le dos.
  */
 
-import type { Bande, DecorDuVol } from './dessins';
+import { type Bande, type DecorDuVol, type Lutin, type LutinsDuVol, type Toile, huitAngles } from './dessins';
 import type { Pose } from './etat';
 
 /** Une image en couleurs : des mots de 32 bits RGBA (petit-boutiste) ; opacité sous la moitié : rien. */
@@ -265,4 +265,116 @@ export function decorEnImages(decor: DecorDuVol, images: Partial<Record<NomDuDec
       bandes[i] = n;
     }
   }
+}
+
+// ---------- Les bonbons, les corbeaux et les ombres en images ----------
+
+/** Les images de la planche X3 (assets/evasion/vol-<nom>.png, `npm run couches -- assets/evasion/bonbons-couches.json`). */
+export const NOMS_DES_LUTINS = [
+  'papillote-1',
+  'papillote-2',
+  'papillote-verte-1',
+  'papillote-verte-2',
+  'sucette-1',
+  'sucette-2',
+  'sucette-rouge',
+  'corbeau-1',
+  'corbeau-2',
+  'ombre',
+  'ombre-nue',
+  'chapeau',
+] as const;
+export type NomDuLutin = (typeof NOMS_DES_LUTINS)[number];
+
+/** Toutes les images du vol, sauf la navette : chacune remplace son dessin quand elle est là. */
+export interface ImagesDuVol {
+  decor?: Partial<Record<NomDuDecor, ImageEnCouleurs>>;
+  lutins?: Partial<Record<NomDuLutin, ImageEnCouleurs>>;
+}
+
+/** Une image en toile de numéros et sa famille, comme un dessin (rien si plus de 255 teintes). */
+export function toileDe(img: ImageEnCouleurs): { toile: Toile; teintes: Int32Array } | null {
+  const px = new Uint8Array(img.l * img.h);
+  const rangs = new Map<number, number>();
+  const teintes: number[] = [0];
+  for (let i = 0; i < px.length; i++) {
+    const c = img.px[i];
+    if (c >>> 24 < 128) continue;
+    const mot = (c | 0xff000000) | 0;
+    let k = rangs.get(mot);
+    if (k === undefined) {
+      k = teintes.length;
+      if (k > 255) return null;
+      rangs.set(mot, k);
+      teintes.push(mot);
+    }
+    px[i] = k;
+  }
+  return { toile: { l: img.l, h: img.h, px }, teintes: Int32Array.from(teintes) };
+}
+
+function lutinDe(img: ImageEnCouleurs | undefined): Lutin | null {
+  const t = img ? toileDe(img) : null;
+  return t ? { toile: t.toile, teintes: t.teintes } : null;
+}
+
+/** Une famille dont chaque teinte a tourné de `degres` sur le cercle des couleurs (le rouge devient violet…). */
+export function tournerLesTeintes(f: Int32Array, degres: number): Int32Array {
+  const r = new Int32Array(f.length);
+  for (let i = 1; i < f.length; i++) {
+    const c = f[i];
+    let rr = (c & 255) / 255;
+    let gg = ((c >>> 8) & 255) / 255;
+    let bb = ((c >>> 16) & 255) / 255;
+    const max = Math.max(rr, gg, bb);
+    const min = Math.min(rr, gg, bb);
+    const l = (max + min) / 2;
+    const d = max - min;
+    if (d < 0.08) {
+      r[i] = c;
+      continue;
+    }
+    const s = d / (1 - Math.abs(2 * l - 1));
+    let h = max === rr ? ((gg - bb) / d) % 6 : max === gg ? (bb - rr) / d + 2 : (rr - gg) / d + 4;
+    h = (((h * 60 + degres) % 360) + 360) % 360;
+    const cc = (1 - Math.abs(2 * l - 1)) * s;
+    const x = cc * (1 - Math.abs(((h / 60) % 2) - 1));
+    const m = l - cc / 2;
+    [rr, gg, bb] = h < 60 ? [cc, x, 0] : h < 120 ? [x, cc, 0] : h < 180 ? [0, cc, x] : h < 240 ? [0, x, cc] : h < 300 ? [x, 0, cc] : [cc, 0, x];
+    const v = (n: number) => Math.max(0, Math.min(255, Math.round((n + m) * 255)));
+    r[i] = ((255 << 24) | (v(bb) << 16) | (v(gg) << 8) | v(rr)) | 0;
+  }
+  return r;
+}
+
+/**
+ * Remplace les lutins dessinés par ceux de la planche, quand toutes leurs images sont là : les papillotes en trois
+ * couleurs (rouge, verte, et violette, tirée de la rouge), les sucettes en trois (rose, rouge, et violette), les
+ * corbeaux, l'ombre, le chapeau en huit angles. Une sorte dont une image manque garde son dessin.
+ */
+export function lutinsEnImages(L: LutinsDuVol, images: Partial<Record<NomDuLutin, ImageEnCouleurs>>): void {
+  const p1 = lutinDe(images['papillote-1']);
+  const p2 = lutinDe(images['papillote-2']);
+  const v1 = lutinDe(images['papillote-verte-1']);
+  const v2 = lutinDe(images['papillote-verte-2']);
+  if (p1 && p2 && v1 && v2) {
+    const violette = (l: Lutin): Lutin => ({ toile: l.toile, teintes: tournerLesTeintes(l.teintes, -85) });
+    L.papillotes = [[p1, p2], [v1, v2], [violette(p1), violette(p2)]];
+  }
+  const s1 = lutinDe(images['sucette-1']);
+  const s2 = lutinDe(images['sucette-2']);
+  const sr = lutinDe(images['sucette-rouge']);
+  if (s1 && s2 && sr) {
+    const violette = (l: Lutin): Lutin => ({ toile: l.toile, teintes: tournerLesTeintes(l.teintes, -70) });
+    L.sucettes = [[s1, s2, s1, s2], [sr, sr, sr, sr], [violette(s1), violette(s2), violette(s1), violette(s2)]];
+  }
+  const c1 = lutinDe(images['corbeau-1']);
+  const c2 = lutinDe(images['corbeau-2']);
+  if (c1 && c2) L.corbeau = [c1, c2];
+  const o = lutinDe(images.ombre);
+  if (o) L.ombre = o;
+  const on = lutinDe(images['ombre-nue']);
+  if (on) L.ombreNue = on;
+  const ch = lutinDe(images.chapeau);
+  if (ch) L.chapeau = huitAngles(ch.toile, ch.teintes);
 }

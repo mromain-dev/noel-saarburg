@@ -1,0 +1,58 @@
+{
+  "palette": "assets/evasion/bonbons.palette.json",
+  "tailles": "assets/evasion/bonbons-tailles.json",
+  "total": 40,
+  "chaudes": 16,
+  "fixes": [
+    "#eeeeff"
+  ],
+  "fondLarge": true,
+  "planches": [
+    {
+      "source": "assets/sources/vol-bonbons-gemini.jpg",
+      "rangees": [
+        {
+          "noms": [
+            "vol-papillote-1",
+            "vol-papillote-2",
+            "vol-sucette-1",
+            "vol-sucette-2"
+          ],
+          "hauteur": 30,
+          "hauteurs": {
+            "vol-papillote-1": 14,
+            "vol-papillote-2": 14
+          }
+        },
+        {
+          "noms": [
+            "vol-corbeau-1",
+            "vol-corbeau-2",
+            "vol-ombre",
+            "vol-ombre-nue"
+          ],
+          "hauteur": 32,
+          "hauteurs": {
+            "vol-corbeau-1": 22,
+            "vol-corbeau-2": 22
+          }
+        },
+        {
+          "noms": [
+            "vol-chapeau",
+            "vol-papillote-verte-1",
+            "vol-papillote-verte-2",
+            "vol-sucette-rouge"
+          ],
+          "hauteur": 14,
+          "hauteurs": {
+            "vol-chapeau": 7,
+            "vol-sucette-rouge": 30,
+            "vol-papillote-verte-1": 14,
+            "vol-papillote-verte-2": 14
+          }
+        }
+      ]
+    }
+  ]
+}

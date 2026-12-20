@@ -882,6 +882,12 @@ export interface LutinsDuVol {
   papillote: Lutin[];
   /** La grosse sucette sur son bâton : quatre poses (la spirale tourne). Ses teintes : `COULEURS_DES_SUCETTES`. */
   sucette: Lutin[];
+  /**
+   * Les bonbons en images, quand la planche est là : une liste par couleur, chacune avec ses poses et ses teintes
+   * (le bonbon prend la couleur de sa place). Ils remplacent alors `papillote` et `sucette`.
+   */
+  papillotes?: Lutin[][];
+  sucettes?: Lutin[][];
   /** Le corbeau : ailes en haut, ailes en bas (regarde vers la gauche). */
   corbeau: Lutin[];
   /** L'ombre à chapeau, pendue aux pattes du corbeau. */
