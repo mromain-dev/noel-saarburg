@@ -2,18 +2,18 @@ import { valables } from './memoireDuBanc';
 import { RELIEF_DU_JEU, type ReglagesDuRelief } from '../gfx/relief';
 
 /**
- * Le banc du relief : des interrupteurs par-dessus la ville, pour juger à l'œil les quatre essais de src/gfx/relief.ts
- * (les creux, la parallaxe, la neige qui tient, les ombres du relief), dans le vrai jeu, et le temps de calcul de l'image.
+ * Le banc du relief : des interrupteurs par-dessus la ville, pour juger à l'œil les essais de src/gfx/relief.ts
+ * (les creux, la parallaxe, la neige qui tient), dans le vrai jeu, et le temps de calcul de l'image.
+ * Les ombres du relief n'y sont plus depuis le 20 décembre 2026 : invisibles dans la ville, retirées.
  * Il ne s'ouvre qu'avec l'adresse « ?banc#ville » ; « &relief=creux,parallaxe » allume des essais dès le départ.
  * Les réglages se gardent d'une visite à l'autre (dans le navigateur).
  */
 
-type Interrupteur = 'creux' | 'parallaxe' | 'neige' | 'ombres';
+type Interrupteur = 'creux' | 'parallaxe' | 'neige';
 const INTERRUPTEURS: readonly { cle: Interrupteur; nom: string; aide: string }[] = [
   { cle: 'creux', nom: 'Creux', aide: 'le fond des joints et des fenêtres reçoit moins de lumière' },
   { cle: 'parallaxe', nom: 'Parallaxe', aide: 'en marchant, ce qui est en retrait glisse derrière ce qui avance' },
   { cle: 'neige', nom: 'Neige qui tient', aide: 'la neige s’entasse sur les appuis, les poutres, les corniches' },
-  { cle: 'ombres', nom: 'Ombres du relief', aide: 'ce qui avance cache la lanterne et les lampes à ce qui est derrière' },
 ];
 
 const MEMOIRE = 'banc-du-relief';
@@ -131,7 +131,7 @@ export function ouvrirLeBancDuRelief(reglages: ReglagesDuRelief, mesure: () => n
   // Copier les réglages, pour les renvoyer dans la conversation.
   banc.querySelector('[data-copier]')!.addEventListener('click', async () => {
     const oui = (v: boolean) => (v ? 'oui' : 'non');
-    const texte = `Relief : creux ${oui(reglages.creux)}, parallaxe ${oui(reglages.parallaxe)}, neige qui tient ${oui(reglages.neige)}, ombres du relief ${oui(reglages.ombres)} ; profondeur ${reglages.profondeur} px ; force des creux ${reglages.forceDesCreux.toFixed(2).replace('.', ',')} ; neige tombée ${reglages.neigeTombee === null ? 'avec le temps' : `${Math.round(reglages.neigeTombee * 100)} %`} ; ${mesure().toFixed(1).replace('.', ',')} ms par image.`;
+    const texte = `Relief : creux ${oui(reglages.creux)}, parallaxe ${oui(reglages.parallaxe)}, neige qui tient ${oui(reglages.neige)} ; profondeur ${reglages.profondeur} px ; force des creux ${reglages.forceDesCreux.toFixed(2).replace('.', ',')} ; neige tombée ${reglages.neigeTombee === null ? 'avec le temps' : `${Math.round(reglages.neigeTombee * 100)} %`} ; ${mesure().toFixed(1).replace('.', ',')} ms par image.`;
     const message = banc.querySelector<HTMLElement>('[data-message]')!;
     try {
       await navigator.clipboard.writeText(texte);

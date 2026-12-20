@@ -546,8 +546,6 @@ export class RenduDeLaVille {
         const normales = tampon ? (dessinees ?? normalesDe(image)) : null;
         // Le banc du relief (src/gfx/relief.ts) : seulement la nuit, sur les faces qui ont une carte de relief dessinée.
         const carteVue = tampon && carte ? carte : null;
-        const numero = carteVue ? tampon!.numeroDuRelief(carteVue) : -1;
-        const cote = DIRECTIONS.indexOf(face.cote);
         const occ = carteVue && R.creux ? creux(carteVue, R.profondeur) : null;
         const seuils = carteVue && R.neige ? neigeDesRebords(carteVue, R.profondeur) : null;
         const avecParallaxe = carteVue !== null && R.parallaxe;
@@ -608,13 +606,7 @@ export class RenduDeLaVille {
               tampon.ref[i] = indice;
               tampon.u[i] = p.u;
               tampon.v[i] = (y + 0.5 - haut) / (bas - haut);
-              if (carteVue) {
-                tampon.carte[i] = numero;
-                tampon.tx[i] = j % L;
-                tampon.ty[i] = (j / L) | 0;
-                tampon.cote[i] = cote;
-                if (occ) tampon.creux[i] = occ[j];
-              }
+              if (occ) tampon.creux[i] = occ[j];
             } else poser(x, y, this.voile(this.teintes, reg, nuit));
           }
         }
