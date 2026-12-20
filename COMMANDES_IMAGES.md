@@ -43,6 +43,7 @@ Dans l'ordre de [PLAN_NOEL.md](PLAN_NOEL.md), partie 8.
 | 17 | `plaine-ombres-gemini.jpg` | partie U, U7 | aucune | reçue (13 décembre 2026, faite avec Gemini par Mathieu) ; dans le jeu |
 | 18 | `plaine-bonhomme-gemini.jpg` | partie U, U8 | `plaine-peter-gemini.jpg` | reçue (13 décembre 2026, faite avec Gemini par Mathieu) ; dans le jeu |
 | 19 | `etangs-cartes-gemini.jpg` | partie Y, Y1 | aucune | reçue, à juger (20 décembre 2026) |
+| 20 | `etangs-bords-gemini.jpg` | partie Y, Y2 | `peter-poses-canva.png` | reçue, à juger (20 décembre 2026) |
 
 Les commandes 14 à 16 refont les 9 à 11 en plus étrange (Mathieu, 13 décembre : « jouons avec l'étrangeté »). Les premières images sont bonnes et restent en place : ne pas les écraser. Joindre la première image pour garder le même style, la même taille et la même disposition, et relire le prompt, qui a changé. L'herbe (8) ne se refait pas : ses lucioles seront faites par le jeu.
 
