@@ -44,10 +44,10 @@ Dans l'ordre de [PLAN_NOEL.md](PLAN_NOEL.md), partie 8.
 | 18 | `plaine-bonhomme-gemini.jpg` | partie U, U8 | `plaine-peter-gemini.jpg` | reçue (13 décembre 2026, faite avec Gemini par Mathieu) ; dans le jeu |
 | 19 | `etangs-cartes-gemini.jpg` | partie Y, Y1 | aucune | reçue (20 décembre 2026) ; convertie (en réserve) |
 | 20 | `etangs-bords-gemini.jpg` | partie Y, Y2 | `peter-poses-canva.png` | reçue (20 décembre 2026) ; convertie ; dans le jeu |
-| 21 | `etangs-iso-maquette-gemini.jpg` | partie Z, Z0 | aucune | à faire (les étangs en isométrique, 20 décembre 2026) |
-| 22 | `etangs-iso-matieres-gemini.jpg` | partie Z, Z1 | `etangs-iso-maquette-gemini.jpg` | à faire, après la 21 |
-| 23 | `etangs-iso-decor-gemini.jpg` | partie Z, Z2 | `etangs-iso-maquette-gemini.jpg`, `etangs-bords-gemini.jpg` | à faire, après la 21 |
-| 24 | `etangs-iso-peter-gemini.jpg` | partie Z, Z3 | `etangs-iso-maquette-gemini.jpg`, `etangs-bords-gemini.jpg`, `etangs-enfant-gemini.jpg` | à faire, après la 21 |
+| 21 | `etangs-iso-maquette-gemini.jpg` | partie Z, Z0 | aucune | reçue (20 décembre 2026) ; le modèle du dessin par code (la terre en couches, le halo de la lune, le bandeau doré) |
+| 22 | `etangs-iso-matieres-gemini.jpg` | partie Z, Z1 | `etangs-iso-maquette-gemini.jpg` | reçue (20 décembre 2026) ; convertie ; la neige, le bois et la pierre dans le jeu (la glace et les tranches restent au code) |
+| 23 | `etangs-iso-decor-gemini.jpg` | partie Z, Z2 | `etangs-iso-maquette-gemini.jpg`, `etangs-bords-gemini.jpg` | à faire |
+| 24 | `etangs-iso-peter-gemini.jpg` | partie Z, Z3 | `etangs-iso-maquette-gemini.jpg`, `etangs-bords-gemini.jpg`, `etangs-enfant-gemini.jpg` | à faire |
 
 Les commandes 21 à 24 refont les étangs en isométrique (Mathieu, 20 décembre : « c'est de l'isométrique en 2D »). Le jeu dessine lui-même les cases en losange : Gemini ne fait que des matières en carrés, le décor et les personnages. Lire d'abord le haut de la partie Z. Pousser ces images sur la branche `images-etangs-iso` (voir le message de lancement dans la partie Z), pas sur `main`.
 

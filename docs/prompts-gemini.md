@@ -1957,8 +1957,8 @@ Ce que l'enfant reçoit ici : le droit de jouer, pour rien, dans un petit monde 
 
 | Ordre | Fichier | Sujet | Disposition | Format | Image à joindre | Taille dans le jeu | État |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Z0 | `etangs-iso-maquette-gemini.jpg` | une maquette d'un tableau, pour le ton | une seule image | 16:9 | aucune | pas dans le jeu (modèle pour Z1 à Z3) | à faire |
-| Z1 | `etangs-iso-matieres-gemini.jpg` | huit matières en carrés : quatre dessus, quatre tranches | 2 rangées de 4 | 16:9 | `etangs-iso-maquette-gemini.jpg` | 32 × 32 chacune | à faire |
+| Z0 | `etangs-iso-maquette-gemini.jpg` | une maquette d'un tableau, pour le ton | une seule image | 16:9 | aucune | pas dans le jeu (modèle pour Z1 à Z3) | reçue le 20 décembre ; le dessin par code la suit |
+| Z1 | `etangs-iso-matieres-gemini.jpg` | huit matières en carrés : quatre dessus, quatre tranches | 2 rangées de 4 | 16:9 | `etangs-iso-maquette-gemini.jpg` | 32 × 32 chacune | reçue le 20 décembre ; neige, bois, pierre retenus |
 | Z2 | `etangs-iso-decor-gemini.jpg` | douze objets posés sur les cases | 3 rangées de 4 | 4:3 | `etangs-iso-maquette-gemini.jpg`, `etangs-bords-gemini.jpg` | de 16 à 32 de haut | à faire |
 | Z3 | `etangs-iso-peter-gemini.jpg` | Peter en quatre diagonales, debout et marchant ; l'enfant qui saute et qui file | 3 rangées de 4 | 4:3 | `etangs-iso-maquette-gemini.jpg`, `etangs-bords-gemini.jpg`, `etangs-enfant-gemini.jpg` | Peter 24 de haut, l'enfant 16 | à faire |
 
@@ -2051,4 +2051,4 @@ Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien net
 
 ### La conversion
 
-Pour Claude, à la réception. Les planches se découpent par `npm run couches -- assets/etangs/iso-couches.json` (à écrire à la réception, sur le modèle de `assets/etangs/couches.json`) : les matières en 32 × 32 (`iso-glace`, `iso-neige`, `iso-bois`, `iso-pierre`, `iso-tranche-berge`, `iso-tranche-glace`, `iso-tranche-bois`, `iso-tranche-pierre`), le décor à sa hauteur de jeu, Peter en 24 de haut, l'enfant en 16, sur la palette des étangs. Le jeu prend chaque image dès qu'elle est là ; une image qui manque laisse le dessin fait par code.
+Pour Claude, à la réception. Les matières (Z1) se découpent par `npm run couches -- assets/etangs/iso-couches.json` (fait le 20 décembre : huit zones prises à l'intérieur des carrés, palette de 56 couleurs, `assets/etangs/iso.palette.json`). Retenu à l'œil : la neige, le bois et la pierre ; la glace de Gemini répétait sa fêlure sur chaque case, elle reste au code (`MATIERES_CHOISIES`, `src/etangs/rendu.ts` ; `?matieres=toutes` pour la revoir). Z2 et Z3 s'ajouteront au même fichier, en planches : les matières en 32 × 32 (`iso-glace`, `iso-neige`, `iso-bois`, `iso-pierre`, `iso-tranche-berge`, `iso-tranche-glace`, `iso-tranche-bois`, `iso-tranche-pierre`), le décor à sa hauteur de jeu, Peter en 24 de haut, l'enfant en 16, sur la palette des étangs. Le jeu prend chaque image dès qu'elle est là ; une image qui manque laisse le dessin fait par code.

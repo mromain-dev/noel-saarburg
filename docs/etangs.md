@@ -1,7 +1,7 @@
 # Les étangs gelés (épreuve 3, la toupie)
 
 En réserve depuis le 2 décembre 2026 ([mondes.md](mondes.md)), retenue le 6 décembre 2026 pour le fil ([progression.md](progression.md)).
-Lot 7 de [PLAN_FIL.md](../PLAN_FIL.md). L'étape 1 est faite : la glisse, sur un étang d'essai (`#etangs`).
+Lot 7 de [PLAN_FIL.md](../PLAN_FIL.md). Refaits en losange le 20 décembre 2026, à la demande de Mathieu (« ça ne ressemble pas à Spindizzy Worlds : c'est de l'isométrique en 2D ») : trois tableaux jouables de bout en bout (`#etangs`).
 
 ## En bref
 
@@ -20,7 +20,8 @@ La ligne de la voix, avant la disquette 4 : « Tu sais patiner ? Moi oui. Regard
 
 - **Glisser.** La direction donne une poussée, pas une vitesse. Sans rien toucher, on continue tout droit, longtemps.
 - **Virer.** On tourne en penchant : plus on va vite, plus le virage est large.
-- **S'arrêter.** Il n'y a pas de frein. On s'arrête contre une congère de la rive (un « pouf », de la neige qui vole), ou en tournant en rond.
+- **S'arrêter.** Il n'y a pas de frein sur la glace. On s'arrête en montant sur la neige (on y marche, on n'y glisse pas), ou contre une berge (un rebond doux, un « pouf » de neige qui vole), ou en tournant en rond.
+- **Monter, sauter** (depuis le 20 décembre). Les cases ont plusieurs hauteurs. Une pente se monte et se descend (le toboggan de glace fait filer) ; une marche trop haute est un mur doux ; d'une marche plus basse, l'enfant saute et retombe. Le tremplin le lance en l'air. Jamais de vide : le bord d'un tableau est un mur, sauf les chenaux.
 - **Tournoyer.** Agir fait une pirouette : on garde son élan, on change de sens d'un coup. C'est la toupie.
 - **Ramasser les étoiles** : on passe dessus. Elles tintent, chacune sa note.
 
@@ -48,12 +49,15 @@ La ligne de la voix, avant la disquette 4 : « Tu sais patiner ? Moi oui. Regard
 
 ## L'écran
 
-- 320 × 256, vue de dessus, un peu penchée. Pas de vue en losange : la glisse se lit mieux à plat, et le code reste simple.
-- L'enfant fait 12 × 16 pixels. Son ombre est sous lui : elle dit où il est quand il tournoie.
-- En haut : les étoiles ramassées, en petites lumières. Rien d'autre.
-- La glace reflète la lune et la lanterne (`src/gfx/lumiere.ts`, les reflets). Les traits des patins sont une couche à part, gardée pour tout l'étang.
-- Ce qui bouge : les étoiles qui scintillent (cycle), les roseaux dans le vent, la neige des congères qui vole, un peu de brume au ras de la glace (`src/gfx/brume.ts`).
-- La vue d'ensemble de la fin : les cinq étangs réduits, sur un écran.
+Depuis le 20 décembre 2026 (Mathieu) : **une vue en losange**, comme Spindizzy Worlds. La première idée (« pas de vue en losange, la glisse se lit mieux à plat ») est abandonnée.
+
+- 456 × 256. Chaque étang est un tableau de 12 × 10 cases en losange (32 × 16 pixels, une marche de 8 pixels par niveau), posé dans la nuit comme un jouet, sur un socle de terre brune en couches. On passe d'un tableau à l'autre par un chenal de glace : l'écran change d'un coup.
+- Les trois tableaux : le petit étang (la rampe de neige, une étoile sur la berge), le grand étang (la terrasse et son toboggan de glace, le tremplin, l'île au sapin, sa rampe), l'étang de la lune (rond, le ponton de bois).
+- L'enfant fait 12 × 16 pixels, dans ses huit directions. Son ombre est sous lui, même en l'air : elle dit où il va retomber.
+- En bas : un bandeau au cadre doré. À gauche, les trois étangs en petits losanges (celui où l'on est brille) ; au milieu, les treize étoiles en petites lumières.
+- La glace : un reflet de lune, les traits des patins gardés pour tout le tableau. Peter sur la berge, sa lanterne et sa lueur.
+- Ce qui bouge : les étoiles qui flottent et scintillent, la neige qui tombe, la neige qui vole au « pouf ».
+- La vue d'ensemble de la fin : les trois tableaux réduits ensemble, avec tous les traits ; les étoiles remontent au ciel ; un voile blanc.
 
 ## Les commandes
 
@@ -85,14 +89,17 @@ La manette et le doigt sont les meilleures façons d'y jouer. Le téléphone pen
 
 ## Les images
 
-| Image | Taille à l'écran |
-| --- | --- |
-| Les cinq étangs, vus de dessus, la glace en magenta (elle est peinte par le code, avec ses reflets) | 320 × 256 chacun |
-| Planche de l'enfant en patins : huit directions, la pirouette en quatre poses, le « pouf » | 12 × 16 |
-| Peter sur la rive, la lanterne levée, vu de dessus | 16 × 24 |
-| Les roseaux, les congères, l'île | à relever |
+Les prompts : [prompts-gemini.md](prompts-gemini.md), partie Z (en losange, le 20 décembre). Le code dessine les cases (leur forme exacte), le ciel, la lune, la glace et les tranches ; Gemini donne les matières en carrés, le décor et les personnages.
 
-Palette commune aux cinq étangs. L'enfant garde ses couleurs de l'intro (cheveux châtain clair).
+| Image | Taille à l'écran | État |
+| --- | --- | --- |
+| La maquette (Z0), pour le ton | pas dans le jeu | reçue ; le dessin par code la suit |
+| Les matières en carrés (Z1) | 32 × 32 | reçues ; la neige, le bois, la pierre dans le jeu |
+| Le décor posé sur les cases (Z2) | 16 à 32 de haut | à faire ; en attendant, les bords de la partie Y |
+| Peter en diagonale, l'enfant qui saute et qui file (Z3) | 24 et 16 de haut | à faire ; en attendant, la partie Y et l'enfant de la partie T |
+| L'enfant en patins : huit directions, la pirouette, le « pouf » | 12 × 16 | dans le jeu |
+
+L'enfant garde ses couleurs de l'intro (cheveux châtain clair).
 
 ## Les étapes
 
@@ -116,6 +123,18 @@ Palette commune aux cinq étangs. L'enfant garde ses couleurs de l'intro (cheveu
 
 ## Où en est la programmation
 
+**Le passage en losange, fait le 20 décembre 2026.** Ce qui suit remplace l'étang vu de dessus (les notes plus bas en gardent l'histoire).
+
+- **La carte** (`src/etangs/carte.ts`) : trois tableaux en texte, une case par mot (`G0` : glace au niveau 0, `N1` : neige au niveau 1, `B1` : bois, `P` : pierre ; `no`, `ne`, `se`, `so` : une pente qui monte vers ce côté). Les trois tableaux sont posés dans un seul monde, côte à côte ; le décor bloque sa case. `sol()` donne la hauteur partout (un mur hors des tableaux et sous un arbre).
+- **Le losange** (`src/etangs/iso.ts`) : la projection, la profondeur, et la poussée tournée de l'écran vers le monde (la flèche du haut pousse vers le fond).
+- **La glisse** (`src/etangs/glisse.ts`) : sur la glace, l'élan et le virage d'avant ; sur la neige, le bois, la pierre, on marche où l'on pousse ; la pente pousse vers le bas ; une marche de plus de 0,35 niveau est un mur, qui renvoie doucement (presque rien dans la neige, avec un « pouf ») ; le sol qui s'en va lance l'enfant (le tremplin) ; la pirouette fait un petit saut. Entre deux tableaux, on ne passe que par la glace (les chenaux).
+- **L'état** (`src/etangs/etat.ts`) : les traits des patins par tableau (16 points par case), Peter qui suit l'enfant le long de son chemin de berge, les étoiles, l'aide, la fin.
+- **L'image** (`src/etangs/rendu.ts`) : le fond de chaque tableau fait une fois à l'ouverture (environ 70 ms chacun), avec sa profondeur ; puis 0,5 ms par image. Les lutins se cachent derrière ce qui est devant eux. Les matières en images retenues : `MATIERES_CHOISIES`.
+- **Les sons** (`EtangsScene`) : la lame sur la glace, le « pouf », le petit choc, l'atterrissage, une note de cloche par étoile ; la fin rend la main au fil (`halteFinie`).
+- **Les adresses** : `#etangs` ; `?etang=0|1|2` ouvre un tableau ; `?dessins` tout dessiné par code ; `?matieres=toutes|aucune|neige,glace…` pour comparer les matières ; `?banc` pour régler la glisse.
+- **Les tests** (`tests/etangs.test.ts`, 32 tests) : un joueur de test cherche son chemin de case en case et prend les treize étoiles (en partant de chacun des trois tableaux), de chaque case on rejoint le départ (aucun piège), et l'enfant y arrive vraiment ; jamais de mur traversé ni de sortie des tableaux (6 000 pas au hasard, réglages les plus forts du banc compris) ; la glisse (90 % gardés, la poussée, le virage, la neige, la pente, le tremplin, la marche, la pirouette) ; une étoile en hauteur ne se prend pas d'en bas ; les commandes (le doigt pousse droit vers lui) ; l'image sous 256 couleurs par ligne, avec les vraies images.
+
+
 **Étape 1, faite le 10 décembre 2026 (session D1)** : la glisse, sur un étang nu, et son écran d'essai dessiné par code.
 
 - **L'adresse** : `#etangs` (Échap ramène à l'écran titre). `?banc#etangs` ouvre le banc de la glisse : des curseurs pour régler la sensation à la main, le temps de calcul de l'image, « Copier mes réglages » pour les renvoyer. `?graine=42` donne un autre étang.
@@ -138,4 +157,4 @@ Palette commune aux cinq étangs. L'enfant garde ses couleurs de l'intro (cheveu
 
 - **Les images intégrées (20 décembre 2026)** : `npm run couches -- assets/etangs/couches.json` convertit les trois planches sur la palette de la marche (`assets/marche/marche.palette.json`, 200 couleurs) : l'enfant en 13 poses (8 directions, 4 poses de pirouette, le « pouf »), les 8 éléments de berge (petit sapin, grand sapin, bouleau, duo de sapins, deux congères, buisson, rocher enneigé) et Peter sur la rive avec sa lanterne en 4 directions (plus `etang-petit.png`, `etang-grand.png`, `etang-lune.png` convertis en réserve). `src/etangs/images.ts` les prépare sans Phaser ; `BootScene` les charge ; `RenduDesEtangs` les pose (les rives et la glace restent calculées par `profondeur` pour coller exactement à la physique ; `?dessins#etangs` garde les dessins faits par code). Vérifié à l'œil sur les trois étangs (`?test&etang=0|1|2#etangs`) et par un test sur les vrais PNG (25/25 tests, sous 256 couleurs par ligne et tous opaques).
 
-**Pour Mathieu** : essayer la glisse, les images et le passage entre les trois étangs (`#etangs`, `?etang=1#etangs`, `?etang=2#etangs`), et comparer avec `?dessins#etangs`. Dis-moi si tu veux garder les bouleaux ou retoucher la taille de Peter.
+**Pour Mathieu** : essayer la glisse en losange (`#etangs`, `?etang=1#etangs`, `?etang=2#etangs`), le toboggan et le tremplin du grand étang, et comparer les matières (`?matieres=toutes#etangs`, `?matieres=aucune#etangs`).
