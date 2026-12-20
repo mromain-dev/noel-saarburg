@@ -3,7 +3,7 @@
  *
  * Du fond vers l'avant : le ciel (une couleur par ligne, comme le copper) et ses étoiles ; les bandes du décor,
  * chacune à sa vitesse ; ce qui passe une seule fois (le sapin suspendu, la bouteille sur la Sarre) ;
- * les tirs, les jouets, les ombres et leurs corbeaux ; la navette ; les barreaux qui sautent ; les ailes, en haut à gauche.
+ * les tirs, les bonbons et leur éclat, les ombres et leurs corbeaux ; la navette ; les barreaux qui sautent ; les ailes, en haut à gauche.
  *
  * Quand un temps commence, son décor entre par la droite, plan par plan, et pousse l'ancien vers la gauche ;
  * la sortie et la Sarre partagent leurs bandes : là, le décor continue sans couture.
@@ -14,10 +14,27 @@
 
 import { H, W } from '../../config';
 import { AILES, type Ennemi, type EtatDuVol, poseDe, rangDu } from './etat';
-import { type Bande, BARREAUX, type Cycle, type DecorDuVol, FENETRE, GUIRLANDES, H_RIVIERE, type Lutin, type LutinsDuVol, decorDuVol, entreDose, lutinsDuVol, mot, type Toile } from './dessins';
+import {
+  type Bande,
+  BARREAUX,
+  COULEURS_DES_PAPILLOTES,
+  COULEURS_DES_SUCETTES,
+  type Cycle,
+  type DecorDuVol,
+  FENETRE,
+  GUIRLANDES,
+  H_RIVIERE,
+  type Lutin,
+  type LutinsDuVol,
+  decorDuVol,
+  entreDose,
+  lutinsDuVol,
+  mot,
+  type Toile,
+} from './dessins';
 import { type NavetteEnImages, type PoseDeLaNavette, imageDeLaPose } from './images';
 import { calculerLaNavette } from './navette3d';
-import { DEFILEMENT } from './vol';
+import { DEFILEMENT, DUREE_DE_L_ECLAT } from './vol';
 import { DUREE, LES_TEMPS, type Temps } from './vagues';
 
 /** Le passage d'un ciel au suivant, au début de chaque temps : huit secondes. */
@@ -153,6 +170,21 @@ function eclairer(pixels: Uint32Array, i: number, r: number, g: number, b: numbe
   const bb = Math.min(255, ((c >>> 16) & 255) + ((b * n) >> 8));
   pixels[i] = (255 << 24) | (bb << 16) | (gg << 8) | rr;
 }
+
+/** Ce qui sort d'un bonbon qui éclate : des paillettes, des grains de sucre, des brins de bolduc. */
+const PAILLETTES = 26;
+const SUCRE = 10;
+const MORCEAUX = PAILLETTES + SUCRE + 4;
+const COULEURS_DES_PAILLETTES = Int32Array.of(mot('#ffd040'), mot('#e8f0ff'), mot('#ff70b0'), mot('#60e0ff'), mot('#70ff90'), mot('#ff4050'));
+const GRAIN = mot('#eeeeff');
+const GRAIN_OMBRE = mot('#aab4dc');
+const BOLDUC = Int32Array.of(mot('#e02838'), mot('#ffc840'), mot('#30b050'));
+const BOLDUC_CLAIR = Int32Array.of(mot('#ff8088'), mot('#fff0a0'), mot('#90f0a0'));
+
+/** L'anneau du « pop » : ses points, calculés une fois. */
+const ANNEAU = 16;
+const COS_ANNEAU = Float64Array.from({ length: ANNEAU }, (_, k) => Math.cos((k * Math.PI * 2) / ANNEAU));
+const SIN_ANNEAU = Float64Array.from({ length: ANNEAU }, (_, k) => Math.sin((k * Math.PI * 2) / ANNEAU));
 
 /** Le halo d'une boule de lumière : 9 × 9 poids, de 0 à 256. */
 const HALO = (() => {
@@ -351,18 +383,19 @@ export class RenduDuVol {
     const y = en.y | 0;
     const blanc = en.touche > 0 && (en.touche & 2) !== 0;
     if (en.sorte !== 'ombre') {
-      if (en.phase === 'tombe') {
-        // Le jouet tombe en pièces : un ressort, une roue, une vis, qui s'écartent en tombant.
-        const c = en.compte;
-        for (let i = 0; i < 3; i++) {
-          const p = L.pieces[i];
-          poserLaToile(pixels, p.toile, p.teintes, x + (((i - 1) * c * 3) >> 3), y + ((i * c) >> 3), (c >> 3) % 2 === 1, false);
-        }
+      if (en.phase === 'eclate') {
+        // Le bonbon éclate : des paillettes, des grains de sucre, des brins de bolduc. La graine : le pas où il a éclaté.
+        this.eclat(pixels, x, y, en.compte, (en.age - en.compte) * 8 + rang);
         return;
       }
-      const poses = en.sorte === 'helice' ? L.helice : L.ballon;
-      const p = poses[(en.age >> (en.sorte === 'helice' ? 1 : 4)) & 1];
-      poserLaToile(pixels, p.toile, p.teintes, x, y, false, blanc);
+      if (en.sorte === 'papillote') {
+        const p = L.papillote[(en.age >> 2) & 1];
+        poserLaToile(pixels, p.toile, COULEURS_DES_PAPILLOTES[rang & 3], x, y, false, blanc);
+      } else {
+        // La sucette se pose par son disque : le bâton pend dessous.
+        const p = L.sucette[(en.age >> 3) & 3];
+        poserLaToile(pixels, p.toile, COULEURS_DES_SUCETTES[rang % 3], x, y + 5, false, blanc);
+      }
       return;
     }
     const aile = (en.age >> 3) & 1;
@@ -379,6 +412,110 @@ export class RenduDuVol {
     const co = L.corbeau[aile];
     poserLaToile(pixels, co.toile, co.teintes, x, y - 14, versLaDroite, blanc);
     poserLaToile(pixels, L.ombre.toile, L.ombre.teintes, x, y + 3, versLaDroite, blanc);
+  }
+
+  /**
+   * Un bonbon qui éclate, `t` pas après le choc : un petit éclair, un anneau qui s'ouvre, puis ce qu'il gardait,
+   * lancé tout autour et qui retombe doucement : des paillettes qui scintillent, des grains de sucre, des brins de bolduc
+   * qui se tortillent. Tout se calcule d'après la graine et le temps : rien ne se garde d'une image à l'autre.
+   */
+  private eclat(pixels: Uint32Array, x: number, y: number, t: number, graine: number): void {
+    if (t >= DUREE_DE_L_ECLAT) return;
+    // L'éclair : le halo chaud d'un tir, plus fort, qui s'éteint en quatre pas.
+    if (t < 4) {
+      const force = (4 - t) * 64;
+      for (let j = 0; j < 9; j++) {
+        const yy = y - 4 + j;
+        if (yy < 0 || yy >= H) continue;
+        for (let i = 0; i < 9; i++) {
+          const xx = x - 4 + i;
+          if (xx < 0 || xx >= W) continue;
+          const n = (HALO[j * 9 + i] * force) >> 8;
+          if (n > 0) eclairer(pixels, yy * W + xx, 255, 236, 200, n);
+        }
+      }
+    }
+    // L'anneau du « pop », qui s'ouvre et pâlit.
+    if (t < 8) {
+      const r = 3 + t * 2;
+      const force = (8 - t) * 28;
+      for (let k = 0; k < ANNEAU; k++) {
+        const xx = (x + COS_ANNEAU[k] * r) | 0;
+        const yy = (y + SIN_ANNEAU[k] * r) | 0;
+        if (xx >= 0 && xx < W && yy >= 0 && yy < H) eclairer(pixels, yy * W + xx, 255, 255, 255, force);
+      }
+    }
+    // L'élan s'épuise vite ; puis tout retombe, en se balançant.
+    const ouvert = 1 - Math.exp(-t / 10);
+    const fin = t > 50;
+    for (let i = 0; i < MORCEAUX; i++) {
+      const h = hache(graine * 32 + i);
+      // À la fin, chacun clignote, puis s'efface.
+      if (fin && ((t + i) & 4) !== 0) continue;
+      const angle = (h & 1023) * ((Math.PI * 2) / 1024);
+      const ca = Math.cos(angle);
+      const sa = Math.sin(angle);
+      const balance = Math.sin(t * 0.15 + ((h >>> 17) & 7)) * 1.5;
+      if (i < PAILLETTES) {
+        // Une paillette : un petit carré de couleur vive qui tourne en tombant (vu de face, puis de profil),
+        // et qui scintille par moments.
+        const loin = (0.9 + ((h >>> 10) & 15) / 12) * 9 * ouvert;
+        const chute = (0.1 + ((h >>> 14) & 7) * 0.03) * t;
+        const px = (x + ca * loin + balance) | 0;
+        const py = (y + sa * loin * 0.85 + chute) | 0;
+        if (px < 1 || px >= W - 2 || py < 1 || py >= H - 2) continue;
+        const i0 = py * W + px;
+        const tour = ((t >> 1) + (h >>> 26)) & 3;
+        if ((((t >> 2) + (h >>> 23)) & 7) === 0) {
+          pixels[i0] = BLANC;
+          eclairer(pixels, i0 - 1, 255, 255, 255, 170);
+          eclairer(pixels, i0 + 1, 255, 255, 255, 170);
+          eclairer(pixels, i0 - W, 255, 255, 255, 170);
+          eclairer(pixels, i0 + W, 255, 255, 255, 170);
+        } else {
+          const c = COULEURS_DES_PAILLETTES[(h >>> 20) % COULEURS_DES_PAILLETTES.length];
+          pixels[i0] = c;
+          // De face, elle fait deux pixels sur deux ; de profil, un seul.
+          if (tour === 0) {
+            pixels[i0 + 1] = c;
+            pixels[i0 + W] = c;
+            pixels[i0 + W + 1] = c;
+          } else if (tour === 1) pixels[i0 + 1] = c;
+          else if (tour === 3) pixels[i0 + W] = c;
+        }
+      } else if (i < PAILLETTES + SUCRE) {
+        // Un grain de sucre : plus lourd, il tombe plus vite.
+        const loin = (0.7 + ((h >>> 10) & 15) / 15) * 8 * ouvert;
+        const chute = 0.004 * t * t + 0.1 * t;
+        const px = (x + ca * loin) | 0;
+        const py = (y + sa * loin + chute) | 0;
+        if (px < 0 || px >= W - 1 || py < 0 || py >= H - 1) continue;
+        const i0 = py * W + px;
+        pixels[i0] = GRAIN;
+        pixels[i0 + 1] = GRAIN;
+        if ((h & 0x800000) !== 0) {
+          pixels[i0 + W] = GRAIN;
+          pixels[i0 + W + 1] = GRAIN_OMBRE;
+        } else pixels[i0 + 1] = GRAIN_OMBRE;
+      } else {
+        // Un brin de bolduc : un ruban frisé qui tourne sur lui-même en descendant.
+        const loin = (0.9 + ((h >>> 10) & 7) / 10) * 9 * ouvert;
+        const chute = 0.09 * t;
+        const cx = x + ca * loin + balance;
+        const cy = y + sa * loin + chute;
+        const sens = ((h >>> 14) & 7) + t * 0.06;
+        const dx = Math.cos(sens);
+        const dy = Math.sin(sens);
+        const c = (h >>> 20) % BOLDUC.length;
+        for (let k = 0; k < 11; k++) {
+          const onde = Math.sin(k * 0.9 + t * 0.3) * 2;
+          const px = (cx + (k - 5) * dx - onde * dy) | 0;
+          const py = (cy + (k - 5) * dy + onde * dx) | 0;
+          if (px < 0 || px >= W || py < 0 || py >= H) continue;
+          pixels[py * W + px] = onde < -0.8 ? BOLDUC_CLAIR[c] : BOLDUC[c];
+        }
+      }
+    }
   }
 
   /** Une ombre défaite : ses flocons s'écartent, descendent un peu, puis fondent dans la nuit. */

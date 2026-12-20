@@ -11,7 +11,7 @@ import { POSES_DU_LOOPING, calculerLaNavette } from '../src/evasion/vol/navette3
 import { ATTENTE_DE_LA_SORTIE, RenduDuVol, poserUneBande } from '../src/evasion/vol/rendu';
 import { RECIT_DE_LA_DEFAITE } from '../src/evasion/vol/textes';
 import { DUREE, LES_TEMPS, type Temps } from '../src/evasion/vol/vagues';
-import { DEFILEMENT, LACHE, avancer } from '../src/evasion/vol/vol';
+import { DEFILEMENT, DUREE_DE_L_ECLAT, LACHE, avancer } from '../src/evasion/vol/vol';
 import { FONT_CHARS } from '../src/gfx/glyphs';
 import type { PadState } from '../src/input/gamepad';
 import { DISPOSITIONS } from '../src/input/manetteAEcran';
@@ -43,15 +43,15 @@ function navette(): ReturnType<typeof navetteEnImages> {
   return navetteEnImages(imagesDeLaNavette());
 }
 
-/** Remplit l'écran : un jouet de chaque sorte, une ombre qui guette, une ombre défaite, un jouet en pièces, des tirs. */
+/** Remplit l'écran : un bonbon de chaque sorte, une ombre qui guette, une ombre défaite, un bonbon qui éclate, des tirs. */
 function remplir(e: EtatDuVol): void {
-  const poser = (i: number, sorte: 'helice' | 'ballon' | 'ombre', phase: EtatDuVol['ennemis'][number]['phase'], x: number, y: number) =>
+  const poser = (i: number, sorte: 'papillote' | 'sucette' | 'ombre', phase: EtatDuVol['ennemis'][number]['phase'], x: number, y: number) =>
     Object.assign(e.ennemis[i], { actif: true, sorte, phase, x, y, y0: y, age: 13, compte: 20, touche: 0, chapeauX: x, chapeauY: y + 10, chapeauAngle: 1.3 });
-  poser(0, 'helice', 'vole', 300, 60);
-  poser(1, 'ballon', 'vole', 360, 150);
+  poser(0, 'papillote', 'vole', 300, 60);
+  poser(1, 'sucette', 'vole', 360, 150);
   poser(2, 'ombre', 'guette', W - 70, 110);
   poser(3, 'ombre', 'defaite', 240, 90);
-  poser(4, 'helice', 'tombe', 200, 200);
+  poser(4, 'papillote', 'eclate', 200, 200);
   poser(5, 'ombre', 'fuite', 150, 40);
   e.ennemis[0].touche = 2;
   for (let i = 0; i < 4; i++) Object.assign(e.tirs[i], { actif: true, x: 120 + i * 40, y: 128 });
@@ -153,6 +153,38 @@ describe('Le vol : l’écran dessiné par code', () => {
     for (let i = 1; i < hauts.length; i++) expect(clarte(hauts[i])).toBeGreaterThanOrEqual(clarte(hauts[i - 1]));
     const fin = hauts[hauts.length - 1];
     expect((fin >>> 16) & 255).toBeGreaterThan(fin & 255);
+  });
+
+  it('un bonbon qui éclate lance tout autour des paillettes, du sucre et du bolduc, puis plus rien', () => {
+    const avec = auTemps('sarre', 200);
+    const sans = auTemps('sarre', 200);
+    const en = avec.ennemis[7];
+    Object.assign(en, { actif: true, sorte: 'papillote', phase: 'eclate', x: 220, y: 120, y0: 120, age: 40, compte: 0 });
+    const r1 = new RenduDuVol(avec, null);
+    const r2 = new RenduDuVol(sans, null);
+    const changes = (): { pres: number; loin: number } => {
+      const a = image().mots;
+      const b = image().mots;
+      r1.dessiner(a, 0);
+      r2.dessiner(b, 0);
+      let pres = 0;
+      let loin = 0;
+      for (let y = 0; y < H; y++)
+        for (let x = 0; x < W; x++) {
+          if (a[y * W + x] === b[y * W + x]) continue;
+          if (Math.hypot(x - en.x, y - en.y) < 70) pres++;
+          else loin++;
+        }
+      return { pres, loin };
+    };
+    // Au milieu de l'éclat : des dizaines de petits points autour du bonbon, et rien ailleurs.
+    en.compte = 20;
+    const milieu = changes();
+    expect(milieu.pres).toBeGreaterThan(40);
+    expect(milieu.loin).toBe(0);
+    // Au bout de son temps, il n'en reste rien.
+    en.compte = DUREE_DE_L_ECLAT;
+    expect(changes().pres).toBe(0);
   });
 
   it('la navette en images : ses poses suivent le roulis, et le looping tourne d’un huitième par image', () => {

@@ -59,7 +59,7 @@ La ligne de la voix, avant la disquette 6 : « C'est toi, en bas ? Je vois tes p
 | Temps | Durée | Le décor | Ce qui vient |
 | --- | --- | --- | --- |
 | La sortie | 30 s | La pièce, les barreaux qui sautent, la cascade, le pont. | Rien : on apprend à voler entre les maisons. |
-| La Sarre | 80 s | La rivière, les toits de Saarburg sous la neige, le sapin illuminé suspendu. | Les jouets volants de la forteresse : des hélices à ressort, des ballons à pointes. |
+| La Sarre | 80 s | La rivière, les toits de Saarburg sous la neige, le sapin illuminé suspendu. | Des bonbons qui volent : des papillotes en files qui ondulent, de grosses sucettes lentes. Touchés, ils éclatent en paillettes, en sucre et en bolduc. |
 | Les sapins | 80 s | La forêt, les collines, des nuages bas. | Trois silhouettes à chapeau, portées par de grands corbeaux. Elles ne tirent pas : elles tentent d'attraper. |
 | Le ciel | 40 s | Au-dessus des nuages. Le jour se lève. | Plus rien. On vole. |
 
@@ -103,7 +103,7 @@ La ligne de la voix, avant la disquette 6 : « C'est toi, en bas ? Je vois tes p
 
 - **La musique** : `src/music/evasion.ts`, deux morceaux. A : tendue, en marche, une basse qui pousse. B : la grande musique du jeu, large, en majeur, l'air de la route enfin entier et triomphant. C'est le morceau le plus important du jeu : lire [composer.md](composer.md), mesurer, faire écouter.
 - Dans « Le ciel », la musique s'allège : l'air seul, puis presque rien.
-- **Les bruitages**, calculés : le tir, les pièces de jouet qui tombent (des tintements), le ressort du gardien, les barreaux qui sautent, le moteur de la navette.
+- **Les bruitages**, calculés : le tir, les bonbons qui éclatent et les pièces de jouet qui tombent (des tintements), le ressort du gardien, les barreaux qui sautent, le moteur de la navette.
 
 ## Les images
 
@@ -111,7 +111,7 @@ La ligne de la voix, avant la disquette 6 : « C'est toi, en bas ? Je vois tes p
 | --- | --- | --- |
 | La navette de côté, à plat : cinq poses de roulis, la panne, le looping en huit poses | 5 | 48 × 20 à 48 × 30 |
 | Les quatre plans du vol, en bandes : les toits de Saarburg, la rivière, la forêt, les nuages | 5 | 640 × 64 à 640 × 128 |
-| Les jouets volants, les trois silhouettes sur leurs corbeaux, les chapeaux | 5 | 16 × 16 à 32 × 32 |
+| Les bonbons volants (papillotes, sucettes), les trois silhouettes sur leurs corbeaux, les chapeaux | 5 | 15 × 7 à 32 × 32 |
 | La pièce aux barreaux, vue de côté, et la fenêtre qui s'ouvre | 5 | 320 × 256 |
 | Planche de Peter en armure : courir (six poses), sauter, tirer, touché | 8 | 24 × 32 |
 | Les cases de la forteresse, trois jeux (cave, escaliers, grenier) | 8 | 16 × 16 |
@@ -149,19 +149,19 @@ Aucun jouet ne ressemble à un jouet de marque. Aucune lettre, aucun logo.
 **Le vol, étape 1 : faite** (session C1, 10 décembre 2026). La logique, sans image et sans Phaser, dans `src/evasion/vol/` :
 
 - `etat.ts` : l'état du vol, en nombres simples. Les ennemis, les tirs et les événements vivent dans des listes de taille fixe, faites une fois. La pose de la navette pour l'image (`poseDe` : droite, monte, descend, penche, looping).
-- `vagues.ts` : ce qui vient dans chaque temps, tiré de la graine. Rien dans la sortie ni dans le ciel. Dans la Sarre, des files d'hélices qui ondulent, des hélices qui entrent à la hauteur de la navette, des ballons lents. Dans les sapins, les trois ombres, l'une après l'autre.
+- `vagues.ts` : ce qui vient dans chaque temps, tiré de la graine. Rien dans la sortie ni dans le ciel. Dans la Sarre, des files d'hélices qui ondulent, des hélices qui entrent à la hauteur de la navette, des ballons lents (devenus des bonbons le 20 décembre 2026 : des papillotes et des sucettes). Dans les sapins, les trois ombres, l'une après l'autre.
 - `vol.ts` : `avancer(etat, commandes)`, un pas de 1/50 s, et `reprendre(etat)` après la défaite. Les commandes : une direction de −1 à 1 (flèches, croix, stick), le tir tenu, ou le doigt (la navette se tient 28 pixels devant lui et tire toute seule).
 
 Ce qui est réglé, et qu'on pourra retoucher à l'écran :
 
 - La navette : 2,4 pixels par pas, avec un peu d'élan. Un tir toutes les 8 pas. Sa boîte de choc est plus petite que son image : elle pardonne.
-- Un choc : une aile en panne une seconde (la navette penche, ralentit, s'enfonce un peu), puis deux secondes de garde. Le jouet qui l'a touchée tombe en pièces ; l'ombre remonte guetter, les mains vides.
+- Un choc : une aile en panne une seconde (la navette penche, ralentit, s'enfonce un peu), puis deux secondes de garde. Le jouet qui l'a touchée tombe en pièces (depuis le 20 décembre : le bonbon éclate) ; l'ombre remonte guetter, les mains vides.
 - Une ombre guette à droite une à trois secondes, en suivant la navette des yeux, puis fond sur elle. Trois coups : elle perd son chapeau, qui saute et tombe en tournant ; elle se défait en neige ; son corbeau s'en va. Au bout de trente secondes, elle s'en va d'elle-même.
 - Le ciel : plus de tir, et ce qui restait s'en va sans rien toucher. Deux secondes sans toucher aux commandes : un looping de deux secondes, sur un cercle de 30 pixels, vers l'avant et par-dessus. Trop près d'un bord, la navette glisse d'abord vers le milieu. Une commande l'arrête net.
 - Le décor défile de 1 à 1,5 pixel par pas (`distance`, pour la parallaxe de l'étape 2).
-- Les événements de chaque pas, pour le son et l'image : `barreaux`, `tir`, `touche`, `pieces`, `chapeau`, `choc`, `defaite`, `temps`, `looping`, `fin`.
+- Les événements de chaque pas, pour le son et l'image : `barreaux`, `tir`, `touche`, `pieces` (devenu `eclat`), `chapeau`, `choc`, `defaite`, `temps`, `looping`, `fin`.
 
-Les tests (`tests/evasion-vol.test.ts`) : un pilote de test qui esquive et tire finit le vol sans défaite, pour cinq graines, et défait au moins deux ombres ; un joueur immobile perd dans « La Sarre » ; rien ne touche dans le ciel, même une ombre posée sur la navette ; la navette ne sort jamais de l'écran, sous des commandes au hasard, le doigt hors de l'écran, la panne et le looping ; la même graine et les mêmes commandes donnent le même vol ; un pas ne crée rien.
+Les tests (`tests/evasion-vol.test.ts`) : un pilote de test qui esquive et tire finit le vol sans défaite, pour cinq graines, et défait au moins deux ombres ; un joueur immobile perd dans « La Sarre » ; un bonbon touché éclate sur place, dérive un peu et s'efface ; rien ne touche dans le ciel, même une ombre posée sur la navette ; la navette ne sort jamais de l'écran, sous des commandes au hasard, le doigt hors de l'écran, la panne et le looping ; la même graine et les mêmes commandes donnent le même vol ; un pas ne crée rien.
 
 **La mesure** : un pas prend environ 0,2 µs sur PC et ne jette presque rien (moins d'un octet par pas, seulement quand un ennemi entre). Deux pièges évités, à retenir pour la suite : une petite fonction qui rend un nombre à virgule (`borne`) et un `? :` qui mêle un entier et un nombre à virgule font jeter de la mémoire à chaque appel. Dans le code d'un pas, on écrit `Math.max(a, Math.min(b, v))`.
 
@@ -172,14 +172,14 @@ Les tests (`tests/evasion-vol.test.ts`) : un pilote de test qui esquive et tire 
   - La Sarre : les nuages de la nuit, les collines et le château, les toits de Saarburg aux fenêtres allumées, la rivière et ses reflets qui tremblent (deux cycles).
   - Les sapins : les montagnes, les nuages bas, la forêt, les grands sapins chargés de neige.
   - Le ciel : les nuées du matin et la mer de nuages sur trois plans.
-  - Les lutins : la navette de secours, les hélices, les ballons, les corbeaux, l'ombre avec et sans chapeau, le chapeau en huit angles, les pièces, les barreaux, les ailes, une bouteille qui flotte et un sapin suspendu, guirlandes allumées.
+  - Les lutins : la navette de secours, les hélices, les ballons (devenus les papillotes et les sucettes), les corbeaux, l'ombre avec et sans chapeau, le chapeau en huit angles, les pièces, les barreaux, les ailes, une bouteille qui flotte et un sapin suspendu, guirlandes allumées.
 - `images.ts` : les poses de la navette, tirées des planches (`assets/evasion/`), et le looping en huit images. S'il en manque une, l'écran garde la navette dessinée par code.
 - `rendu.ts` : l'image, du fond vers l'avant.
   - Le ciel copper, une teinte par ligne, qui passe de la ville à la forêt, puis du violet au rose et au clair dans « Le ciel ».
   - Les étoiles et les flocons, par la lumière ajoutée, sans limite de couleurs.
   - La parallaxe : la sortie et la Sarre partagent leurs bandes ; un nouveau décor entre par la droite, l'ancien s'arrête entre deux maisons, les bords effrangés.
   - Les tirs et leur halo, les ennemis, la navette et la lueur de sa tuyère, les barreaux qui sautent, les ailes en haut à gauche.
-  - Un jouet touché se défait en trois pièces ; une ombre défaite donne des flocons et un chapeau qui tourne, et son corbeau s'envole.
+  - Un jouet touché se défait en trois pièces (depuis le 20 décembre : le bonbon éclate en paillettes) ; une ombre défaite donne des flocons et un chapeau qui tourne, et son corbeau s'envole.
 - `commandes.ts` : le clavier (les flèches, Espace), la manette (stick, croix, A ou R2) et le doigt, ramenés aux commandes du vol. Au doigt, la manette à l'écran : la croix en huit directions et TIRER (`DISPOSITIONS.evasion`).
 - `textes.ts` : le récit de la défaite, sur l'écran « Guru Meditation » : « LA NAVETTE SE POSE DANS LA NEIGE. UN PEU DE REPOS, ET ON REPART. » **Proposé à Mathieu.** Un appui, et le vol reprend au début du temps en cours.
 - `EvasionScene` : `?graine=` pour un autre vol, `?temps=sarre|sapins|ciel` pour commencer plus loin, `?dessins` pour tout voir dessiné par code. Des bruitages déjà faits en attendant le son : le tir, la cloche des barreaux, le choc. Pas de musique : la session N4 la compose. À la fin, l'écran « À suivre ».
@@ -195,10 +195,18 @@ Les tests (`tests/evasion-vol.test.ts`) : un pilote de test qui esquive et tire 
 - **La planche est arrivée** le soir même (`vol-navette-roulis-gemini.jpg`, au premier essai) et elle est dans le jeu : 48 pixels de long à plat, réduite par la moyenne. La navette calculée reste là si la planche manque, ou avec `?dessins` pour comparer.
 - **La pose à plat** (20 décembre 2026, Mathieu) : la deuxième de la planche, de profil. En descendant, la navette passe à la première (son ventre) ; en montant, aux trois d'après, jusqu'au dessus des ailes (`aPlat`, `imageDeLaPose`, `images.ts`). La navette calculée garde la sienne au milieu.
 
+**Les bonbons** (20 décembre 2026, Mathieu : « ce sont des bonbons qui volent et explosent en lâchant des petits objets, paillettes, morceaux de sucre, bolduc ») :
+
+- Les jouets volants de la Sarre deviennent des bonbons. Les hélices sont des **papillotes** : un bonbon rond et rayé, entre deux bouts de papier tortillés qui battent comme des ailes, en quatre couleurs (rouge dans un papier rose, vert dans un papier doré, or dans un papier d'argent, violet dans un papier bleu ciel). Les ballons sont de **grosses sucettes** à spirale, sur leur bâton, avec un nœud de bolduc, en trois couleurs ; leur spirale tourne. Les vagues ne changent pas : les mêmes files, les mêmes vitesses, les mêmes boîtes de choc (`papillote`, `sucette`, `vagues.ts`).
+- **Touché, un bonbon éclate** (la phase `eclate`, l'événement `eclat`, et les mêmes tintements) : un petit éclair, un anneau qui s'ouvre, puis ce qu'il gardait part tout autour et retombe doucement en se balançant : vingt-six paillettes de six couleurs, qui tournent en tombant et scintillent par moments, dix grains de sucre, plus lourds, et quatre brins de bolduc frisés, rouge, or ou vert, qui tournent sur eux-mêmes. L'éclat reste en l'air, dérive un peu avec le vent, clignote et s'efface au bout d'une seconde et demie (`DUREE_DE_L_ECLAT`, `vol.ts`).
+- L'éclat est un effet, calculé à l'image d'après une graine et le temps (`eclat`, `rendu.ts`) : rien ne se garde d'une image à l'autre, aucune mémoire jetée. Il n'est pas sur la planche de Gemini.
+- La planche à demander pour les bonbons et les ombres : [prompts-gemini.md](prompts-gemini.md), partie X, X3. En attendant, le jeu les dessine par code.
+- Ce que l'enfant reçoit : rien ne meurt et rien ne se casse. Chaque tir réussi ouvre une friandise, comme on ouvre une papillote à Noël, et le ciel se remplit de paillettes. C'est une fête, pas une bataille.
+
 Les tests (`tests/evasion-rendu.test.ts`) : chaque temps, avec et sans images, remplit l'écran et tient en 256 couleurs pour le pixel art ; les plans du fond vont moins vite que ceux de devant ; la sortie et la Sarre se raccordent ; un nouveau décor entre par la droite ; les poses et le looping ; le décor attend que les barreaux sautent ; les commandes ; l'adresse ; la manette à l'écran ; le texte de la défaite.
 
 **La mesure** : une image prend 0,4 ms en moyenne dans le navigateur, 2,8 ms au plus (moins de 6 ms dans le test), et ne jette aucune mémoire (moins de 8 octets par image, mesuré).
 
-**Les images** : les prompts des quatre planches (la navette refaite, les décors en bandes, les nuages et le ciel, les jouets et les ombres) sont dans [prompts-gemini.md](prompts-gemini.md), partie X (la « partie S » du plan de Noël : la lettre S y était prise). La planche des jouets est déjà dans `assets/evasion/couches.json`.
+**Les images** : les prompts des quatre planches (la navette refaite, les décors en bandes, les nuages et le ciel, les bonbons et les ombres) sont dans [prompts-gemini.md](prompts-gemini.md), partie X (la « partie S » du plan de Noël : la lettre S y était prise). La planche des bonbons et des ombres est déjà dans `assets/evasion/couches.json`.
 
 À faire ensuite, session N7 (étapes 3 à 5) : la neige qui tombe, le soleil qui se lève, les deux silhouettes dans la verrière, les images reçues à la place des dessins, la musique (N4), le looping à l'écran avec la musique, la fin, `halteFinie(this, 'evasion')` et la ligne dans `SCENES`.

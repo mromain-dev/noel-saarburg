@@ -165,10 +165,10 @@ export class EvasionScene extends Phaser.Scene {
     avancer(e, lireLesCommandes(this.touches, pollPads(), this.doigts(), this.commandes));
     for (let i = 0; i < e.nbEvenements; i++) {
       const ev = e.evenements[i];
-      // Les bruitages, calculés : des sons doux, de jouet. La musique et le moteur viennent à l'étape 5.
+      // Les bruitages, calculés : des sons doux, de boîte à musique. La musique et le moteur viennent à l'étape 5.
       if (ev === 'tir') audio.tic(0.03);
       else if (ev === 'touche') audio.cloche(1760, 0.04);
-      else if (ev === 'pieces') {
+      else if (ev === 'eclat') {
         audio.cloche(2093, 0.05);
         audio.cloche(2637, 0.04);
       } else if (ev === 'chapeau') audio.cloche(1568, 0.07);

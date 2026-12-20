@@ -5,9 +5,9 @@
  * - le décor, en bandes qui se répètent : les nuages, les collines et le château, les toits de Saarburg, la Sarre,
  *   les montagnes, la forêt, les grands sapins, la mer de nuages du matin ;
  * - la sortie, une seule fois : le mur de la grande maison et sa fenêtre, la cascade, le pont ;
- * - les lutins (la navette est calculée à part, `navette3d.ts`) : les hélices à ressort, les ballons, les ombres à chapeau
- *   et leurs corbeaux, le chapeau qui tombe en tournant, les pièces de jouet, les barreaux, les ailes,
- *   la bouteille qui flotte, le sapin illuminé suspendu.
+ * - les lutins (la navette est calculée à part, `navette3d.ts`) : les papillotes et les sucettes qui volent, les ombres
+ *   à chapeau et leurs corbeaux, le chapeau qui tombe en tournant, les barreaux, les ailes,
+ *   la bouteille qui flotte, le sapin illuminé suspendu. L'éclat d'un bonbon est un effet, calculé à l'image (`rendu.ts`).
  *
  * Chaque toile a sa famille de teintes (`Famille`) : un tableau de mots de couleur, rangés par numéro.
  * Une teinte peut changer pendant le jeu (l'eau qui coule, les guirlandes) : c'est un cycle de couleurs, comme sur l'Amiga.
@@ -574,10 +574,10 @@ export interface Lutin {
 }
 
 export interface LutinsDuVol {
-  /** L'hélice à ressort : deux poses (l'hélice tourne). */
-  helice: Lutin[];
-  /** Le ballon à boutons : deux poses (il se balance). */
-  ballon: Lutin[];
+  /** La papillote : deux poses (les bouts de papier battent, comme des ailes). Ses teintes : `COULEURS_DES_PAPILLOTES`. */
+  papillote: Lutin[];
+  /** La grosse sucette sur son bâton : quatre poses (la spirale tourne). Ses teintes : `COULEURS_DES_SUCETTES`. */
+  sucette: Lutin[];
   /** Le corbeau : ailes en haut, ailes en bas (regarde vers la gauche). */
   corbeau: Lutin[];
   /** L'ombre à chapeau, pendue aux pattes du corbeau. */
@@ -586,8 +586,6 @@ export interface LutinsDuVol {
   ombreNue: Lutin;
   /** Le chapeau qui tombe, en huit angles. */
   chapeau: Lutin[];
-  /** Les pièces d'un jouet tombé : un ressort, une roue, une vis. */
-  pieces: Lutin[];
   /** Un barreau qui saute, en huit angles. */
   barreau: Lutin[];
   /** Une aile, en haut à gauche : là, et perdue. */
@@ -604,43 +602,90 @@ export function huitAngles(t: Toile, teintes: Famille): Lutin[] {
   return Array.from({ length: 8 }, (_, i) => ({ toile: i === 0 ? t : tourner(t, (i * Math.PI) / 4), teintes }));
 }
 
-function helices(): Lutin[] {
-  const teintes = famille(['#d23c3c', '#8a2030', '#ffc040', '#a8b0d0', '#eeeeff', '#14162a', '#6a7098']);
-  return [0, 1].map((pose) => {
-    const t = toile(16, 18);
-    // Le corps : une boîte de fer-blanc rouge, une bande jaune, un hublot.
-    ellipse(t, 8, 9, 5, 4, (_u, v) => (v < -0.4 ? 5 : 1));
-    rectangle(t, 3, 9, 11, 1, 3);
-    poser(t, 10, 7, 4);
-    // Le mât et l'hélice qui tourne.
-    rectangle(t, 8, 2, 1, 3, 7);
-    if (pose === 0) rectangle(t, 2, 2, 13, 1, 4);
-    else rectangle(t, 6, 2, 5, 1, 4);
-    poser(t, 8, 1, 3);
-    // Le ressort, dessous.
-    for (let y = 13; y < 17; y++) poser(t, 7 + (y % 2), y, 4);
-    poser(t, 8, 17, 7);
-    contour(t, 6);
-    return { toile: t, teintes };
+/**
+ * Les couleurs des papillotes, une par bonbon (d'après sa place) : rouge rayé de blanc dans un papier rose,
+ * vert dans un papier doré, or dans un papier d'argent, violet dans un papier bleu ciel.
+ * Les numéros : le corps, son clair, son ombre, la rayure, le papier, ses plis, le contour, le brillant.
+ */
+export const COULEURS_DES_PAPILLOTES: readonly Famille[] = [
+  famille(['#d8203a', '#ff6a78', '#8a1030', '#eeeeff', '#ff9aaa', '#c8405a', '#2a0818', '#ffffff']),
+  famille(['#20a050', '#74e284', '#0e5a2c', '#c8f0c0', '#ffd848', '#c08a18', '#08200e', '#ffffff']),
+  famille(['#f0a818', '#ffe068', '#a06010', '#fff4c8', '#dce4ff', '#8c98cc', '#2a1604', '#ffffff']),
+  famille(['#8a40d0', '#c890ff', '#4a1c88', '#ffb0e0', '#a8e8ff', '#5aa0d0', '#180a30', '#ffffff']),
+];
+
+/**
+ * Les couleurs des sucettes : rose et blanc, rouge et blanc, bleu et jaune.
+ * Les numéros : la spirale, l'autre spirale, leurs ombres, le bâton et son ombre, le contour, le nœud de bolduc, le brillant, l'ombre du nœud.
+ */
+export const COULEURS_DES_SUCETTES: readonly Famille[] = [
+  famille(['#ff4a8a', '#eeeeff', '#c0205a', '#b8c0e8', '#f0e6d0', '#b0a080', '#2a0818', '#40c060', '#ffffff', '#1a7a30']),
+  famille(['#e02838', '#eeeeff', '#901428', '#b8c0e8', '#f0e6d0', '#b0a080', '#2a0818', '#ffc840', '#ffffff', '#b07810']),
+  famille(['#3a8aff', '#ffe070', '#1a4ab0', '#c8a030', '#f0e6d0', '#b0a080', '#0a1430', '#ff4a8a', '#ffffff', '#b02060']),
+];
+
+/**
+ * La papillote : un bonbon rond, rayé, entre deux bouts de papier tortillés qui battent comme des ailes.
+ * Pose 0 : les papiers ouverts ; pose 1 : repliés.
+ */
+function papillotes(): Lutin[] {
+  return [5, 3].map((ouvert) => {
+    const t = toile(26, 14);
+    const cy = 7;
+    // Les deux bouts de papier, en éventail depuis le nœud, frangés au bord.
+    for (const cote of [-1, 1]) {
+      const noeud = 13 + cote * 6;
+      const bord = 13 + cote * 12;
+      triangle(t, noeud, cy, bord, cy - ouvert, bord, cy + ouvert, 5);
+      // Les plis, du nœud vers le bord.
+      trait(t, noeud, cy, bord, cy - ouvert + 1, 6);
+      trait(t, noeud, cy, bord, cy + ouvert - 1, 6);
+      // La frange : un pixel sur deux au bord.
+      for (let y = cy - ouvert; y <= cy + ouvert; y += 2) poser(t, bord + cote, y, 5);
+      // Le tortillon, serré contre le bonbon.
+      rectangle(t, Math.min(noeud, noeud - cote), cy - 1, 2, 3, 6);
+    }
+    // Le bonbon : rond, rayé en biais, clair en haut à gauche.
+    ellipse(t, 12.5, cy, 5.5, 4.5, (u, v, x, y) => {
+      if (u + v < -0.9) return 2;
+      if (u + v > 0.8) return 3;
+      return (x + y) % 4 === 0 ? 4 : 1;
+    });
+    poser(t, 10, 4, 8);
+    poser(t, 11, 4, 8);
+    poser(t, 10, 5, 8);
+    contour(t, 7);
+    return { toile: t, teintes: COULEURS_DES_PAPILLOTES[0] };
   });
 }
 
-function ballons(): Lutin[] {
-  const teintes = famille(['#9a6ad8', '#c8a8f0', '#5a3c98', '#ffc040', '#a8b0d0', '#14162a', '#eeeeff']);
-  return [0, 1].map((pose) => {
-    const t = toile(20, 24);
-    ellipse(t, 10, 9, 7, 7, (u, v) => (u + v < -0.7 ? 2 : u + v > 0.6 ? 3 : 1));
-    poser(t, 7, 5, 7);
-    // Des boutons ronds tout autour, comme un jouet de bain.
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2 + pose * 0.2;
-      poser(t, 10 + Math.cos(a) * 8, 9 + Math.sin(a) * 8, 4);
-    }
-    // La ficelle et son petit poids de fer-blanc.
-    for (let y = 17; y < 22; y++) poser(t, 10 + (pose === 0 ? (y - 17) * 0.3 : -(y - 17) * 0.3), y, 5);
-    rectangle(t, pose === 0 ? 10 : 8, 21, 3, 2, 4);
-    contour(t, 6);
-    return { toile: t, teintes };
+/** La grosse sucette : un disque en spirale de deux couleurs, un brillant, un nœud de bolduc, le bâton. Quatre poses : la spirale tourne. */
+function sucettes(): Lutin[] {
+  return [0, 1, 2, 3].map((pose) => {
+    const t = toile(22, 32);
+    const cx = 10.5;
+    const cy = 10.5;
+    // Le bâton, puis le disque par-dessus.
+    rectangle(t, 10, 18, 2, 14, 5);
+    rectangle(t, 11, 18, 1, 14, 6);
+    ellipse(t, cx, cy, 9.5, 9.5, (u, v, x, y) => {
+      const r = Math.hypot(x - cx, y - cy);
+      const a = Math.atan2(y - cy, x - cx) / (Math.PI * 2);
+      const s = (((a * 2 + r / 5 - pose / 4) % 1) + 1) % 1;
+      const sombre = u + v > 0.7;
+      return s < 0.5 ? (sombre ? 3 : 1) : sombre ? 4 : 2;
+    });
+    // Le brillant, en haut à gauche.
+    trait(t, 5, 7, 7, 5, 9);
+    poser(t, 5, 8, 9);
+    // Le nœud de bolduc, sous le disque : deux boucles et deux brins.
+    ellipse(t, 8, 21, 2, 1.4, 8);
+    ellipse(t, 14, 21, 2, 1.4, 8);
+    rectangle(t, 10, 20, 2, 2, 10);
+    trait(t, 10, 22, 8, 25, 8);
+    trait(t, 11, 22, 13, 25, 8);
+    contour(t, 7);
+    return { toile: t, teintes: COULEURS_DES_SUCETTES[0] };
   });
 }
 
@@ -712,22 +757,6 @@ function chapeau(): Lutin[] {
   return huitAngles(t, famille(TEINTES_DES_OMBRES));
 }
 
-function pieces(): Lutin[] {
-  const teintes = famille(['#a8b0d0', '#d23c3c', '#ffc040', '#14162a', '#eeeeff']);
-  const ressort = toile(5, 7);
-  for (let y = 0; y < 7; y++) poser(ressort, 1 + (y % 2) * 2, y, 1);
-  for (let y = 0; y < 7; y += 2) rectangle(ressort, 1, y, 3, 1, y === 0 ? 5 : 1);
-  const roue = toile(6, 6);
-  ellipse(roue, 2.5, 2.5, 2.6, 2.6, (u, v) => (u * u + v * v < 0.2 ? 3 : 2));
-  const vis = toile(4, 6);
-  rectangle(vis, 0, 0, 4, 2, 3);
-  for (let y = 2; y < 6; y++) poser(vis, 1 + (y % 2), y, 3);
-  return [ressort, roue, vis].map((t) => {
-    contour(t, 4);
-    return { toile: t, teintes };
-  });
-}
-
 function barreaux(): Lutin[] {
   const t = toile(3, 46);
   rectangle(t, 0, 0, 3, 46, 1);
@@ -782,13 +811,12 @@ function sapinSuspendu(): Lutin {
 export function lutinsDuVol(): LutinsDuVol {
   const [aile, ailePerdue] = ailes();
   return {
-    helice: helices(),
-    ballon: ballons(),
+    papillote: papillotes(),
+    sucette: sucettes(),
     corbeau: corbeaux(),
     ombre: ombre(true),
     ombreNue: ombre(false),
     chapeau: chapeau(),
-    pieces: pieces(),
     barreau: barreaux(),
     aile,
     ailePerdue,

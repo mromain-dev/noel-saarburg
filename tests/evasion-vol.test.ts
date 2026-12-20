@@ -14,7 +14,7 @@ import {
   volNeuf,
 } from '../src/evasion/vol/etat';
 import { BAS_DES_ENNEMIS, DUREE, HAUT_DES_ENNEMIS, LES_TEMPS, type Temps, vaguesDu } from '../src/evasion/vol/vagues';
-import { AVANT_LE_LOOPING, type CommandesDuVol, DUREE_DU_LOOPING, LACHE, avancer, reprendre } from '../src/evasion/vol/vol';
+import { AVANT_LE_LOOPING, type CommandesDuVol, DUREE_DE_L_ECLAT, DUREE_DU_LOOPING, LACHE, avancer, reprendre } from '../src/evasion/vol/vol';
 
 const GRAINES = [1, 42, 1986, 123456789, 2 ** 31 + 5];
 const TOUT_LE_VOL = LES_TEMPS.reduce((s, t) => s + DUREE[t], 0);
@@ -51,7 +51,7 @@ function pilote(): (e: EtatDuVol) => CommandesDuVol {
       for (let i = 0; i < 30 && essai.mode === 'vol'; i++) {
         avancer(essai, i < 12 ? c : repos);
         if (aSignale(essai, 'choc')) note -= 1000 * (30 - i);
-        if (aSignale(essai, 'chapeau') || aSignale(essai, 'pieces')) note += 5;
+        if (aSignale(essai, 'chapeau') || aSignale(essai, 'eclat')) note += 5;
       }
       const n = essai.navette;
       note -= Math.abs(n.x - 80) * 0.2 + Math.abs(n.y - H / 2) * 0.05;
@@ -95,14 +95,14 @@ describe('les vagues', () => {
     expect(vaguesDu(42, 'sarre')).not.toEqual(vaguesDu(43, 'sarre'));
   });
 
-  it('rien dans la sortie ni dans le ciel ; des jouets dans la Sarre ; trois ombres dans les sapins', () => {
+  it('rien dans la sortie ni dans le ciel ; des bonbons dans la Sarre ; trois ombres dans les sapins', () => {
     for (const g of GRAINES) {
       expect(vaguesDu(g, 'sortie')).toEqual([]);
       expect(vaguesDu(g, 'ciel')).toEqual([]);
       const sarre = vaguesDu(g, 'sarre');
       expect(sarre.length).toBeGreaterThan(25);
-      expect(sarre.every((v) => v.sorte === 'helice' || v.sorte === 'ballon')).toBe(true);
-      expect(sarre.some((v) => v.sorte === 'ballon')).toBe(true);
+      expect(sarre.every((v) => v.sorte === 'papillote' || v.sorte === 'sucette')).toBe(true);
+      expect(sarre.some((v) => v.sorte === 'sucette')).toBe(true);
       expect(sarre.some((v) => v.vise)).toBe(true);
       const sapins = vaguesDu(g, 'sapins');
       expect(sapins.map((v) => v.sorte)).toEqual(['ombre', 'ombre', 'ombre']);
@@ -241,6 +241,35 @@ describe('la navette', () => {
   });
 });
 
+describe('les bonbons', () => {
+  it('touché, un bonbon éclate sur place, dérive un peu avec le vent, ne touche plus rien, puis s’efface', () => {
+    const e = volNeuf(4, 'sarre');
+    const tirs = { ...LACHE, tir: true };
+    let bonbon = e.ennemis.find((en) => en.actif && en.sorte === 'papillote');
+    for (let i = 0; i < 600 && !bonbon; i++) {
+      avancer(e, LACHE);
+      bonbon = e.ennemis.find((en) => en.actif && en.sorte === 'papillote');
+    }
+    expect(bonbon).toBeDefined();
+    if (!bonbon) return;
+    let eclat = false;
+    for (let i = 0; i < 2000 && !eclat && e.mode === 'vol'; i++) {
+      const dy = bonbon.y - e.navette.y;
+      avancer(e, { ...tirs, y: Math.abs(dy) > 3 ? Math.sign(dy) : 0 });
+      if (bonbon.phase === 'eclate') eclat = aSignale(e, 'eclat') || bonbon.compte === 0;
+    }
+    expect(eclat).toBe(true);
+    const { x, y } = bonbon;
+    for (let i = 0; i < 30; i++) avancer(e, LACHE);
+    // Il ne tombe pas : l'éclat reste en l'air, et le vent le pousse un peu vers la gauche.
+    expect(bonbon.y).toBe(y);
+    expect(bonbon.x).toBeLessThan(x);
+    expect(bonbon.x).toBeGreaterThan(x - 40);
+    for (let i = 0; i < DUREE_DE_L_ECLAT; i++) avancer(e, LACHE);
+    expect(bonbon.actif).toBe(false);
+  });
+});
+
 describe('les ombres', () => {
   it('touchées trois fois, elles perdent leur chapeau et se défont en neige ; elles ne touchent plus rien', () => {
     const e = volNeuf(5, 'sapins');
@@ -304,7 +333,7 @@ describe('le ciel', () => {
     Object.assign(en, { actif: true, sorte: 'ombre', phase: 'fond', x: 200, y: 128, vx: -1, vy: 0, vie: 3, periode: 90 });
     voler(e, () => LACHE, undefined, 400);
     expect(e.temps).toBe('ciel');
-    for (const x of e.ennemis) if (x.actif) expect(['fuite', 'tombe', 'defaite']).toContain(x.phase);
+    for (const x of e.ennemis) if (x.actif) expect(['fuite', 'eclate', 'defaite']).toContain(x.phase);
     voler(e, () => LACHE, (x) => expect(aSignale(x, 'choc')).toBe(false));
   });
 
