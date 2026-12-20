@@ -61,6 +61,32 @@ Six captures envoyées par Mathieu le 20 décembre 2026, rangées telles quelles
 | `jeu-turrican-2` | 304 × 227 | le héros sur les rochers orange, sous l'arche | `--entiere 1 --largeur 304 --hauteur 227` (la capture était doublée) |
 | `jeu-voyageurs-du-temps` | 320 × 200 | le laveur de vitres en haut de la tour, la ville au soleil couchant | `--entiere 1 --hauteur 200` |
 
+## Les photos
+
+Trouvées par Claude le 20 décembre 2026, à la demande de Mathieu : des développeurs anglais et français de l'époque, en photo libre sur Wikimedia Commons. Converties comme les captures (`--eclat 0 --fixes ""`), recadrées au centre en 320 × 256.
+
+**Leurs licences demandent de nommer l'auteur de la photo.** Le générique écrit donc, sous chaque photo et en petit : « Photo : <auteur>, <licence> ». Une photo sous CC BY-SA reste sous CC BY-SA une fois convertie, comme le reste des contenus.
+
+Rapatriées :
+
+| Fichier | Qui | Ce qu'il a fait | Auteur de la photo | Licence | Source |
+| --- | --- | --- | --- | --- | --- |
+| `dev-michel-ancel` | Michel Ancel (France) | Rayman | Gia To, 2007 | CC BY-SA 4.0 (au choix de 1.0 à 4.0) | [Commons](https://commons.wikimedia.org/wiki/File:Michel_Ancel.jpg) |
+| `dev-jon-hare` | Jon Hare (Angleterre) | Sensible Software : Sensible Soccer, Cannon Fodder | Jonathing, 2008 | domaine public | [Commons](https://commons.wikimedia.org/wiki/File:Jon_Hare.jpg) (la source est petite, 184 × 184 : un peu floue) |
+| `dev-jeff-minter` | Jeff Minter (Angleterre) | Llamasoft | Vincent Diamante, 2007 | CC BY-SA 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Jeff_Minter_-_GDC_2007.jpg) |
+
+Trouvées et vérifiées, mais pas encore rapatriées : le serveur d'images de Wikimedia a refusé le téléchargement (trop de demandes depuis la même adresse). À enregistrer depuis la page de chacune, sous le nom indiqué, dans `assets/sources/generique/` :
+
+| Fichier à créer | Qui | Ce qu'il a fait | Auteur de la photo | Licence | Source |
+| --- | --- | --- | --- | --- | --- |
+| `dev-eric-chahi.jpg` | Éric Chahi (France) | les décors des **Voyageurs du Temps**, Another World | Ceridwen, 2011 | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:%C3%89ric_Chahi.jpg) |
+| `dev-philippe-ulrich.jpg` | Philippe Ulrich (France) | Cryo : **Dune** | Phil Ulrich (un portrait de lui, daté de 1979) | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Phil_Ul.jpg) |
+| `dev-frederick-raynal.jpg` | Frédérick Raynal (France) | Alone in the Dark | Jean-Nicolas Gilles, MO5.com, 2007 | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:Fr%C3%A9d%C3%A9rick_Raynal.jpg) |
+| `dev-peter-molyneux.jpg` | Peter Molyneux (Angleterre) | Bullfrog : Populous | Official GDC, 2010 | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Peter_Molyneux_-_Game_Developers_Conference_2010_(1).jpg) (deux personnes sur la photo : la recadrer sur lui) |
+| `dev-david-braben.jpg` | David Braben (Angleterre) | Elite, Frontier | Official GDC, 2015 | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:David_Braben_GDCA_2015_(cropped).jpg) |
+
+Pas de photo libre trouvée pour les auteurs des six jeux eux-mêmes : Martin Edmondson et David Whittaker (Shadow of the Beast), Shaun Southern et Andrew Morris (Lotus), Paul Shirley (Spindizzy Worlds), Paul Cuisset (Les Voyageurs du Temps). Manfred Trenz et Chris Hülsbeck (Turrican 2) sont allemands : Commons a des photos libres de Chris Hülsbeck, si on les veut.
+
 ## Les lettres
 
 Demandé par Mathieu le 20 décembre 2026 : les lettres du générique dans le style des intros des groupes de crackers de l'Amiga, les plus célèbres, mais **plus lisibles**.
