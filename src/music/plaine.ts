@@ -218,7 +218,7 @@ const VOLUMES = {
 } as const;
 
 /** Une partition écrite sur une ligne de temps continue, coupée en motifs de 24 lignes. */
-class Partition {
+export class Partition {
   readonly motifs: PatternWriter[];
   private readonly nombre: number;
 

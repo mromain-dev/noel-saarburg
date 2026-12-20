@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { type ModSong, packSong, readMod, writeMod } from '../src/audio/mod/format';
 import { defineReplayer } from '../src/audio/mod/replayer';
 import { CITATION_ROUTE_A, plaineAube, plaineNuit } from '../src/music/plaine';
+import { plaineNuitEtrange } from '../src/music/plaineEtrange';
 import { AIR_A } from '../src/music/route';
 import { etatDeDepart } from '../src/plaine/etat';
 import {
@@ -19,9 +20,11 @@ import {
   MORCEAUX,
   MOTIFS_AUBE,
   MOTIFS_NUIT,
+  NUIT_ETRANGE,
   TEMPO,
   avancerLaMusique,
   musiqueNeuve,
+  nuitChoisie,
   ordreA,
   reprendreLaMusique,
   tempsDeLOrdre,
@@ -43,8 +46,8 @@ function rendre(song: ModSong, secondes: number, sr = 11025, ordre = 0) {
   return { r, g, d };
 }
 
-/** Part de l'énergie portée par les sept touches blanches (la mineur naturel / do majeur), de ré 1 à mi 6. */
-function partTouchesBlanches(x: Float32Array, sr: number): number {
+/** La part de l'énergie de chaque note (do = 0, la = 9), de ré 1 à mi 6, sur des fenêtres de deux secondes. */
+function partsDesNotes(x: Float32Array, sr: number): number[] {
   const classes = new Array<number>(12).fill(0);
   const fenetre = sr * 2;
   for (let midi = 26; midi <= 88; midi++) {
@@ -61,22 +64,38 @@ function partTouchesBlanches(x: Float32Array, sr: number): number {
     }
   }
   const total = classes.reduce((a, b) => a + b, 0);
-  if (total === 0) return 0;
-  return [9, 11, 0, 2, 4, 5, 7].reduce((a, k) => a + classes[k], 0) / total;
+  return classes.map((e) => (total === 0 ? 0 : e / total));
+}
+
+/** Part de l'énergie portée par les notes `permises` (do = 0, la = 9). */
+function partDe(x: Float32Array, sr: number, permises: readonly number[]): number {
+  const parts = partsDesNotes(x, sr);
+  return permises.reduce((a, k) => a + parts[k], 0);
+}
+
+const TOUCHES_BLANCHES = [9, 11, 0, 2, 4, 5, 7] as const;
+/** La mineur, avec le sol dièse (la mineur harmonique) et le fa dièse (la basse qui descend) de la nuit étrange. */
+const LA_MINEUR_ETRANGE = [...TOUCHES_BLANCHES, 8, 6] as const;
+
+/** Part de l'énergie portée par les sept touches blanches (la mineur naturel / do majeur), de ré 1 à mi 6. */
+function partTouchesBlanches(x: Float32Array, sr: number): number {
+  return partDe(x, sr, TOUCHES_BLANCHES);
 }
 
 describe('la musique de la plaine (src/music/plaine.ts)', () => {
-  const morceaux: readonly [string, () => ModSong, number, number][] = [
-    [MORCEAUX.nuit, plaineNuit, MOTIFS_NUIT, DUREE_NUIT],
-    [MORCEAUX.aube, plaineAube, MOTIFS_AUBE, DUREE_AUBE],
+  // Le dernier nombre : le poids le plus lourd permis. La nuit étrange a quatre accords de chœur et des tambours en plus.
+  const morceaux: readonly [string, () => ModSong, number, number, number][] = [
+    [MORCEAUX.nuit, plaineNuit, MOTIFS_NUIT, DUREE_NUIT, 120_000],
+    [MORCEAUX.aube, plaineAube, MOTIFS_AUBE, DUREE_AUBE, 120_000],
+    [NUIT_ETRANGE, plaineNuitEtrange, MOTIFS_NUIT, DUREE_NUIT, 170_000],
   ];
 
-  it('se relit sans perte, pèse moins de 120 Ko et les fichiers de music/ sont à jour', () => {
-    for (const [fichier, construire, motifs] of morceaux) {
+  it('se relit sans perte, reste léger et les fichiers de music/ sont à jour', () => {
+    for (const [fichier, construire, motifs, , poids] of morceaux) {
       const octets = writeMod(construire());
       const surLeDisque = new Uint8Array(readFileSync(new URL(`../music/${fichier}`, import.meta.url)));
       expect(Buffer.from(surLeDisque).equals(Buffer.from(octets)), fichier).toBe(true);
-      expect(octets.length, fichier).toBeLessThan(120_000);
+      expect(octets.length, fichier).toBeLessThan(poids);
       expect(Buffer.from(writeMod(readMod(octets))).equals(Buffer.from(octets)), fichier).toBe(true);
       const song = readMod(octets);
       expect(song.samples.length, fichier).toBeLessThanOrEqual(31);
@@ -189,6 +208,42 @@ describe('la musique de la plaine (src/music/plaine.ts)', () => {
       expect(partTouchesBlanches(passage, sr), `fondu depuis motif ${ordreDepart}`).toBeGreaterThan(0.9);
     }
   }, LONG);
+
+  it('la nuit étrange reste en la mineur, avec ses notes de travers (sol dièse, fa dièse), même dans le fondu vers l’aube', () => {
+    const sr = 11025;
+    const etrange = plaineNuitEtrange();
+    const { g, d } = rendre(etrange, DUREE_NUIT, sr);
+    const mono = Float32Array.from(g, (v, i) => v + d[i]);
+    // Mesuré le 20 décembre 2026 : 99,2 % sur la mineur avec sol dièse et fa dièse, dont 4,6 % de sol dièse et 3,2 % de fa dièse.
+    expect(partDe(mono, sr, LA_MINEUR_ETRANGE)).toBeGreaterThan(0.97);
+    const parts = partsDesNotes(mono, sr);
+    expect(parts[8], 'sol dièse').toBeGreaterThan(0.02);
+    expect(parts[6], 'fa dièse').toBeGreaterThan(0.01);
+
+    const aube = plaineAube();
+    const avant = 2;
+    const debut = Math.round(avant * sr);
+    const lenFondu = Math.round(FONDUS.aube * sr);
+    for (const ordreDepart of [0, 8, 16]) {
+      const nJ = rendre(etrange, avant + FONDUS.aube + 1, sr, ordreDepart);
+      const aJ = rendre(aube, FONDUS.aube + 1, sr, 0);
+      const melange = new Float32Array(nJ.g.length);
+      for (let i = 0; i < melange.length; i++) {
+        const k = i - debut;
+        const part = k < 0 ? 0 : Math.min(1, k / lenFondu);
+        melange[i] = (nJ.g[i] + nJ.d[i]) * (1 - part) + (k >= 0 ? (aJ.g[k] + aJ.d[k]) * part : 0);
+      }
+      expect(partDe(melange.subarray(debut, debut + lenFondu), sr, LA_MINEUR_ETRANGE), `fondu depuis motif ${ordreDepart}`).toBeGreaterThan(0.95);
+    }
+  }, LONG);
+
+  it('l’adresse choisit la nuit : la première, ou l’étrange avec ?nuit=etrange', () => {
+    expect(nuitChoisie('')).toBe(MORCEAUX.nuit);
+    expect(nuitChoisie('?aube')).toBe(MORCEAUX.nuit);
+    expect(nuitChoisie('?nuit=etrange')).toBe(NUIT_ETRANGE);
+    expect(nuitChoisie('?aube&nuit=etrange')).toBe(NUIT_ETRANGE);
+    expect(nuitChoisie('?nuit=autre')).toBe(MORCEAUX.nuit);
+  });
 
   it('cite l’air de la route (AIR_A) en berceuse', () => {
     const routeNotes = AIR_A.slice(0, 4)

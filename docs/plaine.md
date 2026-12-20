@@ -236,6 +236,52 @@ La mesure (navigateur sans fenêtre, version compilée, 10 décembre) : **0,4 à
 
 `PlaineScene` lance `plaine-nuit.mod` à l'entrée, enchaîne `plaine-aube.mod` au lever du jour (fondu de 3,5 s), coupe en fondu au réveil (avant « Méditation ») et reprend la nuit au motif où elle s'était tue après la défaite. `?aube#plaine` place la partie cinq secondes avant l'aube pour l'écouter aussitôt.
 
+**La nuit étrange, à comparer** (20 décembre 2026).
+
+Mathieu aime la première nuit, mais la voudrait entre Shadow of the Beast et l'Étrange Noël de Monsieur Jack. Une deuxième nuit est écrite à côté, sans toucher à la première : `music/plaine-nuit-etrange.mod` (`src/music/plaineEtrange.ts`). On en garde une après l'écoute.
+
+- **Ce qui ne change pas** : le tempo, le 6/8, les 24 motifs de 4,8 s, le plan en cinq parties, l'air de la route, la flûte de l'arbre à la lune, l'aube. Le jeu joue l'une ou l'autre sans rien changer d'autre.
+- **Ce qui change** : des notes de travers, mais douces. La basse descend demi-ton par demi-ton au début (la, sol dièse, sol, fa dièse, fa, mi). Le sol dièse revient aux fins de phrase. Un accord diminué (si, ré, fa), un accord augmenté (mi, sol dièse, do).
+- **La valse** : la basse profonde sur le premier temps, le tuba sur le quatrième, le marimba pincé entre les deux, comme un pizzicato. Le chœur tient les accords. Un air neuf au célesta, « la valse des flocons ».
+- **La lune** : le cœur Shadow of the Beast. La basse tenue, la nappe du château, le grand tambour et le tom, lents et doux.
+- **Jamais peur** : tout reste une berceuse qui danse. Les tambours ne frappent qu'à la lune, doucement.
+
+| Temps | Mesures | Ce qu'on entend |
+| --- | --- | --- |
+| 0:00 | 1 à 8 | La boîte à musique « déréglée » sur la basse qui descend ; la nappe du château ; deux cloches. |
+| 0:19 | 9 à 16 | La valse des flocons : basse profonde, tuba, marimba, chœur ; l'air au célesta. |
+| 0:38 | 17 à 24 | L'air de la route en berceuse, à la flûte de Pan, sur la valse. |
+| 0:58 | 25 à 28 | La boîte à musique seule chante la suite, jusqu'à l'accord augmenté. |
+| 1:07 | 29 à 32 | Le célesta finit la phrase. |
+| 1:17 | 33 à 40 | La grande lune : basse, nappe, tambour et tom, la flûte de l'arbre ; un petit roulement à la fin. |
+| 1:36 | 41 à 48 | Le retour : la valse, la fin de l'air de la route ; la boîte à musique relance la boucle. |
+
+Mesuré seulement (`npm run ecoute`) : −18,3 à −21,2 dB, crête 0,54, graves 12 à 37 %, corps 27 à 39 %, aigus 3 à 17 %. La valse est plus claire que le reste : le célesta y brille (voir [composer.md](composer.md)). Sur la mineur avec sol dièse et fa dièse : 99 % de l'énergie, dont 4,6 % de sol dièse et 3,2 % de fa dièse (un test le vérifie).
+
+Pour l'essayer dans le jeu : l'adresse terminée par `?nuit=etrange#plaine` (avec `?aube&nuit=etrange#plaine`, on entend aussi le passage à l'aube). Pour l'écouter seule : `npm run ecoute -- music/plaine-nuit-etrange.mod`.
+
+Le prompt pour la faire écouter à Gemini, avec les deux MP3 :
+
+```
+Tu es compositeur et ingénieur du son, spécialiste des musiques de jeux Amiga (David Whittaker, Tim Wright) et des musiques de film de Danny Elfman. Je te fais écouter deux MP3 rendus depuis des modules ProTracker (.mod, 4 voies, 8 bits). Ce sont deux versions de la même musique de nuit, pour une épreuve calme d'un jeu d'hiver : un enfant dort dans une bulle, un dinosaure le porte, des ombres tristes passent. La musique doit rassurer, jamais faire peur.
+
+CE QUE LE COMPOSITEUR VEUT : un croisement entre Shadow of the Beast (nappes graves, basse profonde, flûte, tambours lents, de l'espace) et l'Étrange Noël de Monsieur Jack (valse lente, célesta, chœur « ouh », pizzicato, tuba, notes de travers), sans reprendre aucun air de l'un ou de l'autre. De l'étrange qui fait sourire.
+
+LES DEUX VERSIONS : A = plaine-nuit.mp3 (la première, en touches blanches) ; B = plaine-nuit-etrange.mp3 (la nouvelle).
+B : à 6/8, 75 noires par minute, en la mineur. Voies : 1 gauche, basse profonde et tuba ; 2 droite, nappe ou chœur ; 3 droite, marimba pincé, boîte à musique, tambours ; 4 gauche, célesta, flûte de Pan, flûte douce, cloches.
+PLAN DE B : 0:00 boîte à musique sur une basse qui descend chromatiquement ; 0:19 valse (célesta, chœur) ; 0:38 l'air de la route à la flûte de Pan ; 0:58 boîte à musique seule, accord augmenté à 1:05 ; 1:07 célesta ; 1:17 « la lune », tambour et tom, flûte douce ; 1:36 retour de la valse ; 1:55 la boucle.
+MESURES DE B : −18 à −21 dB, crête 0,54, aigus 12 à 17 % dans la valse, 3 à 7 % ailleurs.
+LIMITE : pour toi, le fichier est mono à 16 kbps : ne juge pas la stéréo ; « incertain » pour les très hauts aigus et les clics.
+
+CE QUE JE VEUX SAVOIR
+1. Laquelle des deux tient le mieux la demande ? En une phrase, pourquoi.
+2. Dans B, entend-on Shadow of the Beast ? Monsieur Jack ? À quels moments, avec minutage.
+3. Dans B, qu'est-ce qui fait peur, ou sonne faux, ou « fait ordinateur » ? Minutage, voie.
+4. La valse : est-ce qu'elle danse ? le célesta est-il trop brillant ? le chœur s'entend-il ?
+5. Les cinq corrections les plus utiles pour B, en termes de tracker (note, octave, Cxx, effet, instrument).
+Pas de compliments généraux.
+```
+
 **Session N2, la plaine finie : faite** (19 décembre 2026).
 
 - **La fin mise en scène (étape 6)** : à l'aube, les deux fenêtres dorées du chalet luisent doucement, la bulle de l'enfant respire avec une douce lueur bleue, les icônes de boules s'effacent dès que le dinosaure bâille, deux petits « z » crème montent de son museau lorsqu'il dort en rond, un tout petit ronflement doux (`audio.ronflement()`) se fait entendre dans le poste sur `ronfle`, et les deux dernières secondes fondent vers le noir (`FONDU_FIN`) avant `halteFinie(this, 'plaine')`.

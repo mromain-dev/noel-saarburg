@@ -11,9 +11,10 @@ import { sapinDeSaarburg } from '../src/music/noel.ts';
 import { jingleDeNoel, jingleDuStudio, themeDuStudio } from '../src/music/studio.ts';
 import { villeDanger, villeLaNuit } from '../src/music/ville.ts';
 import { plaineAube, plaineNuit } from '../src/music/plaine.ts';
+import { plaineNuitEtrange } from '../src/music/plaineEtrange.ts';
 import { DUREE_DU_LOOPING, evasionVol, loopingDuVol } from '../src/music/evasion.ts';
 import { RADIOS } from '../src/music/route.ts';
-import { MORCEAUX as PLAINE } from '../src/plaine/musique.ts';
+import { NUIT_ETRANGE, MORCEAUX as PLAINE } from '../src/plaine/musique.ts';
 import { MORCEAU as VOL } from '../src/evasion/musique.ts';
 import { MORCEAUX as RADIO } from '../src/route/musique.ts';
 
@@ -27,6 +28,7 @@ const MORCEAUX: [string, () => ReturnType<typeof sapinDeSaarburg>][] = [
   ['ville-danger.mod', villeDanger],
   [PLAINE.nuit, plaineNuit],
   [PLAINE.aube, plaineAube],
+  [NUIT_ETRANGE, plaineNuitEtrange],
   [VOL, evasionVol],
   ...RADIOS.map((construire, e) => [RADIO[e], construire] as [string, () => ReturnType<typeof sapinDeSaarburg>]),
 ];
