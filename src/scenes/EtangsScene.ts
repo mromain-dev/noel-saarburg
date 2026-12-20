@@ -4,6 +4,8 @@ import { PasFixe } from '../core/pasFixe';
 import { ouvrirLeBancDesEtangs } from '../etangs/banc';
 import { type Doigt, lireLaGlisse, memoireDeGlisse } from '../etangs/commandes';
 import { audio } from '../audio/audio';
+import { musique } from '../audio/music';
+import { FONDUS, MORCEAU, NOTES_DES_ETOILES, NOTE_DE_LA_FIN, type EtatDeLaValse, suivreLaValse, valseNeuve } from '../etangs/musique';
 import { DUREE_DE_LA_FIN, type EtatDesEtangs, GRAINE_DES_ETANGS, avancer, etatDeDepart, ouvrirLEtang, vitesse } from '../etangs/etat';
 import { ecranX, ecranY } from '../etangs/iso';
 import { type CommandeDeGlisse, reglagesDuJeu } from '../etangs/glisse';
@@ -13,9 +15,6 @@ import { pollPads, rumble } from '../input/gamepad';
 import { DISPOSITIONS } from '../input/manetteAEcran';
 import { montrerLaManetteAEcran } from '../input/manetteAEcranPage';
 import { halteFinie } from './fil';
-
-/** Les notes des étoiles : la gamme de do majeur, du sol grave au si (en hertz). */
-const NOTES = [392, 440, 494, 523, 587, 659, 784, 880];
 
 /**
  * Les étangs gelés (docs/etangs.md), en isométrique : trois tableaux de cases en losange, les treize étoiles.
@@ -37,6 +36,8 @@ export class EtangsScene extends Phaser.Scene {
   private readonly doigtsPoses: Doigt[] = [];
   private readonly enfantALEcran: Doigt = { x: 0, y: 0 };
   private finie = false;
+  /** La valse des étangs (src/etangs/musique.ts) : lancée au premier pas, éteinte à la fin. */
+  private valse: EtatDeLaValse = valseNeuve();
   private surcouche!: Phaser.Textures.CanvasTexture;
   private ctx!: CanvasRenderingContext2D;
   private pixels!: ImageData;
@@ -53,6 +54,7 @@ export class EtangsScene extends Phaser.Scene {
   create(): void {
     // Au doigt, sans clavier ni manette : la croix et les boutons dans les bandes noires.
     montrerLaManetteAEcran(this, DISPOSITIONS.etangs);
+    audio.precharger();
     const params = new URLSearchParams(window.location.search);
     const graine = Number(params.get('graine')) || GRAINE_DES_ETANGS;
     const reglages = reglagesDuJeu();
@@ -60,6 +62,7 @@ export class EtangsScene extends Phaser.Scene {
     this.memoire = memoireDeGlisse();
     this.touches.clear();
     this.finie = false;
+    this.valse = valseNeuve();
     this.etat = etatDeDepart(graine, reglages);
     const etangDemande = Number(params.get('etang'));
     if (params.has('etang') && Number.isInteger(etangDemande) && etangDemande >= 0 && etangDemande < this.etat.etangs.length) {
@@ -96,6 +99,7 @@ export class EtangsScene extends Phaser.Scene {
       if (e.code === 'Escape') {
         if (this.horloge.arretee) return;
         this.horloge.arreter();
+        musique.arreter(FONDUS.sortie);
         this.scene.start('menu');
         return;
       }
@@ -137,6 +141,7 @@ export class EtangsScene extends Phaser.Scene {
   /** Repart du début sur le petit étang, avec toutes les étoiles. */
   private recommencer(): void {
     this.etat = etatDeDepart(this.etat.graine, this.etat.reglages);
+    this.valse = valseNeuve();
     this.rendu = new RenduDesEtangs(this.etat, this.images, { matieres: this.matieres });
     this.rendu.preparerLesFonds();
   }
@@ -155,6 +160,10 @@ export class EtangsScene extends Phaser.Scene {
 
   private pas(): void {
     const e = this.etat;
+    // La valse : elle part dès que le son le permet, et s'efface pendant la vue d'ensemble de la fin.
+    const valse = suivreLaValse(this.valse, e.fini, musique.courant);
+    if (valse === 'jouer') musique.enchainer(MORCEAU, FONDUS.entree);
+    else if (valse === 'eteindre') musique.arreter(FONDUS.fin);
     if (e.fini && e.pasDeLaFin >= DUREE_DE_LA_FIN) {
       if (!this.finie) {
         this.finie = true;
@@ -180,8 +189,9 @@ export class EtangsScene extends Phaser.Scene {
       else if (ev === 'atterrit') audio.atterrissage(0.25);
       else if (ev === 'etoile') {
         rumble(0, 0.12, 60);
-        audio.cloche(NOTES[Math.max(0, e.derniereNote)] * 2, 0.16);
-      } else if (ev === 'fini') audio.cloche(523, 0.3);
+        // L'étoile tinte sur une note de la valse : en les ramassant, on joue par-dessus la musique.
+        audio.cloche(NOTES_DES_ETOILES[Math.max(0, e.derniereNote)], 0.16);
+      } else if (ev === 'fini') audio.cloche(NOTE_DE_LA_FIN, 0.3);
     }
     // La lame sur la glace : plus vite, plus fort.
     const v = vitesse(e);
