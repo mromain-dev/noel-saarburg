@@ -445,6 +445,14 @@ function poserALaTaille(base: Places, bon: Reglage, t: number, vw: number, vh: n
 
 /** Au centre de la croix, rien ne bouge. */
 const MORT = 0.25;
+/**
+ * La croix à huit directions : un petit centre mort, puis à fond dès la pointe intérieure des flèches.
+ * Sur l'image (assets/manette/croix.png), les flèches sont tout près du centre : de 0,31 à 0,65 du rayon, la flèche du
+ * haut la plus proche. Avant le 20 décembre 2026, le pouce posé sur la flèche du haut ne donnait qu'un quart de la
+ * vitesse : la navette du vol montait comme si elle était lourde (Mathieu, sur iPhone).
+ */
+const MORT_HUIT = 0.14;
+export const A_FOND_HUIT = 0.3;
 
 /**
  * La croix sous le pouce. `nx` et `ny` : où est le pouce, par rapport au centre de la croix, rapporté à son rayon
@@ -459,12 +467,12 @@ export function lireLaCroix(genre: GenreDeCroix, nx: number, ny: number, sortie:
     return;
   }
   const l = Math.hypot(nx, ny);
-  if (l <= MORT) {
-    sortie.x = 0;
-    sortie.y = 0;
-    return;
-  }
   if (genre === 'quatre') {
+    if (l <= MORT) {
+      sortie.x = 0;
+      sortie.y = 0;
+      return;
+    }
     // Une seule direction : la plus marquée.
     if (Math.abs(nx) >= Math.abs(ny)) {
       sortie.x = Math.sign(nx);
@@ -475,7 +483,12 @@ export function lireLaCroix(genre: GenreDeCroix, nx: number, ny: number, sortie:
     }
     return;
   }
-  const force = Math.min(1, (l - MORT) / (0.85 - MORT));
+  if (l <= MORT_HUIT) {
+    sortie.x = 0;
+    sortie.y = 0;
+    return;
+  }
+  const force = Math.min(1, (l - MORT_HUIT) / (A_FOND_HUIT - MORT_HUIT));
   sortie.x = (nx / l) * force;
   sortie.y = (ny / l) * force;
 }

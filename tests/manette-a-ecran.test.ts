@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { PNG } from 'pngjs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { H, W } from '../src/config';
 import { BANDE_MIN, RESERVE_BAS, choisirLeCadre, zoomDuJeu } from '../src/core/cadre';
 import { pollPads } from '../src/input/gamepad';
 import {
+  A_FOND_HUIT,
   DISPOSITIONS,
   type Disposition,
   type Rect,
@@ -228,8 +231,28 @@ describe('la croix', () => {
     expect(s.x).toBeGreaterThan(0.5);
     lireLaCroix('huit', 3, 0, s);
     expect(s).toEqual({ x: 1, y: 0 });
-    lireLaCroix('huit', 0.2, 0, s);
+    lireLaCroix('huit', 0.1, 0, s);
     expect(s).toEqual({ x: 0, y: 0 });
+  });
+
+  it('à huit, le pouce posé sur n’importe quelle flèche de l’image va à fond (la flèche du haut aussi)', () => {
+    // Les flèches bleues de la croix dessinée (assets/manette/croix.png), où le pouce les voit.
+    const img = PNG.sync.read(readFileSync('assets/manette/croix.png'));
+    const c = (img.width - 1) / 2;
+    const rayon = img.width / 2;
+    let fleches = 0;
+    for (let y = 0; y < img.height; y++) {
+      for (let x = 0; x < img.width; x++) {
+        const i = (y * img.width + x) * 4;
+        const [r, g, b, a] = [img.data[i], img.data[i + 1], img.data[i + 2], img.data[i + 3]];
+        if (!a || b <= r + 40 || b <= g + 20) continue;
+        fleches++;
+        lireLaCroix('huit', (x - c) / rayon, (y - c) / rayon, s);
+        expect(Math.hypot(s.x, s.y)).toBeCloseTo(1, 5);
+      }
+    }
+    expect(fleches).toBeGreaterThan(100);
+    expect(A_FOND_HUIT).toBeLessThan(0.31);
   });
 
   it('horizontale : le milieu de la flèche suffit à marcher ; plus loin, le volant tourne à fond', () => {

@@ -44,10 +44,11 @@ export const LACHE: Readonly<CommandesDuVol> = { x: 0, y: 0, tir: false, doigt: 
 
 /**
  * La vitesse de la navette, en pixels par pas, et ce qu'elle gagne ou perd à chaque pas : vive, comme dans les jeux
- * de tir de l'époque (deux pas pour partir, deux pour s'arrêter).
+ * de tir de l'époque (deux pas pour partir, deux pour s'arrêter). 3,5 pixels par pas : la hauteur de l'écran en
+ * une seconde et demie (le 20 décembre 2026, Mathieu : « un déplacement fluide et réactif »).
  */
-export const VITESSE = 3;
-export const ELAN = 1.5;
+export const VITESSE = 3.5;
+export const ELAN = 1.75;
 /** Le roulis gagné ou perdu à chaque pas : un dixième de seconde d'une pose à l'autre. */
 export const ROULIS_PAR_PAS = 0.2;
 /** Le doigt : la part du chemin faite à chaque pas. */
