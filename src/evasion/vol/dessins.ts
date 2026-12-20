@@ -176,8 +176,6 @@ export interface Bande {
   cycles: readonly Cycle[];
   /** Elle se répète (d'ordinaire) ; sinon, elle passe une fois (la sortie). */
   repete: boolean;
-  /** Les colonnes où elle peut s'arrêter quand le décor change (entre deux maisons) ; sans elles, partout. */
-  coupes?: Uint8Array;
   /** Les lampes allumées de la bande : des places (x, y) dans sa toile, où l'image pose un halo chaud. */
   lueurs?: Int16Array;
 }
@@ -272,10 +270,8 @@ function toits(): Bande {
   const h = 100;
   const t = toile(l, h);
   const g = hasardFixe(31);
-  const coupes = new Uint8Array(l);
   let x = 0;
   while (x < l - 20) {
-    coupes[x] = 1;
     const largeur = Math.min(l - x, 22 + Math.floor(g() * 20));
     const haut = 34 + Math.floor(g() * 30);
     const mur = 2 + Math.floor(g() * 3);
@@ -305,11 +301,7 @@ function toits(): Bande {
     x += largeur + (g() < 0.25 ? 2 : 0);
   }
   contour(t, 1);
-  const b = bande('toits', t, 132, 0.3, ['#0a0c24', '#232a5c', '#2e2450', '#3a3050', '#1a1c3e', '#eeeeff', '#8a98d2', '#ffc860', '#ff9a3a', '#141632']);
-  // Le contour déborde d'un pixel à gauche de chaque maison : on coupe juste avant.
-  b.coupes = new Uint8Array(l);
-  for (let i = 0; i < l; i++) if (coupes[i]) b.coupes[(i - 1 + l) % l] = 1;
-  return b;
+  return bande('toits', t, 132, 0.3, ['#0a0c24', '#232a5c', '#2e2450', '#3a3050', '#1a1c3e', '#eeeeff', '#8a98d2', '#ffc860', '#ff9a3a', '#141632']);
 }
 
 /**

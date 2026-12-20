@@ -35,6 +35,7 @@ import {
 } from '../src/evasion/vol/images';
 import { POSES_DU_LOOPING, calculerLaNavette } from '../src/evasion/vol/navette3d';
 import { ATTENTE_DE_LA_SORTIE, LUNE, PASSAGES_ETRANGES, RenduDuVol, SOLEIL, poserUneBande } from '../src/evasion/vol/rendu';
+import { VOILE, VOILE_APRES, forceDuVoile, voileDu } from '../src/evasion/vol/voile';
 import { RECIT_DE_LA_DEFAITE } from '../src/evasion/vol/textes';
 import { DUREE, LES_TEMPS, type Temps } from '../src/evasion/vol/vagues';
 import { DEFILEMENT, DUREE_DE_L_ECLAT, FIN_EN_BLANC, LACHE, avancer, envolee } from '../src/evasion/vol/vol';
@@ -44,6 +45,8 @@ import { DISPOSITIONS } from '../src/input/manetteAEcran';
 import { LONG, maxCouleursParLigne } from './couleurs';
 
 const COTE = W * H;
+/** Les teintes de la neige et des lueurs, que tous les temps partagent. */
+const TEINTES_COMMUNES = [0xffeeeeee | 0, (255 << 24) | (0xff << 16) | (0xee << 8) | 0xee];
 
 function image(): { mots: Uint32Array; octets: Uint8Array } {
   const mots = new Uint32Array(COTE);
@@ -187,22 +190,73 @@ describe('Le vol : l’écran dessiné par code', () => {
     expect(pareils / (W - 1)).toBeGreaterThan(0.95);
   });
 
-  it('un nouveau décor entre par la droite et pousse l’ancien vers la gauche', () => {
-    const e = volNeuf(3, 'sarre');
+  it('d’un temps à l’autre, un voile couvre tout, et tout le décor change d’un coup derrière lui', () => {
+    const e = auTemps('sarre', 1000);
     const rendu = new RenduDuVol(e);
     const { mots } = image();
+    // Les teintes que la Sarre est seule à avoir (ni la forêt, ni la neige ne les portent).
+    const decor = decorDuVol();
+    const deLaForet = new Set(decor.sapins.flatMap((b) => Array.from(b.base)));
+    for (const t of TEINTES_COMMUNES) deLaForet.add(t);
+    const sarre = new Set(decor.sarre.flatMap((b) => Array.from(b.base)).filter((t) => !deLaForet.has(t)));
+    const deLaSarre = () => {
+      let n = 0;
+      for (let i = 0; i < COTE; i++) if (sarre.has(mots[i] | 0)) n++;
+      return n / COTE;
+    };
+    // Au milieu de la Sarre, pas de voile : la ville et la rivière se voient.
     rendu.dessiner(mots);
-    // La forêt commence : au premier pas, la gauche est encore la Sarre ; puis la forêt gagne tout l’écran.
+    expect(deLaSarre()).toBeGreaterThan(0.2);
+    // À la fin, la bourrasque couvre tout : sur une ligne, plus que la teinte du voile et son léger relief
+    // (hors flocons et traits de neige).
+    e.pasDuTemps = DUREE.sarre - 2;
+    e.distance = e.pasDuTemps * DEFILEMENT.sarre;
+    rendu.dessiner(mots);
+    expect(deLaSarre()).toBeLessThan(0.002);
+    const ligne = H - 8;
+    const verts = Array.from({ length: W }, (_, x) => (mots[ligne * W + x] >>> 8) & 255).sort((a, b) => a - b);
+    expect(verts[Math.floor(W * 0.9)] - verts[Math.floor(W * 0.05)]).toBeLessThanOrEqual(22);
+    // La forêt commence sous le voile ; quand il s'est levé, plus rien de la Sarre, d'un bord à l'autre.
     entrerDansLeTemps(e, 'sapins');
-    e.distance = 30;
     rendu.dessiner(mots);
-    const riviere = decorDuVol().sarre.find((b) => b.nom === 'riviere')?.base ?? new Int32Array();
-    const estDeLaSarre = (x: number) => Array.from(riviere).includes(mots[(H - 8) * W + x] | 0);
-    expect(estDeLaSarre(10)).toBe(true);
-    expect(estDeLaSarre(W - 10)).toBe(false);
-    e.distance = 1200;
-    rendu.dessiner(mots);
-    expect(estDeLaSarre(10)).toBe(false);
+    expect(deLaSarre()).toBeLessThan(0.002);
+    for (const p of [VOILE.tenue + VOILE.leve, 1000]) {
+      e.pasDuTemps = p;
+      e.distance = p * DEFILEMENT.sapins;
+      rendu.dessiner(mots);
+      expect(deLaSarre()).toBeLessThan(0.002);
+    }
+  });
+
+  it('le voile : la bourrasque après la Sarre, les nuages avant le ciel ; rien entre la sortie et la Sarre, ni après une reprise', () => {
+    expect(VOILE_APRES).toEqual({ sarre: 'bourrasque', sapins: 'nuages' });
+    // Il monte doucement, couvre tout de part et d'autre du changement, puis se lève.
+    let avant = 0;
+    for (let p = DUREE.sarre - VOILE.tenue - VOILE.monte; p <= DUREE.sarre; p++) {
+      const f = forceDuVoile('sarre', p, false);
+      expect(f).toBeGreaterThanOrEqual(avant);
+      expect(Number.isInteger(f)).toBe(true);
+      avant = f;
+    }
+    expect(forceDuVoile('sarre', DUREE.sarre - VOILE.tenue - VOILE.monte - 1, false)).toBe(0);
+    expect(forceDuVoile('sarre', DUREE.sarre - VOILE.tenue, false)).toBe(1024);
+    expect(voileDu('sarre', DUREE.sarre - 1, false)).toBe('bourrasque');
+    expect(forceDuVoile('sapins', 0, true)).toBe(1024);
+    expect(voileDu('sapins', 0, true)).toBe('bourrasque');
+    for (let p = VOILE.tenue; p < VOILE.tenue + VOILE.leve; p++) expect(forceDuVoile('sapins', p + 1, true)).toBeLessThanOrEqual(forceDuVoile('sapins', p, true));
+    expect(forceDuVoile('sapins', VOILE.tenue + VOILE.leve, true)).toBe(0);
+    expect(voileDu('sapins', VOILE.tenue + VOILE.leve, true)).toBeNull();
+    // Le ciel s'ouvre après les nuages.
+    expect(voileDu('sapins', DUREE.sapins - 1, false)).toBe('nuages');
+    expect(forceDuVoile('ciel', 5, true)).toBe(1024);
+    expect(voileDu('ciel', 5, true)).toBe('nuages');
+    // Après une reprise (sans suite), le temps recommence sans voile ; la sortie et le ciel finissent sans voile.
+    expect(forceDuVoile('sapins', 0, false)).toBe(0);
+    expect(forceDuVoile('sortie', DUREE.sortie - 1, false)).toBe(0);
+    expect(forceDuVoile('sarre', 0, true)).toBe(0);
+    expect(forceDuVoile('ciel', DUREE.ciel - 1, false)).toBe(0);
+    // Le voile tient sur le silence de la musique avant la forêt (ses quatre dernières lignes : 0,42 s, 21 pas).
+    expect(VOILE.tenue).toBeGreaterThanOrEqual(15);
   });
 
   it('devant la navette passent, plus vite que tout le décor, des objets du premier plan ; rien dans le ciel', () => {
@@ -422,7 +476,7 @@ describe('Le vol : l’écran dessiné par code', () => {
     expect(blancs()).toBe(COTE);
   });
 
-  it('le décor en images : chaque bande garde sa vitesse et son pied, le quai ses lampes, les toits leurs coupes', () => {
+  it('le décor en images : chaque bande garde sa vitesse et son pied, le quai ses lampes', () => {
     const decor = decorDuVol();
     const code = { sortie: decor.sortie.slice(), sarre: decor.sarre.slice(), sapins: decor.sapins.slice(), ciel: decor.ciel.slice() };
     decorEnImages(decor, imagesDuDecor());
@@ -443,10 +497,6 @@ describe('Le vol : l’écran dessiné par code', () => {
     const quai = decor.sarre.find((b) => b.nom === 'quai')!;
     expect(quai.lueurs!.length / 2).toBeGreaterThanOrEqual(3);
     for (let k = 0; k < quai.lueurs!.length; k += 2) expect(quai.lueurs![k + 1]).toBeLessThan(quai.toile.h / 2);
-    const toits = decor.sarre.find((b) => b.nom === 'toits')!;
-    const coupes = toits.coupes!.reduce((n, c) => n + c, 0);
-    expect(coupes).toBeGreaterThan(10);
-    expect(coupes).toBeLessThan(toits.toile.l / 2);
   });
 
   it('les bonbons en images : trois couleurs de papillotes et de sucettes, chacune à sa place ; les ombres, les corbeaux', () => {
@@ -666,7 +716,8 @@ describe('Le vol : l’écran dessiné par code', () => {
       const { mots } = image();
       const dessiner = (i: number) => {
         e.pas = i;
-        e.pasDuTemps = 300 + (i % 500);
+        // Une image sur deux, dans la bourrasque de la fin de la Sarre (le voile et ses traits de neige).
+        e.pasDuTemps = i % 2 === 0 ? 300 + (i % 500) : DUREE.sarre - 130 + (i % 130);
         e.ennemis[3].compte = i % 90;
         // Le décor défile : les objets du premier plan passent.
         e.distance = 300 + (i % 1500);
