@@ -47,6 +47,15 @@ export class EtangsScene extends Phaser.Scene {
     this.memoire = memoireDeGlisse();
     this.touches.clear();
     this.etat = etatDeDepart(graine, reglages);
+    const etangDemande = Number(params.get('etang'));
+    if (params.has('etang') && Number.isInteger(etangDemande) && etangDemande >= 0 && etangDemande < this.etat.etangs.length) {
+      this.etat.etangIndex = etangDemande;
+      this.etat.forme = this.etat.etangs[etangDemande].forme;
+      this.etat.traits = this.etat.traitsParEtang[etangDemande];
+      this.etat.etangsVisites[etangDemande] = true;
+      this.etat.enfant.x = this.etat.forme.cx;
+      this.etat.enfant.y = this.etat.forme.ile ? this.etat.forme.cy - this.etat.forme.b * 0.55 : this.etat.forme.cy + this.etat.forme.b * 0.55;
+    }
 
     const canvas = document.createElement('canvas');
     canvas.width = W;
@@ -94,10 +103,10 @@ export class EtangsScene extends Phaser.Scene {
     this.dessiner();
   }
 
-  /** L'enfant revient au départ ; les traits restent sur la glace. */
+  /** Repart du début sur le petit étang, avec toutes les étoiles. */
   private recommencer(): void {
-    const depart = etatDeDepart(this.etat.graine, this.etat.reglages);
-    Object.assign(this.etat.enfant, depart.enfant);
+    this.etat = etatDeDepart(this.etat.graine, this.etat.reglages);
+    this.rendu = new RenduDesEtangs(this.etat);
   }
 
   /** Les doigts posés (ou la souris enfoncée), en pixels du jeu. Le tableau est gardé d'un pas à l'autre. */
@@ -118,6 +127,7 @@ export class EtangsScene extends Phaser.Scene {
       // La congère : un petit « pouf » doux dans la manette, jamais un choc.
       if (ev === 'pouf') rumble(0.05, 0.25, 120);
       else if (ev === 'pirouette') rumble(0, 0.15, 80);
+      else if (ev === 'etoile') rumble(0, 0.12, 60);
     }
   }
 

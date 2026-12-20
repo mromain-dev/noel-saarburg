@@ -19,7 +19,7 @@ Les 689 tests passent. Le jeu publié se joue de la bouteille au chat, puis la r
 | La route | les cinq étapes, la radio, la voix ; dans le fil, une étape à la fois, la voix hachée à l'étape 1 (N1, 19 déc.) | rien |
 | La plaine | tout (logique, écran, images, neige qui tombe, lueurs, musique, défaite, fin mise en scène, pilote complet, dans `SCENES`, N2, 19 déc.) | rien |
 | Le vol | la logique ; les poses de la navette en images | l'écran, le décor, le ciel et l'aube, la musique, la fin |
-| Les étangs | la glisse ; l'enfant en images (pas encore branché) | les étangs et les étoiles, l'écran complet, la musique, la fin |
+| Les étangs | la glisse, les 3 étangs, les chenaux, les 13 étoiles, la fin, l'aide (N5, 20 déc.) ; l'enfant en images (pas encore branché) | l'écran complet, la vue d'ensemble, la musique, `SCENES` (N8, N9) |
 | La chambre | trois petites images (les sièges, deux traces) ; l'ébauche de Canva | tout le code |
 | La fin | une proposition (partie 3) | le texte de Mathieu, puis tout |
 
@@ -50,7 +50,7 @@ Une session fait une ligne, et seulement elle. Les lignes d'un même jour avance
 | N2 | sam. 19 – dim. 20 | **La plaine finie** : la fin mise en scène (étape 6 : le dinosaure se couche en rond, le chalet, le sourire) ; la neige qui tombe ; la lueur de la lanterne si le temps le permet ; un pilote de test qui finit la plaine ; sa ligne dans `SCENES`. | | **faite** (19 déc.) |
 | N3 | sam. 19 – dim. 20 | **Le vol à l'écran** (C2) : `EvasionScene`, `#evasion`, le décor dessiné par code en bandes, les poses de la navette en images ; les prompts du décor (partie S, écrite en partie X de `docs/prompts-gemini.md`). | | **faite** (19 déc.) |
 | N4 | sam. 19 – lun. 21 | **La musique du vol** (E1) : la Sarre, les sapins, le ciel, le looping ; elle cite l'air de la route. | | à faire |
-| N5 | dim. 20 – lun. 21 | **Les étangs, la carte** (D2, réduite) : trois étangs (le petit, le grand, celui de la lune), treize étoiles, les chenaux ; un joueur de test les ramasse toutes. | | à faire |
+| N5 | dim. 20 – lun. 21 | **Les étangs, la carte** (D2, réduite) : trois étangs (le petit, le grand, celui de la lune), treize étoiles, les chenaux ; un joueur de test les ramasse toutes. | | **faite** (20 déc.) |
 | N6 | lun. 21 | **La fin** (A7, courte) : `FinScene` et `src/fin/` ; elle remplace « À suivre ». **Fin du palier 1.** | N1, N2 ; la réponse de Mathieu | à faire |
 | N7 | lun. 21 – mar. 22 | **Le vol fini** (étapes 3 à 5, sessions C3 et C4) : le ciel et l'aube, la neige, le looping, la musique, la fin, `halteFinie(this, 'evasion')`, sa ligne dans `SCENES`. **Palier 2.** | N3, N4 | à faire |
 | N8 | lun. 21 – mar. 22 | **Les étangs finis** (étapes 3 à 6, réduites, sessions D3 et D4) : l'écran complet, les traits des patins, l'enfant en images, la vue d'ensemble de la fin, le son, sa ligne dans `SCENES`. **Palier 3.** | N5 | à faire |
