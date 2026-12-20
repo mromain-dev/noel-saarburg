@@ -277,7 +277,7 @@ function assombrir(c: number, f: number): number {
  * Une bande du décor faite d'une image, à la place de celle dessinée par code : même nom, même vitesse, même pied
  * à l'écran (son bas reste où était le bas de l'autre). L'image devient une toile de numéros et sa famille de teintes,
  * comme les dessins : le reste du rendu ne voit pas la différence. Ses lampes (le quai) gardent leur halo :
- * elles se retrouvent dans l'image, une par groupe de colonnes. Ses coupes (les toits) : les colonnes les plus basses.
+ * elles se retrouvent dans l'image, une par groupe de colonnes.
  * Rien si l'image a plus de 255 teintes (une toile n'en porte pas plus).
  */
 export function bandeEnImage(b: Bande, img: ImageEnCouleurs, nuit = 1, hausse = 0): Bande | null {
@@ -333,22 +333,6 @@ export function bandeEnImage(b: Bande, img: ImageEnCouleurs, nuit = 1, hausse = 
       }
     }
     nouvelle.lueurs = Int16Array.from(lueurs);
-  }
-  // Les coupes : là où le haut du dessin est le plus bas (entre deux pignons).
-  if (b.coupes) {
-    const sommets = new Int32Array(l);
-    let plusHaut = h;
-    let plusBas = 0;
-    for (let x = 0; x < l; x++) {
-      let y = 0;
-      while (y < h && px[y * l + x] === 0) y++;
-      sommets[x] = y;
-      plusHaut = Math.min(plusHaut, y);
-      plusBas = Math.max(plusBas, y);
-    }
-    const seuil = plusHaut + ((plusBas - plusHaut) * 2) / 3;
-    nouvelle.coupes = new Uint8Array(l);
-    for (let x = 0; x < l; x++) if (sommets[x] >= seuil) nouvelle.coupes[x] = 1;
   }
   return nouvelle;
 }

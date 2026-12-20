@@ -5,8 +5,9 @@
  * chacune à sa vitesse ; ce qui passe une seule fois (le sapin suspendu, la bouteille sur la Sarre) ;
  * les tirs, les bonbons et leur éclat, les ombres et leurs corbeaux ; la navette ; les barreaux qui sautent ; les ailes, en haut à gauche.
  *
- * Quand un temps commence, son décor entre par la droite, plan par plan, et pousse l'ancien vers la gauche ;
- * la sortie et la Sarre partagent leurs bandes : là, le décor continue sans couture.
+ * D'un temps à l'autre, un voile passe (`voile.ts`) : une bourrasque de neige après la Sarre, les nuages avant le ciel.
+ * Il couvre tout un court instant, et tout le décor change d'un coup derrière lui ; puis il se lève sur le nouveau.
+ * La sortie et la Sarre partagent leurs bandes : là, le décor continue sans couture, et sans voile.
  * Le ciel passe d'un temps à l'autre en huit secondes ; dans « Le ciel », il va de la nuit au rose, puis au bleu clair.
  *
  * La mémoire : tout est fait au départ (les dessins, les lignes du ciel). Une image ne crée aucun objet.
@@ -51,6 +52,7 @@ import {
 import { calculerLaNavette } from './navette3d';
 import { DEFILEMENT, DUREE_DE_L_ECLAT, FIN_EN_BLANC, HAUTEUR_DU_SOLEIL } from './vol';
 import { DUREE, LES_TEMPS, type Temps } from './vagues';
+import { type Voile, forceDuVoile, voileDu } from './voile';
 
 /** Le passage d'un ciel au suivant, au début de chaque temps : huit secondes. */
 export const TRANSITION = 400;
@@ -202,7 +204,7 @@ function tourner(b: { teintes: Int32Array; base: Int32Array }, c: Cycle, pas: nu
  * Pose une bande à l'écran, entre les colonnes `x0` et `x1`. `o` : le décalage (la colonne de la bande au bord gauche).
  * Une bande qui se répète se raccorde ; une autre ne montre que ce qu'elle a.
  */
-export function poserUneBande(pixels: Uint32Array, b: Bande, o: number, gauche: number, droite: number, franger = false): void {
+export function poserUneBande(pixels: Uint32Array, b: Bande, o: number, gauche: number, droite: number): void {
   const t = b.toile;
   const px = t.px;
   const l = t.l;
@@ -215,11 +217,8 @@ export function poserUneBande(pixels: Uint32Array, b: Bande, o: number, gauche: 
     if (yy < 0 || yy >= H) continue;
     const ligne = y * l;
     const base = yy * W;
-    // Une frontière dans l'écran s'effrange : chaque ligne s'arrête un peu plus tôt ou plus tard (pas de trait droit).
-    const dent = franger ? (hache(yy * 7 + l) & 7) - 4 : 0;
-    const x0 = franger && gauche > 0 ? Math.max(0, gauche + dent) : gauche;
-    const x1 = franger && droite < W ? Math.min(W, droite + dent) : droite;
-    if (x1 <= x0) continue;
+    const x0 = gauche;
+    const x1 = droite;
     if (b.repete) {
       let u = (((x0 + o) % l) + l) % l;
       for (let x = x0; x < x1; x++) {
@@ -322,6 +321,29 @@ function poserUnHalo(pixels: Uint32Array, x: number, y: number, force: number): 
 /** Ce qui passe devant la navette entre et sort à cette distance du bord de l'écran. */
 const MARGE_DEVANT = 80;
 
+/** Le premier plan du temps d'avant finit de passer pendant ces pas, au début d'un temps. */
+const FIN_DE_L_ANCIEN = 300;
+
+/**
+ * Les teintes d'un voile, du haut de l'écran à son milieu, puis au bas (un effet : sans limite de couleurs).
+ * La bourrasque, la nuit : du bleu sombre en haut à la neige qui luit en bas. Les nuages, au petit matin :
+ * plus clairs en haut, où monte la navette, vers la lumière.
+ */
+const TEINTES_DU_VOILE: Readonly<Record<Voile, readonly [string, string, string]>> = {
+  bourrasque: ['#2a2e5e', '#5a6498', '#a4b0dc'],
+  nuages: ['#f4d0dc', '#c4a4cc', '#7e6eaa'],
+};
+
+/** Le relief du voile : de combien ses teintes s'éclaircissent ou s'assombrissent, au plus (ses teintes restent entre 10 et 245). */
+const RELIEF_DU_VOILE = 10;
+
+/** Le bruit qui donne au voile ses bancs : une table de 256 × 128, qui se raccorde sur ses bords. */
+const L_BRUIT = 256;
+const H_BRUIT = 128;
+
+/** Les traits de neige que le vent couche, dans la bourrasque : leur nombre. */
+const STRIES = 170;
+
 /** Le halo d'une boule de lumière : 9 × 9 poids, de 0 à 256. */
 const HALO = (() => {
   const h = new Int32Array(81);
@@ -371,6 +393,25 @@ export class RenduDuVol {
   private tempsVu: Temps;
   private reprisesVues: number;
   private ancien: Temps | null = null;
+  /** On vient du temps d'avant, sans reprise : le voile qui l'a fermé se lève sur celui-ci. */
+  private suite = false;
+  /** Le voile de l'image en cours, et sa force (0 à 1024). */
+  private voile: Voile | null = null;
+  private forceVoile = 0;
+  private readonly bruit = bruitDuVoile();
+  /** Les teintes de chaque voile, ligne par ligne, calculées une fois. */
+  private readonly lignesDuVoile: Record<Voile, Int32Array> = { bourrasque: lignesDuVoile('bourrasque'), nuages: lignesDuVoile('nuages') };
+  /** Les traits de neige de la bourrasque : leur place, leur vitesse, leur longueur, leur seuil (tirés une fois). */
+  private readonly stries = {
+    x: new Int16Array(STRIES),
+    y: new Int16Array(STRIES),
+    vx: new Float32Array(STRIES),
+    vy: new Float32Array(STRIES),
+    long: new Uint8Array(STRIES),
+    seuil: new Int16Array(STRIES),
+  };
+  /** Les teintes d'un objet du premier plan, voilées : refaites à chaque objet, sans créer de tableau. */
+  private readonly teintesVoilees = new Int32Array(1024);
   /** Le ciel d'où l'on vient, au début du temps. */
   private cielDeDepart: Ciel = { ...CIELS.ville };
   private readonly cielEnCours: Ciel = { ...CIELS.ville };
@@ -406,11 +447,21 @@ export class RenduDuVol {
         this.neige.seuil[i] = (h2 >>> 20) & 1023;
         this.neige.plan[i] = plan;
       }
+    for (let i = 0; i < STRIES; i++) {
+      const h = hache(etat.graine * 4253 + i * 17 + 3);
+      const h2 = hache(h + 29);
+      this.stries.x[i] = h % W;
+      this.stries.y[i] = (h >>> 9) % H;
+      this.stries.vx[i] = 5 + ((h2 & 1023) / 1024) * 6;
+      this.stries.vy[i] = 1.2 + (((h2 >>> 10) & 1023) / 1024) * 1.4;
+      this.stries.long[i] = 3 + ((h2 >>> 20) & 3);
+      this.stries.seuil[i] = (h >>> 21) & 1023;
+    }
     for (let i = 0; i < ETOILES; i++) {
       this.etoiles[i * 2] = hache(i * 2 + 1) % W;
       this.etoiles[i * 2 + 1] = hache(i * 2 + 2) % 120;
     }
-    // Les phases : une bande déjà vue au temps d'avant continue ; une nouvelle entre par la droite.
+    // Les phases : une bande déjà vue au temps d'avant continue ; une nouvelle commence où elle veut (le voile la cache).
     for (let r = 0; r < LES_TEMPS.length; r++) {
       const temps = LES_TEMPS[r];
       const m = new Map<Bande, number>();
@@ -447,9 +498,12 @@ export class RenduDuVol {
     this.fraction = fraction;
     const brut = e.distance + fraction * DEFILEMENT[e.temps];
     this.d = e.temps === 'sortie' ? Math.max(0, brut - ATTENTE_DE_LA_SORTIE) : brut;
+    this.voile = voileDu(e.temps, e.pasDuTemps, this.suite);
+    this.forceVoile = forceDuVoile(e.temps, e.pasDuTemps, this.suite);
     this.dessinerLeLointain(pixels);
     this.dessinerLeDecor(pixels);
     this.poserLesHalos(pixels);
+    if (this.forceVoile > 0) this.voiler(pixels);
     this.dessinerLaNeige(pixels, false);
     for (const t of e.tirs) if (t.actif) this.dessinerUnTir(pixels, t.x | 0, t.y | 0);
     for (let i = 0; i < e.ennemis.length; i++) if (e.ennemis[i].actif) this.dessinerUnEnnemi(pixels, e.ennemis[i], i);
@@ -479,12 +533,16 @@ export class RenduDuVol {
     }
   }
 
-  /** Un nouveau temps : l'ancien décor sort par la gauche (seulement si l'on vient du temps d'avant, sans reprise). */
+  /**
+   * Un nouveau temps : si l'on vient du temps d'avant, sans reprise, le voile se lève sur lui, et le premier plan
+   * d'avant finit de passer.
+   */
   private suivreLesTemps(): void {
     const e = this.etat;
     if (e.temps !== this.tempsVu) {
       const suite = rangDu(e.temps) === rangDu(this.tempsVu) + 1;
       this.ancien = suite ? this.tempsVu : null;
+      this.suite = suite;
       // Le ciel repart de celui qu'on voyait.
       this.cielDeDepart = { ...this.cielCible(this.tempsVu, DUREE[this.tempsVu]) };
       if (!suite) this.cielDeDepart = { ...this.cielCible(e.temps, 0) };
@@ -493,7 +551,9 @@ export class RenduDuVol {
     if (e.reprises !== this.reprisesVues) {
       this.reprisesVues = e.reprises;
       this.ancien = null;
+      this.suite = false;
     }
+    if (e.pasDuTemps >= FIN_DE_L_ANCIEN) this.ancien = null;
   }
 
   private dessinerLeCiel(pixels: Uint32Array): void {
@@ -528,49 +588,95 @@ export class RenduDuVol {
     // Le chemin en 256es de pixel, un entier : un nombre à virgule passé d'une fonction à l'autre jetterait de la mémoire.
     const d256 = (d * 256) | 0;
     const bandes = this.decor[e.temps];
-    const ancien = this.ancien;
-    const bandesAvant = ancien ? this.decor[ancien] : null;
-    const phasesAvant = ancien ? this.phases[rangDu(ancien)] : null;
-    const finAvant = ancien ? this.fins[rangDu(ancien)] : 0;
-    let encore = false;
     for (let i = 0; i < bandes.length; i++) {
       const b = bandes[i];
       for (const c of b.cycles) tourner(b, c, e.pas);
       const o = (Math.floor(d * b.vitesse) + (phases.get(b) ?? 0)) | 0;
-      const vieille = bandesAvant && i < bandesAvant.length ? bandesAvant[i] : null;
-      if (vieille && vieille !== b && phasesAvant) {
-        // L'ancienne bande à gauche de la frontière, la nouvelle à droite ; la frontière file vers la gauche.
-        const front = W - Math.floor(d * b.vitesse);
-        if (front > 0) {
-          encore = true;
-          for (const c of vieille.cycles) tourner(vieille, c, e.pas);
-          const ov = Math.floor((finAvant + d) * vieille.vitesse) + (phasesAvant.get(vieille) ?? 0);
-          const coupe = coupure(vieille, ov, front);
-          poserUneBande(pixels, vieille, ov, 0, coupe, coupe === front);
-          poserUneBande(pixels, b, o, front, W, true);
-        } else this.poserAvecSesLueurs(pixels, b, o);
-      } else this.poserAvecSesLueurs(pixels, b, o);
+      this.poserAvecSesLueurs(pixels, b, o);
       // Le sapin suspendu passe au-dessus de la Sarre, derrière les toits les plus proches.
       if (e.temps === 'sarre' && b.nom === 'toits') this.uneFois(pixels, this.lutins.sapinSuspendu, UNE_FOIS.sapin, d256, 0);
       if (e.temps === 'sarre' && b.nom === 'riviere') this.uneFois(pixels, this.lutins.bouteille, UNE_FOIS.bouteille, d256, (e.pas >> 4) & 1);
       if (this.passages.length > 0) this.dessinerLesEtranges(pixels, b.nom, d256);
     }
-    // Les bandes d'avant qui n'ont plus de place dans le nouveau décor finissent de passer.
-    // Une bande qui se répète (la Sarre) s'arrête à sa frontière, qui file vers la gauche à sa vitesse.
-    if (bandesAvant && phasesAvant)
-      for (let i = bandes.length; i < bandesAvant.length; i++) {
-        const v = bandesAvant[i];
-        const ov = Math.floor((finAvant + d) * v.vitesse) + (phasesAvant.get(v) ?? 0);
-        if (!v.repete) {
-          poserUneBande(pixels, v, ov, 0, W);
-          continue;
-        }
-        const front = W - Math.floor(d * v.vitesse);
-        if (front <= 0) continue;
-        encore = true;
-        poserUneBande(pixels, v, ov, 0, front, true);
+    // Ce qui n'était qu'au temps d'avant et ne se répète pas (le mur de la sortie, sa fenêtre, son pont) finit de passer.
+    // Les autres bandes ont changé sous le voile, ou continuent (la sortie et la Sarre partagent les leurs).
+    const ancien = this.ancien;
+    if (!ancien) return;
+    const bandesAvant = this.decor[ancien];
+    const phasesAvant = this.phases[rangDu(ancien)];
+    const finAvant = this.fins[rangDu(ancien)];
+    for (let i = bandes.length; i < bandesAvant.length; i++) {
+      const v = bandesAvant[i];
+      if (v.repete) continue;
+      const ov = (Math.floor((finAvant + d) * v.vitesse) + (phasesAvant.get(v) ?? 0)) | 0;
+      poserUneBande(pixels, v, ov, 0, W);
+    }
+  }
+
+  /**
+   * Le voile entre deux temps (`voile.ts`) : il mêle le décor, déjà posé, aux teintes du voile, par bancs qui dérivent ;
+   * à sa pleine force, il couvre tout. Dans la bourrasque, le vent couche des traits de neige par-dessus.
+   * Un effet : sans limite de couleurs. La navette, les tirs et les ennemis passent devant.
+   */
+  private voiler(pixels: Uint32Array): void {
+    const voile = this.voile;
+    if (!voile) return;
+    const e = this.etat;
+    const v = this.forceVoile;
+    const lignes = this.lignesDuVoile[voile];
+    const bruit = this.bruit;
+    // Les bancs : un peu de bruit à mi-force, rien aux deux bouts (le voile y est nul, ou entier).
+    const k = (v * (1024 - v)) >> 10;
+    // La dérive des bancs : la bourrasque file vers la gauche et tombe ; les nuages descendent (la navette monte).
+    const t = e.pas;
+    const ox = voile === 'bourrasque' ? (t * 7) & (L_BRUIT - 1) : ((this.cheminAvant[rangDu(e.temps)] + this.d) | 0) & (L_BRUIT - 1);
+    const oy = voile === 'bourrasque' ? (H_BRUIT * 64 - t * 2) & (H_BRUIT - 1) : (H_BRUIT * 64 - t * 3) & (H_BRUIT - 1);
+    for (let y = 0; y < H; y++) {
+      const c = lignes[y];
+      const cr = c & 255;
+      const cg = (c >>> 8) & 255;
+      const cb = (c >>> 16) & 255;
+      const rangee = ((y + oy) & (H_BRUIT - 1)) * L_BRUIT;
+      const base = y * W;
+      for (let x = 0; x < W; x++) {
+        const n = bruit[rangee + ((x + ox) & (L_BRUIT - 1))] - 128;
+        let o = v + ((k * n) >> 6);
+        if (o <= 0) continue;
+        if (o > 1024) o = 1024;
+        // Le voile lui-même a du relief : plus clair où il est épais. Même entier, il bouge (la bourrasque, les nuages).
+        const relief = (n * RELIEF_DU_VOILE) >> 7;
+        const i = base + x;
+        const p = pixels[i];
+        const pr = p & 255;
+        const pg = (p >>> 8) & 255;
+        const pb = (p >>> 16) & 255;
+        pixels[i] = (255 << 24) | ((pb + (((cb + relief - pb) * o) >> 10)) << 16) | ((pg + (((cg + relief - pg) * o) >> 10)) << 8) | (pr + (((cr + relief - pr) * o) >> 10));
       }
-    if (!encore) this.ancien = null;
+    }
+    if (voile !== 'bourrasque') return;
+    // Les traits de neige : plus nombreux à mesure que la bourrasque forcit ; chacun traîne derrière lui un peu de lumière.
+    const temps = e.pas + this.fraction;
+    const s = this.stries;
+    for (let i = 0; i < STRIES; i++) {
+      if (s.seuil[i] >= v) continue;
+      let x = (s.x[i] - Math.floor(temps * s.vx[i])) % W;
+      if (x < 0) x += W;
+      const y = (s.y[i] + Math.floor(temps * s.vy[i])) % H;
+      const pente = s.vy[i] / s.vx[i];
+      const n = s.long[i];
+      for (let j = 0; j < n; j++) {
+        const xx = x + j;
+        const yy = (y - j * pente) | 0;
+        if (xx >= W || yy < 0) break;
+        const p = yy * W + xx;
+        const c = pixels[p];
+        const plus = 110 - j * 22;
+        const rr = Math.min(255, (c & 255) + plus);
+        const gg = Math.min(255, ((c >>> 8) & 255) + plus);
+        const bb = Math.min(255, ((c >>> 16) & 255) + plus + 10);
+        pixels[p] = (255 << 24) | (bb << 16) | (gg << 8) | rr;
+      }
+    }
   }
 
   /** Les choses étranges qui passent devant la bande `nom`, dans le temps en cours. `d256` : le chemin, en 256es de pixel. */
@@ -797,14 +903,29 @@ export class RenduDuVol {
       const monte = (h >>> 20) & 7;
       const y = o.bord === 'haut' ? (t.h >> 1) - monte : H - (t.h >> 1) + monte;
       const miroir = (h & 0x8000000) !== 0;
-      poserLaToile(pixels, t, o.teintes, x, y, miroir, false);
+      // Dans le voile, l'objet s'y fond aussi : ses teintes vont vers celle du voile à sa hauteur, et ses lampes pâlissent.
+      const v = this.forceVoile;
+      if (v >= 1024) continue;
+      poserLaToile(pixels, t, v > 0 ? this.voilees(o.teintes, y) : o.teintes, x, y, miroir, false);
       const x0 = x - (t.l >> 1);
       const y0 = y - (t.h >> 1);
+      const force = (120 * (1024 - v)) >> 10;
       for (let k = 0; k < o.lueurs.length; k += 2) {
         const lx = miroir ? t.l - 1 - o.lueurs[k] : o.lueurs[k];
-        this.noterUneLampe(x0 + lx, y0 + o.lueurs[k + 1], 120);
+        this.noterUneLampe(x0 + lx, y0 + o.lueurs[k + 1], force);
       }
     }
+  }
+
+  /** Les teintes `t`, mêlées à celle du voile à la ligne `y` selon sa force, dans `teintesVoilees` (rien n'est créé). */
+  private voilees(t: Int32Array, y: number): Int32Array {
+    const voile = this.voile;
+    const sortie = this.teintesVoilees;
+    if (!voile) return t;
+    const c = this.lignesDuVoile[voile][Math.max(0, Math.min(H - 1, y))];
+    const n = Math.min(t.length, sortie.length);
+    for (let i = 0; i < n; i++) sortie[i] = entreDose(t[i], c, this.forceVoile);
+    return sortie;
   }
 
   /** Une boule de lumière orange : un cœur clair, un halo chaud. */
@@ -1074,16 +1195,40 @@ export class RenduDuVol {
   }
 }
 
+/** Les teintes d'un voile, une par ligne : du haut au milieu, puis du milieu au bas. */
+function lignesDuVoile(voile: Voile): Int32Array {
+  const [haut, milieu, bas] = TEINTES_DU_VOILE[voile].map(mot);
+  const lignes = new Int32Array(H);
+  const m = H >> 1;
+  for (let y = 0; y < H; y++) lignes[y] = y < m ? entreDose(haut, milieu, ((y * 1024) / m) | 0) : entreDose(milieu, bas, (((y - m) * 1024) / (H - 1 - m)) | 0);
+  return lignes;
+}
+
 /**
- * Où l'ancienne bande s'arrête, au plus près de la frontière, sans couper une maison en deux :
- * la première colonne permise à gauche de la frontière (un peu de ciel passe entre les deux décors).
+ * Le bruit du voile, calculé une fois : des valeurs tirées sur deux grilles (de 32 et de 16 pixels), lissées entre
+ * leurs nœuds, qui se raccordent sur les bords de la table. De 0 à 255, autour de 128.
  */
-function coupure(b: Bande, o: number, front: number): number {
-  const c = b.coupes;
-  if (!c) return front;
-  const l = b.toile.l;
-  for (let k = 0; k < 64 && front - k > 0; k++) if (c[(((front - k + o) % l) + l) % l] === 1) return front - k;
-  return front;
+function bruitDuVoile(): Uint8Array {
+  const t = new Uint8Array(L_BRUIT * H_BRUIT);
+  const lisse = (u: number) => u * u * (3 - 2 * u);
+  const octave = (x: number, y: number, pas: number, graine: number): number => {
+    const nx = L_BRUIT / pas;
+    const ny = H_BRUIT / pas;
+    const gx = Math.floor(x / pas);
+    const gy = Math.floor(y / pas);
+    const u = lisse((x - gx * pas) / pas);
+    const w = lisse((y - gy * pas) / pas);
+    const n = (i: number, j: number) => (hache(graine + (((i + nx) % nx) * 131 + ((j + ny) % ny)) * 7) & 1023) / 1023;
+    const a = n(gx, gy) + (n(gx + 1, gy) - n(gx, gy)) * u;
+    const b = n(gx, gy + 1) + (n(gx + 1, gy + 1) - n(gx, gy + 1)) * u;
+    return a + (b - a) * w;
+  };
+  for (let y = 0; y < H_BRUIT; y++)
+    for (let x = 0; x < L_BRUIT; x++) {
+      const v = octave(x, y, 32, 101) * 0.65 + octave(x, y, 16, 202) * 0.35;
+      t[y * L_BRUIT + x] = Math.max(0, Math.min(255, Math.round(v * 255)));
+    }
+  return t;
 }
 
 const COEUR = mot('#fff0b0');
