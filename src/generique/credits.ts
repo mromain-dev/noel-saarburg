@@ -130,10 +130,10 @@ export const BLOCS: readonly Bloc[] = [
     ],
   },
   {
-    capture: 'jeu-pick-n-pile',
-    titre: 'Pick ’n Pile',
-    studio: 'Ubi Soft',
-    annee: '1990',
+    capture: 'jeu-another-world',
+    titre: 'Another World',
+    studio: 'Delphine Software',
+    annee: '1991',
     photo: 'dev-michel-ancel',
     creditPhoto: 'Photo : Gia To, CC BY-SA 4.0',
     roles: [
@@ -144,9 +144,9 @@ export const BLOCS: readonly Bloc[] = [
     ],
   },
   {
-    capture: 'jeu-llamatron',
-    titre: 'Llamatron',
-    studio: 'Llamasoft',
+    capture: 'jeu-lemmings',
+    titre: 'Lemmings',
+    studio: 'DMA Design / Psygnosis',
     annee: '1991',
     photo: 'dev-jeff-minter',
     creditPhoto: 'Photo : Vincent Diamante, CC BY-SA 2.0',
