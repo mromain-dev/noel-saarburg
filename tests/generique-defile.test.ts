@@ -131,7 +131,7 @@ describe('le générique : le défilé', () => {
   });
 
   it(
-    'garde le pixel art sous 256 couleurs par ligne : le mur reculé, le nom du studio, le sol et le défilé',
+    'garde le pixel art sous 256 couleurs par ligne : le mur reculé et ses cubes, le mot de la fin, le sol et le défilé',
     () => {
       const planche = GENERIQUE.get('mur')!;
       const places = placesDuMur();
@@ -141,7 +141,8 @@ describe('le générique : le défilé', () => {
       let pire = 0;
       for (let pas = PREMIER_DEPART; pas < PREMIER_DEPART + 50 * 300; pas += 47) {
         sortie.fill(0);
-        dessinerLeMur(sortie, planche, places, pas);
+        // Les faces des cubes qui tournent comptées sans leur ombrage : c'est un effet de lumière.
+        dessinerLeMur(sortie, planche, places, pas, false);
         dessinerLeSol(sortie, pas);
         // Ceux qui apparaissent sont comptés entiers : le fondu est un effet.
         dessinerLeDefile(sortie, defileAuPas(pas), lire, false);
