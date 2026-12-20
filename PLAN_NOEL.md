@@ -19,8 +19,8 @@ Les 689 tests passent. Le jeu publié se joue de la bouteille au chat, puis la r
 | La route | les cinq étapes, la radio, la voix ; dans le fil, une étape à la fois, la voix hachée à l'étape 1 (N1, 19 déc.) | rien |
 | La plaine | tout (logique, écran, images, neige qui tombe, lueurs, musique, défaite, fin mise en scène, pilote complet, dans `SCENES`, N2, 19 déc.) | rien |
 | Le vol | tout (logique, écran, toutes les images de Gemini, la lune et l'aube, la neige, la cabine éclairée, musique et looping, la fin dans la lumière, dans `SCENES`, N7, 20 déc.) | rien |
-| Les étangs | refaits en losange le 20 déc. (Mathieu : « c'est de l'isométrique en 2D ») : 3 tableaux à plusieurs hauteurs, les chenaux, les 13 étoiles, Peter et sa lanterne, la vue d'ensemble de la fin, les bruitages ; un joueur de test les finit ; le décor, Peter et l'enfant en losange de Gemini (Z2, Z3) ; dans `SCENES` après l'étape 3 (N8, 20 déc.) | la musique (N9) |
-| La chambre | trois petites images (les sièges, deux traces) ; l'ébauche de Canva | tout le code |
+| Les étangs | refaits en losange le 20 déc. (Mathieu : « c'est de l'isométrique en 2D ») : 3 tableaux à plusieurs hauteurs, les chenaux, les 13 étoiles, Peter et sa lanterne, la vue d'ensemble de la fin, les bruitages ; un joueur de test les finit ; le décor, Peter et l'enfant en losange de Gemini (Z2, Z3) ; dans `SCENES` après l'étape 3 (N8, 20 déc.) ; la valse des étangs (N9, 20 déc.) | rien |
+| La chambre | trois petites images (les sièges, deux traces) ; l'ébauche de Canva ; en image fixe au regard du passage, ses couleurs qui reviennent (N10, 20 déc.) | la chambre jouable (janvier) |
 | La fin | une proposition (partie 3) | le texte de Mathieu, puis tout |
 
 ### Le principe : trois paliers
@@ -51,13 +51,13 @@ Une session fait une ligne, et seulement elle. Les lignes d'un même jour avance
 | N3 | sam. 19 – dim. 20 | **Le vol à l'écran** (C2) : `EvasionScene`, `#evasion`, le décor dessiné par code en bandes, les poses de la navette en images ; les prompts du décor (partie S, écrite en partie X de `docs/prompts-gemini.md`). | | **faite** (19 déc.) |
 | N4 | sam. 19 – lun. 21 | **La musique du vol** (E1) : la Sarre, les sapins, le ciel, le looping ; elle cite l'air de la route. | | **faite** (20 déc.) |
 | N5 | dim. 20 – lun. 21 | **Les étangs, la carte** (D2, réduite) : trois étangs (le petit, le grand, celui de la lune), treize étoiles, les chenaux ; un joueur de test les ramasse toutes. | | **faite** (20 déc.) |
-| N6 | lun. 21 | **La fin** (A7, courte) : `FinScene` et `src/fin/` ; elle remplace « À suivre ». Elle finit par **le générique** : les captures des jeux de l'époque, une à une, chacune créditée (partie 3, plan 5). **Fin du palier 1.** | N1, N2 ; la réponse de Mathieu | à faire |
+| N6 | lun. 21 | **La fin** (A7, courte) : `FinScene` et `src/fin/` ; elle remplace « À suivre ». Elle finit par **le générique** : les captures des jeux de l'époque, une à une, chacune créditée (partie 3, plan 5). **Fin du palier 1.** | N1, N2 ; la réponse de Mathieu | **en partie** (20 déc.) : le générique est fait (`GeneriqueScene`, `src/generique/`) et joue la halte « fin » ; restent `FinScene` et ses plans 1, 3 et 4, puis le générique au bout |
 | N7 | lun. 21 – mar. 22 | **Le vol fini** (étapes 3 à 5, sessions C3 et C4) : le ciel et l'aube, la neige, le looping, la musique, la fin, `halteFinie(this, 'evasion')`, sa ligne dans `SCENES`. **Palier 2.** | N3, N4 | **faite** (20 déc.) |
 | N8 | lun. 21 – mar. 22 | **Les étangs finis** (étapes 3 à 6, réduites, sessions D3 et D4) : l'écran complet, les traits des patins, l'enfant en images, la vue d'ensemble de la fin, le son, sa ligne dans `SCENES`. **Palier 3.** | N5 | **faite** (20 déc.) : tout l'écran refait en losange, les images de Gemini (Z0 à Z3), sa ligne dans `SCENES` |
-| N9 | lun. 21 | **La musique des étangs** (E3). | | à faire |
-| N10 | mar. 22 | **Le regard sur la chambre** : l'image fixe et le fondu de palette dans le passage (si Mathieu dit oui). | | à faire |
-| N11 | mar. 22 au soir | **La recette** (F1) : un test qui joue tout le fil, de la ville à la fin, sans erreur ; la mesure de chaque écran sur PC et en téléphone ; les 256 couleurs par ligne ; le jeu publié vérifié. | tout | à faire |
-| N12 | mer. 23 | **Les corrections** (F2) des retours de Mathieu. | N11 | à faire |
+| N9 | lun. 21 | **La musique des étangs** (E3). | | **faite** (20 déc.) : « La valse des étangs », en do majeur, dans l'esprit de Martin Walker (Spindizzy Worlds), elle cite l'air de la route en majeur ; pas encore écoutée par Gemini |
+| N10 | mar. 22 | **Le regard sur la chambre** : l'image fixe et le fondu de palette dans le passage (si Mathieu dit oui). | | faite (20 déc.) : `src/passage/regard.ts`, `assets/chambre/` |
+| N11 | mar. 22 au soir | **La recette** (F1) : un test qui joue tout le fil, de la ville à la fin, sans erreur ; la mesure de chaque écran sur PC et en téléphone ; les 256 couleurs par ligne ; le jeu publié vérifié. | tout | **faite** (20 déc.) : [docs/recette.md](docs/recette.md) ; le jeu se joue en entier sans erreur, compilé et publié ; la ville en téléphone (13 images par seconde) va à N12 |
+| N12 | mer. 23 | **Les corrections** (F2) des retours de Mathieu. D'abord, si elle saccade sur son Android : la ville en téléphone ([docs/recette.md](docs/recette.md), « Ce que la recette a trouvé »). | N11 | à faire |
 
 ### Le calendrier serré
 
@@ -226,7 +226,7 @@ Cinq pistes avancent en même temps, chacune dans ses dossiers ([PLAN_FIL.md](PL
 | D4 | Les étangs | Étapes 4 à 6 : la lumière, les images, la fin | D3 ; les images | 19 déc. | à faire |
 | E1 | La musique | Le vol : la grande musique | | 15 déc. | **faite** (20 déc., session N4) |
 | E2 | La musique | La plaine | | 16 déc. | **faite** (13 déc.) |
-| E3 | La musique | Les étangs | | 17 déc. | à faire |
+| E3 | La musique | Les étangs | | 17 déc. | **faite** (20 déc., N9) |
 | E4 | La musique | La chambre | | 18 déc. | à faire |
 | E5 | La musique | Les retouches après l'écoute | E1 à E4 | 20 déc. | à faire |
 | F1 | La recette | Le jeu entier par le pilote de test ; la mesure de chaque écran sur PC et sur téléphone | tout | 21 déc. | à faire |

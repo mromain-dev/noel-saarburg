@@ -73,8 +73,60 @@ La manette et le doigt sont les meilleures façons d'y jouer. Le téléphone pen
 
 ## Le son
 
-- **La musique** : `src/music/etangs.ts`, légère, à trois temps, une valse pour patiner. Glockenspiel et cordes. Elle cite l'air de la route, en majeur.
-- **Les étoiles** tintent sur les notes de la gamme du morceau : en les ramassant, on joue par-dessus la musique.
+- **La musique** : « La valse des étangs » (`src/music/etangs.ts`, `music/etangs.mod`, faite le 20 décembre 2026, session N9). Légère, à trois temps, une valse pour patiner, en do majeur, 144 noires par minute, 80 s en boucle. Dans l'esprit des musiques d'écran titre de l'Amiga vers 1990, celles de Martin Walker (Spindizzy Worlds), demandé par Mathieu : un air qui chante, une harpe qui ruisselle en croches, des accords de septième majeure, une basse FM ronde, la boîte à musique qui scintille. Rien n'est repris du jeu d'origine. Elle cite l'air de la route, en majeur (voir plus bas).
+- **Les étoiles** tintent sur les notes de la gamme du morceau : en les ramassant, on joue par-dessus la musique. Do majeur, de sol 5 à la 6, sans fa (`NOTES_DES_ETOILES`, `src/etangs/musique.ts`) : elles vont sur tous les accords de la valse.
+
+### La valse des étangs
+
+On ne peut pas perdre aux étangs : la valse tourne tant qu'on patine. Elle part à l'arrivée sur la glace (en 2 s), et s'efface pendant la vue d'ensemble de la fin (en 7 s) : elle s'est tue quand le voile blanc couvre tout. La dernière étoile sonne do, la tonique.
+
+| Mesures | Temps | Accords | Musique |
+| --- | --- | --- | --- |
+| 1 à 8 | 0 à 10 s | do 7+, la m7, fa 7+, sol 6 ; do 7+, la m7, ré m7, sol | La glace : la harpe ruisselle seule, la nappe gonfle, la boîte à musique scintille au loin |
+| 9 à 16 | 10 à 20 s | do 7+, mi m7, fa 7+, sol 6, la m7, ré m7, sol 7, do | L'air des étangs (écrit pour le jeu), à la boîte à musique |
+| 17 à 24 | 20 à 30 s | do 7+, mi m7, fa 7+, mi m7, ré m7, sol, fa 7+, do | Sa suite, à la flûte de Pan |
+| 25 à 32 | 30 à 40 s | do, la m, mi m7, sol 7, do, la m7, ré m7, sol | L'air de la route, en majeur, à la flûte de Pan ; il reste en suspens sur sol |
+| 33 à 40 | 40 à 50 s | la m, ré m7, mi m7, la m7, fa 7+, sol, do, sol | Sa seconde moitié (l'air B), à la boîte à musique |
+| 41 à 48 | 50 à 60 s | fa 7+, mi m7, ré m7, sol 6 (deux fois) | Le pont de la lune : de longues notes de flûte, la boîte à musique en écho, la harpe presque muette |
+| 49 à 56 | 60 à 70 s | comme 9 à 16 | L'air des étangs, à la flûte de Pan |
+| 57 à 64 | 70 à 80 s | do, la m7, ré m7, sol, fa 7+, sol, do, do 7+ | La fin de l'air de la route, puis fa, sol, do : il se pose enfin ; la harpe remonte vers le début |
+
+**La citation.** L'air de la route est en la mineur ; ici, il passe en do majeur degré pour degré (la devient do, do devient mi, mi devient sol, sol dièse devient si), comme « Méditation » passait l'air de l'intro en mineur. On le reconnaît, mais il est devenu clair. Sur la route, il finissait en suspens ; ici aussi, jusqu'à la dernière ligne du tour, où il se pose sur do. Un test le vérifie note pour note.
+
+**Les voies** : 1. (gauche) la basse FM ronde (`DXBass` de `mes-sons`) : la fondamentale au premier temps, la quinte, plus douce, au troisième ; elle porte le tempo, le filtre (éteint, `E01` : le cristal de la boîte à musique) et la fin de chaque motif · 2. (droite) la nappe de cordes (la note de cordes de Shadow of the Beast II, `ii-jeu-bis-1`, en accord échantillonné majeur ou mineur), qui gonfle à chaque mesure et respire avant l'accord suivant · 3. (droite) la harpe (`DigiHarp` de ST-01) : l'accord monte et descend en croches, appuyé au premier temps ; au pont, l'écho de la flûte à la boîte à musique · 4. (gauche) le chant : la boîte à musique (`Glockenspiel` de ST-02) ou la flûte de Pan (`PanFlute` de ST-01).
+
+**Mesures du 20 décembre 2026** (`npm run ecoute -- music/etangs.mod 80 10`) : −18,5 à −20,2 dB, crête 0,69 ; graves 19 à 26 %, corps 29 à 38 %, médium 31 à 41 %, aigus 6 à 11 %. Dans les cibles de Shadow of the Beast, un peu plus douce : c'est une valse sur la glace. 91 % de l'énergie sur les touches blanches. La première version était maigre (corps 22 %, aigus 16 % sous la flûte) : nappe et basse montées, flûte baissée. Pas encore écoutée par Gemini.
+
+**À faire écouter** (le MP3 : `npm run ecoute -- music/etangs.mod`, puis `ecoute/etangs.mp3`). Le prompt, à joindre au MP3 :
+
+```
+Tu es ingénieur du son et compositeur, spécialiste des musiques de jeux Amiga (Martin Walker, Chris Hülsbeck, David Whittaker). Je te fais écouter un MP3 rendu depuis un module ProTracker (.mod). J'ai besoin d'un retour technique précis et sans complaisance, avec des minutages. Si tu n'es pas sûr, dis-le.
+
+CE QUE LE COMPOSITEUR VEUT OBTENIR
+Une valse pour patiner sur un étang gelé, la nuit, sous la lune. L'enfant y joue ; on ne peut pas y perdre. Légère, claire, qui tourne. Dans l'esprit des musiques d'écran titre de Martin Walker sur Amiga vers 1990 (Spindizzy Worlds) : un air qui chante, des arpèges qui ruissellent, des accords de septième majeure, une basse ronde, de l'écho. Aucune mélodie de ce jeu n'est reprise. La valse cite un air du jeu (la route), passé de la mineur en do majeur.
+
+CONTRAINTES : 4 voies, échantillons 8 bits, ProTracker ; 3/4, 144 noires par minute ; une mesure 1,25 s ; 80 s en boucle.
+CE QUE FAIT CHAQUE VOIE : 1. basse FM ronde, fondamentale au 1er temps, quinte au 3e ; 2. nappe de cordes, un accord par mesure ; 3. harpe en croches qui monte et descend l'accord ; 4. le chant : boîte à musique ou flûte de Pan.
+HARMONIE : do majeur, touches blanches seules ; do 7+, la m7, fa 7+, sol 6, mi m7, ré m7.
+PLAN ET MINUTAGES : 0 à 10 s la glace (harpe seule, scintillements) ; 10 à 20 s l'air des étangs (boîte à musique) ; 20 à 30 s sa suite (flûte) ; 30 à 40 s l'air de la route en majeur (flûte) ; 40 à 50 s sa seconde moitié (boîte à musique) ; 50 à 60 s le pont de la lune (longues notes, écho) ; 60 à 70 s l'air des étangs (flûte) ; 70 à 80 s l'air se pose sur do, puis la boucle.
+MESURES : −18,5 à −20 dB, crête 0,69 ; sous 150 Hz 19 à 26 %, 150 à 500 Hz 29 à 38 %, 500 Hz à 2 kHz 31 à 41 %, au-dessus 6 à 11 %. Référence Shadow of the Beast : 10 à 27 %, 32 à 47 %, 22 à 48 %, 5 à 12 %.
+LIMITE : pour toi, le fichier est mono à 16 kbps : ne juge pas la stéréo ; « incertain » pour les très hauts aigus et les clics.
+
+CE QUE JE VEUX SAVOIR
+1. Est-ce une valse ? Tourne-t-elle, ou est-elle raide ?
+2. Est-ce que ça sonne Amiga de 1990, dans l'esprit de Martin Walker ? Qu'est-ce qui trahit le « fait par ordinateur » ?
+3. L'air des étangs : mémorable ? chantable ?
+4. Fausses notes ou frottements, avec minutage.
+5. Mélange : la harpe masque-t-elle le chant ? la basse est-elle ronde ou boueuse ?
+6. Défauts de son : boucles audibles, saturation.
+7. Le passage de la boucle (80 s vers 0 s) : s'entend-il ?
+
+FORME DE LA RÉPONSE
+A. Tableau des problèmes : minutage, voie, ce que tu entends, gravité.
+B. Les cinq corrections les plus utiles, en termes de tracker.
+C. Ce qui fonctionne déjà, en trois lignes au plus.
+Pas de compliments généraux.
+```
 - **Les bruitages**, calculés : la lame sur la glace (un bruit filtré, plus aigu quand on va vite), le « pouf » de la congère, le craquement de la glace mince.
 
 ## Ce qu'on reprend
@@ -130,8 +182,9 @@ L'enfant garde ses couleurs de l'intro (cheveux châtain clair).
 - **La glisse** (`src/etangs/glisse.ts`) : sur la glace, l'élan et le virage d'avant ; sur la neige, le bois, la pierre, on marche où l'on pousse ; la pente pousse vers le bas ; une marche de plus de 0,35 niveau est un mur, qui renvoie doucement (presque rien dans la neige, avec un « pouf ») ; le sol qui s'en va lance l'enfant (le tremplin) ; la pirouette fait un petit saut. Entre deux tableaux, on ne passe que par la glace (les chenaux).
 - **L'état** (`src/etangs/etat.ts`) : les traits des patins par tableau (16 points par case), Peter qui suit l'enfant le long de son chemin de berge, les étoiles, l'aide, la fin.
 - **L'image** (`src/etangs/rendu.ts`) : le fond de chaque tableau fait une fois à l'ouverture (environ 70 ms chacun), avec sa profondeur ; puis 0,5 ms par image. Les lutins se cachent derrière ce qui est devant eux. Les matières en images retenues : `MATIERES_CHOISIES`. Le décor en losange (Z2) : un bonhomme de neige, une luge, une souche, des bûches dans chaque tableau ; un poteau-lanterne à chaque chenal, dont la lueur chaude respire à peine (un effet) : de la lumière là où l'on passe d'un étang à l'autre.
-- **Les sons** (`EtangsScene`) : la lame sur la glace, le « pouf », le petit choc, l'atterrissage, une note de cloche par étoile ; la fin rend la main au fil (`halteFinie`).
-- **Dans le fil** (20 décembre, N8) : `SCENES.etangs = 'etangs'` (`src/scenes/fil.ts`). Après l'étape 3 de la route, le passage montre « Insère la disquette 2 », puis les étangs ; leur fin mène à l'étape 4. La plaine prend la disquette 3, l'évasion la 4. La musique (N9) reste à faire.
+- **Les sons** (`EtangsScene`) : la lame sur la glace, le « pouf », le petit choc, l'atterrissage, une note de cloche par étoile, sur la gamme de la valse ; la fin rend la main au fil (`halteFinie`).
+- **La musique** (20 décembre, N9) : la valse des étangs (voir « Le son ») ; `src/etangs/musique.ts` dit à l'écran quand la lancer et quand l'éteindre (testé, `tests/etangs-musique.test.ts`).
+- **Dans le fil** (20 décembre, N8) : `SCENES.etangs = 'etangs'` (`src/scenes/fil.ts`). Après l'étape 3 de la route, le passage montre « Insère la disquette 2 », puis les étangs ; leur fin mène à l'étape 4. La plaine prend la disquette 3, l'évasion la 4. La musique : faite le 20 décembre (N9).
 - **Les adresses** : `#etangs` ; `?etang=0|1|2` ouvre un tableau ; `?dessins` tout dessiné par code ; `?matieres=toutes|aucune|neige,glace…` pour comparer les matières ; `?banc` pour régler la glisse.
 - **Les tests** (`tests/etangs.test.ts`, 32 tests) : un joueur de test cherche son chemin de case en case et prend les treize étoiles (en partant de chacun des trois tableaux), de chaque case on rejoint le départ (aucun piège), et l'enfant y arrive vraiment ; jamais de mur traversé ni de sortie des tableaux (6 000 pas au hasard, réglages les plus forts du banc compris) ; la glisse (90 % gardés, la poussée, le virage, la neige, la pente, le tremplin, la marche, la pirouette) ; une étoile en hauteur ne se prend pas d'en bas ; les commandes (le doigt pousse droit vers lui) ; l'image sous 256 couleurs par ligne, avec les vraies images.
 

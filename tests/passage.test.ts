@@ -61,6 +61,9 @@ describe('le plan d’un passage', () => {
   it('d’une épreuve vers la route : la cloche, le regard sur la chambre s’il y en a une, le noir', () => {
     expect(planDuPassage('etangs', 'route-4', { existe: TOUT }).temps.map((t) => t.nom)).toEqual(['cloche', 'regard', 'noir']);
     expect(planDuPassage('etangs', 'route-4', { existe: (h) => h !== 'chambre' }).temps.map((t) => t.nom)).toEqual(['cloche', 'noir']);
+    // Pour Noël, la chambre ne se joue pas, mais on la voit en image fixe.
+    expect(planDuPassage('etangs', 'route-4', { existe: (h) => h !== 'chambre', chambreEnImage: true }).temps.map((t) => t.nom)).toEqual(['cloche', 'regard', 'noir']);
+    expect(planDuPassage('route-3', 'etangs', { existe: (h) => h !== 'chambre', chambreEnImage: true }).temps.map((t) => t.nom)).not.toContain('regard');
     expect(planDuPassage('etangs', 'route-4', { existe: TOUT }).temps[1].duree).toBe(150);
   });
 

@@ -58,6 +58,44 @@ export const JOUETS = {
 export type Jouet = keyof typeof JOUETS;
 
 /**
+ * Les choses de la chambre qui passent du noir et blanc à la couleur (docs/hub.md, « Les couleurs qui reviennent »).
+ * La première, la vue par la fenêtre, est toujours en couleur. Leur rang sert de numéro dans la carte des choses
+ * (assets/chambre/choses.png) : ne pas changer l'ordre sans refaire la carte (scripts/maquette-chambre.ts).
+ */
+export const CHOSES = [
+  'vue', 'chat', 'parquet', 'poste', 'coffre', 'chevets', 'boule', 'litGauche', 'armoire', 'toupie', 'tapis',
+  'afficheDino', 'dinosaure', 'lampes', 'papier', 'afficheFusee', 'navette', 'fenetre', 'litDroit',
+] as const;
+export type Chose = (typeof CHOSES)[number];
+
+/**
+ * Ce qui reprend ses couleurs quand chaque halte est finie, dans l'ordre du fil. La route (le temps de l'adulte) colore
+ * le cadre de la chambre, du sol vers le plafond ; chaque épreuve (le monde de l'enfant), son jouet et ce qui console.
+ */
+export const RETOURS: readonly (readonly [Halte, readonly Chose[]])[] = [
+  ['ville', ['chat']],
+  ['route-1', ['parquet']],
+  ['relais', ['poste']],
+  ['route-2', ['coffre', 'chevets']],
+  ['chalet', ['boule', 'litDroit']],
+  ['route-3', ['armoire']],
+  ['etangs', ['toupie', 'tapis']],
+  ['route-4', ['afficheDino']],
+  ['plaine', ['dinosaure', 'lampes']],
+  ['route-5', ['papier', 'afficheFusee']],
+  ['evasion', ['navette']],
+  ['parc', ['fenetre', 'litGauche']],
+];
+
+/** Les choses en couleur une fois la halte `halte` finie (et toutes celles d'avant, même sautées). La vue l'est toujours. */
+export function chosesEnCouleur(halte: Halte): Set<Chose> {
+  const rang = FIL.indexOf(halte);
+  const en = new Set<Chose>(['vue']);
+  for (const [h, choses] of RETOURS) if (FIL.indexOf(h) <= rang) for (const c of choses) en.add(c);
+  return en;
+}
+
+/**
  * L'état d'un jouet dans la chambre :
  * - endormi : sa halte n'est pas faite, il est là, immobile ;
  * - appelle : le poste, tant que le jeu n'est pas fini : c'est par lui qu'on repart sur la route ;

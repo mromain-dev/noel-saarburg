@@ -183,6 +183,13 @@ Mesurer la justesse par une transformée de Fourier fine (au demi-cent), pas par
 - Passer une intro : la musique saute en fondu à la boucle suivante (`musique.sauterA`). Le premier motif de cette boucle redonne le tempo (F) et le filtre (E00), car on peut y commencer.
 - Écrire une partition sur une seule ligne de temps (mesure, temps, ligne), puis la couper en motifs de 64 lignes : 48 mesures de 12 lignes font juste 9 motifs (`src/music/noel.ts`).
 
+### Une valse
+
+- Trois temps de quatre lignes (vitesse 6) : une mesure de 12 lignes, un motif de quatre mesures (48 lignes, arrêté par `D00`). À 144 noires par minute, une mesure dure 1,25 s, un motif 5 s (« La valse des étangs », `src/music/etangs.ts`).
+- Ce qui fait tourner la valse : la basse au premier temps, la quinte plus douce au troisième, et la harpe en croches appuyée au premier temps (`accentDeValse`). La nappe ne bat pas : elle gonfle et respire.
+- Passer un air du mineur au majeur degré pour degré (la devient do, do devient mi…) garde le contour et toutes les touches blanches : les étoiles, qui tintent sur la gamme, vont toujours juste. Les accords se choisissent ensuite sous l'air, pas par le même déplacement (sol majeur deviendrait si diminué).
+- Première version maigre (corps 22 %, aigus 16 % sous la flûte de Pan) : la nappe de cordes à C28 et la basse à 54, la flûte à C20–C22, ont suffi (corps 29 à 38 %, aigus 6 à 11 %).
+
 ### Une musique qui change avec le jeu
 
 Ce qu'on a fait pour la ville (la nuit, le danger ; `src/music/ville.ts`, `src/ville/musique.ts`), dans l'esprit des musiques de l'époque qui changeaient selon le jeu :
@@ -288,3 +295,4 @@ Pas de compliments généraux.
 | 20 décembre 2026 | « Le vol » (`evasion-vol.mod`) : l'air de la route en la majeur, 230 s calées sur les quatre temps du vol, 144 BPM ; le looping (`assets/bruitages/looping.wav`) | Mesuré seulement : sur la sortie, la Sarre et les sapins, −15,8 dB, crête 0,87, graves 19 %, corps 30 %, aigus 14 % ; le ciel −21 à −29 dB, plus léger, voulu ; les loopings 5 à 9 dB au-dessus du ciel. Pas encore écouté | À faire écouter (`npm run ecoute -- music/evasion-vol.mod --vol`) : le prompt est dans [evasion.md](evasion.md), « La musique du vol » |
 | 20 décembre 2026 | « La plaine, la nuit étrange », en valse (tuba, marimba pincé, célesta, chœur) : la nuit entre Shadow of the Beast et l'Étrange Noël de Monsieur Jack | Écoutée par Mathieu : « la valse est un peu trop » ; il préfère la première nuit, mais garde trois idées : les tambours de la lune, les notes de travers, le chœur | Remplacée par la version suivante |
 | 20 décembre 2026 | « La plaine, la nuit », avec trois couleurs (le chœur, les notes de travers, les tambours de la lune) | Écoutée par Mathieu : « super », sauf la boucle, où deux notes s'enchaînaient mal : le chœur, coupé net quand la boucle rejoue le même accord de la. Le chœur se tait désormais au dernier motif. Mesures : −18,0 à −22,4 dB, crête 0,52, graves 19 à 31 %, corps 28 à 44 %, aigus 3 à 9 % ; 99,3 % sur la mineur avec le sol dièse | Devient la nuit du jeu (`plaine-nuit.mod`) |
+| 20 décembre 2026 | « La valse des étangs » (`etangs.mod`) : 3/4, 144 BPM, do majeur, 80 s ; l'air de la route en majeur degré pour degré | Mesuré seulement : −18,5 à −20 dB, crête 0,69, graves 19 à 26 %, corps 29 à 38 %, aigus 6 à 11 % ; 91 % sur les touches blanches. Pas encore écouté | À faire écouter : le prompt est dans [etangs.md](etangs.md), « La valse des étangs » |

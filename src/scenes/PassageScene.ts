@@ -4,8 +4,9 @@ import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
 import { padActive, padButton, pollPads, rumble } from '../input/gamepad';
-import type { Halte } from '../jeu/progression';
+import { FIL, type Halte } from '../jeu/progression';
 import { type EtatDuPassage, avancer, etatDuPassage, inviteDuPassage, planDuPassage } from '../passage/passage';
+import { aUnRegard, imageDeLaChambre, planDuRegard } from '../passage/regard';
 import { RenduDuPassage } from '../passage/rendu';
 import { existe, lancer } from './fil';
 
@@ -31,10 +32,35 @@ export class PassageScene extends Phaser.Scene {
     super('passage');
   }
 
+  private de: Halte = 'route-1';
+
   init(data: { de?: Halte; vers?: Halte }): void {
-    const de = data?.de ?? 'route-1';
-    this.vers = data?.vers ?? 'relais';
-    this.etat = etatDuPassage(planDuPassage(de, this.vers, { existe }));
+    // Seul (adresse terminée par #passage) : de la route vers le relais ; `?de=etangs#passage` part d'une autre halte, vers la suivante du fil.
+    const voulue = new URLSearchParams(location.search).get('de') as Halte | null;
+    const de = data?.de ?? (voulue && FIL.includes(voulue) && voulue !== 'fin' ? voulue : 'route-1');
+    this.de = de;
+    this.vers = data?.vers ?? (data?.de ? 'relais' : FIL[FIL.indexOf(de) + 1]);
+    // Pour Noël, la chambre se voit en image fixe (assets/chambre/) : le regard a lieu dès que ses images sont là.
+    const chambreEnImage = this.textures.exists('chambre-choses');
+    this.etat = etatDuPassage(planDuPassage(this.de, this.vers, { existe, chambreEnImage }));
+  }
+
+  /** L'image de la chambre à l'heure du regard, lue dans les images chargées par BootScene ; null si elle manque. */
+  private chambreAuRegard(heure: number) {
+    const lire = (cle: string) => {
+      if (!this.textures.exists(cle)) return null;
+      const source = this.textures.get(cle).getSourceImage() as HTMLImageElement;
+      const tampon = document.createElement('canvas');
+      tampon.width = source.width;
+      tampon.height = source.height;
+      const c = tampon.getContext('2d', { willReadFrequently: true })!;
+      c.drawImage(source, 0, 0);
+      return c.getImageData(0, 0, source.width, source.height);
+    };
+    const couleurs = lire(`chambre-regard-${heure}`);
+    const carte = lire('chambre-choses');
+    if (!couleurs || !carte || couleurs.width !== carte.width || couleurs.height !== carte.height) return null;
+    return imageDeLaChambre(couleurs.width, couleurs.height, couleurs.data, carte.data);
   }
 
   create(): void {
@@ -53,6 +79,11 @@ export class PassageScene extends Phaser.Scene {
     this.surcouche = this.textures.addCanvas('passage', canvas)!;
     this.add.image(0, 0, 'passage').setOrigin(0);
     this.rendu = new RenduDuPassage();
+    if (this.etat.plan.temps.some((t) => t.nom === 'regard') && aUnRegard(this.de, this.vers)) {
+      const plan = planDuRegard(this.de, existe);
+      const image = this.chambreAuRegard(plan.heure);
+      if (image) this.rendu.regard = { image, plan };
+    }
     this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => {
       if (ev.repeat) return;
       if (['Enter', 'NumpadEnter', 'Space'].includes(ev.code)) {

@@ -13,6 +13,8 @@ import { villeDanger, villeLaNuit } from '../src/music/ville.ts';
 import { plaineAube, plaineNuit } from '../src/music/plaine.ts';
 import { DUREE_DU_LOOPING, evasionVol, loopingDuVol } from '../src/music/evasion.ts';
 import { RADIOS } from '../src/music/route.ts';
+import { valseDesEtangs } from '../src/music/etangs.ts';
+import { MORCEAU as ETANGS } from '../src/etangs/musique.ts';
 import { MORCEAUX as PLAINE } from '../src/plaine/musique.ts';
 import { MORCEAU as VOL } from '../src/evasion/musique.ts';
 import { MORCEAUX as RADIO } from '../src/route/musique.ts';
@@ -28,6 +30,7 @@ const MORCEAUX: [string, () => ReturnType<typeof sapinDeSaarburg>][] = [
   [PLAINE.nuit, () => plaineNuit()],
   [PLAINE.aube, plaineAube],
   [VOL, evasionVol],
+  [ETANGS, valseDesEtangs],
   ...RADIOS.map((construire, e) => [RADIO[e], construire] as [string, () => ReturnType<typeof sapinDeSaarburg>]),
 ];
 

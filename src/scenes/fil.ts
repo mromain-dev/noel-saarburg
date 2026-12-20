@@ -22,8 +22,8 @@ export const SCENES: Readonly<Record<Halte, string | null>> = {
   'route-5': 'route',
   evasion: 'evasion',
   parc: null,
-  // Tant que la fin n'existe pas : l'écran « À suivre ».
-  fin: 'hub',
+  // Tant que la fin entière n'existe pas (FinScene, PLAN_NOEL.md, N6) : son dernier plan, le générique, qui ramène à l'écran titre.
+  fin: 'generique',
 };
 
 /** Cette halte a-t-elle son écran ? */

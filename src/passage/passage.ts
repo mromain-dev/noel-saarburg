@@ -3,8 +3,8 @@
  *
  * De la route vers une épreuve : le poste grésille, une ligne de l'enfant, la cloche, puis l'écran
  * « Insère la disquette » : une petite main tend la disquette, on appuie, elle entre dans le lecteur, le noir.
- * D'une épreuve vers la route : la cloche, le regard sur la chambre (trois secondes, sauté tant que la chambre
- * n'existe pas), le noir. Sinon : un simple fondu au noir.
+ * D'une épreuve vers la route : la cloche, le regard sur la chambre (trois secondes ; en image fixe pour Noël,
+ * src/passage/regard.ts ; sauté s'il n'y a ni la chambre ni son image), le noir. Sinon : un simple fondu au noir.
  *
  * Tout se compte en pas fixes de 1/50 de seconde. Pas de hasard : le même passage donne les mêmes événements
  * aux mêmes pas. L'image est dans rendu.ts ; l'écran dans src/scenes/PassageScene.ts.
@@ -60,10 +60,15 @@ export interface PlanDuPassage {
 export interface OptionsDuPassage {
   /** Dit si une halte a son écran : la disquette se compte d'après lui. */
   existe: (halte: Halte) => boolean;
+  /**
+   * La chambre ne se joue pas encore, mais on la voit en image fixe (assets/chambre/, src/passage/regard.ts) :
+   * le regard a lieu. Pour Noël (PLAN_NOEL.md, session N10).
+   */
+  chambreEnImage?: boolean;
 }
 
 /** La suite des temps d'un passage, de la halte `de` à la halte `vers`. */
-export function planDuPassage(de: Halte, vers: Halte, { existe }: OptionsDuPassage): PlanDuPassage {
+export function planDuPassage(de: Halte, vers: Halte, { existe, chambreEnImage = false }: OptionsDuPassage): PlanDuPassage {
   const epreuve = epreuveDe(vers);
   const deLaRoute = etapeDeLaRoute(de) !== null;
   if (epreuve) {
@@ -81,7 +86,7 @@ export function planDuPassage(de: Halte, vers: Halte, { existe }: OptionsDuPassa
   }
   if (epreuveDe(de) && etapeDeLaRoute(vers) !== null) {
     const temps: Temps[] = [{ nom: 'cloche', duree: DUREES.cloche }];
-    if (existe('chambre')) temps.push({ nom: 'regard', duree: DUREES.regard });
+    if (existe('chambre') || chambreEnImage) temps.push({ nom: 'regard', duree: DUREES.regard });
     temps.push({ nom: 'noir', duree: DUREES.noir });
     return { de, vers, temps, disquette: null, voix: null, etiquette: [] };
   }
