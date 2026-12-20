@@ -38,7 +38,7 @@ Dans le jeu, aucun nom, musique ou texte des jeux d'origine : ni Turrican, ni Lo
 **Les images des jeux d'origine sont permises** depuis le 20 décembre 2026 (Mathieu) : le jeu est un cadeau pour un seul joueur, et le bonheur de les revoir compte. Elles servent d'abord au générique de fin, des captures d'écran des jeux de l'époque. Trois conditions :
 
 - elles restent à leurs auteurs : elles ne sont pas sous la licence des contenus (CC BY-NC-SA), et ne se vendent pas ;
-- chacune est créditée dans le générique : le titre du jeu, son studio, son année (c'est le seul endroit où leurs noms s'écrivent) ;
+- chacune est créditée dans le générique : le titre du jeu, son studio, son année (c'est le seul endroit où leurs noms s'écrivent). Le générique montre aussi les photos et les noms de vrais développeurs, et des noms de personnages connus de la pop culture dans des rôles imaginaires (Mathieu, 20 décembre 2026) ;
 - elles vivent dans `assets/generique/` (les captures de départ dans `assets/sources/generique/`), avec la liste de leurs crédits ([assets/generique/README.md](assets/generique/README.md)).
 
 Attention : le dépôt et le jeu publié sont publics (voir [docs/publication.md](docs/publication.md)). Ces captures y sont donc visibles de tous.

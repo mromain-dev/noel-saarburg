@@ -23,6 +23,8 @@
 //           --eclat 1  les couleurs avivées (voir ECLAT, outils-images.mjs) : 0 les laisse telles quelles.
 //           --vote 1  chaque pixel prend la teinte qui gagne dans sa zone, au lieu de la moyenne : pour une image de départ
 //                     déjà dessinée en gros pixels (bords nets, couleurs franches). À comparer à l'œil avec la moyenne.
+//           --cadre "x,y,l"  prend la zone de largeur l dont (x, y) est le coin haut gauche, aux proportions de la sortie
+//                              (la hauteur s'en déduit) : pour cadrer une photo sur un visage plutôt qu'au centre.
 //           --effacer "x,y,l,h"  efface une zone en la remplissant de pixels pris sur la même ligne,
 //                              juste à gauche et juste à droite (le côté le plus proche plus souvent) :
 //                              la texture (bruine, pierre, neige) continue sans bord net.
@@ -39,7 +41,7 @@ function lireOptions(argv) {
     if (a.startsWith('--')) {
       const cle = a.slice(2);
       const val = argv[++i];
-      opts[cle] = ['fixes', 'palette', 'recopier', 'effacer'].includes(cle) ? val : Number(val);
+      opts[cle] = ['fixes', 'palette', 'recopier', 'effacer', 'cadre'].includes(cle) ? val : Number(val);
     } else libres.push(a);
   }
   if (libres.length !== 2) {
@@ -52,7 +54,16 @@ function lireOptions(argv) {
 function main() {
   const o = lireOptions(process.argv.slice(2));
   const source = lireImage(o.source);
-  const img = o.entiere ? { ...source, x0: 0, y0: 0, w: source.width, h: source.height } : recadrer(source, o.largeur / o.hauteur);
+  let img;
+  if (o.cadre) {
+    const [x0, y0, w] = String(o.cadre).split(',').map(Number);
+    const h = Math.round((w * o.hauteur) / o.largeur);
+    if (x0 < 0 || y0 < 0 || x0 + w > source.width || y0 + h > source.height) {
+      console.error(`Le cadre ${x0},${y0},${w}×${h} sort de l'image (${source.width} × ${source.height}).`);
+      process.exit(1);
+    }
+    img = { ...source, x0, y0, w, h };
+  } else img = o.entiere ? { ...source, x0: 0, y0: 0, w: source.width, h: source.height } : recadrer(source, o.largeur / o.hauteur);
   // Les couleurs avivées avant d'en choisir 200 : les moyennes de la réduction les ont ternies.
   const px = raviverPixels((o.vote ? reduireParVote : reduire)(img, o.largeur, o.hauteur), o.eclat);
   const chauds = [];

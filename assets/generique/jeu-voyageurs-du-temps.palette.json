@@ -1,0 +1,30 @@
+{
+  "source": "assets/sources/generique/jeu-voyageurs-du-temps.png",
+  "largeur": 320,
+  "hauteur": 200,
+  "couleurs": 21,
+  "chaudes": 13,
+  "palette": [
+    "#000000",
+    "#331111",
+    "#335577",
+    "#11dd33",
+    "#553311",
+    "#777799",
+    "#99bbbb",
+    "#ffffff",
+    "#993333",
+    "#bb5577",
+    "#d8725a",
+    "#dd7755",
+    "#ff3333",
+    "#f08a68",
+    "#ff9977",
+    "#ff9988",
+    "#ff9999",
+    "#ff9980",
+    "#ffb177",
+    "#ffbb77",
+    "#ffffbb"
+  ]
+}
