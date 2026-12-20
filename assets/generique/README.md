@@ -63,29 +63,32 @@ Six captures envoyées par Mathieu le 20 décembre 2026, rangées telles quelles
 
 ## Les photos
 
-Trouvées par Claude le 20 décembre 2026, à la demande de Mathieu : des développeurs anglais et français de l'époque, en photo libre sur Wikimedia Commons. Converties comme les captures (`--eclat 0 --fixes ""`), recadrées au centre en 320 × 256.
+Trouvées par Claude le 20 décembre 2026, à la demande de Mathieu : des développeurs anglais et français de l'époque, en photo libre sur Wikimedia Commons. Converties comme les captures (`--eclat 0 --fixes ""`), recadrées en 320 × 256 (au centre, ou sur le visage, colonne « Cadre »).
 
 **Leurs licences demandent de nommer l'auteur de la photo.** Le générique écrit donc, sous chaque photo et en petit : « Photo : <auteur>, <licence> ». Une photo sous CC BY-SA reste sous CC BY-SA une fois convertie, comme le reste des contenus.
 
-Rapatriées :
+Rapatriées (les cinq dernières, téléchargées par Mathieu depuis Commons) :
 
-| Fichier | Qui | Ce qu'il a fait | Auteur de la photo | Licence | Source |
-| --- | --- | --- | --- | --- | --- |
-| `dev-michel-ancel` | Michel Ancel (France) | Rayman | Gia To, 2007 | CC BY-SA 4.0 (au choix de 1.0 à 4.0) | [Commons](https://commons.wikimedia.org/wiki/File:Michel_Ancel.jpg) |
-| `dev-jon-hare` | Jon Hare (Angleterre) | Sensible Software : Sensible Soccer, Cannon Fodder | Jonathing, 2008 | domaine public | [Commons](https://commons.wikimedia.org/wiki/File:Jon_Hare.jpg) (la source est petite, 184 × 184 : un peu floue) |
-| `dev-jeff-minter` | Jeff Minter (Angleterre) | Llamasoft | Vincent Diamante, 2007 | CC BY-SA 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Jeff_Minter_-_GDC_2007.jpg) |
+| Fichier | Qui | Ce qu'il a fait | Auteur de la photo | Licence | Source | Cadre |
+| --- | --- | --- | --- | --- | --- | --- |
+| `dev-michel-ancel` | Michel Ancel (France) | Rayman | Gia To, 2007 | CC BY-SA 4.0 (au choix de 1.0 à 4.0) | [Commons](https://commons.wikimedia.org/wiki/File:Michel_Ancel.jpg) | au centre |
+| `dev-jon-hare` | Jon Hare (Angleterre) | Sensible Software : Sensible Soccer, Cannon Fodder | Jonathing, 2008 | domaine public | [Commons](https://commons.wikimedia.org/wiki/File:Jon_Hare.jpg) (la source est petite, 184 × 184 : un peu floue) | au centre |
+| `dev-jeff-minter` | Jeff Minter (Angleterre) | Llamasoft | Vincent Diamante, 2007 | CC BY-SA 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Jeff_Minter_-_GDC_2007.jpg) | au centre |
+| `dev-eric-chahi` | Éric Chahi (France) | les décors des **Voyageurs du Temps**, Another World | Ceridwen, 2011 | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:%C3%89ric_Chahi.jpg) | `--cadre "100,0,760"` |
+| `dev-philippe-ulrich` | Philippe Ulrich (France) | Cryo : **Dune** | Phil Ulrich, d'après Commons (la photo d'une affiche de 1979, qui porte elle-même un petit crédit de photographe, illisible ici) | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Phil_Ul.jpg) | `--cadre "0,0,494"` (le haut, sans le mot de l'affiche) |
+| `dev-frederick-raynal` | Frédérick Raynal (France) | Alone in the Dark | Jean-Nicolas Gilles, MO5.com, 2007 | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:Fr%C3%A9d%C3%A9rick_Raynal.jpg) | `--cadre "60,40,600"` |
+| `dev-david-braben` | David Braben (Angleterre) | Elite, Frontier | Official GDC, 2015 | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:David_Braben_GDCA_2015_(cropped).jpg) | `--cadre "0,20,553"` |
+| `dev-peter-molyneux` | Peter Molyneux (Angleterre) | Bullfrog : Populous | Official GDC, 2010 | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Peter_Molyneux_-_Game_Developers_Conference_2010_(1).jpg) (une version de 1920 px) | `--cadre "220,30,560"` (sur son visage seul) |
 
-Trouvées et vérifiées, mais pas encore rapatriées : le serveur d'images de Wikimedia a refusé le téléchargement (trop de demandes depuis la même adresse). À enregistrer depuis la page de chacune, sous le nom indiqué, dans `assets/sources/generique/` :
+`--cadre "x,y,l"` : la zone de largeur l, coin haut gauche (x, y), aux proportions de la sortie (`scripts/convertir-image.mjs`).
+
+Trouvée, vérifiée, pas encore rapatriée (Wikimedia refuse le téléchargement depuis le serveur de Claude) ; accordée par Mathieu le 20 décembre, bien qu'il soit allemand :
 
 | Fichier à créer | Qui | Ce qu'il a fait | Auteur de la photo | Licence | Source |
 | --- | --- | --- | --- | --- | --- |
-| `dev-eric-chahi.jpg` | Éric Chahi (France) | les décors des **Voyageurs du Temps**, Another World | Ceridwen, 2011 | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:%C3%89ric_Chahi.jpg) |
-| `dev-philippe-ulrich.jpg` | Philippe Ulrich (France) | Cryo : **Dune** | Phil Ulrich (un portrait de lui, daté de 1979) | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Phil_Ul.jpg) |
-| `dev-frederick-raynal.jpg` | Frédérick Raynal (France) | Alone in the Dark | Jean-Nicolas Gilles, MO5.com, 2007 | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:Fr%C3%A9d%C3%A9rick_Raynal.jpg) |
-| `dev-peter-molyneux.jpg` | Peter Molyneux (Angleterre) | Bullfrog : Populous | Official GDC, 2010 | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Peter_Molyneux_-_Game_Developers_Conference_2010_(1).jpg) (deux personnes sur la photo : la recadrer sur lui) |
-| `dev-david-braben.jpg` | David Braben (Angleterre) | Elite, Frontier | Official GDC, 2015 | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:David_Braben_GDCA_2015_(cropped).jpg) |
+| `dev-chris-huelsbeck.jpg` | Chris Hülsbeck (Allemagne) | la musique de **Turrican 2** | Tim Bartel, 2011 | CC BY-SA 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Chris_Huelsbeck_NextLevel_2_2011_K%C3%B6ln_(cropped).jpg) (sinon, en domaine public : [celle de Zioala](https://commons.wikimedia.org/wiki/File:Chrishulsbeck.jpg)) |
 
-Pas de photo libre trouvée pour les auteurs des six jeux eux-mêmes : Martin Edmondson et David Whittaker (Shadow of the Beast), Shaun Southern et Andrew Morris (Lotus), Paul Shirley (Spindizzy Worlds), Paul Cuisset (Les Voyageurs du Temps). Manfred Trenz et Chris Hülsbeck (Turrican 2) sont allemands : Commons a des photos libres de Chris Hülsbeck, si on les veut.
+Pas de photo libre trouvée pour les autres auteurs des six jeux : Martin Edmondson et David Whittaker (Shadow of the Beast), Shaun Southern et Andrew Morris (Lotus), Paul Shirley (Spindizzy Worlds), Paul Cuisset (Les Voyageurs du Temps), Manfred Trenz (Turrican 2).
 
 ## Les lettres
 
