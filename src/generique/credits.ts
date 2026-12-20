@@ -1,8 +1,9 @@
 /**
  * Les lignes du générique (assets/generique/README.md) : neuf blocs, dans l'ordre des épreuves du jeu.
  * Chaque bloc : la capture d'un jeu de l'époque, à gauche, et son crédit ; des rôles imaginaires au centre ;
- * la photo d'un développeur, à droite, 30 lignes plus bas, et le nom de son photographe.
- * Proposés par Claude et validés par Mathieu le 20 décembre 2026.
+ * la photo de quelqu'un qui a fait ce jeu-là, à droite, 30 lignes plus bas, et le nom de son photographe ;
+ * le premier rôle est le sien. Proposés par Claude et validés par Mathieu le 20 décembre 2026 ; chaque photo
+ * accordée à son jeu le même jour, à la demande de Mathieu (assets/generique/README.md, « Les photos »).
  *
  * Les noms des jeux de l'époque ne s'écrivent qu'ici (CLAUDE.md, « Droits »).
  */
@@ -41,10 +42,10 @@ export const BLOCS: readonly Bloc[] = [
     titre: 'Lotus Turbo Challenge 2',
     studio: 'Magnetic Fields / Gremlin',
     annee: '1991',
-    photo: 'dev-david-braben',
-    creditPhoto: 'Photo : Official GDC, CC BY 2.0',
+    photo: 'dev-shaun-southern',
+    creditPhoto: 'Photo : Amiga Germany Fanzine',
     roles: [
-      { role: 'Cartographe en chef', precision: 'huit galaxies et une départementale', nom: 'David Braben' },
+      { role: 'Cantonnier en chef', precision: 'virages, brouillard et neige compris', nom: 'Shaun Southern' },
       { role: 'Conseiller en conduite de nuit', precision: 'il parle, mais il ne klaxonne pas', nom: 'KITT' },
       { role: 'Responsable du recul des années', precision: '88 miles à l’heure, pas plus', nom: 'Doc Brown' },
     ],
@@ -54,10 +55,10 @@ export const BLOCS: readonly Bloc[] = [
     titre: 'Les Voyageurs du Temps',
     studio: 'Delphine Software',
     annee: '1989',
-    photo: 'dev-eric-chahi',
-    creditPhoto: 'Photo : Ceridwen, CC BY-SA 3.0',
+    photo: 'dev-paul-cuisset',
+    creditPhoto: 'Photo : Abandonware France',
     roles: [
-      { role: 'Peintre des ciels au-dessus des tours', nom: 'Éric Chahi' },
+      { role: 'Horloger des allers-retours', precision: 'billet retour garanti', nom: 'Paul Cuisset' },
       { role: 'Régisseur de l’espace-temps', precision: 'décors de 1986 fournis', nom: 'le Docteur' },
       { role: 'Standardiste, ligne « maison »', nom: 'E.T.' },
       { role: 'Archéologue des disquettes', nom: 'Indiana Jones' },
@@ -81,10 +82,10 @@ export const BLOCS: readonly Bloc[] = [
     titre: 'Spindizzy Worlds',
     studio: 'Activision',
     annee: '1990',
-    photo: 'dev-peter-molyneux',
-    creditPhoto: 'Photo : Official GDC, CC BY 2.0',
+    photo: 'dev-paul-shirley',
+    creditPhoto: 'Photo : Amstrad Computer User, 1987',
     roles: [
-      { role: 'Terrassier divin', precision: 'collines et étangs sur commande', nom: 'Peter Molyneux' },
+      { role: 'Terrassier des étangs gelés', precision: 'pentes et collines sur commande', nom: 'Paul Shirley' },
       { role: 'Polisseur de glace', nom: 'Snoopy' },
       { role: 'Compteur d’étoiles', precision: 'treize, on a recompté', nom: 'le Petit Prince' },
     ],
@@ -94,10 +95,10 @@ export const BLOCS: readonly Bloc[] = [
     titre: 'Shadow of the Beast',
     studio: 'Reflections / Psygnosis',
     annee: '1989',
-    photo: 'dev-frederick-raynal',
-    creditPhoto: 'Photo : Jean-Nicolas Gilles, MO5.com, CC BY-SA 3.0',
+    photo: 'dev-roger-dean',
+    creditPhoto: 'Photo : Steve Knight, CC BY 2.0',
     roles: [
-      { role: 'Allumeur de lampes dans les maisons sombres', nom: 'Frédérick Raynal' },
+      { role: 'Peintre des montagnes au loin', precision: 'et du dinosaure, en plus gentil', nom: 'Roger Dean' },
       { role: 'Conseiller technique du dinosaure', nom: 'Casimir' },
       { role: 'Responsable des berceuses', precision: 'un morceau de sucre aide', nom: 'Mary Poppins' },
     ],
@@ -121,10 +122,10 @@ export const BLOCS: readonly Bloc[] = [
     titre: 'Dyna Blaster',
     studio: 'Hudson Soft / Ubi Soft',
     annee: '1991',
-    photo: 'dev-jon-hare',
-    creditPhoto: 'Photo : Jonathing, domaine public',
+    photo: 'dev-jun-chikuma',
+    creditPhoto: 'Photo : June Chikuma, via Kotaku',
     roles: [
-      { role: 'Arbitre des batailles de boules de neige', nom: 'Jon Hare' },
+      { role: 'Musique des batailles de boules de neige', nom: 'Jun Chikuma' },
       { role: 'Logistique au sol', precision: 'il ne prend pas l’avion', nom: 'Barracuda' },
       { role: 'Régisseur du pont de Saarburg', precision: 'tout le monde passe', nom: 'Gandalf' },
     ],
@@ -134,10 +135,10 @@ export const BLOCS: readonly Bloc[] = [
     titre: 'Another World',
     studio: 'Delphine Software',
     annee: '1991',
-    photo: 'dev-michel-ancel',
-    creditPhoto: 'Photo : Gia To, CC BY-SA 4.0',
+    photo: 'dev-eric-chahi',
+    creditPhoto: 'Photo : Ceridwen, CC BY-SA 3.0',
     roles: [
-      { role: 'Lanceur de poings à distance', precision: 'boules de neige seulement', nom: 'Michel Ancel' },
+      { role: 'Peintre des deux lunes', nom: 'Éric Chahi' },
       { role: 'Graphiste stagiaire, département marketing', nom: 'Gaston Lagaffe' },
       { role: 'Réparateur de la photocopieuse', precision: 'avec un trombone', nom: 'MacGyver' },
       { role: 'Directeur des opérations du bâtiment B', precision: 'le bâtiment A est en travaux depuis 1986', nom: 'Inspecteur Gadget' },
@@ -148,10 +149,10 @@ export const BLOCS: readonly Bloc[] = [
     titre: 'Lemmings',
     studio: 'DMA Design / Psygnosis',
     annee: '1991',
-    photo: 'dev-jeff-minter',
-    creditPhoto: 'Photo : Vincent Diamante, CC BY-SA 2.0',
+    photo: 'dev-mike-dailly',
+    creditPhoto: 'Photo : Steve Hammond, CC BY-SA 2.0',
     roles: [
-      { role: 'Éleveur de lamas des neiges', nom: 'Jeff Minter' },
+      { role: 'Berger des petits bonshommes', precision: 'aucun de perdu', nom: 'Mike Dailly' },
       { role: 'Surveillance de l’humidité après minuit', precision: 'rien à signaler', nom: 'Gizmo' },
       { role: 'Contrôle qualité', precision: 'encore une dernière chose', nom: 'Columbo' },
       { role: 'Gourou de la méditation', precision: 'sans numéro d’erreur', nom: 'Maître Yoda' },

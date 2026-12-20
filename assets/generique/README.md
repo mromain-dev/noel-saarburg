@@ -55,21 +55,21 @@ Dans le jeu : la halte « fin » du fil joue le générique (`src/scenes/fil.ts`
 
 Une ligne par bloc, dans l'ordre où ils passeront. Elles sont écrites dans `src/generique/credits.ts` (`BLOCS`) : c'est là qu'on les change.
 
-**Proposées par Claude et validées par Mathieu le 20 décembre 2026.** Les blocs suivent l'ordre du jeu : chaque capture vient du jeu qui a inspiré l'épreuve (voir [docs/mondes.md](../../docs/mondes.md)). Chaque photo va avec le bloc où son développeur a le plus de sens. Deux blocs de plus portent les deux photos restantes.
+**Proposées par Claude et validées par Mathieu le 20 décembre 2026.** Les blocs suivent l'ordre du jeu : chaque capture vient du jeu qui a inspiré l'épreuve (voir [docs/mondes.md](../../docs/mondes.md)). Depuis le 20 décembre 2026 au soir (Mathieu : « faire correspondre vignettes des jeux avec le développeur ou créatif à droite »), **chaque photo montre quelqu'un qui a fait le jeu de la capture** : d'abord, faute de photo libre, des développeurs de l'époque y étaient posés là où ils avaient le plus de sens (David Braben, Peter Molyneux, Frédérick Raynal, Jon Hare, Michel Ancel, Jeff Minter), sans avoir fait ces jeux-là.
 
 | Ordre | Capture | Titre | Studio | Année | L'épreuve | Photo |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `jeu-lotus-elan` | Lotus Turbo Challenge 2 | Magnetic Fields / Gremlin | 1991 | la route | `dev-david-braben` |
-| 2 | `jeu-voyageurs-du-temps` | Les Voyageurs du Temps | Delphine Software | 1989 | le relais | `dev-eric-chahi` (il en a peint les décors) |
-| 3 | `jeu-dune` | Dune | Cryo / Virgin Games | 1992 | le chalet | `dev-philippe-ulrich` (Cryo) |
-| 4 | `jeu-spindizzy-worlds` | Spindizzy Worlds | Activision | 1990 | les étangs gelés | `dev-peter-molyneux` |
-| 5 | `jeu-shadow-of-the-beast` | Shadow of the Beast | Reflections / Psygnosis | 1989 | la plaine | `dev-frederick-raynal` |
-| 6 | `jeu-turrican-2` | Turrican 2 | Factor 5 / Rainbow Arts | 1991 | l'évasion | `dev-chris-huelsbeck` (il en a fait la musique) |
-| 7 | `jeu-dyna-blaster` | Dyna Blaster | Hudson Soft / Ubi Soft | 1991 | le parc | `dev-jon-hare` |
-| 8 | `jeu-another-world` | Another World | Delphine Software | 1991 | | `dev-michel-ancel` |
-| 9 | `jeu-lemmings` | Lemmings | DMA Design / Psygnosis | 1991 | | `dev-jeff-minter` |
+| 1 | `jeu-lotus-elan` | Lotus Turbo Challenge 2 | Magnetic Fields / Gremlin | 1991 | la route | `dev-shaun-southern` (il en a programmé la route) |
+| 2 | `jeu-voyageurs-du-temps` | Les Voyageurs du Temps | Delphine Software | 1989 | le relais | `dev-paul-cuisset` (son auteur : programme, scénario) |
+| 3 | `jeu-dune` | Dune | Cryo / Virgin Games | 1992 | le chalet | `dev-philippe-ulrich` (Cryo ; la musique, avec Stéphane Picq) |
+| 4 | `jeu-spindizzy-worlds` | Spindizzy Worlds | Activision | 1990 | les étangs gelés | `dev-paul-shirley` (son auteur) |
+| 5 | `jeu-shadow-of-the-beast` | Shadow of the Beast | Reflections / Psygnosis | 1989 | la plaine | `dev-roger-dean` (la peinture de la boîte, le logo de Psygnosis) |
+| 6 | `jeu-turrican-2` | Turrican 2 | Factor 5 / Rainbow Arts | 1991 | l'évasion | `dev-chris-huelsbeck` (la musique) |
+| 7 | `jeu-dyna-blaster` | Dyna Blaster | Hudson Soft / Ubi Soft | 1991 | le parc | `dev-jun-chikuma` (la musique de Bomberman, 1990, dont Dyna Blaster est le portage) |
+| 8 | `jeu-another-world` | Another World | Delphine Software | 1991 | | `dev-eric-chahi` (son auteur ; il avait aussi peint les décors des Voyageurs du Temps) |
+| 9 | `jeu-lemmings` | Lemmings | DMA Design / Psygnosis | 1991 | | `dev-mike-dailly` (il a dessiné les premiers lemmings) |
 
-Les blocs 8 et 9 montraient d'abord Pick 'n Pile (Ubi Soft, 1990 ; son écran titre nomme Michel Ancel) et Llamatron (Llamasoft, 1991, écrit par Jeff Minter). Mathieu les a fait remplacer le 20 décembre 2026 par deux jeux de la liste de Pierre ([docs/jeux-preferes.md](../../docs/jeux-preferes.md)). Les rôles et les photos restent.
+Les blocs 8 et 9 montraient d'abord Pick 'n Pile (Ubi Soft, 1990 ; son écran titre nomme Michel Ancel) et Llamatron (Llamasoft, 1991, écrit par Jeff Minter). Mathieu les a fait remplacer le 20 décembre 2026 par deux jeux de la liste de Pierre ([docs/jeux-preferes.md](../../docs/jeux-preferes.md)).
 
 ### Les rôles
 
@@ -79,39 +79,39 @@ Trois idées de Mathieu sont reprises au bloc 3 et au bloc 8 : le bâtiment B, l
 
 | Bloc | Rôle (petites lettres d'or) | Précision (petites lettres bleues) | Nom (grandes lettres) |
 | --- | --- | --- | --- |
-| 1 | CARTOGRAPHE EN CHEF | huit galaxies et une départementale | David Braben |
+| 1 | CANTONNIER EN CHEF | virages, brouillard et neige compris | Shaun Southern |
 | 1 | CONSEILLER EN CONDUITE DE NUIT | il parle, mais il ne klaxonne pas | KITT |
 | 1 | RESPONSABLE DU RECUL DES ANNÉES | 88 miles à l'heure, pas plus | Doc Brown |
-| 2 | PEINTRE DES CIELS AU-DESSUS DES TOURS | | Éric Chahi |
+| 2 | HORLOGER DES ALLERS-RETOURS | billet retour garanti | Paul Cuisset |
 | 2 | RÉGISSEUR DE L'ESPACE-TEMPS | décors de 1986 fournis | le Docteur |
 | 2 | STANDARDISTE, LIGNE « MAISON » | | E.T. |
 | 2 | ARCHÉOLOGUE DES DISQUETTES | | Indiana Jones |
 | 3 | COMPOSITEUR DU VENT DANS LES CONGÈRES | | Philippe Ulrich |
 | 3 | RAMONEUR DE LA CHEMINÉE | passage le 24 au soir | le Père Noël |
 | 3 | PRÉPARATEUR DES REPAS DE BRUNO BONNEL | sangliers compris | Obélix |
-| 4 | TERRASSIER DIVIN | collines et étangs sur commande | Peter Molyneux |
+| 4 | TERRASSIER DES ÉTANGS GELÉS | pentes et collines sur commande | Paul Shirley |
 | 4 | POLISSEUR DE GLACE | | Snoopy |
 | 4 | COMPTEUR D'ÉTOILES | treize, on a recompté | le Petit Prince |
-| 5 | ALLUMEUR DE LAMPES DANS LES MAISONS SOMBRES | | Frédérick Raynal |
+| 5 | PEINTRE DES MONTAGNES AU LOIN | et du dinosaure, en plus gentil | Roger Dean |
 | 5 | CONSEILLER TECHNIQUE DU DINOSAURE | | Casimir |
 | 5 | RESPONSABLE DES BERCEUSES | un morceau de sucre aide | Mary Poppins |
 | 6 | CHEF D'ORCHESTRE À QUATRE VOIES | | Chris Hülsbeck |
 | 6 | PILOTE D'ESSAI DE LA NAVETTE | loopings compris | Han Solo |
 | 6 | COPILOTE | poils sur les sièges | Chewbacca |
 | 6 | PÂTISSIER-ARTIFICIER | bonbons qui éclatent | Willy Wonka |
-| 7 | ARBITRE DES BATAILLES DE BOULES DE NEIGE | | Jon Hare |
+| 7 | MUSIQUE DES BATAILLES DE BOULES DE NEIGE | | Jun Chikuma |
 | 7 | LOGISTIQUE AU SOL | il ne prend pas l'avion | Barracuda |
 | 7 | RÉGISSEUR DU PONT DE SAARBURG | tout le monde passe | Gandalf |
-| 8 | LANCEUR DE POINGS À DISTANCE | boules de neige seulement | Michel Ancel |
+| 8 | PEINTRE DES DEUX LUNES | | Éric Chahi |
 | 8 | GRAPHISTE STAGIAIRE, DÉPARTEMENT MARKETING | | Gaston Lagaffe |
 | 8 | RÉPARATEUR DE LA PHOTOCOPIEUSE | avec un trombone | MacGyver |
 | 8 | DIRECTEUR DES OPÉRATIONS DU BÂTIMENT B | le bâtiment A est en travaux depuis 1986 | Inspecteur Gadget |
-| 9 | ÉLEVEUR DE LAMAS DES NEIGES | | Jeff Minter |
+| 9 | BERGER DES PETITS BONSHOMMES | aucun de perdu | Mike Dailly |
 | 9 | SURVEILLANCE DE L'HUMIDITÉ APRÈS MINUIT | rien à signaler | Gizmo |
 | 9 | CONTRÔLE QUALITÉ | encore une dernière chose | Columbo |
 | 9 | GOUROU DE LA MÉDITATION | sans numéro d'erreur | Maître Yoda |
 
-Les clins d'œil, pour qui relit : Braben a écrit un jeu de huit galaxies ; Chahi a peint les décors des Voyageurs du Temps ; Ulrich était musicien avant Cryo ; Molyneux a inventé le dieu qui lève les collines ; Raynal a fait peur dans une maison sombre, ici il l'éclaire ; Hülsbeck écrivait pour les quatre voies de l'Amiga ; Hare a fait un jeu de football ; le héros d'Ancel lance ses poings ; Minter élève des lamas depuis toujours. Côté jeu : la route qui remonte vers 1986, la cloche de minuit, le dinosaure de la plaine, les bonbons et les loopings du vol, les treize étoiles des étangs, les boules de neige du parc, l'écran « Guru Meditation ».
+Les clins d'œil, pour qui relit : Southern a programmé la route de Lotus, celle qui défile ; Cuisset a écrit le voyage dans le temps des Voyageurs ; Ulrich était musicien avant Cryo ; Shirley a bâti les mondes en pente de Spindizzy ; Dean a peint les montagnes et la bête de la boîte de Shadow of the Beast ; Hülsbeck écrivait pour les quatre voies de l'Amiga ; Chikuma a écrit la musique de Bomberman ; les deux lunes sont dans le ciel d'Another World ; Dailly a dessiné les premiers lemmings, qu'on sauve un par un. Côté jeu : la route qui remonte vers 1986, la cloche de minuit, le dinosaure de la plaine, les bonbons et les loopings du vol, les treize étoiles des étangs, les boules de neige du parc, l'écran « Guru Meditation ».
 
 ## Les captures reçues
 
@@ -147,27 +147,28 @@ Une autre capture de Dune existe sans le texte de l'interface, l'écran titre (l
 
 ## Les photos
 
-Trouvées par Claude le 20 décembre 2026, à la demande de Mathieu : des développeurs anglais et français de l'époque, en photo libre sur Wikimedia Commons. Converties comme les captures, en 160 × 128 et 80 couleurs (`--eclat 0 --fixes "" --total 80 --chaudes 40 --largeur 160 --hauteur 128`), recadrées au centre ou sur le visage (colonne « Cadre »).
+Trouvées par Claude le 20 décembre 2026, à la demande de Mathieu. Chaque photo montre quelqu'un qui a fait le jeu de la capture, à côté (son rôle sur ce jeu, d'après Wikipédia, Atarimania et les interviews citées). Converties comme les captures, en 160 × 128 et 80 couleurs (`--eclat 0 --fixes "" --total 80 --chaudes 40 --largeur 160 --hauteur 128`), recadrées sur le visage (colonne « Cadre »). Les photos de départ sont dans `assets/sources/generique/`.
 
-**Leurs licences demandent de nommer l'auteur de la photo.** Le générique écrit donc, sous chaque photo et en petit : « Photo : <auteur>, <licence> ». Une photo sous CC BY-SA reste sous CC BY-SA une fois convertie, comme le reste des contenus.
+**Deux sortes de photos.**
 
-Rapatriées (les six dernières, téléchargées par Mathieu depuis Commons) :
+- **Les photos libres** (Wikimedia Commons) : leurs licences demandent de nommer l'auteur. Le générique écrit donc, sous la photo et en petit : « Photo : <auteur>, <licence> ». Une photo sous CC BY-SA reste sous CC BY-SA une fois convertie.
+- **Les photos publiques sans licence libre** : pour quatre créateurs, aucune photo libre n'existe (cherché sur Commons, Wikidata, Wikipédia en anglais et en français, Flickr). Elles suivent la règle des captures des jeux d'origine (`CLAUDE.md`, « Droits ») : elles restent à leurs auteurs, ne sont pas sous la licence des contenus, ne se vendent pas, et le générique nomme leur source (« Photo : <site> »), faute de photographe connu. Le dépôt et le jeu sont publics : à retirer si leurs auteurs le demandent.
 
-| Fichier | Qui | Ce qu'il a fait | Auteur de la photo | Licence | Source | Cadre |
+| Fichier | Qui | Son travail sur ce jeu | Auteur de la photo | Licence | Source | Cadre |
 | --- | --- | --- | --- | --- | --- | --- |
-| `dev-michel-ancel` | Michel Ancel (France) | Rayman | Gia To, 2007 | CC BY-SA 4.0 (au choix de 1.0 à 4.0) | [Commons](https://commons.wikimedia.org/wiki/File:Michel_Ancel.jpg) | au centre |
-| `dev-jon-hare` | Jon Hare (Angleterre) | Sensible Software : Sensible Soccer, Cannon Fodder | Jonathing, 2008 | domaine public | [Commons](https://commons.wikimedia.org/wiki/File:Jon_Hare.jpg) (la source est petite, 184 × 184 : un peu floue) | au centre |
-| `dev-jeff-minter` | Jeff Minter (Angleterre) | Llamasoft | Vincent Diamante, 2007 | CC BY-SA 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Jeff_Minter_-_GDC_2007.jpg) | au centre |
-| `dev-eric-chahi` | Éric Chahi (France) | les décors des **Voyageurs du Temps**, Another World | Ceridwen, 2011 | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:%C3%89ric_Chahi.jpg) | `--cadre "100,0,760"` |
-| `dev-philippe-ulrich` | Philippe Ulrich (France) | Cryo : **Dune** | Phil Ulrich, d'après Commons (la photo d'une affiche de 1979, qui porte elle-même un petit crédit de photographe, illisible ici) | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Phil_Ul.jpg) | `--cadre "0,0,494"` (le haut, sans le mot de l'affiche) |
-| `dev-frederick-raynal` | Frédérick Raynal (France) | Alone in the Dark | Jean-Nicolas Gilles, MO5.com, 2007 | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:Fr%C3%A9d%C3%A9rick_Raynal.jpg) | `--cadre "60,40,600"` |
-| `dev-david-braben` | David Braben (Angleterre) | Elite, Frontier | Official GDC, 2015 | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:David_Braben_GDCA_2015_(cropped).jpg) | `--cadre "0,20,553"` |
-| `dev-peter-molyneux` | Peter Molyneux (Angleterre) | Bullfrog : Populous | Official GDC, 2010 | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Peter_Molyneux_-_Game_Developers_Conference_2010_(1).jpg) (une version de 1920 px) | `--cadre "220,30,560"` (sur son visage seul) |
-| `dev-chris-huelsbeck` | Chris Hülsbeck (Allemagne ; accordé par Mathieu le 20 décembre) | la musique de **Turrican 2** | Tim Bartel, 2011 | CC BY-SA 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Chris_Huelsbeck_NextLevel_2_2011_K%C3%B6ln_(cropped).jpg) (une version de 960 px) | `--cadre "0,140,960"` |
+| `dev-shaun-southern` | Shaun Southern (Angleterre) | **Lotus Turbo Challenge 2**, Magnetic Fields : la programmation, « la route était son domaine » | non nommé (photo d'aujourd'hui, donnée pour l'interview) | aucune, photo publique | [Amiga Germany Fanzine, interview de Shaun Southern et Andrew Morris, 9 octobre 2023](https://amiga-germany-fanzine.de/interview-mit-shaun-southern-und-andrew-morris-die-schoepfer-von-lotus-fuer-den-amiga/) | `--cadre "400,250,640"` |
+| `dev-paul-cuisset` | Paul Cuisset (France) | **Les Voyageurs du Temps**, Delphine : son auteur (programme, conception, scénario) | non nommé (sans doute une photo de magazine de l'époque) | aucune, photo publique | [Abandonware France, fiche de Paul Cuisset](https://www.abandonware-france.org/personnalites/paul-cuisset-517/) | `--cadre "0,40,500"` |
+| `dev-paul-shirley` | Paul Shirley (Angleterre) | **Spindizzy Worlds** : son auteur (programme, conception) | non nommé (Amstrad Computer User, juillet 1987) | aucune, photo publique | [CPCrulez, fiche de Paul Shirley](https://cpcrulez.fr/auteur-paul_shirley.htm) | `--cadre "100,0,280"` |
+| `dev-jun-chikuma` | Jun Chikuma (Japon) | **Dyna Blaster** : la musique de Bomberman (1990), dont Dyna Blaster est le portage | photo donnée par elle à Kotaku | aucune, photo publique (Kotaku la dit en « fair use ») | [Kotaku, Peter Tieryas, 25 décembre 2021](https://kotaku.com/the-unique-artist-behind-bombermans-catchy-beats-1848268051) (la photo seule, découpée du montage) | `--cadre "700,150,500"` |
+| `dev-roger-dean` | Roger Dean (Angleterre) | **Shadow of the Beast** : la peinture de la boîte et le logo de Psygnosis | Steve Knight, 2016 | CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Roger_Dean_at_Speak_Easy,_O2_Arena.jpg) | `--cadre "950,30,1100"` |
+| `dev-mike-dailly` | Mike Dailly (Écosse) | **Lemmings**, DMA Design : il a dessiné les premiers lemmings | Steve Hammond, 2011 | CC BY-SA 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Mike_Dailly,_2011.jpg) | `--cadre "0,20,371"` |
+| `dev-eric-chahi` | Éric Chahi (France) | **Another World** : son auteur (il avait peint les décors des Voyageurs du Temps) | Ceridwen, 2011 | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:%C3%89ric_Chahi.jpg) | `--cadre "100,0,760"` |
+| `dev-philippe-ulrich` | Philippe Ulrich (France) | **Dune**, Cryo : la musique, avec Stéphane Picq | Phil Ulrich, d'après Commons (la photo d'une affiche de 1979, qui porte elle-même un petit crédit de photographe, illisible ici) | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Phil_Ul.jpg) | `--cadre "0,0,494"` (le haut, sans le mot de l'affiche) |
+| `dev-chris-huelsbeck` | Chris Hülsbeck (Allemagne ; accordé par Mathieu le 20 décembre) | **Turrican 2** : la musique | Tim Bartel, 2011 | CC BY-SA 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Chris_Huelsbeck_NextLevel_2_2011_K%C3%B6ln_(cropped).jpg) (une version de 960 px) | `--cadre "0,140,960"` |
 
 `--cadre "x,y,l"` : la zone de largeur l, coin haut gauche (x, y), aux proportions de la sortie (`scripts/convertir-image.mjs`).
 
-Pas de photo libre trouvée pour les autres auteurs des six jeux : Martin Edmondson et David Whittaker (Shadow of the Beast), Shaun Southern et Andrew Morris (Lotus), Paul Shirley (Spindizzy Worlds), Paul Cuisset (Les Voyageurs du Temps), Manfred Trenz (Turrican 2).
+D'autres photos trouvées, gardées hors du dépôt, si l'on veut changer : Andrew Morris (les graphismes de Lotus, même interview), Martin Walker (la musique de Spindizzy Worlds, [Commodore Format Archive](https://commodoreformatarchive.com/the-martin-walker-interview/) ; la valse des étangs est écrite dans son esprit), David Whittaker (la musique de Shadow of the Beast, dont le jeu joue les instruments, [Remix64](https://remix64.com/composer/david-whittaker)), David Jones (le créateur de Lemmings, [Commons](https://commons.wikimedia.org/wiki/File:David_Jones,_Gamelab_2018_(cropped).jpg), licence à vérifier). Rien trouvé de net pour Martin Edmondson et Paul Howarth (Shadow of the Beast), Barry Leitch (la musique de Lotus 2), Tsukasa Kuwahara (Bomberman), Manfred Trenz (Turrican 2).
 
 ## Le mur
 

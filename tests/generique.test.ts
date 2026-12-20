@@ -20,14 +20,17 @@ import {
   vitesse,
 } from '../src/generique/generique';
 import {
+  DEBUT_DE_LA_LISTE,
   DEBUT_DU_MONTAGE,
   DUREE_DE_LA_BANDE,
   DUREE_DE_L_ENTREE,
   LIGNE_DE_LA_BANDE as LIGNE,
+  MESURE_DE_LA_BANDE,
   MESURE_DE_LA_FIN,
+  debutDuBloc,
   tempsDeLaMesure,
 } from '../src/generique/musique';
-import { CADRE, COLONNES, COLONNES_DE_LA_LISTE, type Element, miseEnPage } from '../src/generique/mise';
+import { CADRE, COLONNES, COLONNES_DE_LA_LISTE, DECALAGE_DE_LA_PHOTO, type Element, ligneDeLaMesure, miseEnPage } from '../src/generique/mise';
 import {
   AVANT_LA_LISTE,
   COLONNES_DU_MUR,
@@ -195,6 +198,20 @@ describe('le générique : le temps', () => {
     expect(DEBUT_DE_LA_MUSIQUE_DU_MUR).toBe(FIN_DU_DEFILEMENT);
     expect(DUREE_DE_L_ENTREE).toBe(8);
     expect(ECLAT).toBe(FIN_DU_DEFILEMENT + 400);
+  });
+
+  it('fait entrer chaque bloc sur le premier temps de sa phrase, la photo deux temps plus tard, et la liste sur l’air entier', () => {
+    // 20 pixels par seconde : une mesure de 2,25 s fait monter la bande de 45 pixels, un temps de 15.
+    expect(ligneDeLaMesure(2) - ligneDeLaMesure(1)).toBe(45);
+    expect(DECALAGE_DE_LA_PHOTO).toBe(Math.round(((2 * MESURE_DE_LA_BANDE) / 3) * 20));
+    BLOCS.forEach((b, i) => {
+      const capture = MISE.elements.find((el) => el.sorte === 'image' && el.cle === b.capture)!;
+      const photo = MISE.elements.find((el) => el.sorte === 'image' && el.cle === b.photo)!;
+      expect(capture.y, b.titre).toBe(ligneDeLaMesure(debutDuBloc(i)));
+      expect(photo.y - capture.y, b.titre).toBe(DECALAGE_DE_LA_PHOTO);
+    });
+    const liste = MISE.elements.find((el) => el.sorte === 'petit' && el.texte === AVANT_LA_LISTE.titre)!;
+    expect(liste.y).toBe(ligneDeLaMesure(DEBUT_DE_LA_LISTE));
   });
 
   it('fait monter la bande à vitesse lisible, jusqu’au studio au milieu de l’écran', () => {

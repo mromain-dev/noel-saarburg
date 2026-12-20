@@ -25,7 +25,7 @@ Il écrit « Dune », pas « Dune II » : sans doute le premier, celui de Cryo. 
 ## Les liens avec ce qui est déjà fait
 
 - **Super Cars 2** est de Magnetic Fields, le studio des Lotus. La route s'inspire déjà de ce studio ([route.md](route.md)).
-- Quatre développeurs du générique ont fait des jeux de sa liste : Éric Chahi (**Another World**), Peter Molyneux (**Populous**, **Syndicate**, chez Bullfrog), Jon Hare (**Sensible Soccer**), Philippe Ulrich (**Dune**). Chris Hülsbeck a fait la musique de **Turrican 2** et, de mémoire, celle de **X-Out** (à vérifier).
+- Depuis le 20 décembre 2026 au soir, chaque photo du générique montre quelqu'un qui a fait le jeu de son bloc (voir [assets/generique/README.md](../assets/generique/README.md), « Les photos »). Plusieurs sont de sa liste : Éric Chahi (**Another World**), Mike Dailly (**Lemmings**), Philippe Ulrich (**Dune**), Paul Cuisset (**Les Voyageurs du Temps**), Shaun Southern (**Lotus 2**), Roger Dean (la boîte de **Shadow of the Beast**), Jun Chikuma (la musique de **Bomberman**). Chris Hülsbeck a fait la musique de **Turrican 2** et, de mémoire, celle de **X-Out** (à vérifier).
 - Deux blocs du générique montraient des jeux **absents** de sa liste : Pick 'n Pile (bloc 8) et Llamatron (bloc 9). Remplacés par **Another World** et **Lemmings** (voir « Les réponses de Mathieu »).
 
 ## La liste rangée
