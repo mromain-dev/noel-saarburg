@@ -122,6 +122,7 @@ Mesurer la justesse par une transformée de Fourier fine (au demi-cent), pas par
 ### Registres
 
 - Les cuivres des disquettes deviennent criards au-dessus de 1 kHz (repliement des fréquences). Garder la mélodie sous si 5.
+- **Une mélodie de cuivres entre la 4 et si 5 fait à elle seule 18 % d'aigus** : ses harmoniques 3 à 5 passent au-dessus de 2 kHz (le vol, 20 décembre 2026). Le filtre « LED » n'y change presque rien, ni un passe-bas sur la guitare. Ce qui a marché : chanter l'air une octave plus bas la première fois, comme un cor (le corps passe de 28 à 30 %), puis à sa hauteur la deuxième fois, où il brille ; et adoucir l'échantillon des cuivres (`adouci`, `src/music/evasion.ts` : un passe-bas du second ordre à 1 200 Hz sur C-2, qui monte avec la note). Aigus de 18 à 14 %.
 - Le chœur CC0 aussi, joué loin au-dessus de son enregistrement (fa 3) : à neuf demi-tons au-dessus, 54 % de son énergie passe au-dessus de 2 kHz. Le garder à quelques demi-tons de fa 3 (de do 3 à sol 3, écrit C-2 à G-2).
 - Une apogée à la même octave manque de « décollage » (Gemini). Pistes à essayer : monter d'un ton (modulation), un lead plus doux dans l'aigu, ou doubler la mélodie à l'octave sur une voie libérée.
 - Une boîte à musique au glockenspiel : l'écrire une octave au-dessus de la flûte (do 6 à si bémol 6, écrit C-3 à A#3), le registre d'un vrai peigne ; son accompagnement une octave plus bas.
@@ -156,6 +157,7 @@ Mesurer la justesse par une transformée de Fourier fine (au demi-cent), pas par
 - La basse a besoin de ses harmoniques 2 à 5 pour avoir du corps entre 150 et 400 Hz.
 - **L'onde carrée à 25 % (`chip`) n'est pas centrée** : sa moyenne n'est pas zéro. À chaque note qui part ou s'arrête, ce décalage fait un coup sourd, mesuré comme des graves (27 % sous 150 Hz pour une mélodie autour de 600 Hz). Pour un chant ou des arpèges à découvert, la recentrer (`sansContinu`, `src/music/route.ts`).
 - Mesurer voie par voie (commande `gain` du lecteur) : c'est la seule façon de savoir qui fait trop de graves. Sur la radio, la batterie était la voie la plus forte.
+- **Le volume d'un son ne sert à rien si chaque note a son Cxx** : l'effet C remplace le volume de l'instrument. Et `basseGalop()` donne un son au volume 64 : pour le baisser, `{ ...basseGalop(), volume }`. Dans le vol, la basse au galop faisait 57 % de l'énergie et 30 à 57 % de graves avant ce réglage, et avant de la monter d'une quarte (de la 1, au lieu de mi 1).
 
 ### Forme
 
@@ -185,6 +187,14 @@ La radio de la route (`src/music/route.ts`, `src/route/musique.ts`) reprend la m
 - Changer d'époque est voulu par le jeu : au début du motif suivant, en fondu d'une seconde. L'écran guette le passage d'un motif à l'autre ; si une image lente le saute, il change tout de suite, au motif où on est.
 - Une couleur d'époque, c'est d'abord le rythme de la basse et de la batterie (octaves en croches, « trois, trois, deux », croches étouffées, basse entre les temps, galop), puis le son du chant et des accords. La nappe qui « pompe » des années 2010 : à chaque temps, C10 puis A40 sur trois lignes.
 - Un accord en un seul son, pour une nappe ou des coups de cuivres : la note, sa tierce et sa quinte mêlées dans un échantillon (`accordEchantillonne`), un pour le mineur, un pour le majeur. La même idée que l'accord de puissance de la guitare.
+
+Le vol (`src/music/evasion.ts`, `src/evasion/musique.ts`) fait l'inverse : **un seul morceau, qui a la durée exacte de l'épreuve**. Ce qui marche :
+
+- Chaque partie dure le temps du jeu qu'elle accompagne, au pas près : 144 noires par minute, un motif de trois mesures dure 5 s, et 30, 80, 80 et 40 s tombent sur des motifs entiers. Les passages sont écrits dans la musique (un roulement, un silence franc, le coup de cymbale du temps suivant), pas faits en fondu. Un test compare les sections à la durée des temps du vol.
+- L'écran ne fait que comparer, au début de chaque motif, l'heure de la musique (`musique.positionDe`) et celle du vol. Si elles s'écartent de plus de 0,4 s (un onglet caché), la musique saute au début du motif où en est le vol, en un dixième de seconde. Le saut tombe donc toujours sur la mesure.
+- À la défaite, la musique s'efface ; à la reprise, elle repart au début du temps, comme le vol.
+- Ce que le joueur déclenche quand il veut (le looping) reste un bruitage : la musique ne s'arrête pas. Pour qu'il aille sur tout, il ne joue que des notes qui vont avec tous les accords du moment (la, si et mi sur la, fa, do, sol et mi), et il est rendu une fois depuis les sons du morceau (`loopingDuVol`, écrit par `npm run musique`).
+- Au bout, le morceau tourne sur ses deux derniers motifs (le « presque rien »), pas sur son début : si l'image dure un peu plus, on n'entend pas la sortie repartir.
 
 ## Les prompts pour Gemini
 
@@ -263,3 +273,4 @@ Pas de compliments généraux.
 | 29 novembre 2026 | « La ville, la nuit » et « La ville, danger » (`ville-la-nuit.mod`, `ville-danger.mod`), et la bascule de l'une à l'autre | Mesurés seulement : la nuit −19 dB, graves 29 %, corps 40 %, aigus 3 % ; le danger −17,8 dB, graves 35 %, corps 44 %, aigus 0 %. Plus graves et plus sombres que Shadow of the Beast, voulu ; pas encore écoutés | À faire écouter : les prompts sont dans [ville.md](ville.md), « Écouter » |
 | 6 décembre 2026 | La radio de la route (`route-2026.mod` à `route-1986.mod`) : un air, cinq époques | Mesurés seulement : graves 21 à 28 %, corps 28 à 32 %, −15 à −18 dB, crête sous 0,9 ; plus de 85 % de l'énergie sur la mineur (sans la batterie). Pas encore écoutés | À faire écouter : chaque époque se reconnaît-elle ? l'air tient-il ? le passage d'une époque à l'autre |
 | 13 décembre 2026 | « La plaine, la nuit » et « La plaine, l'aube » (`plaine-nuit.mod`, `plaine-aube.mod`) : 6/8 à 75 BPM, touches blanches | Écoutés en WAV après rééquilibrage de la basse et de la boîte à musique : `plaine-nuit.mod` (−18,2 à −22,1 dB, crête 0,54, graves 20–30 %, corps 34–40 %, aigus 5–6 %) et `plaine-aube.mod` (−19,2 à −23,5 dB, crête 0,52, graves 23–33 %, corps 26–36 %, aigus 6–10 %) ; aucun clic, boîte à musique claire en solo et sous la flûte de Pan, passage fluide vers le majeur | Branchés dans `PlaineScene` (`#plaine`, `?aube#plaine`) |
+| 20 décembre 2026 | « Le vol » (`evasion-vol.mod`) : l'air de la route en la majeur, 230 s calées sur les quatre temps du vol, 144 BPM ; le looping (`assets/bruitages/looping.wav`) | Mesuré seulement : sur la sortie, la Sarre et les sapins, −15,8 dB, crête 0,87, graves 19 %, corps 30 %, aigus 14 % ; le ciel −21 à −29 dB, plus léger, voulu ; les loopings 5 à 9 dB au-dessus du ciel. Pas encore écouté | À faire écouter (`npm run ecoute -- music/evasion-vol.mod --vol`) : le prompt est dans [evasion.md](evasion.md), « La musique du vol » |

@@ -1,10 +1,12 @@
 import cloche from '../../assets/bruitages/cloche.wav';
+import looping from '../../assets/bruitages/looping.wav';
 
 /**
- * Les bruitages enregistrés (voir assets/bruitages/bruitages.json et `npm run bruitages`) :
- * de vrais sons libres de droits, passés en 8 bits comme à l'époque.
+ * Les bruitages enregistrés, en 8 bits comme à l'époque : la cloche, un vrai son libre de droits
+ * (voir assets/bruitages/bruitages.json et `npm run bruitages`) ; le looping du vol, rendu depuis les sons
+ * de sa musique (`loopingDuVol`, src/music/evasion.ts, écrit par `npm run musique`).
  */
-const BRUITAGES = { cloche } as const;
+const BRUITAGES = { cloche, looping } as const;
 
 /** La durée du bruit du lecteur de disquettes, en secondes (le passage attend la fin de la lecture). */
 export const DUREE_DU_LECTEUR = 3.2;
