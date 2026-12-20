@@ -3,14 +3,15 @@
  * Une liste par temps, triée par pas. Elle se tire une fois, en entrant dans le temps (jamais à chaque pas).
  *
  * - La sortie et le ciel : rien.
- * - La Sarre : les jouets volants de la forteresse, des hélices à ressort et des ballons à pointes.
- *   Certaines hélices entrent à la hauteur de la navette (elles « visent ») : un joueur qui ne bouge pas est touché.
+ * - La Sarre : des bonbons qui volent, des papillotes qui battent de leurs bouts de papier, en files qui ondulent,
+ *   et de grosses sucettes qui tournent, lentes. Certaines papillotes entrent à la hauteur de la navette
+ *   (elles « visent ») : un joueur qui ne bouge pas est touché.
  * - Les sapins : les trois silhouettes à chapeau, portées par leurs corbeaux, l'une après l'autre.
  */
 
 import { generateur, melange } from '../../core/hasard';
 
-export type SorteEnnemi = 'helice' | 'ballon' | 'ombre';
+export type SorteEnnemi = 'papillote' | 'sucette' | 'ombre';
 
 /** Les quatre temps du vol, dans l'ordre. */
 export type Temps = 'sortie' | 'sarre' | 'sapins' | 'ciel';
@@ -61,25 +62,25 @@ function vaguesDeLaSarre(graine: number): Vague[] {
     const avance = p / duree;
     const r = g();
     if (r < 0.45) {
-      // Une file d'hélices qui ondule.
+      // Une file de papillotes qui ondule.
       const n = 3 + Math.floor(g() * 3);
       const y = entre(g, 56, 200);
       const ampleur = entre(g, 8, 26);
       const periode = Math.round(entre(g, 70, 120));
       const vitesse = entre(g, 1.3, 1.8);
-      for (let i = 0; i < n; i++) vagues.push({ pas: p + i * 14, sorte: 'helice', y, vise: false, ampleur, periode, phase: 0, vitesse });
+      for (let i = 0; i < n; i++) vagues.push({ pas: p + i * 14, sorte: 'papillote', y, vise: false, ampleur, periode, phase: 0, vitesse });
     } else if (r < 0.78) {
-      // Une ou deux hélices qui entrent à la hauteur de la navette.
+      // Une ou deux papillotes qui entrent à la hauteur de la navette.
       const n = avance > 0.4 && g() < 0.5 ? 2 : 1;
       for (let i = 0; i < n; i++) {
-        vagues.push({ pas: p + i * 30, sorte: 'helice', y: 128, vise: true, ampleur: 3, periode: 60, phase: g(), vitesse: entre(g, 1.7, 2.2) });
+        vagues.push({ pas: p + i * 30, sorte: 'papillote', y: 128, vise: true, ampleur: 3, periode: 60, phase: g(), vitesse: entre(g, 1.7, 2.2) });
       }
     } else {
-      // Des ballons à pointes, lents, à des hauteurs différentes.
+      // De grosses sucettes, lentes, à des hauteurs différentes.
       const n = 2 + Math.floor(g() * 2);
       for (let i = 0; i < n; i++) {
         const y = HAUT_DES_ENNEMIS + 12 + ((i + g()) / n) * (BAS_DES_ENNEMIS - HAUT_DES_ENNEMIS - 24);
-        vagues.push({ pas: p + i * 20, sorte: 'ballon', y, vise: false, ampleur: 6, periode: 150, phase: g(), vitesse: entre(g, 0.5, 0.8) });
+        vagues.push({ pas: p + i * 20, sorte: 'sucette', y, vise: false, ampleur: 6, periode: 150, phase: g(), vitesse: entre(g, 0.5, 0.8) });
       }
     }
     // Les vagues se rapprochent à mesure qu'on avance : de trois secondes à moins de deux.

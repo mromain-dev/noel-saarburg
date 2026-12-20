@@ -6,7 +6,7 @@
  * Rien ne se crée pendant le vol : les ennemis, les tirs et les événements vivent dans des listes
  * de taille fixe, faites une fois ici. Un pas ne jette aucune mémoire.
  *
- * C'est l'enfant qui pilote la navette. Rien n'y meurt : les jouets tombent en pièces,
+ * C'est l'enfant qui pilote la navette. Rien n'y meurt : les bonbons éclatent en paillettes,
  * les ombres perdent leur chapeau et se défont en neige, la navette penche et repart.
  */
 
@@ -46,13 +46,13 @@ export type Mode =
 
 /**
  * Où en est un ennemi.
- * - `vole` : un jouet traverse l'écran ;
+ * - `vole` : un bonbon traverse l'écran ;
  * - `arrive`, `guette`, `fond`, `remonte` : une ombre entre, attend, fond sur la navette pour l'attraper, revient ;
- * - `tombe` : un jouet touché tombe en pièces ;
+ * - `eclate` : un bonbon touché éclate en paillettes, en sucre et en bolduc, comme une papillote de Noël ;
  * - `defaite` : une ombre a perdu son chapeau, elle se défait en neige ; son corbeau s'en va, libre ;
  * - `fuite` : il s'en va sans plus rien toucher (son temps est passé, ou le ciel commence).
  */
-export type Phase = 'vole' | 'arrive' | 'guette' | 'fond' | 'remonte' | 'tombe' | 'defaite' | 'fuite';
+export type Phase = 'vole' | 'arrive' | 'guette' | 'fond' | 'remonte' | 'eclate' | 'defaite' | 'fuite';
 
 export interface Ennemi {
   actif: boolean;
@@ -62,7 +62,7 @@ export interface Ennemi {
   y: number;
   vx: number;
   vy: number;
-  /** Sa ligne d'ondulation (jouets), ou la hauteur où l'ombre guette. */
+  /** Sa ligne d'ondulation (bonbons), ou la hauteur où l'ombre guette. */
   y0: number;
   ampleur: number;
   periode: number;
@@ -129,8 +129,8 @@ export type Evenement =
   | 'tir'
   /** Un tir a touché, sans abattre. */
   | 'touche'
-  /** Un jouet tombe en pièces (des tintements). */
-  | 'pieces'
+  /** Un bonbon éclate (des tintements). */
+  | 'eclat'
   /** Une ombre perd son chapeau et se défait en neige. */
   | 'chapeau'
   /** Un choc : la navette penche. */
@@ -171,7 +171,7 @@ export interface EtatDuVol {
 function ennemiVide(): Ennemi {
   return {
     actif: false,
-    sorte: 'helice',
+    sorte: 'papillote',
     phase: 'vole',
     x: 0,
     y: 0,
@@ -236,7 +236,7 @@ export function entrerDansLeTemps(e: EtatDuVol, temps: Temps): void {
   e.hasard = melange(e.graine, rangDu(temps), e.reprises);
   for (const en of e.ennemis) {
     if (!en.actif) continue;
-    if (en.phase !== 'tombe' && en.phase !== 'defaite') {
+    if (en.phase !== 'eclate' && en.phase !== 'defaite') {
       en.phase = 'fuite';
       en.compte = 0;
     }

@@ -12,11 +12,11 @@
       ]
     },
     {
-      "source": "assets/sources/vol-jouets-gemini.jpg",
+      "source": "assets/sources/vol-bonbons-gemini.jpg",
       "rangees": [
-        { "noms": ["vol-helice-1", "vol-helice-2", "vol-ballon-1", "vol-ballon-2"], "hauteur": 24, "hauteurs": { "vol-helice-1": 18, "vol-helice-2": 18 } },
+        { "noms": ["vol-papillote-1", "vol-papillote-2", "vol-sucette-1", "vol-sucette-2"], "hauteur": 30, "hauteurs": { "vol-papillote-1": 14, "vol-papillote-2": 14 } },
         { "noms": ["vol-corbeau-1", "vol-corbeau-2", "vol-ombre", "vol-ombre-nue"], "hauteur": 32, "hauteurs": { "vol-corbeau-1": 18, "vol-corbeau-2": 18 } },
-        { "noms": ["vol-chapeau", "vol-ressort", "vol-roue", "vol-vis"], "hauteur": 7, "hauteurs": { "vol-roue": 6, "vol-vis": 6 } }
+        { "noms": ["vol-chapeau", "vol-papillote-verte-1", "vol-papillote-verte-2", "vol-sucette-rouge"], "hauteur": 14, "hauteurs": { "vol-chapeau": 7, "vol-sucette-rouge": 30 } }
       ]
     }
   ]

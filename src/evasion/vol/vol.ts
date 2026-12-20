@@ -3,7 +3,7 @@
  * Sans Phaser, sans horloge, sans `Math.random`. Un pas ne crée rien : il ne jette aucune mémoire.
  *
  * C'est l'enfant qui pilote. Voler dans huit directions, tirer des boules de lumière.
- * - Un jouet touché tombe en pièces. Une ombre touchée trois fois perd son chapeau et se défait en neige.
+ * - Un bonbon touché éclate en paillettes, en sucre et en bolduc. Une ombre touchée trois fois perd son chapeau et se défait en neige.
  * - Un choc fait pencher la navette un instant (une aile en panne), jamais d'explosion.
  *   Au troisième, la défaite : on reprend au début du temps en cours (`reprendre`).
  * - Dans le ciel, plus rien ne touche la navette, plus de tir. Si l'on ne touche à rien pendant deux secondes,
@@ -81,9 +81,11 @@ const TIR_DX = 3;
 const TIR_DY = 2;
 
 /** Les coups que prend chaque sorte, et la demi-taille de sa boîte. */
-const VIE: Readonly<Record<string, number>> = { helice: 1, ballon: 2, ombre: 3 };
-const BOITE_X: Readonly<Record<string, number>> = { helice: 7, ballon: 8, ombre: 11 };
-const BOITE_Y: Readonly<Record<string, number>> = { helice: 6, ballon: 8, ombre: 13 };
+const VIE: Readonly<Record<string, number>> = { papillote: 1, sucette: 2, ombre: 3 };
+/** L'éclat d'un bonbon dure un peu moins d'une seconde et demie. */
+export const DUREE_DE_L_ECLAT = 70;
+const BOITE_X: Readonly<Record<string, number>> = { papillote: 7, sucette: 8, ombre: 11 };
+const BOITE_Y: Readonly<Record<string, number>> = { papillote: 6, sucette: 8, ombre: 13 };
 
 /** Une ombre reste au plus 30 secondes, puis s'en va. Elle fond à 2,6 pixels par pas. */
 const PRESENCE_DE_L_OMBRE = 1500;
@@ -311,9 +313,8 @@ function avancerLeTir(e: EtatDuVol, t: { actif: boolean; x: number; y: number })
       en.chapeauAngle = 0;
       signaler(e, 'chapeau');
     } else {
-      en.phase = 'tombe';
-      en.vy = -1;
-      signaler(e, 'pieces');
+      en.phase = 'eclate';
+      signaler(e, 'eclat');
     }
     return;
   }
@@ -321,7 +322,7 @@ function avancerLeTir(e: EtatDuVol, t: { actif: boolean; x: number; y: number })
 
 /** Ce qui peut encore toucher, ou être touché. */
 function nuisible(en: Ennemi): boolean {
-  return en.phase !== 'tombe' && en.phase !== 'defaite' && en.phase !== 'fuite';
+  return en.phase !== 'eclate' && en.phase !== 'defaite' && en.phase !== 'fuite';
 }
 
 function faireEntrer(e: EtatDuVol): void {
@@ -366,11 +367,10 @@ function bouger(e: EtatDuVol, en: Ennemi): void {
       en.y = en.y0 + en.ampleur * Math.sin((en.age / en.periode + en.phaseOnde) * Math.PI * 2);
       if (en.x < -32) en.actif = false;
       return;
-    case 'tombe':
-      en.vy += 0.15;
-      en.y += en.vy;
-      en.x -= 0.6;
-      if (en.y > H + 24) en.actif = false;
+    case 'eclate':
+      // L'éclat reste en l'air et dérive avec le vent ; l'image en tire les paillettes, le sucre, le bolduc.
+      en.x -= 0.8;
+      if (en.compte >= DUREE_DE_L_ECLAT) en.actif = false;
       return;
     case 'defaite':
       // Le chapeau tombe en tournant ; l'ombre se défait en neige là où elle était.
@@ -473,10 +473,9 @@ function heurter(e: EtatDuVol): void {
       en.phase = 'remonte';
       en.compte = 0;
     } else {
-      // Le jouet rebondit et tombe en pièces.
-      en.phase = 'tombe';
+      // Le bonbon éclate contre elle.
+      en.phase = 'eclate';
       en.compte = 0;
-      en.vy = -1;
     }
     if (n.ailes <= 0) {
       n.ailes = 0;
