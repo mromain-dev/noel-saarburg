@@ -172,6 +172,36 @@ export function reprendre(e: EtatDuVol): void {
   entrerDansLeTemps(e, e.temps);
 }
 
+/** Après la fin du ciel, l'image blanchit en 2,5 s (la musique s'éteint en même temps), puis reste blanche une demi-seconde. */
+export const FIN_EN_BLANC = 125;
+export const APRES_LA_FIN = FIN_EN_BLANC + 25;
+/** La hauteur où le soleil finit de monter, dans « Le ciel » : la navette s'en va vers lui. */
+export const HAUTEUR_DU_SOLEIL = 124;
+
+/**
+ * Un pas après la fin du ciel, pendant que l'image blanchit : la navette s'en va toute seule vers le soleil levant,
+ * le décor continue de défiler. Un looping commencé finit sa boucle. Les pas du temps comptent au-delà de sa durée.
+ */
+export function envolee(e: EtatDuVol): void {
+  if (e.mode !== 'fini') return;
+  e.nbEvenements = 0;
+  e.pas++;
+  e.pasDuTemps++;
+  e.distance += DEFILEMENT[e.temps];
+  const n = e.navette;
+  n.avantX = n.x;
+  n.avantY = n.y;
+  if (n.looping >= 0) {
+    boucler(e);
+    return;
+  }
+  n.vx += Math.max(-0.1, Math.min(0.1, 4 - n.vx));
+  n.vy += Math.max(-0.1, Math.min(0.1, (HAUTEUR_DU_SOLEIL - n.y) * 0.02 - n.vy));
+  n.x += n.vx;
+  n.y += n.vy;
+  n.roulis += Math.max(-ROULIS_PAR_PAS, Math.min(ROULIS_PAR_PAS, -n.roulis));
+}
+
 function piloter(e: EtatDuVol, c: CommandesDuVol): void {
   const n = e.navette;
   n.avantX = n.x;

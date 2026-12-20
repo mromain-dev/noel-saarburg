@@ -3,13 +3,26 @@ import { audio } from '../audio/audio';
 import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
+import {
+  type ConsigneDuVol,
+  type EtatMusiqueDuVol,
+  type EvenementsEcoutes,
+  LOOPING,
+  MORCEAU,
+  avancerLaMusique,
+  demarrerLaMusique,
+  musiqueNeuve,
+  reprendreLaMusique,
+} from '../evasion/musique';
 import { commandesVides, type DoigtDuVol, lireLesCommandes } from '../evasion/vol/commandes';
-import { type EtatDuVol, volNeuf } from '../evasion/vol/etat';
+import { type EtatDuVol, aSignale, volNeuf } from '../evasion/vol/etat';
 import {
   type ImageEnCouleurs,
   type ImagesDuVol,
   NOMS_DE_LA_NAVETTE,
   NOMS_DES_LUTINS,
+  NOMS_DEVANT,
+  NOMS_ETRANGES,
   NOMS_DU_DECOR,
   type NavetteEnImages,
   type NomDeLaNavette,
@@ -17,22 +30,33 @@ import {
 } from '../evasion/vol/images';
 import { RenduDuVol } from '../evasion/vol/rendu';
 import { RECIT_DE_LA_DEFAITE } from '../evasion/vol/textes';
-import { LES_TEMPS, type Temps } from '../evasion/vol/vagues';
-import { avancer, reprendre } from '../evasion/vol/vol';
+import { DUREE, LES_TEMPS, type Temps } from '../evasion/vol/vagues';
+import { APRES_LA_FIN, avancer, envolee, reprendre } from '../evasion/vol/vol';
 import { pollPads, rumble } from '../input/gamepad';
 import { DISPOSITIONS } from '../input/manetteAEcran';
 import { montrerLaManetteAEcran } from '../input/manetteAEcranPage';
 import type { DonneesDuGuru } from './GuruScene';
+import { halteFinie } from './fil';
+
+/** Fait ce que la musique du vol demande à ce pas (src/evasion/musique.ts). */
+function appliquer(c: ConsigneDuVol | null): void {
+  if (!c) return;
+  if (c.genre === 'jouer') musique.jouer(MORCEAU, c.fondu, true, c.ordre, c.temps);
+  else if (c.genre === 'sauter') musique.sauterA(c.ordre, c.temps, c.fondu);
+  else musique.arreter(c.fondu);
+}
 
 /**
- * L'évasion, le vol (docs/evasion.md, partie B), étape 2 : l'écran. C'est l'enfant qui pilote la navette :
+ * L'évasion, le vol (docs/evasion.md, partie B) : l'écran. C'est l'enfant qui pilote la navette :
  * il sort par la fenêtre aux barreaux, survole la Sarre et les toits de Saarburg, puis la forêt, jusqu'au ciel du matin.
+ * La musique du vol le suit temps par temps (src/evasion/musique.ts) ; le looping a son bruitage.
  * Toute la logique et toute l'image viennent de src/evasion/vol/ (testé) ; cet écran lit les commandes et avance par pas fixes.
  * On y entre par l'adresse terminée par « #evasion » (ou « #vol ») ; « ?graine=42 » donne un autre vol ;
  * « ?temps=sarre » (sapins, ciel) commence plus loin ; « ?dessins » garde la navette calculée même si sa planche est là.
  * Échap ramène à l'écran titre.
  * La défaite : l'écran « Guru Meditation » passe devant, puis le temps en cours reprend.
- * La fin : pour l'instant, l'écran « À suivre » (le fil, la musique et la fin viennent à l'étape 5).
+ * La fin : la navette s'en va vers le soleil, l'image devient lumière, puis le fil passe à la halte suivante
+ * (`halteFinie(this, 'evasion')`).
  */
 export class EvasionScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
@@ -49,6 +73,9 @@ export class EvasionScene extends Phaser.Scene {
   /** L'écran « Guru Meditation » est devant : le vol ne le relance pas. */
   private guruLance = false;
   private finie = false;
+  /** Où en est la musique du vol, et ce que la musique entend des événements du pas (gardés : un pas ne crée rien). */
+  private son: EtatMusiqueDuVol = musiqueNeuve();
+  private readonly ecoute: EvenementsEcoutes = { contient: (ev) => aSignale(this.etat, ev) };
   /** Le temps moyen de calcul d'une image, en millisecondes, et le plus long depuis le début. */
   tempsDeLImage = 0;
   tempsLePlusLong = 0;
@@ -61,8 +88,6 @@ export class EvasionScene extends Phaser.Scene {
     // Au doigt, sans clavier ni manette : la croix à huit directions et le bouton de tir dans les bandes noires.
     montrerLaManetteAEcran(this, DISPOSITIONS.evasion);
     audio.precharger();
-    // La musique du vol viendra à l'étape 5 : en attendant, celle d'avant se tait.
-    musique.arreter(0.8);
     const params = new URLSearchParams(window.location.search);
     const graine = Number(params.get('graine')) || 1;
     const temps = params.get('temps');
@@ -73,6 +98,9 @@ export class EvasionScene extends Phaser.Scene {
     this.tempsDeLImage = 0;
     this.tempsLePlusLong = 0;
     this.etat = volNeuf(graine, (LES_TEMPS as readonly string[]).includes(temps ?? '') ? (temps as Temps) : 'sortie');
+    // La grande musique du jeu part au début du temps où commence le vol.
+    this.son = musiqueNeuve();
+    appliquer(demarrerLaMusique(this.son, this.etat));
 
     const canvas = document.createElement('canvas');
     canvas.width = W;
@@ -112,7 +140,10 @@ export class EvasionScene extends Phaser.Scene {
     const reprise = () => {
       this.touches.clear();
       this.horloge = new PasFixe(PAS);
-      if (this.etat.mode === 'defaite') reprendre(this.etat);
+      if (this.etat.mode === 'defaite') {
+        reprendre(this.etat);
+        appliquer(reprendreLaMusique(this.son, this.etat));
+      }
       this.guruLance = false;
     };
     this.events.on(Phaser.Scenes.Events.RESUME, reprise);
@@ -141,7 +172,12 @@ export class EvasionScene extends Phaser.Scene {
       }
       return images;
     };
-    return { decor: lire(NOMS_DU_DECOR, 'decor-'), lutins: lire(NOMS_DES_LUTINS, 'vol-') };
+    return {
+      decor: lire(NOMS_DU_DECOR, 'decor-'),
+      lutins: lire(NOMS_DES_LUTINS, 'vol-'),
+      devant: lire(NOMS_DEVANT, 'devant-'),
+      etranges: lire(NOMS_ETRANGES, 'etrange-'),
+    };
   }
 
   /** Une image chargée, en mots de couleur ; rien si elle n'est pas là. */
@@ -184,17 +220,19 @@ export class EvasionScene extends Phaser.Scene {
       return;
     }
     if (e.mode === 'fini') {
-      if (!this.finie) {
+      // La navette s'en va vers le soleil, l'image blanchit avec la musique qui s'éteint ; puis la halte suivante.
+      envolee(e);
+      if (!this.finie && e.pasDuTemps - DUREE.ciel >= APRES_LA_FIN) {
         this.finie = true;
-        // L'étape 5 mettra ici la fin et le fil (`halteFinie(this, 'evasion')`). En attendant : « À suivre ».
-        this.time.delayedCall(2000, () => this.scene.start('hub'));
+        halteFinie(this, 'evasion');
       }
       return;
     }
     avancer(e, lireLesCommandes(this.touches, pollPads(), this.doigts(), this.commandes));
+    appliquer(avancerLaMusique(this.son, e, this.ecoute, musique.positionDe(MORCEAU)));
     for (let i = 0; i < e.nbEvenements; i++) {
       const ev = e.evenements[i];
-      // Les bruitages, calculés : des sons doux, de boîte à musique. La musique et le moteur viennent à l'étape 5.
+      // Les bruitages, calculés : des sons doux, de boîte à musique ; le looping, une volée de harpe faite des sons de la musique.
       if (ev === 'tir') audio.tic(0.03);
       else if (ev === 'touche') audio.cloche(1760, 0.04);
       else if (ev === 'eclat') {
@@ -205,7 +243,7 @@ export class EvasionScene extends Phaser.Scene {
         audio.choc(0.18);
         rumble(0.3, 0.2, 160);
       } else if (ev === 'barreaux') audio.barriere(0.4);
-      else if (ev === 'looping') audio.cloche(1175, 0.05);
+      else if (ev === 'looping') audio.son(LOOPING.nom, 1, LOOPING.volume);
       // Le troisième choc : un glas doux, comme dans la ville.
       else if (ev === 'defaite') audio.cloche(73.4, 0.4);
     }

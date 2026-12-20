@@ -13,6 +13,7 @@
  */
 
 import { H, W } from '../../config';
+import { RAMPE_DE_NEIGE } from '../../gfx/neige';
 import { AILES, type Ennemi, type EtatDuVol, poseDe, rangDu } from './etat';
 import {
   type Bande,
@@ -35,9 +36,20 @@ import {
   premierPlanDuVol,
   type Toile,
 } from './dessins';
-import { type ImagesDuVol, type NavetteEnImages, type PoseDeLaNavette, decorEnImages, imageDeLaPose, lutinsEnImages } from './images';
+import {
+  type ChoseEtrange,
+  type ImagesDuVol,
+  type NavetteEnImages,
+  type NomEtrange,
+  type PoseDeLaNavette,
+  decorEnImages,
+  etrangesEnImages,
+  imageDeLaPose,
+  lutinsEnImages,
+  premierPlanEnImages,
+} from './images';
 import { calculerLaNavette } from './navette3d';
-import { DEFILEMENT, DUREE_DE_L_ECLAT } from './vol';
+import { DEFILEMENT, DUREE_DE_L_ECLAT, FIN_EN_BLANC, HAUTEUR_DU_SOLEIL } from './vol';
 import { DUREE, LES_TEMPS, type Temps } from './vagues';
 
 /** Le passage d'un ciel au suivant, au début de chaque temps : huit secondes. */
@@ -79,6 +91,87 @@ export const UNE_FOIS = {
   sapin: { x: 520, y: 52, vitesse: 0.3 },
   bouteille: { x: 2000, y: H_RIVIERE + 16, vitesse: 0.6 },
 } as const;
+
+/**
+ * Les choses étranges (docs/prompts-gemini.md, X7) : chacune passe une seule fois, dans un plan du décor, et ne revient
+ * pas. `apres` : la bande juste devant laquelle elle passe ; `entre` : quand elle entre par la droite, en part du temps ;
+ * `vitesse` : celle de son plan ; `pied` : le bas de son image à l'écran ; `monte` : elle dérive vers le haut
+ * (en pixels par pixel de chemin). Dans la Sarre et les sapins, chacune est sortie par la gauche avant la fin du temps ;
+ * dans le ciel, le jour se lève sur elles et le vol finit sans qu'elles aient toutes fini de passer.
+ */
+export const PASSAGES_ETRANGES: readonly {
+  nom: NomEtrange;
+  temps: Temps;
+  apres: string;
+  entre: number;
+  vitesse: number;
+  pied: number;
+  monte: number;
+}[] = [
+  { nom: 'grande-roue', temps: 'sarre', apres: 'collines', entre: 0.2, vitesse: 0.12, pied: 150, monte: 0 },
+  { nom: 'barque', temps: 'sarre', apres: 'riviere', entre: 0.4, vitesse: 0.6, pied: 236, monte: 0 },
+  { nom: 'manege', temps: 'sarre', apres: 'toits', entre: 0.66, vitesse: 0.55, pied: 208, monte: 0 },
+  { nom: 'roulotte', temps: 'sapins', apres: 'grands-sapins', entre: 0.05, vitesse: 0.6, pied: 253, monte: 0 },
+  { nom: 'porte', temps: 'sapins', apres: 'grands-sapins', entre: 0.4, vitesse: 0.6, pied: 251, monte: 0 },
+  { nom: 'cheval', temps: 'sapins', apres: 'grands-sapins', entre: 0.62, vitesse: 0.6, pied: 253, monte: 0 },
+  { nom: 'bonhomme', temps: 'sapins', apres: 'grands-sapins', entre: 0.82, vitesse: 0.6, pied: 253, monte: 0 },
+  { nom: 'clocher', temps: 'ciel', apres: 'mer-milieu', entre: 0, vitesse: 0.35, pied: 214, monte: 0 },
+  { nom: 'phare', temps: 'ciel', apres: 'mer-milieu', entre: 0.3, vitesse: 0.35, pied: 216, monte: 0 },
+  { nom: 'escalier', temps: 'ciel', apres: 'mer-milieu', entre: 0.6, vitesse: 0.35, pied: 216, monte: 0 },
+  { nom: 'montgolfiere', temps: 'ciel', apres: 'nuees', entre: 0.4, vitesse: 0.12, pied: 118, monte: 0.035 },
+];
+
+/**
+ * La lune trop grande (X7) : elle accompagne l'enfant toute la nuit, presque immobile (elle glisse de 270 pixels
+ * de la sortie au bout des sapins), puis, au matin, se couche derrière la mer de nuages.
+ */
+export const LUNE = { x: 404, y: 52, vitesse: 0.02, coucher: 0.12 } as const;
+
+/** Le soleil du matin, dans « Le ciel » : il sort de la mer de nuages après le premier cinquième et monte jusqu'au bout. */
+export const SOLEIL = { x: 340, depart: 222, arrivee: HAUTEUR_DU_SOLEIL, rayon: 12, lueur: 72 } as const;
+
+/**
+ * La neige qui tombe, en trois plans (comme src/gfx/neige.ts) : au loin, un pixel ; au milieu, deux ; devant la
+ * navette, de petits cristaux. Elle glisse avec le décor, chaque plan à sa vitesse. Pas de neige au-dessus des nuages :
+ * dans « Le ciel », elle cesse en cinq secondes.
+ */
+const NEIGE = [
+  { nombre: 120, vyMin: 0.32, vyMax: 0.55, parallaxe: 0.25, balance: 3 },
+  { nombre: 56, vyMin: 0.7, vyMax: 1.05, parallaxe: 0.7, balance: 6 },
+  { nombre: 14, vyMin: 1.3, vyMax: 1.8, parallaxe: 1.5, balance: 10 },
+] as const;
+const FLOCONS_QUI_TOMBENT = NEIGE[0].nombre + NEIGE[1].nombre + NEIGE[2].nombre;
+/** Combien il neige dans chaque temps (sur 1024). */
+const NEIGE_PAR_TEMPS: Readonly<Record<Temps, number>> = { sortie: 700, sarre: 1024, sapins: 1024, ciel: 1024 };
+/** Dans « Le ciel », la neige cesse en cinq secondes. */
+const FIN_DE_LA_NEIGE = 250;
+const TEINTES_DE_NEIGE = Int32Array.from(RAMPE_DE_NEIGE.map(mot));
+
+/** Une lueur ronde (le soleil, la lune) : ses poids, de 0 à 256, sur un carré de côté 2r + 1. */
+function lueurRonde(r: number, puissance: number): Int32Array {
+  const cote = r * 2 + 1;
+  const t = new Int32Array(cote * cote);
+  for (let y = 0; y < cote; y++)
+    for (let x = 0; x < cote; x++) {
+      const d = Math.sqrt((x - r) ** 2 + (y - r) ** 2) / (r + 0.5);
+      t[y * cote + x] = d >= 1 ? 0 : Math.round(256 * (1 - d) ** puissance);
+    }
+  return t;
+}
+const LUEUR_DU_SOLEIL = lueurRonde(SOLEIL.lueur, 2.2);
+/** Le disque du soleil : sa part de chaque pixel (de 0 à 256), le bord adouci. */
+const DISQUE_DU_SOLEIL = (() => {
+  const r = SOLEIL.rayon;
+  const cote = r * 2 + 3;
+  const t = new Int32Array(cote * cote);
+  for (let y = 0; y < cote; y++)
+    for (let x = 0; x < cote; x++) {
+      const d = Math.sqrt((x - r - 1) ** 2 + (y - r - 1) ** 2);
+      t[y * cote + x] = Math.round(256 * Math.max(0, Math.min(1, r + 0.5 - d)));
+    }
+  return t;
+})();
+const LUEUR_DE_LA_LUNE = lueurRonde(48, 2);
 
 /** Le chemin vu par le décor dans un temps (la sortie attend les barreaux). */
 function distanceVue(temps: Temps, d: number): number {
@@ -247,6 +340,25 @@ export class RenduDuVol {
   readonly lutins: LutinsDuVol;
   /** Les poses de la navette : ses images, ou sinon la navette calculée. */
   readonly navette: NavetteEnImages;
+  /** Les choses étranges dont l'image est là, et leur passage (dans l'ordre de `PASSAGES_ETRANGES`). */
+  private readonly etranges: Partial<Record<NomEtrange, ChoseEtrange>>;
+  private readonly passages: { chose: ChoseEtrange; p: (typeof PASSAGES_ETRANGES)[number] }[] = [];
+  /** Le chemin fait par le décor avant chaque temps (la lune et la neige continuent d'un temps à l'autre). */
+  private readonly cheminAvant = new Float64Array(LES_TEMPS.length);
+  /** La part du pas suivant déjà écoulée, pour l'image en cours (de 0 à 1), et le chemin vu par le décor. */
+  private fraction = 0.5;
+  private d = 0.5;
+  /** Le chemin du décor dans chaque temps, en entier, calculé une fois (une fonction qui rend un nombre à virgule, appelée à chaque image, jetterait de la mémoire). */
+  private readonly fins = new Int32Array(LES_TEMPS.length);
+  /** Les flocons qui tombent : leur place de départ, leur vitesse, leur balancement, leur seuil (tirés une fois). */
+  private readonly neige = {
+    x: new Int16Array(FLOCONS_QUI_TOMBENT),
+    y: new Int16Array(FLOCONS_QUI_TOMBENT),
+    vy: new Float32Array(FLOCONS_QUI_TOMBENT),
+    phase: new Float32Array(FLOCONS_QUI_TOMBENT),
+    seuil: new Int16Array(FLOCONS_QUI_TOMBENT),
+    plan: new Uint8Array(FLOCONS_QUI_TOMBENT),
+  };
   /** Les lampes de l'image en cours (x, y, force), dont le halo se pose après leur plan. */
   private readonly lampes = new Int32Array(3 * 32);
   private nLampes = 0;
@@ -271,9 +383,29 @@ export class RenduDuVol {
     this.decor = decorDuVol();
     if (autres?.decor) decorEnImages(this.decor, autres.decor);
     this.devant = premierPlanDuVol();
+    if (autres?.devant) premierPlanEnImages(this.devant, autres.devant);
     this.lutins = lutinsDuVol();
     if (autres?.lutins) lutinsEnImages(this.lutins, autres.lutins);
     this.navette = images ?? calculerLaNavette();
+    this.etranges = autres?.etranges ? etrangesEnImages(autres.etranges) : {};
+    for (const p of PASSAGES_ETRANGES) {
+      const chose = this.etranges[p.nom];
+      if (chose) this.passages.push({ chose, p });
+    }
+    for (let r = 0; r < LES_TEMPS.length; r++) this.fins[r] = Math.floor(finDu(LES_TEMPS[r]));
+    for (let r = 1; r < LES_TEMPS.length; r++) this.cheminAvant[r] = this.cheminAvant[r - 1] + this.fins[r - 1];
+    let i = 0;
+    for (let plan = 0; plan < NEIGE.length; plan++)
+      for (let k = 0; k < NEIGE[plan].nombre; k++, i++) {
+        const h = hache(etat.graine * 7717 + i * 31 + 5);
+        const h2 = hache(h + 11);
+        this.neige.x[i] = h % W;
+        this.neige.y[i] = (h >>> 9) % H;
+        this.neige.vy[i] = NEIGE[plan].vyMin + ((h2 & 1023) / 1024) * (NEIGE[plan].vyMax - NEIGE[plan].vyMin);
+        this.neige.phase[i] = ((h2 >>> 10) & 1023) / 163;
+        this.neige.seuil[i] = (h2 >>> 20) & 1023;
+        this.neige.plan[i] = plan;
+      }
     for (let i = 0; i < ETOILES; i++) {
       this.etoiles[i * 2] = hache(i * 2 + 1) % W;
       this.etoiles[i * 2 + 1] = hache(i * 2 + 2) % 120;
@@ -310,15 +442,41 @@ export class RenduDuVol {
     const e = this.etat;
     this.suivreLesTemps();
     this.dessinerLeCiel(pixels);
-    this.dessinerLeDecor(pixels, fraction);
+    // La fraction et le chemin du décor se gardent dans des champs, calculés ici une fois : un nombre à virgule
+    // rendu par une petite fonction, ou passé en argument, jetterait de la mémoire à chaque image.
+    this.fraction = fraction;
+    const brut = e.distance + fraction * DEFILEMENT[e.temps];
+    this.d = e.temps === 'sortie' ? Math.max(0, brut - ATTENTE_DE_LA_SORTIE) : brut;
+    this.dessinerLeLointain(pixels);
+    this.dessinerLeDecor(pixels);
     this.poserLesHalos(pixels);
+    this.dessinerLaNeige(pixels, false);
     for (const t of e.tirs) if (t.actif) this.dessinerUnTir(pixels, t.x | 0, t.y | 0);
     for (let i = 0; i < e.ennemis.length; i++) if (e.ennemis[i].actif) this.dessinerUnEnnemi(pixels, e.ennemis[i], i);
     this.dessinerLaNavette(pixels, fraction);
     if (e.temps === 'sortie') this.dessinerLesBarreaux(pixels);
-    this.dessinerLePremierPlan(pixels, fraction);
+    this.dessinerLePremierPlan(pixels);
     this.poserLesHalos(pixels);
+    this.dessinerLaNeige(pixels, true);
     this.dessinerLesAiles(pixels);
+    // La fin : la navette s'en va vers le soleil, et tout devient lumière.
+    if (e.mode === 'fini') this.blanchir(pixels, Math.min(256, (((e.pasDuTemps - DUREE.ciel) * 256) / FIN_EN_BLANC) | 0));
+  }
+
+  /** Mêle toute l'image au blanc chaud du soleil (#fff8ec), de `k` sur 256 (un effet : sans limite de couleurs). */
+  private blanchir(pixels: Uint32Array, k: number): void {
+    if (k <= 0) return;
+    const r = 255 * k;
+    const g = 248 * k;
+    const b = 236 * k;
+    const garde = 256 - k;
+    for (let i = 0; i < pixels.length; i++) {
+      const c = pixels[i];
+      const rr = ((c & 255) * garde + r) >> 8;
+      const gg = (((c >>> 8) & 255) * garde + g) >> 8;
+      const bb = (((c >>> 16) & 255) * garde + b) >> 8;
+      pixels[i] = (255 << 24) | (bb << 16) | (gg << 8) | rr;
+    }
   }
 
   /** Un nouveau temps : l'ancien décor sort par la gauche (seulement si l'on vient du temps d'avant, sans reprise). */
@@ -362,16 +520,18 @@ export class RenduDuVol {
     }
   }
 
-  private dessinerLeDecor(pixels: Uint32Array, fraction: number): void {
+  private dessinerLeDecor(pixels: Uint32Array): void {
     const e = this.etat;
     const rang = rangDu(e.temps);
     const phases = this.phases[rang];
-    const d = distanceVue(e.temps, e.distance + fraction * DEFILEMENT[e.temps]);
+    const d = this.d;
+    // Le chemin en 256es de pixel, un entier : un nombre à virgule passé d'une fonction à l'autre jetterait de la mémoire.
+    const d256 = (d * 256) | 0;
     const bandes = this.decor[e.temps];
     const ancien = this.ancien;
     const bandesAvant = ancien ? this.decor[ancien] : null;
     const phasesAvant = ancien ? this.phases[rangDu(ancien)] : null;
-    const finAvant = ancien ? finDu(ancien) : 0;
+    const finAvant = ancien ? this.fins[rangDu(ancien)] : 0;
     let encore = false;
     for (let i = 0; i < bandes.length; i++) {
       const b = bandes[i];
@@ -391,8 +551,9 @@ export class RenduDuVol {
         } else this.poserAvecSesLueurs(pixels, b, o);
       } else this.poserAvecSesLueurs(pixels, b, o);
       // Le sapin suspendu passe au-dessus de la Sarre, derrière les toits les plus proches.
-      if (e.temps === 'sarre' && b.nom === 'toits') this.uneFois(pixels, this.lutins.sapinSuspendu, UNE_FOIS.sapin, d, 0);
-      if (e.temps === 'sarre' && b.nom === 'riviere') this.uneFois(pixels, this.lutins.bouteille, UNE_FOIS.bouteille, d, (e.pas >> 4) & 1);
+      if (e.temps === 'sarre' && b.nom === 'toits') this.uneFois(pixels, this.lutins.sapinSuspendu, UNE_FOIS.sapin, d256, 0);
+      if (e.temps === 'sarre' && b.nom === 'riviere') this.uneFois(pixels, this.lutins.bouteille, UNE_FOIS.bouteille, d256, (e.pas >> 4) & 1);
+      if (this.passages.length > 0) this.dessinerLesEtranges(pixels, b.nom, d256);
     }
     // Les bandes d'avant qui n'ont plus de place dans le nouveau décor finissent de passer.
     // Une bande qui se répète (la Sarre) s'arrête à sa frontière, qui file vers la gauche à sa vitesse.
@@ -412,9 +573,151 @@ export class RenduDuVol {
     if (!encore) this.ancien = null;
   }
 
-  /** Ce qui passe une fois : sa place dans son plan, au-delà du bord droit au début du temps. */
-  private uneFois(pixels: Uint32Array, l: Lutin, ou: { x: number; y: number; vitesse: number }, d: number, dy: number): void {
-    const x = W + ou.x - Math.floor(d * ou.vitesse);
+  /** Les choses étranges qui passent devant la bande `nom`, dans le temps en cours. `d256` : le chemin, en 256es de pixel. */
+  private dessinerLesEtranges(pixels: Uint32Array, nom: string, d256: number): void {
+    const temps = this.etat.temps;
+    const fin = this.fins[rangDu(temps)];
+    const d = d256 / 256;
+    for (let i = 0; i < this.passages.length; i++) {
+      const { chose, p } = this.passages[i];
+      if (p.temps !== temps || p.apres !== nom) continue;
+      // Le chemin fait depuis son entrée, par le bord droit.
+      const parcouru = d - p.entre * fin;
+      if (parcouru < 0) continue;
+      const t = chose.toile;
+      const x = (W + (t.l >> 1) - Math.floor(parcouru * p.vitesse)) | 0;
+      if (x < -(t.l >> 1)) continue;
+      const y = (p.pied - (t.h >> 1) - Math.floor(parcouru * p.monte)) | 0;
+      poserLaToile(pixels, t, chose.teintes, x, y, false, false);
+      const x0 = x - (t.l >> 1);
+      const y0 = y - (t.h >> 1);
+      for (let k = 0; k < chose.lampes.length; k += 2) this.noterUneLampe((x0 + chose.lampes[k]) | 0, (y0 + chose.lampes[k + 1]) | 0, 90);
+    }
+  }
+
+  /**
+   * Le plus lointain, derrière tout le décor : la lune, qui suit l'enfant toute la nuit et se couche au matin ;
+   * dans « Le ciel », le soleil qui sort de la mer de nuages.
+   */
+  private dessinerLeLointain(pixels: Uint32Array): void {
+    const e = this.etat;
+    const fraction = this.fraction;
+    const d = this.d;
+    const rang = rangDu(e.temps);
+    if (e.temps === 'ciel') {
+      const k = (e.pasDuTemps + fraction) / DUREE.ciel;
+      const lever = Math.max(0, Math.min(1, (k - 0.2) / 0.8));
+      const force = Math.max(0, Math.min(256, ((k - 0.12) * 1024) | 0));
+      const y = (SOLEIL.depart - Math.floor(lever * (SOLEIL.depart - SOLEIL.arrivee))) | 0;
+      if (force > 0) this.poserLeSoleil(pixels, SOLEIL.x, y, force);
+    }
+    const lune = this.etranges.lune;
+    if (!lune) return;
+    const chemin = this.cheminAvant[rang] + d;
+    const x = (LUNE.x - Math.floor(chemin * LUNE.vitesse)) | 0;
+    const y = (e.temps === 'ciel' ? LUNE.y + Math.floor(d * LUNE.coucher) : LUNE.y) | 0;
+    if (y - (lune.toile.h >> 1) >= H_RIVIERE) return;
+    // Un voile de brume autour d'elle, la nuit seulement.
+    if (e.temps !== 'ciel') this.poserUneLueur(pixels, LUEUR_DE_LA_LUNE, 48, x, y, 150, 160, 210, 70);
+    poserLaToile(pixels, lune.toile, lune.teintes, x, y, false, false);
+  }
+
+  /** Une lueur ronde ajoutée au ciel (un effet : sans limite de couleurs). `force` de 0 à 256. */
+  private poserUneLueur(pixels: Uint32Array, table: Int32Array, r: number, cx: number, cy: number, rr: number, gg: number, bb: number, force: number): void {
+    const cote = r * 2 + 1;
+    for (let j = 0; j < cote; j++) {
+      const y = cy - r + j;
+      if (y < 0 || y >= H) continue;
+      for (let i = 0; i < cote; i++) {
+        const x = cx - r + i;
+        if (x < 0 || x >= W) continue;
+        const n = (table[j * cote + i] * force) >> 8;
+        if (n === 0) continue;
+        const p = y * W + x;
+        const c = pixels[p];
+        const r2 = Math.min(255, (c & 255) + ((rr * n) >> 8));
+        const g2 = Math.min(255, ((c >>> 8) & 255) + ((gg * n) >> 8));
+        const b2 = Math.min(255, ((c >>> 16) & 255) + ((bb * n) >> 8));
+        pixels[p] = (255 << 24) | (b2 << 16) | (g2 << 8) | r2;
+      }
+    }
+  }
+
+  /** Le soleil : une grande lueur chaude, puis son disque, presque blanc, le bord adouci. */
+  private poserLeSoleil(pixels: Uint32Array, cx: number, cy: number, force: number): void {
+    this.poserUneLueur(pixels, LUEUR_DU_SOLEIL, SOLEIL.lueur, cx, cy, 255, 190, 130, (force * 150) >> 8);
+    const r = SOLEIL.rayon + 1;
+    const cote = r * 2 + 1;
+    for (let j = 0; j < cote; j++) {
+      const y = cy - r + j;
+      if (y < 0 || y >= H) continue;
+      for (let i = 0; i < cote; i++) {
+        const x = cx - r + i;
+        if (x < 0 || x >= W) continue;
+        const m = (DISQUE_DU_SOLEIL[j * cote + i] * force) >> 8;
+        if (m === 0) continue;
+        const p = y * W + x;
+        const c = pixels[p];
+        // Vers le blanc chaud du soleil (#fff4d8), selon sa part du pixel.
+        const r2 = ((c & 255) * (256 - m) + 255 * m) >> 8;
+        const g2 = ((((c >>> 8) & 255) * (256 - m)) + 244 * m) >> 8;
+        const b2 = ((((c >>> 16) & 255) * (256 - m)) + 216 * m) >> 8;
+        pixels[p] = (255 << 24) | (b2 << 16) | (g2 << 8) | r2;
+      }
+    }
+  }
+
+  /**
+   * La neige qui tombe : les deux plans du fond derrière la navette, les cristaux devant (`devant`).
+   * Les flocons glissent avec le décor (le chemin de tout le vol : rien ne saute d'un temps à l'autre).
+   */
+  private dessinerLaNeige(pixels: Uint32Array, devant: boolean): void {
+    const e = this.etat;
+    const fraction = this.fraction;
+    let presence = NEIGE_PAR_TEMPS[e.temps];
+    if (e.temps === 'ciel') presence = Math.max(0, ((1024 * (FIN_DE_LA_NEIGE - e.pasDuTemps)) / FIN_DE_LA_NEIGE) | 0);
+    if (presence <= 0) return;
+    const d = this.d;
+    const chemin = this.cheminAvant[rangDu(e.temps)] + d;
+    const t = e.pas + fraction;
+    const n = this.neige;
+    const loin = TEINTES_DE_NEIGE[1];
+    const milieu = TEINTES_DE_NEIGE[2];
+    const pres = TEINTES_DE_NEIGE[3];
+    const ombre = TEINTES_DE_NEIGE[0];
+    for (let i = 0; i < FLOCONS_QUI_TOMBENT; i++) {
+      const plan = n.plan[i];
+      if ((plan === 2) !== devant || n.seuil[i] >= presence) continue;
+      const cfg = NEIGE[plan];
+      const balance = Math.sin(t * 0.03 + n.phase[i]) * cfg.balance;
+      let x = (n.x[i] - Math.floor(chemin * cfg.parallaxe) + Math.floor(balance)) % W;
+      if (x < 0) x += W;
+      const y = (n.y[i] + Math.floor(t * n.vy[i])) % H;
+      const p = y * W + x;
+      if (plan === 0) {
+        // Une lumière ajoutée, écrite ici : appelée d'ici, `eclairer` jetait de la mémoire.
+        const c = pixels[p];
+        const rr = Math.min(255, (c & 255) + 75);
+        const gg = Math.min(255, ((c >>> 8) & 255) + 80);
+        const bb = Math.min(255, ((c >>> 16) & 255) + 98);
+        pixels[p] = (255 << 24) | (bb << 16) | (gg << 8) | rr;
+      } else if (plan === 1) {
+        pixels[p] = milieu;
+        if (y + 1 < H) pixels[p + W] = loin;
+      } else {
+        // Un petit cristal : le cœur et ses quatre branches.
+        pixels[p] = pres;
+        if (x > 0) pixels[p - 1] = milieu;
+        if (x < W - 1) pixels[p + 1] = milieu;
+        if (y > 0) pixels[p - W] = milieu;
+        if (y < H - 1) pixels[p + W] = ombre;
+      }
+    }
+  }
+
+  /** Ce qui passe une fois : sa place dans son plan, au-delà du bord droit au début du temps (`d256` : le chemin, en 256es de pixel). */
+  private uneFois(pixels: Uint32Array, l: Lutin, ou: { x: number; y: number; vitesse: number }, d256: number, dy: number): void {
+    const x = (W + ou.x - Math.floor((d256 * ou.vitesse) / 256)) | 0;
     if (x < -l.toile.l || x > W + l.toile.l) return;
     if (l.base) tourner(l as { teintes: Int32Array; base: Int32Array }, GUIRLANDES, this.etat.pas);
     poserLaToile(pixels, l.toile, l.teintes, x, ou.y + dy, false, false);
@@ -458,16 +761,16 @@ export class RenduDuVol {
    * Le premier plan : des objets qui passent devant la navette, plus vite que tout le décor (le lampadaire, les lampions,
    * la branche ; dans les sapins, les rameaux et la lanterne). Quand un temps commence, ceux de l'ancien finissent de passer.
    */
-  private dessinerLePremierPlan(pixels: Uint32Array, fraction: number): void {
+  private dessinerLePremierPlan(pixels: Uint32Array): void {
     const e = this.etat;
-    const d = distanceVue(e.temps, e.distance + fraction * DEFILEMENT[e.temps]);
+    const d = this.d;
     // Des entiers seulement, d'une fonction à l'autre : un nombre à virgule passé en argument jetterait de la mémoire.
     const pp = this.devant[e.temps];
     if (pp) this.poserLePremierPlan(pixels, pp, Math.floor(d * pp.vitesse) | 0, -1, rangDu(e.temps));
     const ancien = this.ancien;
     if (ancien) {
       const v = this.devant[ancien];
-      const fin = finDu(ancien);
+      const fin = this.fins[rangDu(ancien)];
       if (v) this.poserLePremierPlan(pixels, v, Math.floor((fin + d) * v.vitesse) | 0, Math.floor(fin * v.vitesse) | 0, rangDu(ancien));
     }
   }

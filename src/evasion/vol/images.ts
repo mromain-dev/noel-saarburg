@@ -9,8 +9,9 @@
  * au nez en bas à droite (8), en passant par le haut et sur le dos.
  */
 
-import { type Bande, type DecorDuVol, type Lutin, type LutinsDuVol, type Toile, huitAngles } from './dessins';
+import { type Bande, type DecorDuVol, type Lutin, type LutinsDuVol, type ObjetDevant, type PremierPlanDuVol, type Toile, huitAngles } from './dessins';
 import type { Pose } from './etat';
+import type { Temps } from './vagues';
 
 /** Une image en couleurs : des mots de 32 bits RGBA (petit-boutiste) ; opacité sous la moitié : rien. */
 export interface ImageEnCouleurs {
@@ -82,12 +83,116 @@ export function poseDeLaNavette(img: ImageEnCouleurs): PoseDeLaNavette {
 export function navetteEnImages(images: Partial<Record<NomDeLaNavette, ImageEnCouleurs>>): NavetteEnImages | null {
   for (const nom of NOMS_DE_LA_NAVETTE) if (!images[nom]) return null;
   const p = (nom: NomDeLaNavette) => poseDeLaNavette(images[nom]!);
-  return {
+  const n: NavetteEnImages = {
     roulis: [1, 2, 3, 4, 5].map((i) => p(`roulis-${i}` as NomDeLaNavette)),
     aPlat: 1,
     penche: p('panne'),
     looping: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => p(`looping-${i}` as NomDeLaNavette)),
   };
+  // Les poses où la verrière se voit (à plat, en roulis, en panne) : deux silhouettes derrière la vitre.
+  for (const pose of [...n.roulis, n.penche]) peuplerLaVerriere(pose);
+  return n;
+}
+
+/** La lumière de la cabine, chaude et douce : quelqu'un est à bord, la nuit. Et les deux silhouettes, à contre-jour. */
+const CABINE = (255 << 24) | (0x90 << 16) | (0xd8 << 8) | 0xff;
+const CABINE_VIVE = (255 << 24) | (0xc8 << 16) | (0xf4 << 8) | 0xff;
+const SILHOUETTE = (255 << 24) | (0x30 << 16) | (0x10 << 8) | 0x18;
+
+/** Un pixel de la vitre : bleu et sombre. */
+function estDeLaVitre(c: number): boolean {
+  if (c === 0) return false;
+  const r = c & 255;
+  const g = (c >>> 8) & 255;
+  const b = (c >>> 16) & 255;
+  return b - r > 30 && r + g + b < 360;
+}
+
+/**
+ * La verrière d'une pose, trouvée dans l'image : le plus haut groupe de pixels de vitre (bleus et sombres) dans
+ * l'avant de la navette. Rend ses pixels (leurs places dans la pose), ou une liste vide.
+ */
+export function vitreDe(pose: PoseDeLaNavette): number[] {
+  const { l, h, px } = pose;
+  const vu = new Uint8Array(l * h);
+  let meilleur: number[] = [];
+  let meilleurY = Infinity;
+  for (let i = 0; i < l * h; i++) {
+    if (vu[i] || !estDeLaVitre(px[i]) || i % l < l * 0.6) continue;
+    const groupe: number[] = [];
+    const pile = [i];
+    vu[i] = 1;
+    let sy = 0;
+    while (pile.length) {
+      const k = pile.pop()!;
+      groupe.push(k);
+      sy += (k / l) | 0;
+      const x = k % l;
+      for (const j of [x > 0 ? k - 1 : -1, x < l - 1 ? k + 1 : -1, k - l, k + l])
+        if (j >= 0 && j < l * h && !vu[j] && estDeLaVitre(px[j]) && j % l >= l * 0.6) {
+          vu[j] = 1;
+          pile.push(j);
+        }
+    }
+    const moyen = sy / groupe.length;
+    // Une vitre fait quelques pixels, dans le haut de la coque (le dessous bleu de la coque n'en est pas une).
+    if (groupe.length < 6 || groupe.length > 40 || moyen > h * 0.6) continue;
+    if (moyen < meilleurY) {
+      meilleurY = moyen;
+      meilleur = groupe;
+    }
+  }
+  return meilleur;
+}
+
+/**
+ * Allume la cabine et y pose deux silhouettes, assises sur le bas de la vitre : la grande derrière, la petite devant,
+ * côté nez. C'est l'enfant qui pilote ; quelqu'un est assis derrière lui. Rien n'est dit : on voit deux têtes dans
+ * la lumière. Vue de dessus (la vitre plus haute que large), deux têtes, l'une derrière l'autre.
+ */
+export function peuplerLaVerriere(pose: PoseDeLaNavette): void {
+  const vitre = vitreDe(pose);
+  if (vitre.length === 0) return;
+  const l = pose.l;
+  const dedans = new Set(vitre);
+  let x0 = l;
+  let x1 = 0;
+  let y0 = pose.h;
+  let y1 = 0;
+  for (const k of vitre) {
+    x0 = Math.min(x0, k % l);
+    x1 = Math.max(x1, k % l);
+    y0 = Math.min(y0, (k / l) | 0);
+    y1 = Math.max(y1, (k / l) | 0);
+  }
+  const largeur = x1 - x0 + 1;
+  const vive = x0 + Math.round(largeur * 0.7);
+  for (const k of vitre) pose.px[k] = (k % l >= vive ? CABINE_VIVE : CABINE) | 0;
+  const poser = (x: number, y: number) => {
+    const k = y * l + x;
+    if (dedans.has(k)) pose.px[k] = SILHOUETTE | 0;
+  };
+  // Le bas de la vitre dans une colonne (−1 : la colonne n'en a pas).
+  const bas = (x: number) => {
+    let y = -1;
+    for (const k of vitre) if (k % l === x) y = Math.max(y, (k / l) | 0);
+    return y;
+  };
+  if (y1 - y0 + 1 > largeur * 1.3) {
+    const m = (y0 + y1) >> 1;
+    for (const [x, y] of [[x0 + 1, m - 2], [x0 + 1, m - 1], [x0 + 1, m + 2]]) poser(x, y);
+    return;
+  }
+  // La grande, deux pixels de haut ; la petite, un seul, trois colonnes plus loin : de la lumière entre elles.
+  const xb = x0 + 1;
+  const xs = xb + 3;
+  const yb = bas(xb);
+  const ys = bas(xs);
+  if (yb >= 0) {
+    poser(xb, yb);
+    poser(xb, yb - 1);
+  }
+  if (ys >= 0) poser(xs, ys);
 }
 
 /**
@@ -290,6 +395,8 @@ export type NomDuLutin = (typeof NOMS_DES_LUTINS)[number];
 export interface ImagesDuVol {
   decor?: Partial<Record<NomDuDecor, ImageEnCouleurs>>;
   lutins?: Partial<Record<NomDuLutin, ImageEnCouleurs>>;
+  devant?: Partial<Record<NomDevant, ImageEnCouleurs>>;
+  etranges?: Partial<Record<NomEtrange, ImageEnCouleurs>>;
 }
 
 /** Une image en toile de numéros et sa famille, comme un dessin (rien si plus de 255 teintes). */
@@ -377,4 +484,208 @@ export function lutinsEnImages(L: LutinsDuVol, images: Partial<Record<NomDuLutin
   if (on) L.ombreNue = on;
   const ch = lutinDe(images.chapeau);
   if (ch) L.chapeau = huitAngles(ch.toile, ch.teintes);
+}
+
+// ---------- Le premier plan en images ----------
+
+/** Les objets de la planche X6 (assets/evasion/devant-<nom>.png, `npm run couches -- assets/evasion/objets-couches.json`). */
+export const NOMS_DEVANT = [
+  'lampadaire',
+  'lampions',
+  'branche',
+  'toit',
+  'rameau',
+  'cime',
+  'lanterne',
+  'cerf-volant',
+  'glacons',
+  'enseigne',
+  'linge',
+  'nuage',
+] as const;
+export type NomDevant = (typeof NOMS_DEVANT)[number];
+
+/** Par où chaque objet entre : ce qui pend vient du haut, ce qui monte vient du bas. */
+const BORD_DEVANT: Readonly<Record<NomDevant, 'haut' | 'bas'>> = {
+  lampadaire: 'bas',
+  lampions: 'haut',
+  branche: 'haut',
+  toit: 'bas',
+  rameau: 'haut',
+  cime: 'bas',
+  lanterne: 'haut',
+  'cerf-volant': 'haut',
+  glacons: 'haut',
+  enseigne: 'haut',
+  linge: 'haut',
+  nuage: 'haut',
+};
+
+/** Les objets dont les lumières ont un halo (le jaune du cerf-volant n'est pas une lampe). */
+const DEVANT_ALLUMES: readonly NomDevant[] = ['lampadaire', 'lampions', 'lanterne', 'enseigne'];
+
+/**
+ * Les objets de chaque temps. La sortie passe sous la grande maison : ses glaçons, son enseigne, son linge qui gèle.
+ * Puis la ville, la forêt. Dans le ciel, rien devant : on vole libre (la mèche de nuage de la planche est coupée
+ * droit sur un côté ; elle reste dans assets/evasion/, sans servir).
+ */
+export const DEVANT_PAR_TEMPS: Readonly<Record<Temps, readonly NomDevant[]>> = {
+  sortie: ['glacons', 'enseigne', 'linge', 'lampions'],
+  sarre: ['lampadaire', 'lampions', 'branche', 'toit'],
+  sapins: ['rameau', 'cime', 'lanterne', 'cerf-volant'],
+  ciel: [],
+};
+
+/**
+ * Les lampes d'une image : les pixels chauds et clairs, groupés (deux pixels de jour entre eux suffisent à les séparer),
+ * puis les groupes proches réunis (à moins de `fusion` pixels) ; un groupe de moins de trois pixels est un reflet, pas une lampe.
+ * Rend les places (x, y) de leurs milieux.
+ */
+export function lampesDe(img: ImageEnCouleurs, fusion = 16): number[] {
+  const { l, h } = img;
+  const vu = new Int32Array(l * h).fill(-1);
+  const groupes: { n: number; x: number; y: number }[] = [];
+  const pile: number[] = [];
+  for (let i = 0; i < l * h; i++) {
+    if (vu[i] >= 0 || img.px[i] >>> 24 < 128 || !estUneLampe(img.px[i])) continue;
+    const g = { n: 0, x: 0, y: 0 };
+    vu[i] = groupes.length;
+    pile.push(i);
+    while (pile.length) {
+      const k = pile.pop()!;
+      const x = k % l;
+      const y = (k / l) | 0;
+      g.n++;
+      g.x += x;
+      g.y += y;
+      for (let dy = -2; dy <= 2; dy++)
+        for (let dx = -2; dx <= 2; dx++) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= l || yy >= h) continue;
+          const j = yy * l + xx;
+          if (vu[j] < 0 && img.px[j] >>> 24 >= 128 && estUneLampe(img.px[j])) {
+            vu[j] = groupes.length;
+            pile.push(j);
+          }
+        }
+    }
+    groupes.push(g);
+  }
+  // Les groupes proches n'en font qu'un (les deux vitres d'une même lanterne), au milieu pesé.
+  const restes = groupes.filter((g) => g.n >= 3).map((g) => ({ n: g.n, x: g.x / g.n, y: g.y / g.n }));
+  for (let a = 0; a < restes.length; a++)
+    for (let b = restes.length - 1; b > a; b--) {
+      const ga = restes[a];
+      const gb = restes[b];
+      if (Math.hypot(ga.x - gb.x, ga.y - gb.y) > fusion) continue;
+      const n = ga.n + gb.n;
+      ga.x = (ga.x * ga.n + gb.x * gb.n) / n;
+      ga.y = (ga.y * ga.n + gb.y * gb.n) / n;
+      ga.n = n;
+      restes.splice(b, 1);
+    }
+  return restes.flatMap((g) => [Math.round(g.x), Math.round(g.y)]);
+}
+
+/** Un objet du premier plan fait d'une image, avec son bord et ses lampes. Rien si l'image a trop de teintes. */
+export function objetDevantDe(nom: NomDevant, img: ImageEnCouleurs): ObjetDevant | null {
+  const t = toileDe(img);
+  if (!t) return null;
+  const lueurs = DEVANT_ALLUMES.includes(nom) ? lampesDe(img) : [];
+  return { nom, toile: t.toile, teintes: t.teintes, bord: BORD_DEVANT[nom], lueurs: Int16Array.from(lueurs) };
+}
+
+/** Remplace les objets du premier plan par ceux de la planche, temps par temps (ceux qui sont là). */
+export function premierPlanEnImages(pp: PremierPlanDuVol, images: Partial<Record<NomDevant, ImageEnCouleurs>>): void {
+  for (const temps of ['sortie', 'sarre', 'sapins', 'ciel'] as const) {
+    const objets: ObjetDevant[] = [];
+    for (const nom of DEVANT_PAR_TEMPS[temps]) {
+      const img = images[nom];
+      const o = img ? objetDevantDe(nom, img) : null;
+      if (o) objets.push(o);
+    }
+    const avant = pp[temps];
+    if (objets.length > 0 && avant) pp[temps] = { ...avant, objets };
+  }
+}
+
+// ---------- Les choses étranges en images ----------
+
+/** Les choses de la planche X7 (assets/evasion/etrange-<nom>.png, `npm run couches -- assets/evasion/objets-couches.json`). */
+export const NOMS_ETRANGES = [
+  'lune',
+  'grande-roue',
+  'barque',
+  'manege',
+  'roulotte',
+  'porte',
+  'cheval',
+  'bonhomme',
+  'clocher',
+  'phare',
+  'escalier',
+  'montgolfiere',
+] as const;
+export type NomEtrange = (typeof NOMS_ETRANGES)[number];
+
+/**
+ * La lumière que chacune porte, relevée dans son image (x, y) : la nacelle allumée de la grande roue, la lanterne
+ * de la barque, l'ampoule du manège, les fenêtres de la roulotte, la lumière sous la porte, la lanterne du bonhomme,
+ * la fenêtre du clocher, le feu du phare, la lanterne de l'escalier et celle de la montgolfière.
+ * La lune n'en a pas : elle éclaire tout. Le cheval non plus : son ruban n'est pas une lampe.
+ */
+const LAMPES_DES_ETRANGES: Readonly<Record<NomEtrange, readonly number[]>> = {
+  lune: [],
+  'grande-roue': [14, 60],
+  barque: [15, 6],
+  manege: [24, 15],
+  roulotte: [14, 17, 32, 19],
+  porte: [25, 30],
+  cheval: [],
+  bonhomme: [32, 15],
+  clocher: [41, 46],
+  phare: [36, 15],
+  escalier: [56, 7],
+  montgolfiere: [30, 37],
+};
+
+/** Une chose étrange, prête à poser : son image et ses lampes. */
+export interface ChoseEtrange extends Lutin {
+  lampes: Int16Array;
+}
+
+/**
+ * La montgolfière flotte seule dans le ciel : Gemini l'a posée sur un banc de nuage, coupé droit en bas, qu'on enlève.
+ * À partir de la ligne `depuis`, on ne garde que le chaud (la nacelle de bois, sa lanterne), et l'image s'arrête là.
+ */
+export function sansSonNuage(img: ImageEnCouleurs, depuis: number): ImageEnCouleurs {
+  const px = img.px.slice();
+  let h = depuis;
+  for (let y = depuis; y < img.h; y++)
+    for (let x = 0; x < img.l; x++) {
+      const i = y * img.l + x;
+      if (px[i] >>> 24 < 128) continue;
+      if (((px[i] >>> 16) & 255) >= 140) px[i] = 0;
+      else h = y + 1;
+    }
+  return { l: img.l, h, px: px.subarray(0, img.l * h) };
+}
+
+/** Les choses dont on rogne le nuage : la ligne où il commence. */
+const NUAGE_A_ROGNER: Partial<Record<NomEtrange, number>> = { montgolfiere: 35 };
+
+/** Les choses étranges dont l'image est là. */
+export function etrangesEnImages(images: Partial<Record<NomEtrange, ImageEnCouleurs>>): Partial<Record<NomEtrange, ChoseEtrange>> {
+  const choses: Partial<Record<NomEtrange, ChoseEtrange>> = {};
+  for (const nom of NOMS_ETRANGES) {
+    const brute = images[nom];
+    const rogne = NUAGE_A_ROGNER[nom];
+    const img = brute && rogne !== undefined ? sansSonNuage(brute, rogne) : brute;
+    const t = img ? toileDe(img) : null;
+    if (!t) continue;
+    const lampes = LAMPES_DES_ETRANGES[nom].filter((v, i) => v < (i % 2 === 0 ? t.toile.l : t.toile.h));
+    choses[nom] = { toile: t.toile, teintes: t.teintes, lampes: Int16Array.from(lampes) };
+  }
+  return choses;
 }

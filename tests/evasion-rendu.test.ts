@@ -10,21 +10,31 @@ import {
   type ImageEnCouleurs,
   NOMS_DE_LA_NAVETTE,
   NOMS_DES_LUTINS,
+  NOMS_DEVANT,
   NOMS_DU_DECOR,
+  NOMS_ETRANGES,
+  type ImagesDuVol,
   type NomDeLaNavette,
+  type NomDevant,
   type NomDuDecor,
+  type NomEtrange,
   type NomDuLutin,
+  DEVANT_PAR_TEMPS,
   decorEnImages,
+  etrangesEnImages,
+  poseDeLaNavette,
+  vitreDe,
+  premierPlanEnImages,
   lutinsEnImages,
   imageDeLaPose,
   navetteEnImages,
   rangDuLooping,
 } from '../src/evasion/vol/images';
 import { POSES_DU_LOOPING, calculerLaNavette } from '../src/evasion/vol/navette3d';
-import { ATTENTE_DE_LA_SORTIE, RenduDuVol, poserUneBande } from '../src/evasion/vol/rendu';
+import { ATTENTE_DE_LA_SORTIE, LUNE, PASSAGES_ETRANGES, RenduDuVol, SOLEIL, poserUneBande } from '../src/evasion/vol/rendu';
 import { RECIT_DE_LA_DEFAITE } from '../src/evasion/vol/textes';
 import { DUREE, LES_TEMPS, type Temps } from '../src/evasion/vol/vagues';
-import { DEFILEMENT, DUREE_DE_L_ECLAT, LACHE, avancer } from '../src/evasion/vol/vol';
+import { DEFILEMENT, DUREE_DE_L_ECLAT, FIN_EN_BLANC, LACHE, avancer, envolee } from '../src/evasion/vol/vol';
 import { FONT_CHARS } from '../src/gfx/glyphs';
 import type { PadState } from '../src/input/gamepad';
 import { DISPOSITIONS } from '../src/input/manetteAEcran';
@@ -76,6 +86,25 @@ function imagesDesLutins(): Partial<Record<NomDuLutin, ImageEnCouleurs>> {
   return images;
 }
 
+/** Le premier plan en images (assets/evasion/devant-*.png, de la planche X6). */
+function imagesDevant(): Partial<Record<NomDevant, ImageEnCouleurs>> {
+  const images: Partial<Record<NomDevant, ImageEnCouleurs>> = {};
+  for (const nom of NOMS_DEVANT) images[nom] = lirePng(`assets/evasion/devant-${nom}.png`);
+  return images;
+}
+
+/** Les choses étranges en images (assets/evasion/etrange-*.png, de la planche X7). */
+function imagesEtranges(): Partial<Record<NomEtrange, ImageEnCouleurs>> {
+  const images: Partial<Record<NomEtrange, ImageEnCouleurs>> = {};
+  for (const nom of NOMS_ETRANGES) images[nom] = lirePng(`assets/evasion/etrange-${nom}.png`);
+  return images;
+}
+
+/** Toutes les images du vol, sauf la navette. */
+function imagesDuVol(): ImagesDuVol {
+  return { decor: imagesDuDecor(), lutins: imagesDesLutins(), devant: imagesDevant(), etranges: imagesEtranges() };
+}
+
 /** Remplit l'écran : un bonbon de chaque sorte, une ombre qui guette, une ombre défaite, un bonbon qui éclate, des tirs. */
 function remplir(e: EtatDuVol): void {
   const poser = (i: number, sorte: 'papillote' | 'sucette' | 'ombre', phase: EtatDuVol['ennemis'][number]['phase'], x: number, y: number) =>
@@ -105,14 +134,13 @@ describe('Le vol : l’écran dessiné par code', () => {
     () => {
       const poses = navette();
       expect(poses).not.toBeNull();
-      const decor = imagesDuDecor();
-      const lutins = imagesDesLutins();
+      const autres = imagesDuVol();
       for (const avecImages of [true, false])
         for (const temps of LES_TEMPS)
           for (const dans of [0, 10, ATTENTE_DE_LA_SORTIE + 30, Math.floor(DUREE[temps] / 2), DUREE[temps] - 1]) {
             const e = auTemps(temps, dans);
             if (temps !== 'ciel') remplir(e);
-            const rendu = new RenduDuVol(e, avecImages ? poses : null, avecImages ? { decor, lutins } : null);
+            const rendu = new RenduDuVol(e, avecImages ? poses : null, avecImages ? autres : null);
             const { mots, octets } = image();
             rendu.dessiner(mots, 0.5);
             for (let i = 0; i < COTE; i++) if (mots[i] >>> 24 !== 255) throw new Error(`pixel vide en ${i % W}, ${Math.floor(i / W)} (${temps}, ${dans})`);
@@ -209,6 +237,157 @@ describe('Le vol : l’écran dessiné par code', () => {
     }
     expect(vus).toBeGreaterThan(10);
     expect(vus).toBeLessThan(110);
+  });
+
+  it('le premier plan en images : chaque temps a ses objets, le ciel reste libre ; les lampes gardent leur halo', () => {
+    const devant = premierPlanDuVol();
+    premierPlanEnImages(devant, imagesDevant());
+    const decor = decorDuVol();
+    for (const temps of ['sortie', 'sarre', 'sapins'] as const) {
+      const pp = devant[temps];
+      expect(pp).not.toBeNull();
+      if (!pp) continue;
+      expect(pp.objets.map((o) => o.nom)).toEqual(DEVANT_PAR_TEMPS[temps]);
+      for (const b of decor[temps]) expect(b.vitesse).toBeLessThan(pp.vitesse);
+      for (const o of pp.objets) {
+        // Au bord de l'écran : le milieu, où l'on joue, reste libre.
+        expect(o.toile.h).toBeLessThanOrEqual(100);
+        expect(o.toile.l).toBeLessThanOrEqual(160);
+        for (let k = 0; k < o.lueurs.length; k += 2) {
+          expect(o.lueurs[k]).toBeLessThan(o.toile.l);
+          expect(o.lueurs[k + 1]).toBeLessThan(o.toile.h);
+        }
+      }
+    }
+    expect(devant.ciel).toBeNull();
+    const objet = (nom: string) => LES_TEMPS.flatMap((t) => devant[t]?.objets ?? []).find((o) => o.nom === nom)!;
+    // Une lanterne, un halo (ses deux vitres n'en font qu'un) ; les lampions allumés, chacun le sien ; le cerf-volant, aucun.
+    expect(objet('lampadaire').lueurs.length).toBe(2);
+    expect(objet('lanterne').lueurs.length).toBe(2);
+    expect(objet('enseigne').lueurs.length).toBe(2);
+    expect(objet('lampions').lueurs.length).toBeGreaterThanOrEqual(4);
+    expect(objet('cerf-volant').lueurs.length).toBe(0);
+    expect(objet('lampadaire').bord).toBe('bas');
+    expect(objet('lampions').bord).toBe('haut');
+  });
+
+  it('les choses étranges passent chacune une fois, dans leur temps, et la lune accompagne toute la nuit', () => {
+    const choses = etrangesEnImages(imagesEtranges());
+    for (const nom of NOMS_ETRANGES) expect(choses[nom]).toBeDefined();
+    // La montgolfière flotte seule : son banc de nuage est rogné, la nacelle et sa lanterne restent.
+    const m = choses.montgolfiere!;
+    expect(m.toile.h).toBeLessThan(50);
+    expect(m.lampes[1]).toBeLessThan(m.toile.h);
+    // Chacune entre par la droite, une seule fois ; dans la Sarre et les sapins, elle est sortie avant la fin du temps.
+    expect(new Set(PASSAGES_ETRANGES.map((p) => p.nom)).size).toBe(PASSAGES_ETRANGES.length);
+    const decor = decorDuVol();
+    for (const p of PASSAGES_ETRANGES) {
+      const t = choses[p.nom]!.toile;
+      const fin = DUREE[p.temps] * DEFILEMENT[p.temps];
+      expect(decor[p.temps].some((b) => b.nom === p.apres)).toBe(true);
+      if (p.temps !== 'ciel') expect((1 - p.entre) * fin * p.vitesse).toBeGreaterThan(W + t.l);
+    }
+    // Elle se voit : l'image change à son passage, et seulement pendant son temps.
+    const passe = (temps: Temps, dans: number) => {
+      const e = auTemps(temps, dans);
+      const avec = image().mots;
+      const sans = image().mots;
+      new RenduDuVol(e, null, { etranges: imagesEtranges() }).dessiner(avec, 0);
+      new RenduDuVol(auTemps(temps, dans)).dessiner(sans, 0);
+      let n = 0;
+      for (let i = 0; i < COTE; i++) if (avec[i] !== sans[i]) n++;
+      return n;
+    };
+    for (const p of PASSAGES_ETRANGES.filter((q) => q.nom !== 'montgolfiere')) {
+      // Le pas où elle est au milieu de l'écran.
+      const fin = DUREE[p.temps] * DEFILEMENT[p.temps];
+      const d = p.entre * fin + (W / 2 + 40) / p.vitesse;
+      if (d > fin) continue;
+      expect(passe(p.temps, Math.floor(d / DEFILEMENT[p.temps]))).toBeGreaterThan(300);
+    }
+    // La lune : dans la Sarre, en haut à droite ; dans le ciel, elle s'est couchée derrière la mer de nuages.
+    expect(passe('sarre', 10)).toBeGreaterThan(1500);
+    const e = auTemps('ciel', DUREE.ciel - 1);
+    const sans = image().mots;
+    const avec = image().mots;
+    new RenduDuVol(auTemps('ciel', DUREE.ciel - 1)).dessiner(sans, 0);
+    const r = new RenduDuVol(e, null, { etranges: { lune: imagesEtranges().lune } });
+    r.dessiner(avec, 0);
+    let n = 0;
+    for (let i = 0; i < COTE; i++) if (avec[i] !== sans[i]) n++;
+    expect(n).toBe(0);
+    expect(LUNE.vitesse).toBeLessThan(0.05);
+  });
+
+  it('dans la cabine allumée de la navette, deux têtes : la grande derrière, la petite devant', () => {
+    const images: Partial<Record<NomDeLaNavette, ImageEnCouleurs>> = {};
+    for (const nom of NOMS_DE_LA_NAVETTE) images[nom] = lirePng(`assets/evasion/navette-${nom}.png`);
+    const n = navetteEnImages(images)!;
+    const brute = poseDeLaNavette(images['roulis-2']!);
+    const pose = n.roulis[n.aPlat];
+    const vitre = vitreDe(brute);
+    expect(vitre.length).toBeGreaterThanOrEqual(6);
+    // La vitre, sombre dans l'image, est devenue chaude et claire, sauf les deux têtes, sombres.
+    const sombres = vitre.filter((k) => (pose.px[k] & 255) < 80);
+    const claires = vitre.filter((k) => (pose.px[k] & 255) > 200);
+    expect(sombres.length).toBe(3);
+    expect(claires.length).toBe(vitre.length - 3);
+    const colonnes = [...new Set(sombres.map((k) => k % pose.l))].sort((a, b) => a - b);
+    expect(colonnes.length).toBe(2);
+    // La petite tête (un pixel) est devant, côté nez.
+    expect(sombres.filter((k) => k % pose.l === colonnes[1]).length).toBe(1);
+    expect(sombres.filter((k) => k % pose.l === colonnes[0]).length).toBe(2);
+  });
+
+  it('dans « Le ciel », le soleil sort de la mer de nuages et monte ; la neige ne tombe que la nuit', () => {
+    const autres = imagesDuVol();
+    const clair = (temps: Temps, dans: number) => {
+      const e = auTemps(temps, dans);
+      const { mots } = image();
+      new RenduDuVol(e, null, autres).dessiner(mots, 0);
+      let n = 0;
+      for (let y = 100; y < 180; y++)
+        for (let x = SOLEIL.x - 10; x <= SOLEIL.x + 10; x++) {
+          const c = mots[y * W + x];
+          if ((c & 255) > 245 && ((c >>> 8) & 255) > 230) n++;
+        }
+      return n;
+    };
+    expect(clair('ciel', 100)).toBe(0);
+    expect(clair('ciel', DUREE.ciel - 1)).toBeGreaterThan(200);
+    // La neige : d'un pas à l'autre, au même endroit du décor, seuls les flocons bougent.
+    const bouge = (temps: Temps, dans: number) => {
+      const e = auTemps(temps, dans);
+      const r = new RenduDuVol(e, null, autres);
+      const a = image().mots;
+      const b = image().mots;
+      r.dessiner(a, 0);
+      e.pas += 7;
+      r.dessiner(b, 0);
+      let n = 0;
+      for (let i = 150 * W; i < COTE; i++) if (a[i] !== b[i]) n++;
+      return n;
+    };
+    expect(bouge('sapins', 600)).toBeGreaterThan(40);
+    expect(bouge('ciel', 600)).toBe(0);
+  });
+
+  it('à la fin, la navette s’en va vers le soleil et l’image devient lumière', () => {
+    const e = auTemps('ciel', DUREE.ciel);
+    e.mode = 'fini';
+    const r = new RenduDuVol(e, null, imagesDuVol());
+    const { mots } = image();
+    r.dessiner(mots, 0);
+    const blancs = () => {
+      let n = 0;
+      for (let i = 0; i < COTE; i++) if ((mots[i] & 255) >= 250 && ((mots[i] >>> 8) & 255) >= 240) n++;
+      return n;
+    };
+    const avant = blancs();
+    for (let i = 0; i < FIN_EN_BLANC; i++) envolee(e);
+    r.dessiner(mots, 0);
+    expect(avant).toBeLessThan(COTE / 4);
+    expect(blancs()).toBe(COTE);
   });
 
   it('le décor en images : chaque bande garde sa vitesse et son pied, le quai ses lampes, les toits leurs coupes', () => {
@@ -423,10 +602,11 @@ describe('Le vol : l’écran dessiné par code', () => {
   it(
     'une image se calcule vite',
     () => {
+      const autres = imagesDuVol();
       for (const temps of LES_TEMPS) {
         const e = auTemps(temps, 300);
         if (temps !== 'ciel') remplir(e);
-        const rendu = new RenduDuVol(e, navette());
+        const rendu = new RenduDuVol(e, navette(), autres);
         const { mots } = image();
         for (let i = 0; i < 30; i++) rendu.dessiner(mots, 0.5);
         const debut = performance.now();
@@ -449,7 +629,7 @@ describe('Le vol : l’écran dessiné par code', () => {
     () => {
       const e = auTemps('sarre', 300);
       remplir(e);
-      const rendu = new RenduDuVol(e, navette());
+      const rendu = new RenduDuVol(e, navette(), imagesDuVol());
       const { mots } = image();
       const dessiner = (i: number) => {
         e.pas = i;

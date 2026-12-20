@@ -14,7 +14,18 @@ import {
   volNeuf,
 } from '../src/evasion/vol/etat';
 import { BAS_DES_ENNEMIS, DUREE, HAUT_DES_ENNEMIS, LES_TEMPS, type Temps, vaguesDu } from '../src/evasion/vol/vagues';
-import { AVANT_LE_LOOPING, type CommandesDuVol, DUREE_DE_L_ECLAT, DUREE_DU_LOOPING, LACHE, avancer, reprendre } from '../src/evasion/vol/vol';
+import {
+  APRES_LA_FIN,
+  AVANT_LE_LOOPING,
+  type CommandesDuVol,
+  DUREE_DE_L_ECLAT,
+  DUREE_DU_LOOPING,
+  HAUTEUR_DU_SOLEIL,
+  LACHE,
+  avancer,
+  envolee,
+  reprendre,
+} from '../src/evasion/vol/vol';
 
 const GRAINES = [1, 42, 1986, 123456789, 2 ** 31 + 5];
 const TOUT_LE_VOL = LES_TEMPS.reduce((s, t) => s + DUREE[t], 0);
@@ -381,6 +392,35 @@ describe('le ciel', () => {
   it('hors du ciel, pas de looping', () => {
     const e = volNeuf(1, 'sortie');
     voler(e, () => LACHE, (x) => expect(x.navette.looping).toBe(-1), DUREE.sortie - 1);
+  });
+});
+
+describe('la fin', () => {
+  it('au bout du ciel, la navette s’en va toute seule vers le soleil, et le décor continue de défiler', () => {
+    const e = volNeuf(3, 'ciel');
+    voler(e, () => LACHE, undefined, DUREE.ciel + 5);
+    expect(e.mode).toBe('fini');
+    const x = e.navette.x;
+    const d = e.distance;
+    const pas = e.pasDuTemps;
+    // Rien n'avance plus par `avancer` : la fin a sa propre suite.
+    avancer(e, { x: -1, y: 1, tir: true, doigt: null });
+    expect(e.pasDuTemps).toBe(pas);
+    for (let i = 0; i < APRES_LA_FIN; i++) {
+      envolee(e);
+      expect(e.nbEvenements).toBe(0);
+    }
+    expect(e.pasDuTemps).toBe(pas + APRES_LA_FIN);
+    expect(e.distance).toBeGreaterThan(d + APRES_LA_FIN - 1);
+    // Elle file vers la droite et vers la hauteur du soleil, sans looping, à plat.
+    expect(e.navette.x).toBeGreaterThan(x + 200);
+    expect(Math.abs(e.navette.y - HAUTEUR_DU_SOLEIL)).toBeLessThan(30);
+    expect(e.navette.looping).toBe(-1);
+    expect(Math.abs(e.navette.roulis)).toBeLessThan(0.01);
+    // Avant la fin, `envolee` ne fait rien.
+    const v = volNeuf(3, 'sarre');
+    envolee(v);
+    expect(v.pas).toBe(0);
   });
 });
 

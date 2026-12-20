@@ -20,7 +20,7 @@ export const SCENES: Readonly<Record<Halte, string | null>> = {
   'route-4': 'route',
   plaine: 'plaine',
   'route-5': 'route',
-  evasion: null,
+  evasion: 'evasion',
   parc: null,
   // Tant que la fin n'existe pas : l'écran « À suivre ».
   fin: 'hub',
