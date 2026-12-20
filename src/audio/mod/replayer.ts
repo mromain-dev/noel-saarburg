@@ -181,6 +181,8 @@ export function defineReplayer(): new (sampleRate: number) => ReplayerApi {
         this.tick = 0;
         this.row = 0;
         this.orderPos = msg.order ?? 0;
+        // Partir au milieu du morceau : le tempo et la vitesse écrits dans les motifs d'avant valent encore.
+        this.reprendreLeTempo(this.orderPos);
         this.tickLeft = 0;
         this.playing = true;
         this.paused = false;
@@ -200,6 +202,21 @@ export function defineReplayer(): new (sampleRate: number) => ReplayerApi {
         if (this.secLen === 0 || this.wantLen === 0 || !this.playing) {
           this.secStart = this.wantStart;
           this.secLen = this.wantLen;
+        }
+      }
+    }
+
+    /** Lit les commandes F des motifs joués avant `ordre`, dans l'ordre, pour en garder la vitesse et le tempo. */
+    reprendreLeTempo(ordre: number): void {
+      const song = this.song!;
+      const p = song.patterns;
+      for (let k = 0; k < Math.min(ordre, song.order.length); k++) {
+        const base = song.order[k] * 1024;
+        for (let o = base; o < base + 1024; o += 4) {
+          if ((p[o + 2] & 0x0f) !== 0xf) continue;
+          const param = p[o + 3];
+          if (param > 0 && param < 32) this.speed = param;
+          else if (param >= 32) this.setBpm(param);
         }
       }
     }

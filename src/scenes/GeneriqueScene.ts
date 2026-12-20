@@ -19,7 +19,15 @@ import { miseEnPage } from '../generique/mise';
 import { FONDU_VERS_LE_MUR, MORCEAU_DU_MUR } from '../generique/musique';
 import { type ImageDuGenerique, RenduDuGenerique, bandeDuGenerique } from '../generique/rendu';
 import { pollPads } from '../input/gamepad';
-import { MORCEAU_DE_L_INTRO } from '../ouverture/musique';
+import { DEBUT_DU_MUR_EN_SECONDES } from '../generique/mur';
+import { LIGNE, MORCEAU_DE_L_INTRO } from '../ouverture/musique';
+
+/**
+ * `?mur#generique` : le générique commence au début du motif de la musique où le mur se monte (84 s), pour le voir
+ * sans attendre. La musique de l'intro part de ce motif, l'image avec elle.
+ */
+const ORDRE_DU_MUR = Math.floor(DEBUT_DU_MUR_EN_SECONDES / (64 * LIGNE));
+const TEMPS_DU_MUR = ORDRE_DU_MUR * 64 * LIGNE;
 import { partir } from './partir';
 
 /**
@@ -41,6 +49,8 @@ export class GeneriqueScene extends Phaser.Scene {
   private murParti = false;
   private appui = false;
   private padAvant = true;
+  /** Commencer au mur (`?mur`). */
+  private auMur = false;
 
   constructor() {
     super('generique');
@@ -49,6 +59,8 @@ export class GeneriqueScene extends Phaser.Scene {
   create(): void {
     this.horloge = new PasFixe(PAS);
     this.etat = etatDuGenerique();
+    this.auMur = new URLSearchParams(window.location.search).has('mur');
+    if (this.auMur) this.etat.pas = Math.round(TEMPS_DU_MUR * 50);
     this.sonParti = false;
     this.murParti = false;
     this.appui = false;
@@ -113,7 +125,8 @@ export class GeneriqueScene extends Phaser.Scene {
   private lancerLeSon(): void {
     if (this.sonParti || !audio.sortie) return;
     this.sonParti = true;
-    musique.jouer(MORCEAU_DE_L_INTRO, 1.5, true);
+    if (this.auMur) musique.jouer(MORCEAU_DE_L_INTRO, 1.5, true, ORDRE_DU_MUR, TEMPS_DU_MUR);
+    else musique.jouer(MORCEAU_DE_L_INTRO, 1.5, true);
   }
 
   update(_time: number, delta: number): void {

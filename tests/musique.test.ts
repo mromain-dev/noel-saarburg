@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SongBuilder } from '../src/audio/mod/builder';
 import { noteToPeriod, packSong, readMod, writeMod } from '../src/audio/mod/format';
@@ -67,6 +68,16 @@ describe('musique au format ProTracker', () => {
     const back = readMod(bytes);
     expect(back.order).toEqual(song.order);
     expect(back.patterns[0][0][0].period).toBe(noteToPeriod('D-2'));
+  });
+
+  it('repart au milieu du morceau avec le tempo écrit avant (le générique ouvert au mur)', () => {
+    const Replayer = defineReplayer();
+    const r = new Replayer(8000);
+    const octets = new Uint8Array(readFileSync(new URL('../music/sapin-de-saarburg.mod', import.meta.url)));
+    r.command({ type: 'load', song: packSong(readMod(octets)) });
+    r.command({ type: 'play', order: 7 });
+    expect(r.bpm).toBe(80);
+    expect(r.speed).toBe(6);
   });
 
   it('se joue : le lecteur produit du son', () => {

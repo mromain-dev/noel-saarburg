@@ -32,7 +32,7 @@ Le générique défile lentement de bas en haut, sur trois colonnes invisibles :
 - Un appui, après trois secondes, éteint l'image et la musique en une seconde, puis l'écran titre, avec sa musique.
 - Une image manquante : un cadre vide à sa place. Le générique défile quand même.
 
-Dans le jeu : la halte « fin » du fil joue le générique (`src/scenes/fil.ts`), en attendant la fin entière dont il sera le dernier plan (PLAN_NOEL.md, N6). Seul : l'adresse terminée par `#generique` (ou `#fin`). Le code : `src/generique/` (sans Phaser, testé : `credits.ts` les lignes, `lettres.ts` les deux tailles de lettres, `mise.ts` la mise en page, `generique.ts` le temps, `mur.ts` le mur et le recul, `defile.ts` le défilé, `musique.ts` le minutage de la musique du mur, `rendu.ts` l'image ; la musique du mur : `src/music/mur.ts`), et l'écran `src/scenes/GeneriqueScene.ts`.
+Dans le jeu : la halte « fin » du fil joue le générique (`src/scenes/fil.ts`), en attendant la fin entière dont il sera le dernier plan (PLAN_NOEL.md, N6). Seul : l'adresse terminée par `#generique` (ou `#fin`) ; `?mur#generique` commence à 84 s, juste avant le mur, la musique de l'intro avec lui. Le code : `src/generique/` (sans Phaser, testé : `credits.ts` les lignes, `lettres.ts` les deux tailles de lettres, `mise.ts` la mise en page, `generique.ts` le temps, `mur.ts` le mur et le recul, `defile.ts` le défilé, `musique.ts` le minutage de la musique du mur, `rendu.ts` l'image ; la musique du mur : `src/music/mur.ts`), et l'écran `src/scenes/GeneriqueScene.ts`.
 
 ## Où mettre les images
 
