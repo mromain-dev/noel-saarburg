@@ -274,7 +274,8 @@ function piloter(e: EtatDuVol, c: CommandesDuVol): void {
   n.x += n.vx;
   n.y += n.vy;
   // Le roulis suit le geste (et non la vitesse) : elle roule dès qu'on pousse, et revient quand on lâche.
-  const vise = Math.max(-2, Math.min(2, (-2 * vouluY) / VITESSE));
+  // Comme vue d'en bas quand elle passe au-dessus de nous : en montant, son ventre ; en descendant, le dessus des ailes.
+  const vise = Math.max(-2, Math.min(2, (2 * vouluY) / VITESSE));
   n.roulis += Math.max(-ROULIS_PAR_PAS, Math.min(ROULIS_PAR_PAS, vise - n.roulis));
   if (n.x < NAVETTE_X_MIN || n.x > NAVETTE_X_MAX) {
     n.x = Math.max(NAVETTE_X_MIN, Math.min(NAVETTE_X_MAX, n.x));

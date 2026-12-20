@@ -5,7 +5,7 @@
  * vue de côté, le nez vers la droite.
  *
  * Le mouvement, comme dans les jeux de tir de l'époque : la navette reste à plat et roule sur elle-même quand elle
- * monte ou descend (cinq poses de roulis : on voit le dessus des ailes en montant, le ventre en descendant).
+ * monte ou descend (cinq poses de roulis : on voit son ventre en montant, le dessus des ailes en descendant).
  * Le looping tourne en seize poses ; la panne la penche, une aile vers nous.
  *
  * Tout est calculé à la création, jamais pendant le jeu (aucune mémoire jetée par image).
@@ -37,12 +37,12 @@ const CERNE = 0x0a0a1e;
 /** La lumière : d'en haut, un peu de derrière, un peu de face. */
 const LUMIERE: V3 = normer([-0.4, 0.8, 0.5]);
 
-/** Les poses de roulis : de −2 (elle descend, on voit son ventre) à 2 (elle monte, on voit le dessus des ailes). */
+/** Les poses de roulis : de −2 (elle monte, on voit son ventre) à 2 (elle descend, on voit le dessus des ailes). */
 export const ROULIS = [-2, -1, 0, 1, 2] as const;
 /** L'angle du roulis à la pose 0 : un peu penchée vers nous, pour qu'on voie ses ailes, et chaque pose en plus. */
 const ROULIS_DE_BASE = 0.3;
 const ROULIS_PAR_POSE = 0.25;
-/** Et le nez qui se lève un tout petit peu en montant. */
+/** Et le nez qui se lève un tout petit peu en montant (il baisse en descendant). */
 const TANGAGE_PAR_POSE = 0.035;
 /** Le nombre de poses du looping. */
 export const POSES_DU_LOOPING = 16;
@@ -313,7 +313,7 @@ export function calculerLaNavette(): NavetteCalculee {
   const m = modeleDeLaNavette();
   return {
     aPlat: 2,
-    roulis: ROULIS.map((r) => rendreUnePose(m, ROULIS_DE_BASE + r * ROULIS_PAR_POSE, r * TANGAGE_PAR_POSE, L_ROULIS, H_ROULIS)),
+    roulis: ROULIS.map((r) => rendreUnePose(m, ROULIS_DE_BASE + r * ROULIS_PAR_POSE, -r * TANGAGE_PAR_POSE, L_ROULIS, H_ROULIS)),
     // La panne : une aile vers nous, le nez un peu bas.
     penche: rendreUnePose(m, 1.15, -0.12, L_ROULIS, H_ROULIS),
     looping: Array.from({ length: POSES_DU_LOOPING }, (_, i) =>

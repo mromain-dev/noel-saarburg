@@ -211,6 +211,19 @@ describe('la navette', () => {
     }
   }, 60_000);
 
+  it('roule comme vue d’en bas : en montant, son ventre (roulis vers −2) ; en descendant, le dessus des ailes (vers 2)', () => {
+    const e = volNeuf(3);
+    for (let i = 0; i < 12; i++) avancer(e, { x: 0, y: -1, tir: false, doigt: null });
+    expect(e.navette.roulis).toBeLessThan(-1.9);
+    expect(poseDe(e.navette)).toBe('monte');
+    // Lâchée, elle revient à plat ; poussée vers le bas, elle montre le dessus.
+    for (let i = 0; i < 20; i++) avancer(e, LACHE);
+    expect(Math.abs(e.navette.roulis)).toBeLessThan(0.01);
+    for (let i = 0; i < 12; i++) avancer(e, { x: 0, y: 1, tir: false, doigt: null });
+    expect(e.navette.roulis).toBeGreaterThan(1.9);
+    expect(poseDe(e.navette)).toBe('descend');
+  });
+
   it('suit le doigt, un peu en avant de lui, et tire toute seule', () => {
     const e = volNeuf(3);
     let tirs = 0;
