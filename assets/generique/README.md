@@ -39,14 +39,61 @@ Le générique défile lentement de bas en haut, sur trois colonnes invisibles :
 
 Une ligne par bloc, dans l'ordre où ils passeront. La session N6 en fera `credits.json`.
 
-| Capture | Titre | Studio | Année | Rôles imaginaires et leurs noms (au centre) | Photo (nom du développeur) |
-| --- | --- | --- | --- | --- | --- |
-| `jeu-shadow-of-the-beast` | Shadow of the Beast | Reflections / Psygnosis | 1989 | | |
-| `jeu-lotus-elan` | Lotus Turbo Challenge 2 | Magnetic Fields / Gremlin | 1991 | | |
-| `jeu-spindizzy-worlds` | Spindizzy Worlds | Activision | 1990 | | |
-| `jeu-dyna-blaster` | Dyna Blaster | Hudson Soft / Ubi Soft | 1991 | | |
-| `jeu-turrican-2` | Turrican 2 | Factor 5 / Rainbow Arts | 1991 | | |
-| `jeu-voyageurs-du-temps` | Les Voyageurs du Temps | Delphine Software | 1989 | | |
+**Proposition de Claude, le 20 décembre 2026, à valider par Mathieu.** Les blocs suivent l'ordre du jeu : chaque capture vient du jeu qui a inspiré l'épreuve (voir [docs/mondes.md](../../docs/mondes.md)). Chaque photo va avec le bloc où son développeur a le plus de sens. Deux blocs de plus portent les deux photos restantes.
+
+| Ordre | Capture | Titre | Studio | Année | L'épreuve | Photo |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | `jeu-lotus-elan` | Lotus Turbo Challenge 2 | Magnetic Fields / Gremlin | 1991 | la route | `dev-david-braben` |
+| 2 | `jeu-voyageurs-du-temps` | Les Voyageurs du Temps | Delphine Software | 1989 | le relais | `dev-eric-chahi` (il en a peint les décors) |
+| 3 | `jeu-dune` (**à trouver**) | Dune | Cryo / Virgin Games | 1992 | le chalet | `dev-philippe-ulrich` (Cryo) |
+| 4 | `jeu-spindizzy-worlds` | Spindizzy Worlds | Activision | 1990 | les étangs gelés | `dev-peter-molyneux` |
+| 5 | `jeu-shadow-of-the-beast` | Shadow of the Beast | Reflections / Psygnosis | 1989 | la plaine | `dev-frederick-raynal` |
+| 6 | `jeu-turrican-2` | Turrican 2 | Factor 5 / Rainbow Arts | 1991 | l'évasion | `dev-chris-huelsbeck` (il en a fait la musique) |
+| 7 | `jeu-dyna-blaster` | Dyna Blaster | Hudson Soft / Ubi Soft | 1991 | le parc | `dev-jon-hare` |
+| 8 | `jeu-pick-n-pile` (**à trouver**) | Pick 'n Pile | Ubi Soft | 1990 (à vérifier) | | `dev-michel-ancel` (graphiste du jeu, à vérifier) |
+| 9 | `jeu-llamatron` (**à trouver**) | Llamatron | Llamasoft | 1991 | | `dev-jeff-minter` (il l'a écrit) |
+
+### Les rôles
+
+Chaque rôle : le titre en grosses lettres (le style des intros, voir « Les lettres »), une précision en petit dessous quand il y en a une, puis le nom. Trois rôles par bloc, quatre au plus : un bloc de quatre rôles s'allonge un peu. Le développeur en photo a toujours son rôle, le premier du bloc ; les autres sont tenus par des personnages connus.
+
+Trois idées de Mathieu sont reprises au bloc 3 et au bloc 8 : le bâtiment B, la photocopieuse et le stagiaire, les repas de Bruno Bonnel. Son « metteur en scène de l'espace quantique » devient le régisseur de l'espace-temps, au bloc 2.
+
+| Bloc | Rôle (grosses lettres) | Précision (petites lettres) | Nom |
+| --- | --- | --- | --- |
+| 1 | CARTOGRAPHE EN CHEF | huit galaxies et une départementale | David Braben |
+| 1 | CONSEILLER EN CONDUITE DE NUIT | il parle, mais il ne klaxonne pas | KITT |
+| 1 | RESPONSABLE DU RECUL DES ANNÉES | 88 miles à l'heure, pas plus | Doc Brown |
+| 2 | PEINTRE DES CIELS AU-DESSUS DES TOURS | | Éric Chahi |
+| 2 | RÉGISSEUR DE L'ESPACE-TEMPS | décors de 1986 fournis | le Docteur |
+| 2 | STANDARDISTE, LIGNE « MAISON » | | E.T. |
+| 2 | ARCHÉOLOGUE DES DISQUETTES | | Indiana Jones |
+| 3 | COMPOSITEUR DU VENT DANS LES CONGÈRES | | Philippe Ulrich |
+| 3 | RAMONEUR DE LA CHEMINÉE | passage le 24 au soir | le Père Noël |
+| 3 | PRÉPARATEUR DES REPAS DE BRUNO BONNEL | sangliers compris | Obélix |
+| 4 | TERRASSIER DIVIN | collines et étangs sur commande | Peter Molyneux |
+| 4 | POLISSEUR DE GLACE | | Snoopy |
+| 4 | COMPTEUR D'ÉTOILES | treize, on a recompté | le Petit Prince |
+| 5 | ALLUMEUR DE LAMPES DANS LES MAISONS SOMBRES | | Frédérick Raynal |
+| 5 | CONSEILLER TECHNIQUE DU DINOSAURE | | Casimir |
+| 5 | RESPONSABLE DES BERCEUSES | un morceau de sucre aide | Mary Poppins |
+| 6 | CHEF D'ORCHESTRE À QUATRE VOIES | | Chris Hülsbeck |
+| 6 | PILOTE D'ESSAI DE LA NAVETTE | loopings compris | Han Solo |
+| 6 | COPILOTE | poils sur les sièges | Chewbacca |
+| 6 | PÂTISSIER-ARTIFICIER | bonbons qui éclatent | Willy Wonka |
+| 7 | ARBITRE DES BATAILLES DE BOULES DE NEIGE | | Jon Hare |
+| 7 | LOGISTIQUE AU SOL | il ne prend pas l'avion | Barracuda |
+| 7 | RÉGISSEUR DU PONT DE SAARBURG | tout le monde passe | Gandalf |
+| 8 | LANCEUR DE POINGS À DISTANCE | boules de neige seulement | Michel Ancel |
+| 8 | GRAPHISTE STAGIAIRE, DÉPARTEMENT MARKETING | | Gaston Lagaffe |
+| 8 | RÉPARATEUR DE LA PHOTOCOPIEUSE | avec un trombone | MacGyver |
+| 8 | DIRECTEUR DES OPÉRATIONS DU BÂTIMENT B | le bâtiment A est en travaux depuis 1986 | Inspecteur Gadget |
+| 9 | ÉLEVEUR DE LAMAS DES NEIGES | | Jeff Minter |
+| 9 | SURVEILLANCE DE L'HUMIDITÉ APRÈS MINUIT | rien à signaler | Gizmo |
+| 9 | CONTRÔLE QUALITÉ | encore une dernière chose | Columbo |
+| 9 | GOUROU DE LA MÉDITATION | sans numéro d'erreur | Maître Yoda |
+
+Les clins d'œil, pour qui relit : Braben a écrit un jeu de huit galaxies ; Chahi a peint les décors des Voyageurs du Temps ; Ulrich était musicien avant Cryo ; Molyneux a inventé le dieu qui lève les collines ; Raynal a fait peur dans une maison sombre, ici il l'éclaire ; Hülsbeck écrivait pour les quatre voies de l'Amiga ; Hare a fait un jeu de football ; le héros d'Ancel lance ses poings ; Minter élève des lamas depuis toujours. Côté jeu : la route qui remonte vers 1986, la cloche de minuit, le dinosaure de la plaine, les bonbons et les loopings du vol, les treize étoiles des étangs, les boules de neige du parc, l'écran « Guru Meditation ».
 
 ## Les captures reçues
 
