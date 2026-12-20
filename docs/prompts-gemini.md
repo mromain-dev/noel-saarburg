@@ -1933,3 +1933,122 @@ Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien net
 
 Les deux planches se rangeront dans `assets/sources/` puis se découperont dans `assets/etangs/couches.json` (par `npm run couches -- assets/etangs/couches.json`, avec une palette commune aux étangs `assets/etangs/etangs.palette.json` gardant le blanc `#eeeeff` et au moins huit teintes chaudes pour les étoiles et la lanterne). L'intégration à l'écran se fera à la session N8.
 
+
+## Z. Les étangs en isométrique (20 décembre 2026)
+
+Demandé par Mathieu le 20 décembre 2026 : « Ça ne ressemble pas à Spindizzy Worlds. C'est de l'isométrique en 2D. » Les étangs se refont en **vue isométrique** : un petit monde de cases en losange, à plusieurs hauteurs, avec des pentes, posé dans la nuit. Le design : [etangs.md](etangs.md).
+
+**Ce que le jeu fait lui-même.** La forme exacte des cases (losanges de 32 × 16 pixels, marches de 8 pixels), les pentes, le ciel, la lune, les étoiles à ramasser, la neige qui tombe, les lueurs, les traits des patins. Gemini ne dessine donc **pas de cases en losange** : il dessine des **matières** à plat (des carrés), et le jeu les pose sur ses cases. C'est la seule façon d'avoir des cases exactes.
+
+**Ce que Gemini dessine.** Une maquette pour fixer le ton (Z0, pas dans le jeu), les matières (Z1), le décor posé sur les cases (Z2), Peter et l'enfant vus en isométrique (Z3).
+
+Ce que l'enfant reçoit ici : le droit de jouer, pour rien, dans un petit monde de neige qui ressemble à un jouet. Peter veille avec sa lanterne. Rien ne doit faire peur : pas de vide noir sous les cases, pas de piège, pas d'eau sombre.
+
+**Les couleurs des étangs** (à écrire telles quelles, Nano Banana les respecte) :
+
+| Matière | Teintes |
+| --- | --- |
+| Glace | `#10264a`, `#1d3f7a`, `#24508f`, `#2e63a6`, `#3a78bc`, `#5a98d4`, `#8cc0ec`, `#c8e4fa` |
+| Neige | `#eeeeff`, `#dde4f6`, `#c6d0ec`, `#aab8e0`, `#8e9cc8`, `#6c7cb8` |
+| Bois du ponton | `#4e3018`, `#6e4626`, `#8a5a32`, `#a8723f`, `#c89058` |
+| Pierre | `#323a54`, `#48546f`, `#5f687c`, `#737d92`, `#8a94a8`, `#a8b0c2` |
+| Terre gelée | `#2a2438`, `#3a3048`, `#4a3e58` |
+| Lumières chaudes (lanterne, fenêtres) | `#ffc860`, `#fff4b0`, `#f5c451`, `#e08a2c` |
+
+| Ordre | Fichier | Sujet | Disposition | Format | Image à joindre | Taille dans le jeu | État |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Z0 | `etangs-iso-maquette-gemini.jpg` | une maquette d'un tableau, pour le ton | une seule image | 16:9 | aucune | pas dans le jeu (modèle pour Z1 à Z3) | à faire |
+| Z1 | `etangs-iso-matieres-gemini.jpg` | huit matières en carrés : quatre dessus, quatre tranches | 2 rangées de 4 | 16:9 | `etangs-iso-maquette-gemini.jpg` | 32 × 32 chacune | à faire |
+| Z2 | `etangs-iso-decor-gemini.jpg` | douze objets posés sur les cases | 3 rangées de 4 | 4:3 | `etangs-iso-maquette-gemini.jpg`, `etangs-bords-gemini.jpg` | de 16 à 32 de haut | à faire |
+| Z3 | `etangs-iso-peter-gemini.jpg` | Peter en quatre diagonales, debout et marchant ; l'enfant qui saute et qui file | 3 rangées de 4 | 4:3 | `etangs-iso-maquette-gemini.jpg`, `etangs-bords-gemini.jpg`, `etangs-enfant-gemini.jpg` | Peter 24 de haut, l'enfant 16 | à faire |
+
+**L'ordre.** Z0 d'abord. Si Z0 plaît (des cases nettes, l'hiver, la nuit, un air de jouet), Z1, Z2 et Z3, chacune dans une conversation où l'on joint Z0. Si Z0 rate trois fois, faire quand même Z1 à Z3 sans la joindre.
+
+**Le bloc de style** (déjà dans chaque prompt) : pixel art 16 bits d'un jeu Amiga 1200 de 1993, gros pixels nets, tramage ordonné, couleurs vives, la nuit d'hiver au clair de lune, la lumière froide de la lune venant du haut à droite.
+
+### Z0. La maquette d'un tableau
+
+```text
+Une capture d'écran imaginaire d'un jeu vidéo Amiga 1200 de 1993, en vue isométrique 2D (losanges 2:1, angle classique des jeux isométriques de l'époque). Un petit monde d'hiver la nuit, posé comme une maquette en blocs au milieu d'un ciel nocturne bleu nuit (#050818, #14204a) piqué d'étoiles, avec une lune ronde et douce en haut à droite.
+Le petit monde est fait de cases carrées vues en losange, à plusieurs hauteurs, comme des blocs empilés : au centre, un étang gelé (cases de glace bleu nuit #1d3f7a, #2e63a6, #5a98d4, avec un reflet de lune #c8e4fa), plus bas que ses berges ; tout autour, des berges de neige blanche et bleutée (#eeeeff, #c6d0ec, #8e9cc8) d'une case de haut, dont on voit les tranches (de la terre gelée et des pierres sous la neige, #3a3048, #5f687c) ; derrière, une terrasse plus haute avec une pente de glace qui descend en toboggan vers l'étang ; un ponton de planches de bois (#8a5a32, #a8723f) qui avance sur la glace ; des petits sapins enneigés (#0b1c2c, #143040, #1e4650) et un bouleau blanc sur les berges. On voit les joints entre les cases, comme un quadrillage léger.
+Sur la glace, un petit enfant en patins (bonnet rouge, manteau violet, cheveux châtain clair), minuscule, qui glisse en laissant deux traits clairs. Sur la berge, un adulte calme en manteau sombre tient une lanterne allumée d'un jaune doré chaud (#ffc860, #fff4b0) qui éclaire un peu la neige. Quelques étoiles dorées (#f5c451) flottent au-dessus de la glace.
+En bas de l'écran, un mince bandeau sombre bleu nuit cerclé d'or, vide, sans aucun texte.
+Une atmosphère douce, calme et joyeuse : un jouet de Noël, rien d'effrayant, pas de vide sous les cases (le monde repose sur une épaisse tranche de terre gelée).
+
+Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Format paysage 16:9.
+```
+
+À vérifier : on reconnaît des cases en losange empilées à plusieurs hauteurs, avec leurs tranches ; l'étang est plus bas que ses berges ; c'est la nuit, la lune est en haut à droite ; rien ne fait peur ; aucun texte.
+
+### Z1. Les matières, en carrés
+
+```text
+C'est une planche de textures pour un jeu vidéo. Huit carrés de même taille, rangés en grille, deux rangées de quatre, exactement dans l'ordre demandé, chacun seul dans sa case. De larges bandes de magenta les séparent (au moins un vingtième de la largeur de l'image) : aucun carré ne touche un autre carré ni le bord. Chaque carré est rempli jusqu'à ses bords par sa matière, sans cadre, sans bordure, sans coins arrondis, sans ombre autour, sans perspective. Les bords des carrés sont bien droits.
+Rangée 1, quatre dessus de cases, vus strictement de dessus, à plat, comme une photo prise à la verticale :
+1. La glace d'un étang gelé, la nuit : bleu nuit profond (#10264a, #1d3f7a, #24508f, #2e63a6), quelques bulles d'air prises dans la glace, deux ou trois fines fêlures claires (#8cc0ec, #c8e4fa), un peu de givre léger. Calme et sombre, pour que des traits de patins clairs s'y voient bien.
+2. La neige tassée d'une berge : blanc bleuté (#eeeeff, #dde4f6, #c6d0ec), de petits creux d'ombre bleue (#aab8e0, #8e9cc8), quelques scintillements blancs.
+3. Les planches d'un ponton de bois enneigé : cinq planches parallèles, posées de gauche à droite (#6e4626, #8a5a32, #a8723f, #c89058), des fentes sombres (#4e3018), des têtes de clous, un peu de neige dans les fentes (#eeeeff).
+4. Des dalles de pierre : quatre dalles carrées en damier, deux claires et deux plus sombres (#5f687c, #737d92, #8a94a8, #a8b0c2), des joints sombres (#323a54), un peu de givre dans les joints.
+Rangée 2, quatre tranches de blocs (le côté vertical d'un bloc, vu de face, bien droit) :
+5. La tranche d'une berge : en haut, un épais bourrelet de neige arrondi (le quart supérieur du carré, #eeeeff, #c6d0ec, #8e9cc8) ; dessous, de la terre gelée sombre (#2a2438, #3a3048, #4a3e58) avec des pierres rondes prises dedans (#48546f, #5f687c).
+6. La tranche d'un bloc de glace épais : bleu translucide (#1b3c6e, #2a5a96, #5a98d4), plus clair en haut (#8cc0ec, #c8e4fa), quelques bulles, plus sombre en bas (#10264a).
+7. La tranche du ponton : des planches horizontales de bois (#6e4626, #8a5a32, #a8723f) et un gros poteau rond à gauche, un peu de neige sur le dessus.
+8. La tranche d'un muret de pierre : des pierres taillées posées comme des briques (#48546f, #5f687c, #737d92), des joints sombres (#323a54), une fine couche de neige sur le dessus (#eeeeff).
+Aucun personnage, aucun objet, aucun texte.
+
+Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Fond : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format paysage 16:9.
+```
+
+À vérifier : huit carrés de même taille, deux rangées de quatre, aucun collé à un autre ; chaque carré rempli jusqu'aux bords, sans cadre ni perspective ; les dessus vus bien à plat ; les tranches bien droites, le haut en haut (la neige du bourrelet en haut du carré 5) ; la glace assez sombre.
+
+### Z2. Le décor posé sur les cases
+
+```text
+C'est une planche de sprites pour un jeu vidéo isométrique. Douze images sur fond magenta, rangées en grille, trois rangées de quatre, exactement dans l'ordre demandé, chacune seule dans sa case. De larges bandes de magenta les séparent (au moins un vingtième de la largeur de l'image) : aucune image ne touche une autre image ni le bord. Aucune ombre portée au sol, aucun sol, aucune case, aucun décor derrière. Chaque objet est vu en isométrique, d'en haut à trois quarts, comme posé au centre d'une case en losange, sa base en bas de l'image. Même échelle pour tous. Lumière de lune froide venant du haut à droite.
+Rangée 1, les arbres :
+1. un petit sapin rond chargé de neige (#0b1c2c, #143040, #1e4650, neige #eeeeff, #bcc6ec) ;
+2. un grand sapin à trois étages de branches couverts de neige ;
+3. un bouleau fin à l'écorce blanche et noire (#d6dcf6, #4a4c5e), aux petites branches nues et givrées ;
+4. une touffe de roseaux gelés, dorés et bruns (#a8723f, #c89058, #6e4626), givrés au bout.
+Rangée 2, les choses de la berge :
+5. un rocher gris bleu (#525c7a, #323a54) coiffé d'un épais coussin de neige (#eeeeff) ;
+6. une souche d'arbre coupée, couverte de neige ;
+7. un petit bonhomme de neige souriant, avec une écharpe rouge et des boutons de charbon (doux, pas effrayant) ;
+8. une luge d'enfant en bois, posée dans la neige.
+Rangée 3, les petites lumières et le reste :
+9. un poteau de bois avec une lanterne allumée accrochée, d'un jaune doré chaud (#ffc860, #fff4b0), sans halo flou ;
+10. une congère ronde de neige tassée (#eeeeff, #d6dcf6, #9eaadc) ;
+11. un petit tas de bûches enneigé ;
+12. un buisson d'hiver couvert de givre, quelques baies rouges (#c0303a).
+Rien d'effrayant : un monde de Noël doux et calme.
+
+Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Fond : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format paysage 4:3.
+```
+
+À vérifier : douze images en trois rangées de quatre, aucune collée à une autre ; toutes vues de trois quarts d'en haut, à la même échelle ; la lanterne bien jaune doré, sans halo flou (le jeu dessine la lueur) ; le bonhomme de neige souriant.
+
+### Z3. Peter et l'enfant, en isométrique
+
+```text
+C'est une planche de sprites pour un jeu vidéo isométrique. Douze images sur fond magenta, rangées en grille, trois rangées de quatre, exactement dans l'ordre demandé, chacune seule dans sa case. De larges bandes de magenta les séparent (au moins un vingtième de la largeur de l'image) : aucune image ne touche une autre image ni le bord. Aucune ombre portée au sol, aucun sol, aucun décor derrière. Tout est vu en isométrique, d'en haut à trois quarts. Lumière de lune froide venant du haut à droite. Dans chaque rangée, même taille et même ligne de pieds.
+Rangée 1, Peter debout (le même adulte que l'image jointe : un homme doux en manteau d'hiver sombre bleu nuit, écharpe verte, bonnet ou cheveux bruns raides, qui tient une lanterne de laiton allumée d'un jaune doré chaud #ffc860, #fff4b0) :
+1. tourné vers le bas à droite ;
+2. tourné vers le bas à gauche ;
+3. tourné vers le haut à droite (on voit son dos et un peu son profil) ;
+4. tourné vers le haut à gauche.
+Rangée 2, Peter qui marche, une jambe en avant, la lanterne qui se balance un peu, dans les mêmes quatre directions et le même ordre.
+Rangée 3, l'enfant en patins (le même enfant que l'image jointe : bonnet rouge, manteau violet, cheveux châtain clair, patins à glace), deux fois plus petit que Peter :
+9. il saute de joie, bras écartés, vu de face ;
+10. il saute de joie, bras écartés, vu de dos ;
+11. il file, accroupi sur ses patins, les bras en arrière, tourné vers le bas à droite ;
+12. il file, accroupi sur ses patins, les bras en arrière, tourné vers le bas à gauche.
+Des silhouettes calmes et joyeuses, rien d'effrayant. La lanterne sans halo flou (le jeu dessine la lueur).
+
+Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné. Couleurs vives et saturées. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune marque, aucune signature. Fond : un aplat magenta pur #ff00ff, uni, sans aucune variation. Format paysage 4:3.
+```
+
+À vérifier : douze images en trois rangées de quatre ; Peter ressemble à celui de l'image jointe, la même taille dans les huit poses ; les quatre directions sont bien des diagonales (pas de face ni de profil plein) ; l'enfant deux fois plus petit, joyeux ; aucune image collée à une autre.
+
+### La conversion
+
+Pour Claude, à la réception. Les planches se découpent par `npm run couches -- assets/etangs/iso-couches.json` (à écrire à la réception, sur le modèle de `assets/etangs/couches.json`) : les matières en 32 × 32 (`iso-glace`, `iso-neige`, `iso-bois`, `iso-pierre`, `iso-tranche-berge`, `iso-tranche-glace`, `iso-tranche-bois`, `iso-tranche-pierre`), le décor à sa hauteur de jeu, Peter en 24 de haut, l'enfant en 16, sur la palette des étangs. Le jeu prend chaque image dès qu'elle est là ; une image qui manque laisse le dessin fait par code.
