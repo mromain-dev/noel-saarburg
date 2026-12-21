@@ -1,7 +1,7 @@
 import { H, W } from '../config';
 import { generateur } from '../core/hasard';
 import { CELL_W, GLYPH_TOP, pointsDuGlyphe } from '../gfx/glyphs';
-import { CADRE, ECHELLE_DU_TITRE, type Ecrit, type EtatDeLaNotice, type Page, type Teinte, Y_DU_TITRE, clarte, gardeFinie, largeurDuTitre } from './notice';
+import { CADRE, COLONNE_TEXTE, ECHELLE_DU_TITRE, type Ecrit, type EtatDeLaNotice, type Page, type Teinte, Y_DU_TITRE, clarte, gardeFinie, largeurDuTitre } from './notice';
 
 /**
  * L'image de la notice, sans Phaser (les tests la dessinent aussi) : la nuit en bandes, la neige qui tombe derrière,
@@ -94,6 +94,8 @@ export class RenduDeLaNotice {
       const plan = this.plan[i];
       const y = Math.floor((this.fy[i] + t * (0.14 + plan * 0.11)) % H);
       const x = Math.floor((this.fx[i] + Math.sin(t * 0.02 + this.phase[i]) * (2 + plan * 2) + W) % W);
+      // Sur le texte, seuls les flocons lointains passent : un flocon clair se lirait comme un point.
+      if (plan > 0 && x >= COLONNE_TEXTE.x - 3 && y >= COLONNE_TEXTE.y - 3 && y < COLONNE_TEXTE.y + COLONNE_TEXTE.h + 3) continue;
       const c = FLOCONS[plan];
       poser(d, x, y, c);
       if (plan === 2) {
