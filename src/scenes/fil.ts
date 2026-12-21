@@ -9,8 +9,8 @@ import { garder, reprendre } from '../jeu/sauvegarde';
  */
 export const SCENES: Readonly<Record<Halte, string | null>> = {
   ville: 'ville',
-  // La chambre d'enfant n'est pas encore programmée (PLAN_HUB.md) : elle est sautée.
-  chambre: null,
+  // S1, l'arrivée (PLAN_NARRATION.md, lot P2) : jouée par SequenceScene entre la ville et la route.
+  chambre: 'sequence',
   'route-1': 'route',
   relais: null,
   'route-2': 'route',
@@ -36,6 +36,7 @@ export function existe(halte: Halte): boolean {
 export function lancer(scene: Phaser.Scene, halte: Halte): void {
   const etape = etapeDeLaRoute(halte);
   if (etape !== null) scene.scene.start('route', { etape, uneSeule: true });
+  else if (halte === 'chambre') scene.scene.start('sequence', { nom: 'arrivee', halte: 'chambre' });
   else scene.scene.start(SCENES[halte] ?? 'hub');
 }
 

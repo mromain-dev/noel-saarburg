@@ -1,3 +1,4 @@
+import { SEQUENCE_ARRIVEE } from './sequences/arrivee';
 import type { Sequence } from './types';
 
 /**
@@ -44,9 +45,10 @@ export const SEQUENCE_DEMO: Sequence = {
 
 export const SEQUENCES: Record<string, Sequence> = {
   demo: SEQUENCE_DEMO,
+  arrivee: SEQUENCE_ARRIVEE,
 };
 
-export const SEQUENCE_DEFAUT = 'demo';
+export const SEQUENCE_DEFAUT = 'arrivee';
 
 export function sequenceParNom(nom: string | null | undefined): Sequence {
   if (nom && Object.prototype.hasOwnProperty.call(SEQUENCES, nom)) return SEQUENCES[nom];

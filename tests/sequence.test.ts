@@ -1,8 +1,13 @@
+import { readFileSync } from 'node:fs';
+import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import { COULEURS_MAX, H, W } from '../src/config';
+import { indexer } from '../src/gfx/cycle';
+import { lutin } from '../src/gfx/lutin';
 import { type PadState } from '../src/input/gamepad';
 import { lireLesActions, memoireNeuve } from '../src/input/actions';
 import { SEQUENCE_DEMO, sequenceParNom } from '../src/sequence/catalogue';
+import { SEQUENCE_ARRIVEE } from '../src/sequence/sequences/arrivee';
 import {
   FENETRE_DOUBLE_APPUI,
   GARDE_DEBUT,
@@ -15,7 +20,7 @@ import {
   poseDuLutin,
 } from '../src/sequence/moteur';
 import { imageDeRemplacement, imageDepuisCapture, lutinChatDeRemplacement } from '../src/sequence/remplacement';
-import { RenduDeSequence } from '../src/sequence/rendu';
+import { type BanqueDeSequence, RenduDeSequence } from '../src/sequence/rendu';
 import { COULEURS_TEXTE, MAX_LETTRES_LIGNE, MAX_LIGNES, type Sequence } from '../src/sequence/types';
 import { maxCouleursParLigne, toutesLesCouleurs } from './couleurs';
 
@@ -132,7 +137,7 @@ describe('le moteur de séquences', () => {
     const coupe = decouperLignes("C'est une phrase un peu longue qui doit être découpée proprement sans dépasser la limite de la bande.");
     expect(coupe.length).toBeLessThanOrEqual(MAX_LIGNES);
     for (const l of coupe) expect(l.length).toBeLessThanOrEqual(MAX_LETTRES_LIGNE);
-    expect(sequenceParNom('inexistante')).toBe(SEQUENCE_DEMO);
+    expect(sequenceParNom('inexistante')).toBe(SEQUENCE_ARRIVEE);
   });
 });
 
@@ -191,5 +196,97 @@ describe('le rendu des séquences et les remplacements', () => {
     const couleursEnfant = toutesLesCouleurs(pixels, W, H);
     expect(couleursEnfant.has(COULEURS_TEXTE.enfant)).toBe(true);
     expect(maxCouleursParLigne(pixels, W, H)).toBeLessThanOrEqual(COULEURS_MAX);
+  });
+});
+
+function chargerBanque(imagesCles: readonly string[], lutinsCles: readonly string[]): BanqueDeSequence {
+  const images: Record<string, ReturnType<typeof indexer>> = {};
+  for (const cle of imagesCles) {
+    const png = PNG.sync.read(readFileSync(`assets/sequences/${cle}.png`));
+    const pal = JSON.parse(readFileSync(`assets/sequences/${cle}.palette.json`, 'utf8')).palette as string[];
+    images[cle] = indexer(png.data, png.width, png.height, pal, false);
+  }
+  const lutins: Record<string, ReturnType<typeof lutin>> = {};
+  const palChat = JSON.parse(readFileSync('assets/sequences/chat/chat.palette.json', 'utf8')).palette as string[];
+  for (const cle of lutinsCles) {
+    const png = PNG.sync.read(readFileSync(`assets/sequences/${cle}.png`));
+    const img = indexer(png.data, png.width, png.height, palChat, false);
+    lutins[cle] = lutin(img, {
+      pieds: [Math.round(png.width / 2), png.height],
+      centre: [Math.round(png.width / 2), Math.round(png.height / 2)],
+      coeur: [Math.round(png.width / 2), Math.round(png.height * 0.56)],
+    });
+  }
+  return { images, lutins };
+}
+
+const MOTS_INTERDITS = ['ombre', 'fragment', 'blessure', 'papa', 'maman', 'minou'];
+
+function verifierTextesSequence(seq: Sequence, attendus: readonly string[]): void {
+  const lignes = seq.plans.flatMap((p) => (p.lignes ?? []).map((l) => l.texte.replace(/[’‘]/g, "'").toUpperCase()));
+  expect(lignes).toEqual(attendus);
+  for (const l of lignes) {
+    expect(l.length, l).toBeLessThanOrEqual(MAX_LETTRES_LIGNE);
+    for (const d of decouperLignes(l)) expect(d.length, d).toBeLessThanOrEqual(MAX_LETTRES_LIGNE);
+    if (!seq.autoriseRevelation) {
+      const bas = l.toLowerCase();
+      for (const interdit of MOTS_INTERDITS) expect(bas, `${l} contient ${interdit}`).not.toContain(interdit);
+    }
+  }
+}
+
+describe('S1 : l’arrivée (arrivee.ts)', () => {
+  it('se joue jusqu’au bout automatiquement, au clavier, à la manette et au doigt', () => {
+    const auto = jouerAvec(SEQUENCE_ARRIVEE, () => false);
+    expect(auto.plans).toEqual(['oeil', 'chambre', 'poste', 'phares']);
+    expect(auto.pas).toBe(1250);
+    expect(auto.sons).toEqual(['cloche', 'gresille']);
+
+    const memClavier = memoireNeuve();
+    const clavier = jouerAvec(SEQUENCE_ARRIVEE, (pas) =>
+      lireLesActions(memClavier, pas % 40 === 15 ? ['Enter'] : [], PAD_REPOS, null).includes('agir'),
+    );
+    expect(clavier.pas).toBeLessThan(200);
+
+    const memPad = memoireNeuve();
+    const pad = jouerAvec(SEQUENCE_ARRIVEE, (pas) =>
+      lireLesActions(memPad, [], pas % 40 === 15 ? { ...PAD_REPOS, south: true } : PAD_REPOS, null).includes('agir'),
+    );
+    expect(pad.pas).toBeLessThan(200);
+
+    const memDoigt = memoireNeuve();
+    const doigt = jouerAvec(SEQUENCE_ARRIVEE, (pas) =>
+      lireLesActions(memDoigt, [], PAD_REPOS, pas % 40 === 15 ? 'agir' : null).includes('agir'),
+    );
+    expect(doigt.pas).toBeLessThan(200);
+  });
+
+  it('garde exactement les lignes du chat sans mot interdit', () => {
+    verifierTextesSequence(SEQUENCE_ARRIVEE, ['TU EN AS MIS, DU TEMPS.', "ÉCOUTE. IL T'APPELLE."]);
+  });
+
+  it('reste sous 256 couleurs par ligne avec les vraies images et en remplacement', () => {
+    const banque = chargerBanque(['arrivee/oeil', 'arrivee/chambre', 'arrivee/poste'], ['chat/assis-face', 'chat/tete-gauche', 'chat/assis-fermes']);
+    const renduVrai = new RenduDeSequence(banque);
+    const renduVide = new RenduDeSequence({ images: {}, lutins: {} });
+    const pixels = new Uint8ClampedArray(W * H * 4);
+    const e = etatDeSequence(SEQUENCE_ARRIVEE);
+    const echantillons: [number, number][] = [
+      [0, 60],
+      [0, 180],
+      [1, 160],
+      [1, 320],
+      [2, 120],
+      [2, 240],
+      [3, 75],
+    ];
+    for (const [rang, pas] of echantillons) {
+      e.rang = rang;
+      e.pas = pas;
+      renduVrai.dessiner(e, pixels);
+      expect(maxCouleursParLigne(pixels, W, H), `vrai plan ${rang} pas ${pas}`).toBeLessThanOrEqual(COULEURS_MAX);
+      renduVide.dessiner(e, pixels);
+      expect(maxCouleursParLigne(pixels, W, H), `vide plan ${rang} pas ${pas}`).toBeLessThanOrEqual(COULEURS_MAX);
+    }
   });
 });
