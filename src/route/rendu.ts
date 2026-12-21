@@ -15,7 +15,7 @@
 import { H, W } from '../config';
 import type { Rgb } from '../gfx/copper';
 import { pointsDuGlyphe } from '../gfx/glyphs';
-import { LUMIERE_MAX, PALIERS as PALIERS_DE_LUMIERE } from '../gfx/lumiere';
+import { LUMIERE_MAX, type Normales, PALIERS as PALIERS_DE_LUMIERE } from '../gfx/lumiere';
 import { bayer, rgb } from '../gfx/palette';
 import { ETOILES, type Reperes, ambiance, ambianceDans, auPalier, couleurDuCielDans, nuit, plier, reperesDans, soleil } from './ciel';
 import { sensDe } from './circulation';
@@ -301,19 +301,15 @@ function bruit2(x: number, y: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-/** Un bruit lisse de 0 à 1 : des taches douces, toujours les mêmes pour un endroit. */
-function bruitLisse(x: number, y: number): number {
-  const xi = Math.floor(x);
-  const yi = Math.floor(y);
-  const fx = x - xi;
-  const fy = y - yi;
-  const sx = fx * fx * (3 - 2 * fx);
-  const sy = fy * fy * (3 - 2 * fy);
-  const a = bruit2(xi, yi);
-  const b = bruit2(xi + 1, yi);
-  const c = bruit2(xi, yi + 1);
-  const d = bruit2(xi + 1, yi + 1);
-  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+/** La pente de chaque pixel d'une image à relief (sa normale vers le haut, de −127 à 127) : calculée une fois par image. */
+const PENTES = new WeakMap<Normales, Int8Array>();
+function pentesDe(N: Normales): Int8Array {
+  let p = PENTES.get(N);
+  if (!p) {
+    p = Int8Array.from(N.ny, (ny) => Math.round(-ny * 127));
+    PENTES.set(N, p);
+  }
+  return p;
 }
 
 const emballer = (c: Rgb) => (255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0];
@@ -365,6 +361,12 @@ export class RenduDeLaRoute {
   private readonly pente = new Int8Array(W * H);
   /** L'ombre posée sur chaque pixel, de 0 (aucune) à 255 (la plus sombre) : celle sous la voiture de Peter. */
   private readonly ombrage = new Uint8Array(W * H);
+  /**
+   * Les lignes unies : tout leur sol a la même profondeur et le même palier, et l'ombre de la voiture n'y tombe pas (1). C'est
+   * presque toutes. `sol` et `fond` le notent en les peignant ; la passe finale y va au plus court (`couleursDeLaLigne`).
+   * Qui peint du sol (`GENRE.sol`) d'une autre profondeur sur une partie de ligne doit remettre 0.
+   */
+  private readonly unie = new Uint8Array(VUE_H);
   /** Le temps (en secondes) entre le dernier pas et cette image : les véhicules y glissent comme la caméra. */
   private dtFrac = 0;
   /** Les poses tournées de la voiture, faites une fois : par pose droite, par cran. */
@@ -372,9 +374,9 @@ export class RenduDeLaRoute {
   private readonly route = new RouteProjetee();
   private readonly d: Dessins;
   private readonly palette: readonly Rgb[];
-  private readonly ciel = new Uint32Array(H);
-  private readonly teintes: Uint32Array[] = Array.from({ length: PALIERS }, () => new Uint32Array(256));
-  private readonly teintesDuTunnel: Uint32Array[] = Array.from({ length: PALIERS }, () => new Uint32Array(256));
+  private readonly ciel = new Int32Array(H);
+  private readonly teintes: Int32Array[] = Array.from({ length: PALIERS }, () => new Int32Array(256));
+  private readonly teintesDuTunnel: Int32Array[] = Array.from({ length: PALIERS }, () => new Int32Array(256));
   private readonly estBrille = new Uint8Array(256);
   private readonly estFeu = new Uint8Array(256);
   private readonly remap = allumees(0, false);
@@ -406,6 +408,8 @@ export class RenduDeLaRoute {
    * ce tableau gardé plutôt qu'en arguments : un nombre à virgule passé à une fonction est emballé, donc jeté.
    */
   private readonly place = new Float64Array(4);
+  /** Pour `dessin` : la colonne de l'image lue par chaque colonne de l'écran. */
+  private readonly colonneLue = new Int16Array(W);
   /** Ce qui a fait les teintes de la dernière image (l'heure au palier, le ciel couvert, l'annonce, le voile) : elles ne se refont que s'il change. */
   private readonly cleDesTeintes = new Float64Array(5).fill(Number.NaN);
   /** De quoi faire les teintes sans rien jeter : les repères de l'heure, l'ambiance du jour et du tunnel, le gris des nuages, une teinte. */
@@ -530,7 +534,7 @@ export class RenduDeLaRoute {
     this.laVoiture(e, decVisuel);
     this.mettreAJourTrainees(e, t, z);
 
-    const sortie = new Uint32Array(rgba.buffer, rgba.byteOffset, W * H);
+    const sortie = new Int32Array(rgba.buffer, rgba.byteOffset, W * H);
     const niveauNuit = nuit(heure);
     this.couleurs(sortie, e, t, heure, voitureAuTunnel, decVisuel);
     this.leCiel(sortie, e, heure);
@@ -697,17 +701,23 @@ export class RenduDeLaRoute {
     const pres = (x: number) => cr.pres[(((x + offPres) % L) + L) % L];
     // Le lointain en image : un panorama posé sur l'horizon, répété en miroir (ses deux bords ne se raccordent pas).
     const panorama = this.d.lointains[t.reglages.decor];
+    // Sous l'horizon, la neige à perte de vue ; au-dessus, un panorama n'a qu'un palier, les montagnes dessinées en mêlent deux.
+    this.unie.fill(panorama ? 1 : 0, 0, HORIZON);
+    this.unie.fill(1, HORIZON);
     if (panorama) {
       const { largeur: pl, hauteur: ph, px } = panorama;
       const off = Math.round(glisse * 0.8);
+      const colonne = this.colonneLue;
       for (let x = 0; x < W; x++) {
         const k = (((x + off) % (2 * pl)) + 2 * pl) % (2 * pl);
-        const u = k < pl ? k : 2 * pl - 1 - k;
-        for (let v = 0; v < ph; v++) {
-          const c = px[v * pl + u];
-          const y = HORIZON - ph + v;
-          if (c === VIDE || y < 0) continue;
-          const j = y * W + x;
+        colonne[x] = k < pl ? k : 2 * pl - 1 - k;
+      }
+      // Ligne par ligne, dans l'ordre de la mémoire : colonne par colonne, chaque pixel allait en chercher une autre.
+      for (let v = Math.max(0, ph - HORIZON); v < ph; v++) {
+        const lu = v * pl;
+        for (let x = 0, j = (HORIZON - ph + v) * W; x < W; x++, j++) {
+          const c = px[lu + colonne[x]];
+          if (c === VIDE) continue;
           ib[j] = c;
           palier[j] = PALIERS - 2;
           genre[j] = GENRE.sol;
@@ -795,6 +805,7 @@ export class RenduDeLaRoute {
       const dm = r.demi[k] + (r.demi[k + 1] - r.demi[k]) * f;
       const d = RenduDeLaRoute.entre(r.d[k], r.d[k + 1], f);
       const o = y * W;
+      this.unie[y] = passage?.type === 'tunnel' ? 0 : 1;
       // La ligne en cours, pour `remplir` et `blanchir` : lue sur place plutôt que passée (rien d'emballé).
       const ligne = this.ligne;
       ligne[0] = cx;
@@ -869,6 +880,19 @@ export class RenduDeLaRoute {
     const nz = 1 << Math.max(0, Math.min(6, Math.round(Math.log2(Math.max(1, lignesParMetre / 2)))));
     const zg = Math.floor(z * nz);
     const zt = z * 0.12;
+    const ib = this.ib;
+    // Un bruit lisse, de 0 à 1 : des taches douces, lues entre les quatre coins d'une case ; un grain, lu dans la sienne : plusieurs pixels
+    // de suite sont dans la même. Les coins et le grain ne se tirent donc qu'en changeant de case.
+    const yi = Math.floor(zt);
+    const fy = zt - yi;
+    const sy = fy * fy * (3 - 2 * fy);
+    let caseLisse = Number.NaN;
+    let ca = 0;
+    let cb = 0;
+    let cc = 0;
+    let cd = 0;
+    let caseDuGrain = Number.NaN;
+    let grain = 0;
     for (let x = x0; x < x1; x++) {
       const u = (x - cx) / dm;
       const a = Math.abs(u);
@@ -877,10 +901,27 @@ export class RenduDeLaRoute {
       const t2 = (a - 0.72) / 0.08;
       const creux = Math.max(0, 1 - t1 * t1) + Math.max(0, 1 - t2 * t2);
       const seuil = s * 1.15 - creux * 0.75;
+      if (seuil <= 0) continue;
       // De larges taches douces, et un grain fin par-dessus.
-      const b = 0.65 * bruitLisse(u * 3 + 40, zt) + 0.35 * bruit2(Math.floor(u * nu) + nu * 31, zg);
-      if (b < seuil - 0.1) this.ib[o + x] = C.routeBlanche;
-      else if (b < seuil) this.ib[o + x] = C.neigeOmbre;
+      const X = u * 3 + 40;
+      const xi = Math.floor(X);
+      if (xi !== caseLisse) {
+        caseLisse = xi;
+        ca = bruit2(xi, yi);
+        cb = bruit2(xi + 1, yi);
+        cc = bruit2(xi, yi + 1);
+        cd = bruit2(xi + 1, yi + 1);
+      }
+      const g = Math.floor(u * nu);
+      if (g !== caseDuGrain) {
+        caseDuGrain = g;
+        grain = bruit2(g + nu * 31, zg);
+      }
+      const fx = X - xi;
+      const sx = fx * fx * (3 - 2 * fx);
+      const b = 0.65 * (ca + (cb - ca) * sx + (cc - ca) * sy + (ca - cb - cc + cd) * sx * sy) + 0.35 * grain;
+      if (b < seuil - 0.1) ib[o + x] = C.routeBlanche;
+      else if (b < seuil) ib[o + x] = C.neigeOmbre;
     }
   }
 
@@ -1191,35 +1232,47 @@ export class RenduDeLaRoute {
     const rond = d.forme === 'rond';
     // Une image a son relief : il se pose sur sa forme, et ce qui est plat regarde alors de côté par endroits.
     const N = d.normales;
+    const pentes = N ? pentesDe(N) : null;
     const g = rond || N ? GENRE.rond : GENRE.plat;
+    const { px, largeur: dl, hauteur: dh } = d;
+    const ombrage = this.ombrage;
+    // La colonne de l'image lue par chaque colonne de l'écran : une seule fois par dessin, pas une division par pixel.
+    const colonne = this.colonneLue;
+    const i0 = Math.max(0, -x0);
+    const i1 = Math.min(lp, W - x0);
+    for (let i = i0; i < i1; i++) colonne[i - i0] = Math.min(dl - 1, Math.floor((i * dl) / lp));
+    let syVu = -1;
+    let a = 0;
+    let b = lp - 1;
     for (let j = Math.max(0, -y0); j < hp && y0 + j < VUE_H; j++) {
-      const sy = Math.min(d.hauteur - 1, Math.floor((j * d.hauteur) / hp));
-      const ligne = sy * d.largeur;
-      const o = (y0 + j) * W;
+      const sy = Math.min(dh - 1, Math.floor((j * dh) / hp));
+      const ligne = sy * dl;
       // Ce qui est rond l'est ligne par ligne, d'un bord à l'autre de sa silhouette (un sapin est un cône, pas un cylindre).
-      let a = 0;
-      let b = lp - 1;
-      if (rond) {
-        while (a < b && d.px[ligne + Math.min(d.largeur - 1, Math.floor((a * d.largeur) / lp))] === VIDE) a++;
-        while (b > a && d.px[ligne + Math.min(d.largeur - 1, Math.floor((b * d.largeur) / lp))] === VIDE) b--;
+      if (rond && sy !== syVu) {
+        syVu = sy;
+        a = 0;
+        b = lp - 1;
+        while (a < b && px[ligne + Math.min(dl - 1, Math.floor((a * dl) / lp))] === VIDE) a++;
+        while (b > a && px[ligne + Math.min(dl - 1, Math.floor((b * dl) / lp))] === VIDE) b--;
       }
-      for (let i = Math.max(0, -x0); i < lp && x0 + i < W; i++) {
-        const raw = d.px[ligne + Math.min(d.largeur - 1, Math.floor((i * d.largeur) / lp))];
+      let q = (y0 + j) * W + x0 + i0;
+      for (let i = i0; i < i1; i++, q++) {
+        const s = ligne + colonne[i - i0];
+        const raw = px[s];
         if (raw === VIDE) continue;
-        const c = feuxAllumes && estFeu[raw] ? C.feu : raw;
-        const q = o + x0 + i;
-        ib[q] = c;
+        ib[q] = feuxAllumes && estFeu[raw] ? C.feu : raw;
         palier[q] = p;
         genre[q] = g;
         prof[q] = profondeur;
-        this.ombrage[q] = 0;
+        ombrage[q] = 0;
         const bx = rond ? ((i - a + 0.5) / (b - a + 1)) * 2 - 1 : 0;
-        if (N) {
+        if (N && pentes) {
           // La normale de l'image (x à droite, y en bas, z vers nous), tournée comme la forme à cet endroit (autour de l'axe vertical).
-          const s = ligne + Math.min(d.largeur - 1, Math.floor((i * d.largeur) / lp));
-          const cz = Math.sqrt(1 - bx * bx);
-          cote[q] = Math.round(Math.max(-1, Math.min(1, N.nx[s] * cz + N.nz[s] * bx)) * 127);
-          pente[q] = Math.round(-N.ny[s] * 127);
+          const cz = rond ? Math.sqrt(1 - bx * bx) : 1;
+          const c = N.nx[s] * cz + N.nz[s] * bx;
+          // Un arrondi (`Math.round`) sans appel : décalé de 128, le nombre est positif, il suffit de le couper.
+          cote[q] = ((((c > 1 ? 1 : c < -1 ? -1 : c) * 127 + 128.5) | 0) - 128) | 0;
+          pente[q] = pentes[s];
         } else {
           cote[q] = Math.round(bx * 127);
           pente[q] = 0;
@@ -1356,6 +1409,7 @@ export class RenduDeLaRoute {
         if (t <= 0) continue;
         const q = sy * W + sx;
         this.ombrage[q] = Math.max(this.ombrage[q], Math.round(255 * Math.min(1, t)));
+        this.unie[sy] = 0;
       }
     }
     for (let i = premier - o.debord; i <= dernier + o.debord; i++) {
@@ -1374,6 +1428,7 @@ export class RenduDeLaRoute {
         if (t <= 0) continue;
         const q = sy * W + sx;
         this.ombrage[q] = Math.max(this.ombrage[q], Math.round(255 * t));
+        this.unie[sy] = 0;
       }
     }
   }
@@ -1445,7 +1500,7 @@ export class RenduDeLaRoute {
    * le reste, sa couleur sous l'ambiance (la table de l'heure), plus le soleil, les phares et les lampes là où ils portent,
    * la lumière pliée (jamais plus que la couleur du dessin), puis le brouillard par paliers.
    */
-  private couleurs(sortie: Uint32Array, e: EtatDeLaRoute, t: Trace, heure: number, voitureAuTunnel: boolean, decVisuel: number): void {
+  private couleurs(sortie: Int32Array, e: EtatDeLaRoute, t: Trace, heure: number, voitureAuTunnel: boolean, decVisuel: number): void {
     const reg = this.reglages;
     const n = nuit(heure);
     const astre = soleil(heure);
@@ -1483,7 +1538,7 @@ export class RenduDeLaRoute {
 
   /** Ce que la passe finale d'une image donne à chacune de ses lignes (`couleursDeLaLigne`). */
   private readonly pourLesLignes = {
-    sortie: null as Uint32Array | null,
+    sortie: null as Int32Array | null,
     n: 0,
     amb: [0, 0, 0] as readonly number[],
     vx: 0,
@@ -1501,12 +1556,74 @@ export class RenduDeLaRoute {
     intensiteDeLaNuit: 0,
   };
 
-  /** La passe finale sur la ligne `y` (voir `couleurs`). */
+  /**
+   * La palette de la ligne, comme le Copper de l'Amiga en changeait une à chaque ligne : sans lampe à portée, la couleur d'un
+   * pixel du sol ne dépend que de sa teinte, de sa profondeur et de son palier, pas de sa place. Elle se calcule une fois, puis
+   * se relit : cinquante mille pixels du sol par image, un millier de calculs. `sceau` : le numéro de la ligne où la teinte a
+   * été calculée ; `d`, `p`, `couleur` : pour quelle profondeur, quel palier, et le résultat.
+   */
+  private readonly memo = { ligne: 0, sceau: new Int32Array(256), d: new Float32Array(256), p: new Uint8Array(256), couleur: new Int32Array(256) };
+
+  /** Les pixels de la ligne en cours qui restent à calculer (leur colonne) ; la dernière place sert à une teinte du sol toute neuve. */
+  private readonly aCalculer = new Int16Array(W + 1);
+
+  /**
+   * La passe finale sur la ligne `y` (voir `couleurs`), en deux temps. D'abord une boucle courte, qui relit : le ciel, et le sol
+   * dont la teinte est déjà dans la palette de la ligne. Puis le calcul entier (`calculerLesPixels`), sur les seuls pixels qui restent.
+   */
   private couleursDeLaLigne(y: number): void {
-    const { ib, palier, genre, prof, cote, pente, ciel, remap, estBrille, teintes, teintesDuTunnel, palette, lampes, premiereLampe } = this;
+    const { ib, palier, genre, prof, ombrage, aCalculer } = this;
+    const { sceau, d, p, couleur } = this.memo;
+    const sortie = this.pourLesLignes.sortie as Int32Array;
+    const ligne = ++this.memo.ligne;
+    const ciel = this.ciel[y];
+    let n = 0;
+    if (this.unie[y] === 1) {
+      // Une ligne unie : la teinte suffit. Une couleur jamais nulle (elle est opaque) ; zéro : pas encore calculée.
+      couleur.fill(0);
+      for (let x = 0, j = y * W; x < W; x++, j++) {
+        const g = genre[j];
+        if (g === GENRE.sol) {
+          const c = couleur[ib[j]];
+          if (c !== 0) sortie[j] = c;
+          else {
+            aCalculer[W] = x;
+            this.calculerLesPixels(y, W, W + 1);
+          }
+        } else if (g === GENRE.ciel) sortie[j] = ciel;
+        else aCalculer[n++] = x;
+      }
+      if (n > 0) this.calculerLesPixels(y, 0, n);
+      return;
+    }
+    for (let x = 0, j = y * W; x < W; x++, j++) {
+      const g = genre[j];
+      if (g === GENRE.ciel) {
+        sortie[j] = ciel;
+        continue;
+      }
+      if (g === GENRE.sol && ombrage[j] === 0) {
+        const q = ib[j];
+        if (sceau[q] !== ligne || d[q] !== prof[j] || p[q] !== palier[j]) {
+          // Une teinte du sol toute neuve : calculée tout de suite, les pixels suivants la reliront.
+          aCalculer[W] = x;
+          this.calculerLesPixels(y, W, W + 1);
+          continue;
+        }
+        sortie[j] = couleur[q];
+        continue;
+      }
+      aCalculer[n++] = x;
+    }
+    if (n > 0) this.calculerLesPixels(y, 0, n);
+  }
+
+  /** La couleur des pixels de la ligne `y` rangés dans `aCalculer`, de `de` à `a` (exclu) : le calcul entier. */
+  private calculerLesPixels(y: number, de: number, a: number): void {
+    const { ib, palier, genre, prof, cote, pente, ombrage, remap, estBrille, teintes, teintesDuTunnel, palette, lampes, premiereLampe, aCalculer } = this;
     const reg = this.reglages;
     const { n, amb, vx, vy, vz, sc, sf, tDebut, tFin, camZ, allumerPhares, pc, force, forceNuit, intensiteDeLaNuit } = this.pourLesLignes;
-    const sortie = this.pourLesLignes.sortie as Uint32Array;
+    const sortie = this.pourLesLignes.sortie as Int32Array;
     const lt = LAMPE_DU_TUNNEL;
     const ll = LAMPADAIRE;
     const gy = GYROPHARE;
@@ -1514,21 +1631,23 @@ export class RenduDeLaRoute {
     const brume = this.brume;
     const o = y * W;
     const cy = (y + 0.5 - HORIZON) / FOCALE;
-    for (let x = 0; x < W; x++) {
+    for (let m = de; m < a; m++) {
+      const x = aCalculer[m];
       const j = o + x;
       const g = genre[j];
-      if (g === GENRE.ciel) {
-        sortie[j] = ciel[y];
-        continue;
-      }
+      const q = ib[j];
+      const om = ombrage[j];
+      // Une teinte du sol à découvert se garde pour le reste de la ligne, si aucune lampe ne la touche.
+      let aGarder = g === GENRE.sol && om === 0;
       // Un éclat de verglas ne brille que s'il renvoie une lumière : le jour, ou dans les phares ; sinon, c'est la plaque.
-      const eclat = ib[j] === C.glace;
-      const i = eclat ? C.verglas : remap[ib[j]];
+      const eclat = q === C.glace;
+      const i = eclat ? C.verglas : remap[q];
       const p = palier[j];
       if (estBrille[i]) {
         sortie[j] = teintes[p][i];
         continue;
       }
+      let couleur = 0;
       let reflet = eclat && reg.soleil ? 1 - n : 0;
       const d = prof[j];
       const zAbs = camZ + d;
@@ -1602,6 +1721,7 @@ export class RenduDeLaRoute {
           let vg = 0;
           const fin = d + RAYON_MAX;
           for (let k = premiereLampe[Math.floor(d) + RAYON_MAX]; k < nbLampes && lampes[k].Z < fin; k++) {
+            aGarder = false;
             const l = lampes[k];
             const dx = l.X - X;
             const dy = l.Y - Y;
@@ -1637,7 +1757,6 @@ export class RenduDeLaRoute {
         }
       }
       // L'ombre sous la voiture assombrit tout ce qui tombe dessous, la lumière des phares comprise.
-      const om = this.ombrage[j];
       if (om > 0) {
         const f = 1 - (OMBRE_DE_LA_VOITURE.force * om) / 255;
         ombre *= f;
@@ -1646,37 +1765,54 @@ export class RenduDeLaRoute {
         lb *= f;
         reflet = 0;
       }
-      if (reflet > 0.35) {
-        sortie[j] = teintes[p][C.glace] | 0;
-        continue;
-      }
-      if (lr === 0 && lg === 0 && lb === 0 && ombre === 1) {
-        sortie[j] = (dansLeTunnel ? teintesDuTunnel : teintes)[p][i];
-        continue;
-      }
-      // La lumière reçue, pliée (`plier`, src/route/ciel.ts), voilée de brume, puis la couleur arrondie et emballée
-      // (`emballer3`) : écrits ici, une composante après l'autre, pour ne rien emballer ni jeter à chaque pixel.
-      const base = dansLeTunnel ? AMBIANCE_DU_TUNNEL : amb;
-      const c = palette[i];
-      const recue = this.lumiereDuPixel;
-      recue[0] = base[0] * ombre + lr;
-      recue[1] = base[1] * ombre + lg;
-      recue[2] = base[2] * ombre + lb;
-      const kb = p > 0 && force > 0 ? (force * p) / (PALIERS - 1) : 0;
-      let couleur = 255 << 24;
-      for (let q = 0; q < 3; q++) {
-        const l = recue[q];
-        let pliee: number;
-        if (l <= 0.8) pliee = Math.max(0, l);
+      if (reflet > 0.35) couleur = teintes[p][C.glace];
+      else if (lr === 0 && lg === 0 && lb === 0 && ombre === 1) couleur = (dansLeTunnel ? teintesDuTunnel : teintes)[p][i];
+      else {
+        // La lumière reçue, pliée (`plier`, src/route/ciel.ts), voilée de brume, puis la couleur arrondie et emballée
+        // (`emballer3`) : écrits ici, une composante après l'autre, pour ne rien emballer ni jeter à chaque pixel.
+        const base = dansLeTunnel ? AMBIANCE_DU_TUNNEL : amb;
+        const c = palette[i];
+        lr += base[0] * ombre;
+        lg += base[1] * ombre;
+        lb += base[2] * ombre;
+        let r: number;
+        let v: number;
+        let b: number;
+        if (lr <= 0.8) r = c[0] * (lr > 0 ? lr : 0);
         else {
-          const u = Math.min(1, (l - 0.8) / 0.6);
-          pliee = 0.8 + 0.2 * (1 - (1 - u) * (1 - u));
+          const u = lr < 1.4 ? 1 - (lr - 0.8) / 0.6 : 0;
+          r = c[0] * (0.8 + 0.2 * (1 - u * u));
         }
-        let v = c[q] * pliee;
-        if (kb > 0) v += (brume[q] - v) * kb;
-        couleur |= Math.min(255, Math.max(0, Math.round(v))) << (8 * q);
+        if (lg <= 0.8) v = c[1] * (lg > 0 ? lg : 0);
+        else {
+          const u = lg < 1.4 ? 1 - (lg - 0.8) / 0.6 : 0;
+          v = c[1] * (0.8 + 0.2 * (1 - u * u));
+        }
+        if (lb <= 0.8) b = c[2] * (lb > 0 ? lb : 0);
+        else {
+          const u = lb < 1.4 ? 1 - (lb - 0.8) / 0.6 : 0;
+          b = c[2] * (0.8 + 0.2 * (1 - u * u));
+        }
+        if (p > 0 && force > 0) {
+          const kb = (force * p) / (PALIERS - 1);
+          r += (brume[0] - r) * kb;
+          v += (brume[1] - v) * kb;
+          b += (brume[2] - b) * kb;
+        }
+        couleur =
+          (255 << 24) |
+          ((b < 0 ? 0 : b > 255 ? 255 : (b + 0.5) | 0) << 16) |
+          ((v < 0 ? 0 : v > 255 ? 255 : (v + 0.5) | 0) << 8) |
+          (r < 0 ? 0 : r > 255 ? 255 : (r + 0.5) | 0);
       }
       sortie[j] = couleur;
+      if (aGarder) {
+        const memo = this.memo;
+        memo.sceau[q] = memo.ligne;
+        memo.d[q] = d;
+        memo.p[q] = p;
+        memo.couleur[q] = couleur;
+      }
     }
   }
 
@@ -1684,10 +1820,12 @@ export class RenduDeLaRoute {
    * Les faisceaux dans l'air : le long du regard de chaque pixel, jusqu'à ce qu'il touche quelque chose,
    * on additionne la lumière des phares qu'il traverse ; l'air la renvoie, le pixel s'éclaire de la couleur des phares.
    */
-  private faisceauxDansLAir(sortie: Uint32Array, pc: Rgb, densite: number): void {
+  private faisceauxDansLAir(sortie: Int32Array, pc: Rgb, densite: number): void {
     const { prof } = this;
     const table = tableDesFaisceaux();
-    const cible = [255 * Math.min(1, pc[0]), 255 * Math.min(1, pc[1]), 255 * Math.min(1, pc[2])];
+    const cible0 = 255 * Math.min(1, pc[0]);
+    const cible1 = 255 * Math.min(1, pc[1]);
+    const cible2 = 255 * Math.min(1, pc[2]);
     const n = PRISES_DES_FAISCEAUX.length;
     let q = 0;
     for (let y = FAISCEAUX_Y0; y < FAISCEAUX_Y1; y++) {
@@ -1704,13 +1842,14 @@ export class RenduDeLaRoute {
         const r = s & 255;
         const g = (s >> 8) & 255;
         const b = (s >> 16) & 255;
-        sortie[j] = emballer3(r + (cible[0] - r) * f, g + (cible[1] - g) * f, b + (cible[2] - b) * f);
+        // Entre deux teintes de 0 à 255 : jamais hors des bornes, il suffit d'arrondir.
+        sortie[j] = (255 << 24) | ((b + (cible2 - b) * f + 0.5) << 16) | ((g + (cible1 - g) * f + 0.5) << 8) | (r + (cible0 - r) * f + 0.5);
       }
     }
   }
 
   /** Les flocons, en profondeur : ce qui est devant les cache ; chacun prend la lumière de l'endroit où il est. */
-  private lesFlocons(sortie: Uint32Array, e: EtatDeLaRoute, t: Trace, heure: number, voitureAuTunnel: boolean): void {
+  private lesFlocons(sortie: Int32Array, e: EtatDeLaRoute, t: Trace, heure: number, voitureAuTunnel: boolean): void {
     const neige = this.flocons(e);
     const { prof, lampes } = this;
     const reg = this.reglages;
@@ -1810,7 +1949,7 @@ export class RenduDeLaRoute {
   }
 
   /** La nuit : les étoiles et la lune, dans le ciel seulement (devant, les montagnes les cachent). */
-  private leCiel(sortie: Uint32Array, e: EtatDeLaRoute, heure: number): void {
+  private leCiel(sortie: Int32Array, e: EtatDeLaRoute, heure: number): void {
     // Sous les nuages, ni étoiles ni lune.
     const n = nuit(heure) * Math.max(0, 1 - this.effets.couvert * 1.6);
     if (n <= 0.3) return;
@@ -1936,7 +2075,7 @@ export class RenduDeLaRoute {
    * les feux du passage à niveau. Elles bavent autour de la lampe (plus dans la brume), et une lampe cachée
    * (derrière une côte, une voiture) ne luit pas. La nuit, les phares d'en face éblouissent quand ils approchent.
    */
-  private lesLueurs(sortie: Uint32Array, e: EtatDeLaRoute, t: Trace, n: number, voitureAuTunnel: boolean, fraction: number): void {
+  private lesLueurs(sortie: Int32Array, e: EtatDeLaRoute, t: Trace, n: number, voitureAuTunnel: boolean, fraction: number): void {
     const ef = this.effets;
     const brume = this.reglages.meteo ? Math.max(0, Math.min(1, (ef.voile - 0.6) / 0.3)) : 0;
     const allumes = pharesDesAutres(n, voitureAuTunnel, ef.voile);
@@ -2035,7 +2174,7 @@ export class RenduDeLaRoute {
    * Deux rubans lumineux rouges continus derrière les deux feux arrière de Peter, dans la continuité du mouvement 3D.
    * Trace dans un tampon max-alpha préalloué pour éviter toute surbrillance aux raccords, puis additionne en une passe.
    */
-  private lesTraineesDesFeux(sortie: Uint32Array, intensiteFeux: number, fraction: number): void {
+  private lesTraineesDesFeux(sortie: Int32Array, intensiteFeux: number, fraction: number): void {
     const m = this.traineeCompte;
     if (m < 2) return;
     const { traineeX, traineeY, traineeZ, traineeForce, traineeProjX, traineeProjY, traineeProjF, traineeTampon } = this;
@@ -2132,7 +2271,7 @@ export class RenduDeLaRoute {
   }
 
   /** Un halo additif doux ancré directement sur une coordonnée écran (sx, sy), sans décalage avec le sprite. */
-  private lueurEcran(sortie: Uint32Array, sx: number, sy: number, c: Rgb, force: number, r: number): void {
+  private lueurEcran(sortie: Int32Array, sx: number, sy: number, c: Rgb, force: number, r: number): void {
     if (force <= 0.02 || r <= 0) return;
     const x0 = Math.max(0, Math.floor(sx - r));
     const x1 = Math.min(W - 1, Math.ceil(sx + r));
@@ -2158,7 +2297,7 @@ export class RenduDeLaRoute {
    * un disque doux qui s'ajoute à l'image, de rayon `taille` mètres (au moins `minimum` pixels, qu'une lampe lointaine
    * scintille encore) ; la brume l'étale et l'éteint au loin.
    */
-  private lueur(sortie: Uint32Array, z: number, x: number, hauteur: number, d: number, c: Rgb, force: number, taille: number, brume: number, minimum: number): void {
+  private lueur(sortie: Int32Array, z: number, x: number, hauteur: number, d: number, c: Rgb, force: number, taille: number, brume: number, minimum: number): void {
     const s = this.route.surLaRoute(z, x, hauteur);
     if (!s) return;
     const cx = Math.round(s.x);
@@ -2192,7 +2331,7 @@ export class RenduDeLaRoute {
   }
 
   /** La bande de la voix, en bas, et l'éclat blanc par-dessus la vue. */
-  private laBande(sortie: Uint32Array, e: EtatDeLaRoute): void {
+  private laBande(sortie: Int32Array, e: EtatDeLaRoute): void {
     const bande = emballer(this.palette[C.bande]);
     const bord = emballer(this.palette[C.bordDeBande]);
     sortie.fill(bord, VUE_H * W, (VUE_H + 1) * W);
@@ -2215,7 +2354,7 @@ export class RenduDeLaRoute {
   }
 
   /** La fin : le noir qui tombe sur tout l'écran. */
-  private leNoir(sortie: Uint32Array, e: EtatDeLaRoute): void {
+  private leNoir(sortie: Int32Array, e: EtatDeLaRoute): void {
     const k = partDuNoir(e);
     if (k <= 0) return;
     const u8 = new Uint8Array(sortie.buffer, sortie.byteOffset, W * H * 4);
@@ -2236,13 +2375,13 @@ export class RenduDeLaRoute {
    * Écrit un texte en pixels, avec une ombre, à l'échelle `e` ; seulement ses `lettres` premières lettres, s'il est donné.
    * Les lettres viennent de `pointsDuGlyphe` (faites une fois) : rien n'est jeté.
    */
-  private texte(sortie: Uint32Array, texte: string, x: number, y: number, couleur: number, e = 1, lettres = texte.length): void {
+  private texte(sortie: Int32Array, texte: string, x: number, y: number, couleur: number, e = 1, lettres = texte.length): void {
     const n = Math.min(lettres, texte.length);
     for (let i = 0; i < n; i++) this.lettre(sortie, texte.charCodeAt(i), x + i * 6 * e, y, couleur, e);
   }
 
   /** Écrit un nombre entier, chiffre à chiffre, sans en faire une chaîne ; rend la largeur écrite, en pixels. */
-  private nombre(sortie: Uint32Array, n: number, x: number, y: number, couleur: number, e = 1): number {
+  private nombre(sortie: Int32Array, n: number, x: number, y: number, couleur: number, e = 1): number {
     let v = Math.trunc(n);
     let i = 0;
     if (v < 0) {
@@ -2256,7 +2395,7 @@ export class RenduDeLaRoute {
   }
 
   /** Une lettre (son code), son coin en (x, y), avec son ombre, à l'échelle `e`. */
-  private lettre(sortie: Uint32Array, code: number, x: number, y: number, couleur: number, e: number): void {
+  private lettre(sortie: Int32Array, code: number, x: number, y: number, couleur: number, e: number): void {
     const ombre = this.ombreDuTexte;
     const g = pointsDuGlyphe(code);
     for (let k = 0; k < g.length; k += 2) {
@@ -2275,7 +2414,7 @@ export class RenduDeLaRoute {
   }
 
   /** Le haut de l'écran : l'année en grand, le temps, les points de contrôle, la vitesse, le rapport et le compte-tours ; le compte à rebours. */
-  private leHaut(sortie: Uint32Array, e: EtatDeLaRoute): void {
+  private leHaut(sortie: Int32Array, e: EtatDeLaRoute): void {
     const or = emballer(this.palette[C.or]);
     const blanc = emballer(this.palette[C.neige]);
     const rouge = emballer(this.palette[C.rouge]);

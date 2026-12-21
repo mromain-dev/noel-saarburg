@@ -3,6 +3,7 @@ import { H, W } from '../src/config';
 import { GRAINE_DU_JEU } from '../src/route/code';
 import { traceEnCours } from '../src/route/conduite';
 import { type EtatDeLaRoute, etatDeDepart } from '../src/route/etat';
+import { GENRE } from '../src/route/lumiere';
 import { HORIZON, RouteProjetee, VUE_H, cameraDerriere, ligneAPlat, taille } from '../src/route/projection';
 import { RenduDeLaRoute } from '../src/route/rendu';
 import { ETAPES, TRONCON, tracer } from '../src/route/trace';
@@ -110,5 +111,40 @@ describe('l’image de la route (src/route/rendu.ts)', () => {
     rendu.dessiner(e, 0.5, b);
     expect(a).toEqual(b);
     void traceEnCours(e);
+  });
+
+  it('ne dit « unie » qu’une ligne dont tout le sol a la même profondeur et le même palier, sans ombre', () => {
+    // La passe finale s'y fie : sur une ligne unie, elle ne regarde plus que la teinte du pixel (`couleursDeLaLigne`).
+    const rendu = new RenduDeLaRoute();
+    const dedans = rendu as unknown as { unie: Uint8Array; genre: Uint8Array; prof: Float32Array; palier: Uint8Array; ombrage: Uint8Array };
+    const rgba = new Uint8ClampedArray(W * H * 4);
+    let unies = 0;
+    let autres = 0;
+    for (let k = 0; k < 30; k++) {
+      const etape = k % ETAPES.length;
+      const t = tracer(GRAINE_DU_JEU, etape);
+      // Un point sur trois dans un passage imposé (le tunnel, le pont, la gare…), les autres partout sur la course.
+      const p = t.passages[Math.floor(k / 3) % Math.max(1, t.passages.length)];
+      const z = k % 3 === 0 && p ? ((p.debut + p.fin) / 2) * TRONCON : ((k * 0.37) % 1) * (t.longueur - 10);
+      rendu.dessiner(etat(etape, z, ((k % 3) - 1) * 0.5), 0.3, rgba);
+      let fautes = 0;
+      for (let y = 0; y < VUE_H; y++) {
+        if (dedans.unie[y] !== 1) {
+          autres++;
+          continue;
+        }
+        unies++;
+        let premier = -1;
+        for (let j = y * W; j < (y + 1) * W; j++) {
+          if (dedans.genre[j] !== GENRE.sol) continue;
+          if (premier < 0) premier = j;
+          if (dedans.prof[j] !== dedans.prof[premier] || dedans.palier[j] !== dedans.palier[premier] || dedans.ombrage[j] !== 0) fautes++;
+        }
+      }
+      expect(fautes).toBe(0);
+    }
+    // Les deux chemins de la passe finale ont servi.
+    expect(unies).toBeGreaterThan(0);
+    expect(autres).toBeGreaterThan(0);
   });
 });
