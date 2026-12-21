@@ -11,6 +11,7 @@ import riviere from '../../assets/bouteille/riviere.png';
 import { STUDIO_COURT, premierEcran } from '../core/depart';
 import { registerPixelFont } from '../gfx/font';
 import { defaiteDeLaPlaine } from './defaiteDeLaPlaine';
+import { noticeDeLAdresse } from './NoticeScene';
 import { NOMS_D_IMAGES } from '../marche/rue';
 import { NOMS_DE_PETER, NOMS_DES_OBJETS } from '../bouteille/images';
 
@@ -90,6 +91,8 @@ export class BootScene extends Phaser.Scene {
     // « ?plaine#guru » : l'écran de défaite de la plaine, seul.
     const defaite = premier === 'guru' && new URLSearchParams(window.location.search).has('plaine') ? defaiteDeLaPlaine() : undefined;
     const estFin = premier === 'sequence' && window.location.hash.replace(/^#/, '').toLowerCase() === 'fin';
-    this.scene.start(premier, premier === 'titre' ? STUDIO_COURT : estFin ? { nom: 'fin', suite: 'generique' } : defaite);
+    // « ?de=plaine#notice » : la notice d'une épreuve, seule.
+    const notice = premier === 'notice' ? noticeDeLAdresse(window.location.search) : undefined;
+    this.scene.start(premier, premier === 'titre' ? STUDIO_COURT : estFin ? { nom: 'fin', suite: 'generique' } : (notice ?? defaite));
   }
 }

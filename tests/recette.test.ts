@@ -108,7 +108,11 @@ describe('la recette : chaque écran est branché', () => {
       expect(classe, `l'écran « ${cle} »`).not.toBeNull();
       expect(main, classe!).toMatch(new RegExp(`scene: \\[[^\\]]*\\b${classe}\\b`));
     }
-    for (const cle of ['passage', 'hub', 'guru', 'menu']) expect(classeDe(cle), cle).not.toBeNull();
+    for (const cle of ['passage', 'hub', 'guru', 'menu', 'notice']) {
+      const classe = classeDe(cle);
+      expect(classe, cle).not.toBeNull();
+      expect(main, classe!).toMatch(new RegExp(`scene: \\[[^\\]]*\\b${classe}\\b`));
+    }
   });
 
   it('peut ouvrir chaque écran du fil seul, par son adresse', () => {

@@ -1,6 +1,7 @@
 import type * as Phaser from 'phaser';
 import { type Halte, etapeDeLaRoute, finirJusqua, halteEnCours, sauter, suivante } from '../jeu/progression';
 import { garder, reprendre } from '../jeu/sauvegarde';
+import { jeuDe } from '../notice/notice';
 
 /**
  * Le fil branché sur les écrans (PLAN_FIL.md, lot 1). Le seul endroit qui sait quel écran joue quelle halte.
@@ -31,8 +32,18 @@ export function existe(halte: Halte): boolean {
   return SCENES[halte] !== null;
 }
 
-/** Démarre l'écran d'une halte. Pour la route : l'étape voulue, une seule (le lot 2 s'y arrêtera). */
+/**
+ * Démarre une halte du fil. Une épreuve qui a sa notice (src/notice/, docs/notice.md) la montre d'abord :
+ * la notice lance ensuite l'épreuve, par `lancerLEpreuve`. Une épreuve ouverte par son adresse, ou reprise après
+ * une défaite, ne passe pas par ici : elle n'a pas de notice.
+ */
 export function lancer(scene: Phaser.Scene, halte: Halte): void {
+  if (jeuDe(halte) !== null) scene.scene.start('notice', { halte });
+  else lancerLEpreuve(scene, halte);
+}
+
+/** Démarre l'écran d'une halte, sans notice. Pour la route : l'étape voulue, une seule (le lot 2 s'y arrêtera). */
+export function lancerLEpreuve(scene: Phaser.Scene, halte: Halte): void {
   const etape = etapeDeLaRoute(halte);
   if (etape !== null) scene.scene.start('route', { etape, uneSeule: true });
   else if (halte === 'chambre') scene.scene.start('sequence', { nom: 'arrivee', halte: 'chambre' });
