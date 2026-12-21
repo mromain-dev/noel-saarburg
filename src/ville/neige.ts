@@ -66,12 +66,22 @@ export interface FloconVu {
 /** Une marge autour de la vue : un flocon sorti d'un côté rentre de l'autre sans surgir au bord. */
 const MARGE = 12;
 
+/** Le nombre de flocons des trois plans ensemble. */
+const NOMBRE = PLANS[0].nombre + PLANS[1].nombre + PLANS[2].nombre;
+
 export class NeigeDeLaVille {
+  /** Les flocons, plan après plan : le plan k commence à `debuts[k]`. */
   private readonly flocons: Flocon[] = [];
+  private readonly debuts: number[] = [];
+  /** Les flocons rangés par `placer` : la colonne, la ligne et le trait de chacun. Toujours les mêmes listes : rien à jeter. */
+  readonly x = new Int16Array(NOMBRE);
+  readonly y = new Int16Array(NOMBRE);
+  readonly trait = new Int8Array(NOMBRE);
 
   constructor(graine = 1986) {
     const hasard = generateur(graine);
-    for (const plan of [0, 1, 2] as const)
+    for (const plan of [0, 1, 2] as const) {
+      this.debuts.push(this.flocons.length);
       for (let i = 0; i < PLANS[plan].nombre; i++) {
         const [lente, vive] = PLANS[plan].chute;
         this.flocons.push({
@@ -83,6 +93,7 @@ export class NeigeDeLaVille {
           plan,
         });
       }
+    }
   }
 
   /** Le vent vu par la caméra : sa part vers la droite de l'écran, et sa part dans le dos de Peter (négative : de face). */
@@ -90,18 +101,23 @@ export class NeigeDeLaVille {
     return { cote: VENT.dx * cam.rx + VENT.dy * cam.ry, dos: VENT.dx * cam.fx + VENT.dy * cam.fy };
   }
 
-  /** Les flocons du plan demandé, à leur place dans la vue au temps t. */
-  vus(cam: Camera, t: number, plan: 0 | 1 | 2): FloconVu[] {
-    const { cote, dos } = NeigeDeLaVille.ventVu(cam);
+  /** Range dans `x`, `y` et `trait` les flocons du plan demandé qui se voient au temps t ; rend leur nombre. */
+  placer(cam: Camera, t: number, plan: 0 | 1 | 2): number {
+    const cote = VENT.dx * cam.rx + VENT.dy * cam.ry;
+    const dos = VENT.dx * cam.fx + VENT.dy * cam.fy;
     const reglage = PLANS[plan];
     const chemin = cheminDuVent(t) * reglage.vent * cote;
     const vitesse = forceDuVent(t) * reglage.vent * cote;
+    const force = Math.abs(vitesse);
+    // Le trait est le même pour tout le plan : le vent les pousse ensemble.
+    const trait = plan > 0 && force > VITESSE_DU_TRAIT ? Math.sign(vitesse) * (force > 2 * VITESSE_DU_TRAIT ? 2 : 1) : 0;
     const l = VUE.largeur + 2 * MARGE;
     const h = VUE.hauteur + 2 * MARGE;
     const milieu = VUE.largeur / 2;
-    const out: FloconVu[] = [];
-    for (const f of this.flocons) {
-      if (f.plan !== plan) continue;
+    const debut = this.debuts[plan];
+    let n = 0;
+    for (let k = debut; k < debut + reglage.nombre; k++) {
+      const f = this.flocons[k];
       const y = ((f.y + f.chute * t) % h) - MARGE;
       let x = ((((f.x + chemin + Math.sin(t * f.frequence + f.phase) * reglage.balancement) % l) + l) % l) - MARGE;
       // Vent de face : les flocons s'écartent en tombant, ils viennent sur Peter. Vent dans le dos : ils se resserrent, ils fuient devant lui.
@@ -109,9 +125,16 @@ export class NeigeDeLaVille {
       const px = Math.floor(x);
       const py = Math.floor(y);
       if (px < 0 || py < 0 || px >= VUE.largeur || py >= VUE.hauteur) continue;
-      const trait = plan > 0 && Math.abs(vitesse) > VITESSE_DU_TRAIT ? Math.sign(vitesse) * (Math.abs(vitesse) > 2 * VITESSE_DU_TRAIT ? 2 : 1) : 0;
-      out.push({ x: px, y: py, plan, trait });
+      this.x[n] = px;
+      this.y[n] = py;
+      this.trait[n] = trait;
+      n++;
     }
-    return out;
+    return n;
+  }
+
+  /** Les flocons du plan demandé, à leur place dans la vue au temps t, en liste (les essais) : ce que range `placer`. */
+  vus(cam: Camera, t: number, plan: 0 | 1 | 2): FloconVu[] {
+    return Array.from({ length: this.placer(cam, t, plan) }, (_, k) => ({ x: this.x[k], y: this.y[k], plan, trait: this.trait[k] }));
   }
 }

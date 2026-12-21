@@ -165,6 +165,18 @@ export function parallaxe(carte: CarteDeRelief, u: number, v: number, vu: number
   return pixelSur(L, H, u + vu * d, v + vv * d);
 }
 
+const DEMIS = garde<Float64Array>();
+/**
+ * La moitié de l'enfoncement de chaque pixel sous le niveau du mur, en pixels de l'image : ce que `parallaxe` recalcule à chaque pas,
+ * fait une fois pour toute la carte. La ville s'en sert pour écrire `parallaxe` sur place (src/ville/rendu.ts), au nombre près.
+ */
+export function demiEnfoncements(carte: CarteDeRelief, profondeur: number): Float64Array {
+  return DEMIS(carte, profondeur, () => {
+    const mur = niveauDuMur(carte);
+    return Float64Array.from(carte.hauteurs, (h) => 0.5 * ((mur - h) * profondeur));
+  });
+}
+
 /** L'indice du pixel (x, y) d'une image de L × H, ramené dans l'image. */
 function pixelSur(L: number, H: number, x: number, y: number): number {
   const sx = x < 0 ? 0 : x >= L ? L - 1 : x | 0;

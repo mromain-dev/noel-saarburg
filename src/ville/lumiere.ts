@@ -156,6 +156,29 @@ interface GrilleDeFace {
   readonly nv: number;
   /** Par lumière, puis ligne par ligne : ce qu'elle voit de chaque point. */
   readonly vues: Float32Array;
+  /** Pour la lune seule, les mailles unies (`mailles`). */
+  readonly lune: Uint8Array;
+}
+
+/** Ce que la lune voit d'une maille entre quatre points : rien, tout, ou une ombre qui la traverse (il faut alors lisser). */
+const MAILLE_NOIRE = 0;
+const MAILLE_CLAIRE = 1;
+const MAILLE_MELEE = 2;
+
+/**
+ * Pour chaque maille d'une grille de L × H points (elle porte le numéro de son coin en haut à gauche) : ses quatre coins sont-ils
+ * tous à l'ombre, tous à la lumière, ou mêlés ? Presque toutes sont unies : un octet lu au lieu de quatre nombres à mêler.
+ */
+function mailles(valeurs: Float32Array, L: number, H: number): Uint8Array {
+  const m = new Uint8Array(L * H);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < L; x++) {
+      const x1 = Math.min(L - 1, x + 1);
+      const y1 = Math.min(H - 1, y + 1);
+      const somme = valeurs[y * L + x] + valeurs[y * L + x1] + valeurs[y1 * L + x] + valeurs[y1 * L + x1];
+      m[y * L + x] = somme === 0 ? MAILLE_NOIRE : somme === 4 ? MAILLE_CLAIRE : MAILLE_MELEE;
+    }
+  return m;
 }
 
 /**
@@ -166,6 +189,8 @@ export class CartesDeLumiere {
   readonly murs: Float32Array;
   readonly hautMax: number;
   private readonly sol: Float32Array;
+  /** Les mailles du sol sous la lune (`mailles`), et celles de chaque face. */
+  private readonly solSousLaLune: Uint8Array;
   private readonly indices = new Map<string, number>();
   private readonly grilles: GrilleDeFace[] = [];
 
@@ -183,6 +208,7 @@ export class CartesDeLumiere {
           if (opaque(caseEn(Math.floor(wx), Math.floor(wy)))) continue;
           this.sol[(k * H + j) * L + i] = vueDe(this.murs, this.hautMax, k, wx, wy, 0);
         }
+    this.solSousLaLune = mailles(this.sol, L, H);
     for (let y = 0; y < HAUTEUR; y++)
       for (let x = 0; x < LARGEUR; x++) {
         const type = caseEn(x, y);
@@ -214,7 +240,7 @@ export class CartesDeLumiere {
           vues[(k * nv + j) * nu + i] = vueDe(this.murs, this.hautMax, k, mx + n.dy * u, my - n.dx * u, h);
         }
     }
-    return { nu, nv, vues };
+    return { nu, nv, vues, lune: mailles(vues, nu, nv) };
   }
 
   /** Le numéro de la face `cote` de la case (x, y), ou −1. */
@@ -234,6 +260,30 @@ export class CartesDeLumiere {
     const g = this.grilles[indice];
     if (!g) return 1;
     return lisser(g.vues, k * g.nu * g.nv, g.nu, g.nv, u * g.nu - 0.5, v * g.nv - 0.5);
+  }
+
+  /** Ce que la lune voit du sol en (wx, wy) : comme `surLeSol(0, …)`, au plus court quand la maille est unie. */
+  luneSurLeSol(wx: number, wy: number): number {
+    const L = LARGEUR * POINTS_PAR_CASE;
+    const H = HAUTEUR * POINTS_PAR_CASE;
+    const gx = wx * POINTS_PAR_CASE - 0.5;
+    const gy = wy * POINTS_PAR_CASE - 0.5;
+    const x = gx < 0 ? 0 : gx > L - 1 ? L - 1 : gx | 0;
+    const y = gy < 0 ? 0 : gy > H - 1 ? H - 1 : gy | 0;
+    const m = this.solSousLaLune[y * L + x];
+    return m === MAILLE_MELEE ? lisser(this.sol, 0, L, H, gx, gy) : m;
+  }
+
+  /** Ce que la lune voit de la face `indice`, au point (u, v) : comme `surLaFace(0, …)`, au plus court quand la maille est unie. */
+  luneSurLaFace(indice: number, u: number, v: number): number {
+    const g = this.grilles[indice];
+    if (!g) return 1;
+    const gx = u * g.nu - 0.5;
+    const gy = v * g.nv - 0.5;
+    const x = gx < 0 ? 0 : gx > g.nu - 1 ? g.nu - 1 : gx | 0;
+    const y = gy < 0 ? 0 : gy > g.nv - 1 ? g.nv - 1 : gy | 0;
+    const m = g.lune[y * g.nu + x];
+    return m === MAILLE_MELEE ? lisser(g.vues, 0, g.nu, g.nv, gx, gy) : m;
   }
 
   /** Ce que la lumière k voit d'un point quelconque, calculé sur-le-champ (pour les images debout, peu nombreuses). */
@@ -281,9 +331,9 @@ interface Debout {
 }
 
 /**
- * Ce que la lumière garde de chaque pixel d'une image à l'autre, tant que la vue est gardée : la place du pixel dans la ville
- * (wx, wy, wh), le regard vers l'œil (vx, vy, vz), la nuit et la lune reçues (lr, lg, lb), le reflet de la lune, et pour chaque
- * lampe fixe ce qu'elle donne avant de vaciller (`s`, 0 : rien), son reflet et ce que les murs en laissent passer.
+ * Ce que la lumière garde de chaque pixel d'une image à l'autre, tant que la vue est gardée : la nuit et la lune reçues
+ * (lr, lg, lb), le reflet de la lune, et pour chaque lampe fixe ce qu'elle donne avant de vaciller (`s`, 0 : rien), son reflet
+ * et ce que les murs en laissent passer. La place du pixel et le regard se recalculent : c'est moins cher que de les relire.
  * En nombres à virgule de 64 bits : relus, ils donnent le même calcul qu'au premier passage, au bit près.
  */
 export class LumieresFixes {
@@ -292,12 +342,6 @@ export class LumieresFixes {
   lampes = false;
   reflets = false;
   cartes: CartesDeLumiere | null = null;
-  readonly wx: Float64Array;
-  readonly wy: Float64Array;
-  readonly wh: Float64Array;
-  readonly vx: Float64Array;
-  readonly vy: Float64Array;
-  readonly vz: Float64Array;
   readonly lr: Float64Array;
   readonly lg: Float64Array;
   readonly lb: Float64Array;
@@ -307,12 +351,6 @@ export class LumieresFixes {
   readonly vue: Float64Array[];
 
   constructor(n: number) {
-    this.wx = new Float64Array(n);
-    this.wy = new Float64Array(n);
-    this.wh = new Float64Array(n);
-    this.vx = new Float64Array(n);
-    this.vy = new Float64Array(n);
-    this.vz = new Float64Array(n);
     this.lr = new Float64Array(n);
     this.lg = new Float64Array(n);
     this.lb = new Float64Array(n);
@@ -346,6 +384,8 @@ export class TamponDeLumiere {
   readonly v = new Float32Array(VUE.largeur * VUE.hauteur);
   /** La lampe fixe tenue par l'habitant de ce pixel (son numéro), ou −1. */
   readonly porteur = new Int8Array(VUE.largeur * VUE.hauteur);
+  /** Un habitant de la vue tient une lampe (son pixel est noté dans `porteur`). */
+  avecPorteur = false;
   /** Le halo de ce qui brille seul (sa part, de 0 à 1, par pixel), et le tampon d'une passe du flou. */
   readonly halo = new Float32Array(VUE.largeur * VUE.hauteur);
   readonly passe = new Float32Array(VUE.largeur * VUE.hauteur);
@@ -367,21 +407,12 @@ export class TamponDeLumiere {
   /** Un nouvel écran : les images debout de l'écran d'avant sont oubliées, le halo est à refaire. */
   commencer(): void {
     this.debouts = [];
+    this.avecPorteur = false;
     this.haloFait = false;
     if (this.fixes) this.fixes.valide = false;
   }
 
-  /** Un pixel fini : il garde cette couleur. */
-  fini(x: number, y: number, c: Rgb): void {
-    const i = y * this.largeur + x;
-    this.sorte[i] = FINI;
-    this.couche[i] = COUCHE_FIXE;
-    this.base[i * 3] = c[0];
-    this.base[i * 3 + 1] = c[1];
-    this.base[i * 3 + 2] = c[2];
-  }
-
-  /** Un pixel à éclairer. */
+  /** Un pixel à éclairer. La référence : le rendu écrit ces champs sur place, ligne par ligne (src/ville/rendu.ts) ; les essais passent par ici. */
   surface(x: number, y: number, sorte: number, c: Rgb, z: number, nx: number, ny: number, nz: number, voile: number, drapeaux: number): number {
     const i = y * this.largeur + x;
     this.sorte[i] = sorte;
@@ -511,26 +542,40 @@ export function rectangleDeLaLampe(cam: Camera, lampe: Lampe, hautMax: number): 
 }
 
 /**
- * Un flou en boîte de rayon R, sur les lignes (ou les colonnes) du rectangle [x0, x1[ × [y0, y1[, de `de` vers `vers`.
+ * Un flou en boîte de rayon R, le long des lignes du rectangle [x0, x1[ × [y0, y1[, de `de` vers `vers`.
  * Hors du rectangle : zéro. Une somme qui glisse : le coût ne dépend pas du rayon.
  */
-function flouter(de: Float32Array, vers: Float32Array, L: number, x0: number, x1: number, y0: number, y1: number, R: number, surLesLignes: boolean): void {
+function flouterLesLignes(de: Float32Array, vers: Float32Array, L: number, x0: number, x1: number, y0: number, y1: number, R: number): void {
   const n = 1 / (2 * R + 1);
-  const a0 = surLesLignes ? y0 : x0;
-  const a1 = surLesLignes ? y1 : x1;
-  const longueur = surLesLignes ? x1 - x0 : y1 - y0;
-  const pas = surLesLignes ? 1 : L;
-  const entre = R * pas;
-  const sort = (R + 1) * pas;
-  for (let a = a0; a < a1; a++) {
-    const debut = surLesLignes ? a * L + x0 : y0 * L + a;
+  const longueur = x1 - x0;
+  for (let y = y0; y < y1; y++) {
+    const debut = y * L + x0;
     let somme = 0;
-    for (let k = 0, j = debut; k < R && k < longueur; k++, j += pas) somme += de[j];
+    for (let k = 0; k < R && k < longueur; k++) somme += de[debut + k];
     // k : la place écrite ; la valeur à la place k + R entre dans la somme, celle à la place k − R − 1 en sort.
-    for (let k = 0, j = debut; k < longueur; k++, j += pas) {
-      if (k + R < longueur) somme += de[j + entre];
-      if (k > R) somme -= de[j - sort];
-      vers[j] = somme * n;
+    for (let k = 0; k < longueur; k++) {
+      if (k + R < longueur) somme += de[debut + k + R];
+      if (k > R) somme -= de[debut + k - R - 1];
+      vers[debut + k] = somme * n;
+    }
+  }
+}
+
+/** Le même flou, le long des colonnes. Toutes les colonnes avancent ensemble, ligne après ligne, dans l'ordre de la mémoire : une somme pour chacune. */
+const SOMMES = new Float64Array(VUE.largeur);
+function flouterLesColonnes(de: Float32Array, vers: Float32Array, L: number, x0: number, x1: number, y0: number, y1: number, R: number): void {
+  const n = 1 / (2 * R + 1);
+  SOMMES.fill(0);
+  for (let y = y0; y < y0 + R && y < y1; y++) for (let x = x0, i = y * L + x0; x < x1; x++, i++) SOMMES[x] += de[i];
+  for (let y = y0; y < y1; y++) {
+    const entre = y + R < y1;
+    const sort = y - y0 > R;
+    for (let x = x0, i = y * L + x0; x < x1; x++, i++) {
+      let somme = SOMMES[x];
+      if (entre) somme += de[i + R * L];
+      if (sort) somme -= de[i - (R + 1) * L];
+      SOMMES[x] = somme;
+      vers[i] = somme * n;
     }
   }
 }
@@ -565,10 +610,10 @@ function faireLeHalo(tampon: TamponDeLumiere): [number, number, number, number] 
   x1 = Math.min(L, x1 + 2 * R + 1);
   y0 = Math.max(0, y0 - 2 * R);
   y1 = Math.min(H, y1 + 2 * R + 1);
-  flouter(halo, passe, L, x0, x1, y0, y1, R, true);
-  flouter(passe, halo, L, x0, x1, y0, y1, R, false);
-  flouter(halo, passe, L, x0, x1, y0, y1, R, true);
-  flouter(passe, halo, L, x0, x1, y0, y1, R, false);
+  flouterLesLignes(halo, passe, L, x0, x1, y0, y1, R);
+  flouterLesColonnes(passe, halo, L, x0, x1, y0, y1, R);
+  flouterLesLignes(halo, passe, L, x0, x1, y0, y1, R);
+  flouterLesColonnes(passe, halo, L, x0, x1, y0, y1, R);
   return [x0, x1, y0, y1];
 }
 
@@ -583,6 +628,9 @@ for (let q = 0; q < TAILLE_DE_LA_TABLE; q++) PLIEE[q] = adoucir((q + 0.5) / PAS_
 
 /** Les seize seuils de la trame de Bayer (`bayer`, src/gfx/palette.ts), à plat : lus pour chaque pixel éclairé. */
 const TRAME = Float64Array.from({ length: 16 }, (_, k) => bayer(k & 3, k >> 2));
+
+/** La lumière de chaque palier (`enPaliers`, src/gfx/lumiere.ts), une place de plus pour l'arrondi du dernier. */
+const NIVEAUX = Float64Array.from({ length: PALIERS + 2 }, (_, n) => (Math.min(PALIERS, n) / PALIERS) * LUMIERE_MAX);
 
 /** Le pas en arrière d'une lampe devant son porteur : elle l'éclaire de face, quel que soit le côté d'où on le regarde. */
 const DEVANT_LE_PORTEUR = 0.3;
@@ -623,10 +671,25 @@ const E = {
   reflets: false,
   paliers: false,
   relire: false,
+  /** Garder ce que chaque pixel reçoit (`LumieresFixes`) : seulement quand la vue s'arrête. Pendant un pas, rien n'en resservirait. */
+  garder: false,
   /** Les lampes fixes qui peuvent toucher la vue, et leur rectangle : x0, x1, y0, y1, puis le numéro de la lampe. */
   rects: new Int32Array(5 * LAMPES_FIXES.length),
   nRects: 0,
 };
+
+/** La pente du regard de chaque colonne et de chaque ligne de la vue : de combien il s'écarte, à droite et vers le bas, par case de profondeur. */
+const PENTE_X = Float64Array.from({ length: VUE.largeur }, (_, x) => (x + 0.5 - CENTRE_X) / FOCALE);
+const PENTE_Y = Float64Array.from({ length: VUE.hauteur }, (_, y) => (y + 0.5 - HORIZON) / FOCALE);
+/**
+ * Un sur la longueur du regard (1, pente de la colonne, pente de la ligne), pour chaque pixel. La direction du regard ne dépend
+ * que de la place du pixel à l'écran, jamais de ce qui s'y trouve : une racine et trois divisions de moins par pixel.
+ */
+const REGARD = Float64Array.from({ length: VUE.largeur * VUE.hauteur }, (_, i) => {
+  const kx = PENTE_X[i % VUE.largeur];
+  const ky = PENTE_Y[Math.floor(i / VUE.largeur)];
+  return 1 / Math.sqrt(1 + kx * kx + ky * ky);
+});
 
 /** Éclaire la ligne `y` du tampon de l'image en cours (`E`), et l'écrit. */
 function eclairerLaLigne(y: number): void {
@@ -634,8 +697,10 @@ function eclairerLaLigne(y: number): void {
   const cartes = E.cartes as CartesDeLumiere;
   const sortie = E.sortie as Uint8Array | Uint8ClampedArray;
   const s32 = E.s32;
-  const { largeur, base, sorte, drapeaux, z: tz, nx: tnx, ny: tny, nz: tnz, voile: tvoile, porteur, couche, creux: tcreux } = tampon;
-  const { avecCreux, forceDesCreux, lpx, lpy, lph, forceDePeter, vacilles, f0, f1, f2, ex, ey, fx, fy, rx, ry, lune, lanterne, lampes, reflets, paliers, relire, rects, nRects } = E;
+  const { largeur, base, sorte, drapeaux, z: tz, nx: tnx, ny: tny, nz: tnz, voile: tvoile, porteur, couche, creux: tcreux, ref: tref, u: tu, v: tv } = tampon;
+  const { avecCreux, forceDesCreux, lpx, lpy, lph, forceDePeter, vacilles, f0, f1, f2, ex, ey, fx, fy, rx, ry, lune, lanterne, reflets, paliers, relire, garder, rects, nRects } = E;
+  // Sans lampe fixe dans la vue ni habitant qui en tient une (le plus souvent), rien de ce qui les touche ne se calcule.
+  const lampes = E.lampes && (nRects > 0 || tampon.avecPorteur);
   const LP = LANTERNE_DE_PETER;
   const pr = LP.couleur[0];
   const pg = LP.couleur[1];
@@ -651,8 +716,9 @@ function eclairerLaLigne(y: number): void {
   const n1 = NUIT[1];
   const n2 = NUIT[2];
   const F = tampon.fixes as LumieresFixes;
-  const { wx: fwx, wy: fwy, wh: fwh, vx: fvx, vy: fvy, vz: fvz, lr: flr, lg: flg, lb: flb, refletLune: fRefletLune, s: fs, reflet: fReflet, vue: fVue } = F;
+  const { lr: flr, lg: flg, lb: flb, refletLune: fRefletLune, s: fs, reflet: fReflet, vue: fVue } = F;
   const nLampes = LAMPES_FIXES.length;
+  const ky = PENTE_Y[y];
   let i = y * largeur;
   let o = ((E.oy + y) * E.largeurDeSortie + E.ox) * 4;
   for (let x = 0; x < largeur; x++, i++, o += 4) {
@@ -678,70 +744,63 @@ function eclairerLaLigne(y: number): void {
       const nz = tnz[i];
       const brillance = drapeaux[i] & REFLET ? 1 : 0.12;
       const tenue = porteur[i];
-      let wx: number;
-      let wy: number;
-      let wh: number;
-      let vx: number;
-      let vy: number;
-      let vz: number;
+      // Où ranger ce que ce pixel reçoit : à sa place, pour l'image d'après, ou toujours au même endroit, déjà dans le cache du
+      // processeur, quand la vue change (pendant un pas, rien n'en resservirait).
+      const m = garder ? i : 0;
+      // La place du pixel dans la ville, et le regard vers l'œil, pour les reflets.
+      const z = tz[i];
+      const kx = PENTE_X[x];
+      const wx = ex + z * (fx + kx * rx);
+      const wy = ey + z * (fy + kx * ry);
+      const wh = HAUTEUR_OEIL - ky * z;
+      const inv = REGARD[i];
+      const vx = -(fx + kx * rx) * inv;
+      const vy = -(fy + kx * ry) * inv;
+      const vz = ky * inv;
       let lr: number;
       let lg: number;
       let lb: number;
       let refletLune: number;
       if (relire && couche[i] === COUCHE_FIXE) {
-        wx = fwx[i];
-        wy = fwy[i];
-        wh = fwh[i];
-        vx = fvx[i];
-        vy = fvy[i];
-        vz = fvz[i];
         lr = flr[i];
         lg = flg[i];
         lb = flb[i];
         refletLune = fRefletLune[i];
       } else {
-        const z = tz[i];
-        const k = (x + 0.5 - CENTRE_X) / FOCALE;
-        wx = ex + z * (fx + k * rx);
-        wy = ey + z * (fy + k * ry);
-        wh = HAUTEUR_OEIL - ((y + 0.5 - HORIZON) * z) / FOCALE;
-        // Vers l'œil, pour les reflets.
-        vx = ex - wx;
-        vy = ey - wy;
-        vz = HAUTEUR_OEIL - wh;
-        if (reflets) {
-          const vl = Math.sqrt(vx * vx + vy * vy + vz * vz) || 1;
-          vx /= vl;
-          vy /= vl;
-          vz /= vl;
-        }
         lr = n0;
         lg = n1;
         lb = n2;
         refletLune = 0;
         // La lune : elle n'éclaire que ce qui la regarde et qu'aucune maison ne cache.
         if (lune) {
-          const m = nx * lnx + ny * lny + nz * lnz;
-          if (m > 0) {
-            const vue = tampon.vue(cartes, i, 0, wx, wy, wh);
+          const face = nx * lnx + ny * lny + nz * lnz;
+          if (face > 0) {
+            const vue = sorte[i] === SOL ? cartes.luneSurLeSol(wx, wy) : sorte[i] === FACE ? cartes.luneSurLaFace(tref[i], tu[i], tv[i]) : tampon.vue(cartes, i, 0, wx, wy, wh);
             if (vue > 0) {
-              lr += m * vue * lr0;
-              lg += m * vue * lg0;
-              lb += m * vue * lb0;
+              lr += face * vue * lr0;
+              lg += face * vue * lg0;
+              lb += face * vue * lb0;
               if (reflets) {
                 const hx = lnx + vx;
                 const hy = lny + vy;
                 const hz = lnz + vz;
-                const hl = Math.sqrt(hx * hx + hy * hy + hz * hz);
-                if (hl > 1e-9) refletLune += eclat((nx * hx + ny * hy + nz * hz) / hl) * vue * brillance * LUNE.reflet;
+                const c = nx * hx + ny * hy + nz * hz;
+                const h2 = hx * hx + hy * hy + hz * hz;
+                // `eclat` (src/gfx/lumiere.ts) : une puissance 24, donc paire. Le carré du cosinus suffit : pas de racine.
+                if (c > 0 && h2 > 1e-18) {
+                  const c2 = (c * c) / h2;
+                  const c4 = c2 * c2;
+                  const c8 = c4 * c4;
+                  refletLune = c8 * c8 * c8 * vue * brillance * LUNE.reflet;
+                }
               }
             }
           }
         }
         // Les lampes fixes, avant leur vacillement : celle que tient l'habitant de ce pixel l'éclaire de face ; les autres,
         // si elles sont assez près, avec ce que les murs en laissent passer. Ce que chacune donne (0 : rien) se garde.
-        for (let j = 0; j < nLampes; j++) fs[j][i] = 0;
         if (lampes) {
+          for (let j = 0; j < nLampes; j++) fs[j][m] = 0;
           // q = −5 : la lampe tenue ; puis chaque rectangle.
           for (let q = -5; q < nRects; q += 5) {
             let j: number;
@@ -764,64 +823,45 @@ function eclairerLaLigne(y: number): void {
             else vue = tampon.vue(cartes, i, j + 1, wx, wy, wh);
             if (vue <= 0) continue;
             // `recevoir`, écrit ici : appelée pour chaque pixel, la fonction emballait ses onze nombres, donc les jetait.
-            let lampeS = 0;
-            let lampeReflet = 0;
-            {
-              const rdx = lx - wx;
-              const rdy = ly - wy;
-              const rdz = lampe.h - wh;
-              const rr = lampe.rayon;
-              const d2 = rdx * rdx + rdy * rdy + rdz * rdz;
-              const r2 = rr * rr;
-              let att = 0;
-              if (!(d2 >= r2)) {
-                const a = 1 - d2 / r2;
-                att = a * a;
-              }
-              if (!(att <= 0 || d2 < 1e-12)) {
-                const inv = 1 / Math.sqrt(d2);
-                const llx = rdx * inv;
-                const lly = rdy * inv;
-                const llz = rdz * inv;
-                const face = nx * llx + ny * lly + nz * llz;
-                if (!(face <= 0)) {
-                  lampeS = face * att;
-                  if (reflets) {
-                    const hx = llx + vx;
-                    const hy = lly + vy;
-                    const hz = llz + vz;
-                    const hl = Math.sqrt(hx * hx + hy * hy + hz * hz);
-                    if (hl > 1e-9) {
-                      const c = (nx * hx + ny * hy + nz * hz) / hl;
-                      let e24 = 0;
-                      if (!(c <= 0)) {
-                        const c2 = c * c;
-                        const c4 = c2 * c2;
-                        const c8 = c4 * c4;
-                        e24 = c8 * c8 * c8;
-                      }
-                      lampeReflet = e24 * att * brillance;
-                    }
-                  }
-                }
+            const dx = lx - wx;
+            const dy = ly - wy;
+            const dz = lampe.h - wh;
+            const d2 = dx * dx + dy * dy + dz * dz;
+            const r2 = lampe.rayon * lampe.rayon;
+            if (d2 >= r2 || d2 < 1e-12) continue;
+            const a = 1 - d2 / r2;
+            const att = a * a;
+            const un = 1 / Math.sqrt(d2);
+            const llx = dx * un;
+            const lly = dy * un;
+            const llz = dz * un;
+            const face = nx * llx + ny * lly + nz * llz;
+            if (face <= 0) continue;
+            fs[j][m] = face * att;
+            fVue[j][m] = vue;
+            let eclatDeLaLampe = 0;
+            if (reflets) {
+              const hx = llx + vx;
+              const hy = lly + vy;
+              const hz = llz + vz;
+              const c = nx * hx + ny * hy + nz * hz;
+              const h2 = hx * hx + hy * hy + hz * hz;
+              if (c > 0 && h2 > 1e-18) {
+                const c2 = (c * c) / h2;
+                const c4 = c2 * c2;
+                const c8 = c4 * c4;
+                eclatDeLaLampe = c8 * c8 * c8 * att * brillance;
               }
             }
-            if (lampeS <= 0) continue;
-            fs[j][i] = lampeS;
-            fReflet[j][i] = lampeReflet;
-            fVue[j][i] = vue;
+            fReflet[j][m] = eclatDeLaLampe;
           }
         }
-        fwx[i] = wx;
-        fwy[i] = wy;
-        fwh[i] = wh;
-        fvx[i] = vx;
-        fvy[i] = vy;
-        fvz[i] = vz;
-        flr[i] = lr;
-        flg[i] = lg;
-        flb[i] = lb;
-        fRefletLune[i] = refletLune;
+        if (garder) {
+          flr[i] = lr;
+          flg[i] = lg;
+          flb[i] = lb;
+          fRefletLune[i] = refletLune;
+        }
       }
       let reflet = 0;
       // La lanterne de Peter : près de l'œil, elle ne laisse pas d'ombre visible.
@@ -829,64 +869,40 @@ function eclairerLaLigne(y: number): void {
         const dx = lpx - wx;
         const dy = lpy - wy;
         const dz = lph - wh;
-        if (dx * dx + dy * dy + dz * dz < rayonDePeter2) {
+        const d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 < rayonDePeter2 && d2 >= 1e-12) {
           // `recevoir`, écrit ici : appelée pour chaque pixel, la fonction emballait ses onze nombres, donc les jetait.
-          let peterS = 0;
-          let peterReflet = 0;
-          {
-            const rdx = dx;
-            const rdy = dy;
-            const rdz = dz;
-            const rr = LP.rayon;
-            const d2 = rdx * rdx + rdy * rdy + rdz * rdz;
-            const r2 = rr * rr;
-            let att = 0;
-            if (!(d2 >= r2)) {
-              const a = 1 - d2 / r2;
-              att = a * a;
-            }
-            if (!(att <= 0 || d2 < 1e-12)) {
-              const inv = 1 / Math.sqrt(d2);
-              const llx = rdx * inv;
-              const lly = rdy * inv;
-              const llz = rdz * inv;
-              const face = nx * llx + ny * lly + nz * llz;
-              if (!(face <= 0)) {
-                peterS = face * att;
-                if (reflets) {
-                  const hx = llx + vx;
-                  const hy = lly + vy;
-                  const hz = llz + vz;
-                  const hl = Math.sqrt(hx * hx + hy * hy + hz * hz);
-                  if (hl > 1e-9) {
-                    const c = (nx * hx + ny * hy + nz * hz) / hl;
-                    let e24 = 0;
-                    if (!(c <= 0)) {
-                      const c2 = c * c;
-                      const c4 = c2 * c2;
-                      const c8 = c4 * c4;
-                      e24 = c8 * c8 * c8;
-                    }
-                    peterReflet = e24 * att * brillance;
-                  }
-                }
+          // D'abord de quel côté regarde le pixel : s'il tourne le dos à la lanterne, la racine ne sert à rien.
+          const face = nx * dx + ny * dy + nz * dz;
+          if (face > 0) {
+            const a = 1 - d2 / rayonDePeter2;
+            const att = a * a;
+            const un = 1 / Math.sqrt(d2);
+            let s = face * un * att * forceDePeter;
+            if (reflets) {
+              const hx = dx * un + vx;
+              const hy = dy * un + vy;
+              const hz = dz * un + vz;
+              const c = nx * hx + ny * hy + nz * hz;
+              const h2 = hx * hx + hy * hy + hz * hz;
+              if (c > 0 && h2 > 1e-18) {
+                const c2 = (c * c) / h2;
+                const c4 = c2 * c2;
+                const c8 = c4 * c4;
+                reflet = c8 * c8 * c8 * att * brillance;
               }
             }
-          }
-          if (peterS > 0) {
-            let s = peterS * forceDePeter;
             if (paliers) {
               // `enPaliers`, écrit ici (le nombre rendu par la fonction était emballé).
-              const pv = Math.min(1, Math.max(0, s / LUMIERE_MAX)) * PALIERS;
-              const bas = Math.floor(pv);
+              const pv = (s < LUMIERE_MAX ? s / LUMIERE_MAX : 1) * PALIERS;
+              const bas = pv | 0;
               const reste = pv - bas;
               const haut = reste > 0.62 ? 1 : reste < 0.38 ? 0 : reste > 0.38 + TRAME[((y & 3) << 2) | (x & 3)] * 0.24 ? 1 : 0;
-              s = (Math.min(PALIERS, bas + haut) / PALIERS) * LUMIERE_MAX;
+              s = NIVEAUX[bas + haut];
             }
             lr += s * pr;
             lg += s * pg;
             lb += s * pb;
-            reflet += peterReflet;
           }
         }
       }
@@ -895,23 +911,23 @@ function eclairerLaLigne(y: number): void {
         for (let q = -1; q < nLampes; q++) {
           const j = q < 0 ? tenue : q;
           if (j < 0 || (q >= 0 && j === tenue)) continue;
-          const recue = fs[j][i];
+          const recue = fs[j][m];
           if (recue <= 0) continue;
-          const vue = fVue[j][i];
+          const vue = fVue[j][m];
           const lampe = LAMPES_FIXES[j];
           let s = recue * vacilles[j] * vue;
           if (paliers) {
             // `enPaliers`, écrit ici (le nombre rendu par la fonction était emballé).
-            const pv = Math.min(1, Math.max(0, s / LUMIERE_MAX)) * PALIERS;
-            const bas = Math.floor(pv);
+            const pv = (s < LUMIERE_MAX ? s / LUMIERE_MAX : 1) * PALIERS;
+            const bas = pv | 0;
             const reste = pv - bas;
             const haut = reste > 0.62 ? 1 : reste < 0.38 ? 0 : reste > 0.38 + TRAME[((y & 3) << 2) | (x & 3)] * 0.24 ? 1 : 0;
-            s = (Math.min(PALIERS, bas + haut) / PALIERS) * LUMIERE_MAX;
+            s = NIVEAUX[bas + haut];
           }
           lr += s * lampe.couleur[0];
           lg += s * lampe.couleur[1];
           lb += s * lampe.couleur[2];
-          reflet += fReflet[j][i] * vue * 0.7;
+          reflet += fReflet[j][m] * vue * 0.7;
         }
       }
       // Les creux : le fond d'un joint ou d'une fenêtre reçoit moins de toutes les lumières.
@@ -996,7 +1012,8 @@ export function eclairer(
   // lanterne et le vacillement des lampes changent alors : le reste se relit au lieu de se recalculer, au nombre près.
   const F = (tampon.fixes ??= new LumieresFixes(largeur * hauteur));
   E.relire = vueGardee && F.valide && F.lune === lune && F.lampes === lampes && F.reflets === reflets && F.cartes === cartes;
-  F.valide = true;
+  E.garder = vueGardee;
+  F.valide = vueGardee;
   F.lune = lune;
   F.lampes = lampes;
   F.reflets = reflets;
