@@ -5,6 +5,7 @@ import type { EcranAnime } from '../gfx/cycle';
 import { glyphPixels } from '../gfx/glyphs';
 import { type Poser, type PointDuLutin, pointAEcran, poserLutin } from '../gfx/lutin';
 import { bayer, rgb } from '../gfx/palette';
+import { emballer, emballerLesTeintes, vue32 } from '../gfx/tampon';
 import type { RenduDeLaMarche } from '../marche/rendu';
 import { SOL } from '../marche/rue';
 import { bruit } from '../ouverture/givre';
@@ -101,6 +102,15 @@ const LUMIERES_FLOUES = [
   { x: Math.round(W * 0.84), y: 190, r: 16, c: '#8f2f5a' },
 ].map((l) => ({ ...l, t: rgb(l.c) }));
 
+/**
+ * Au-delà de cette distance de la tache (en rayons), aucun pixel ne peut être de l'auréole : celle-ci demande une distance
+ * de 1,325 au plus, ou de 2,325 sous une coulure (`dansLaTache` : la distance, plus un bruit de ± 0,175, moins 1 sous une coulure).
+ */
+export const LOIN_DE_LA_TACHE = 2.5;
+
+/** Le fond derrière les lumières floues : la nuit, une teinte par ligne. */
+const FOND_DES_LUMIERES: readonly Rgb[] = Array.from({ length: H }, (_, y) => melanger(rgb('#060a24'), rgb('#161c4a'), y / H));
+
 /** Les flocons des gros plans : deux tailles, qui tombent en dérivant. */
 const FLOCONS = Array.from({ length: 36 }, (_, i) => ({ x: bruit(i, 71) * W, y: bruit(i, 72) * H, v: 18 + bruit(i, 73) * 26, gros: i % 3 === 0 }));
 
@@ -126,6 +136,8 @@ export class RenduDeLaBouteille {
   private readonly brume: Brume;
   /** Où Peter plante son sapin, en pixels de la rue : là où il le pose, devant lui, dans l'image où il le tient. */
   private readonly sapinPlante: number;
+  /** Les registres d'une ligne de la rivière, relus à chaque ligne (rien de jeté). */
+  private readonly ligneDeLaRiviere: Uint8Array;
 
   constructor(
     readonly riviere: EcranAnime,
@@ -133,6 +145,7 @@ export class RenduDeLaBouteille {
     readonly lutins: LutinsDeLaBouteille,
   ) {
     this.teintesRiviere = riviere.teintesDeBase;
+    this.ligneDeLaRiviere = new Uint8Array(riviere.image.largeur);
     const ox = Math.floor((W - riviere.image.largeur) / 2);
     this.brume = brume({ palette: this.teintesRiviere, zone: { x: Math.max(0, ox), y: EAU_HAUT, l: Math.min(W, riviere.image.largeur), h: H - EAU_HAUT }, ...BRUME_SUR_L_EAU });
     const pose = lutins['peter-pose'];
@@ -153,6 +166,29 @@ export class RenduDeLaBouteille {
     const e = this.riviere;
     const iw = e.image.largeur;
     const ox = Math.floor((W - iw) / 2);
+    const s32 = vue32(sortie);
+    if (s32) {
+      // Le chemin rapide : les registres de la ligne lus d'un coup, un pixel écrit d'un coup (src/gfx/tampon.ts), à l'image près.
+      const t32 = emballerLesTeintes(this.teintesRiviere, sortie);
+      const noir = emballer(NOIR, sortie);
+      const ligne = this.ligneDeLaRiviere;
+      const x0 = Math.max(0, ox);
+      const x1 = Math.min(W, ox + iw);
+      for (let y = 0; y < H; y++) {
+        const profondeur = y - EAU_HAUT;
+        const vague = profondeur < 0 ? 0 : Math.round(Math.sin(y * 0.55 + t * 2.4) * (0.5 + profondeur * 0.01) + Math.sin(y * 0.13 - t * 1.1) * 0.9);
+        e.registresDeLaLigne(y, t, ligne);
+        const o = y * W;
+        if (x0 > 0) s32.fill(noir, o, o + x0);
+        if (x1 < W) s32.fill(noir, o + x1, o + W);
+        const dernier = iw - 1;
+        for (let x = x0; x < x1; x++) {
+          const ix = x - ox + vague;
+          s32[o + x] = t32[ligne[ix < 0 ? 0 : ix > dernier ? dernier : ix]];
+        }
+      }
+      return;
+    }
     for (let y = 0; y < H; y++) {
       const profondeur = y - EAU_HAUT;
       const vague = profondeur < 0 ? 0 : Math.round(Math.sin(y * 0.55 + t * 2.4) * (0.5 + profondeur * 0.01) + Math.sin(y * 0.13 - t * 1.1) * 0.9);
@@ -354,16 +390,26 @@ export class RenduDeLaBouteille {
   private lumieresFloues(tau: number, sortie: Uint8ClampedArray | Uint8Array, seulement?: (x: number, y: number) => boolean): void {
     const poser = poseur(sortie, W, H);
     const derive = hautDeLaFeuille(tau) * 0.04;
+    // Le fond d'abord, une teinte par ligne ; puis chaque lumière, dans l'ordre, sur le seul carré qui l'entoure.
+    // (Avant, chaque pixel de l'écran mesurait sa distance aux neuf lumières : un million de calculs par image, pour la même image.)
+    const s32 = seulement ? null : vue32(sortie);
     for (let y = 0; y < H; y++) {
-      const fond = melanger(rgb('#060a24'), rgb('#161c4a'), y / H);
-      for (let x = 0; x < W; x++) {
-        if (seulement && !seulement(x, y)) continue;
-        let c: Rgb = fond;
-        for (const l of LUMIERES_FLOUES) {
-          const d = Math.hypot(x - l.x, y - (l.y + derive)) / l.r;
-          if (d < 1 && bayer(x, y) < 0.5 * (1 - d ** 4)) c = l.t;
+      const fond = FOND_DES_LUMIERES[y];
+      if (s32) s32.fill(emballer(fond, sortie), y * W, (y + 1) * W);
+      else for (let x = 0; x < W; x++) if (!seulement || seulement(x, y)) poser(x, y, fond);
+    }
+    for (const l of LUMIERES_FLOUES) {
+      const cy = l.y + derive;
+      const y0 = Math.max(0, Math.ceil(cy - l.r));
+      const y1 = Math.min(H - 1, Math.floor(cy + l.r));
+      const x0 = Math.max(0, l.x - l.r);
+      const x1 = Math.min(W - 1, l.x + l.r);
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          if (seulement && !seulement(x, y)) continue;
+          const d = Math.hypot(x - l.x, y - cy) / l.r;
+          if (d < 1 && bayer(x, y) < 0.5 * (1 - d ** 4)) poser(x, y, l.t);
         }
-        poser(x, y, c);
       }
     }
   }
@@ -416,8 +462,11 @@ export class RenduDeLaBouteille {
         if (ligne) c = C.ligne;
         if (px === F.marge) c = C.marge;
         if (px === 0 || px === F.largeur - 1) c = C.bord;
-        const tache = dansLaTache(x, y);
-        if (tache > 0.95 && tache < 1.15) c = C.aureole;
+        // L'auréole borde la tache : loin d'elle (plus de deux fois et demie ses rayons), inutile de la mesurer.
+        if (Math.abs(x - xTache) <= LOIN_DE_LA_TACHE * TACHE.rx && Math.abs(y - yTache) <= LOIN_DE_LA_TACHE * TACHE.ry) {
+          const tache = dansLaTache(x, y);
+          if (tache > 0.95 && tache < 1.15) c = C.aureole;
+        }
         poser(x, y, c);
       }
     }

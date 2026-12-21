@@ -1,10 +1,11 @@
 import { H, W } from '../config';
 import { FEUILLE, type LigneEcrite, SIGNATURE, TACHE, hautDeLigne } from '../bouteille/lettre';
-import { COULEURS_FEUILLE } from '../bouteille/rendu';
+import { COULEURS_FEUILLE, LOIN_DE_LA_TACHE } from '../bouteille/rendu';
 import { glyphPixels } from '../gfx/glyphs';
 import { type Lutin, type Poser, poserLutin } from '../gfx/lutin';
 import { melanger } from '../gfx/copper';
 import { bayer, rgb } from '../gfx/palette';
+import { emballer, vue32 } from '../gfx/tampon';
 import { bruit } from '../ouverture/givre';
 import { poseur, repere, tracer } from '../vectoriel/moteur';
 import {
@@ -72,7 +73,7 @@ export class RenduDeLaSecondeLettre {
 
   dessiner(t: number, sortie: Uint8ClampedArray | Uint8Array): void {
     const poser = poseur(sortie, W, H);
-    this.fond(t, poser);
+    this.fond(t, poser, sortie);
     const baisse = baisseDeLaLettre(t);
     if (baisse < H) {
       const mainsY = MAINS_Y + baisse + Math.round(Math.sin(t * 1.1) * 0.8);
@@ -94,13 +95,15 @@ export class RenduDeLaSecondeLettre {
   }
 
   /** Le matin qui se lève : un dégradé lisse, et quelques lumières douces. */
-  private fond(t: number, poser: Poser): void {
+  private fond(t: number, poser: Poser, sortie: Uint8ClampedArray | Uint8Array): void {
     const m = this.jour + (1 - this.jour) * matin(t);
     const haut = melanger(NUIT[0], JOUR[0], m);
     const bas = melanger(NUIT[1], JOUR[1], m);
+    const s32 = vue32(sortie);
     for (let y = 0; y < H; y++) {
       const ligne = melanger(haut, bas, y / (H - 1));
-      for (let x = 0; x < W; x++) poser(x, y, ligne);
+      if (s32) s32.fill(emballer(ligne, sortie), y * W, (y + 1) * W);
+      else for (let x = 0; x < W; x++) poser(x, y, ligne);
     }
     const force = 0.25 + 0.5 * m;
     for (const l of LUMIERES) {
@@ -108,11 +111,12 @@ export class RenduDeLaSecondeLettre {
       const cy = l.y * H + Math.cos(t * 0.24 + l.r) * 2;
       const r = l.r * (1 + 0.4 * m);
       for (let y = Math.max(0, Math.floor(cy - r)); y < Math.min(H, cy + r); y++) {
+        // La teinte de la ligne, une fois par ligne et non par pixel.
+        const ligne = melanger(haut, bas, y / (H - 1));
         for (let x = Math.max(0, Math.floor(cx - r)); x < Math.min(W, cx + r); x++) {
           const d = Math.hypot(x - cx, y - cy) / r;
           if (d >= 1) continue;
           const a = force * (1 - d * d) ** 2;
-          const ligne = melanger(haut, bas, y / (H - 1));
           poser(x, y, melanger(ligne, l.c, a));
         }
       }
@@ -163,8 +167,11 @@ export class RenduDeLaSecondeLettre {
         if (ligne) c = C.ligne;
         if (px === F.marge) c = C.marge;
         if (px === 0 || px === F.largeur - 1) c = C.bord;
-        const tache = dansLaTache(x, y);
-        if (tache > 0.95 && tache < 1.15) c = C.aureole;
+        // L'auréole borde la tache : loin d'elle (plus de deux fois et demie ses rayons), inutile de la mesurer.
+        if (Math.abs(x - xTache) <= LOIN_DE_LA_TACHE * TACHE.rx && Math.abs(y - yTache) <= LOIN_DE_LA_TACHE * TACHE.ry) {
+          const tache = dansLaTache(x, y);
+          if (tache > 0.95 && tache < 1.15) c = C.aureole;
+        }
         poser(x, y, c);
       }
     }

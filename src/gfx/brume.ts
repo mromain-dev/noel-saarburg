@@ -209,6 +209,8 @@ export function brume(options: OptionsDeBrume): Brume {
   const dessus = new Float32Array(W);
   /** L'épaisseur de la brume sur la ligne en cours. */
   const ligne = new Float32Array(W + 2);
+  /** La houle de chaque colonne (un sinus), refaite à chaque banc : en nombres à virgule de 64 bits, comme le calcul d'origine. */
+  const houle = new Float64Array(W + 2);
   let t = 0;
   let pasFaits = 0;
   let force = 1;
@@ -233,6 +235,8 @@ export function brume(options: OptionsDeBrume): Brume {
     const pli = champ(graine * 100 + b.graine + 50);
     dessus.fill(0);
     const glisse = tm * b.vitesse * souffle;
+    // La houle de chaque colonne ne dépend pas de la ligne : calculée une fois par banc.
+    for (let x = x0; x < x1 + 1; x += 2) houle[x] = Math.sin(tm * 0.5 + x * 0.01) * 0.05;
     for (let y = Math.max(0, z.y, Math.floor(haut) - 2); y < Math.min(H, z.y + z.h, bas); y++) {
       const profil = lisse(haut, plein, y) * (1 - lisse(bas - 14, bas, y));
       const poids = (0.6 + 0.5 * profil) * force;
@@ -242,10 +246,22 @@ export function brume(options: OptionsDeBrume): Brume {
         continue;
       }
       // La brume est douce : son épaisseur se calcule une colonne sur deux, la colonne d'entre elles prend la moyenne.
+      // Le pli se lit à hauteur fixe sur toute la ligne : sa ligne du champ se trouve une fois (le calcul de `lire`, écrit ici).
+      const py = (y * 0.03 + tm * 0.12) * CASE;
+      const pfy = py - Math.floor(py);
+      const piy = Math.floor(py) & (CH - 1);
+      const py0 = piy * CL;
+      const py1 = ((piy + 1) & (CH - 1)) * CL;
       for (let x = x0; x < x1 + 1; x += 2) {
-        const p = lire(pli, x * 0.022 + b.graine, y * 0.03 + tm * 0.12) - 0.5;
+        const px = (x * 0.022 + b.graine) * CASE;
+        const pfx = px - Math.floor(px);
+        const pix = Math.floor(px) & (CL - 1);
+        const px1 = (pix + 1) & (CL - 1);
+        const phaut = pli[py0 + pix] + (pli[py0 + px1] - pli[py0 + pix]) * pfx;
+        const pbas = pli[py1 + pix] + (pli[py1 + px1] - pli[py1 + pix]) * pfx;
+        const p = phaut + (pbas - phaut) * pfy - 0.5;
         const u = (x + glisse) * 0.03 * b.echelle + p * 1.1;
-        const v = y * 0.075 * b.echelle + p * 0.5 + Math.sin(tm * 0.5 + x * 0.01) * 0.05;
+        const v = y * 0.075 * b.echelle + p * 0.5 + houle[x];
         // Le bruit est poussé fort, puis borné : c'est lui, et non la hauteur, qui donne sa forme au banc.
         const n = borner((lire(forme, u, v) - 0.5) * 2.6 + 0.5) - 0.5;
         ligne[x] = (profil * 0.6 * densite + n * 0.95) * poids;
@@ -274,10 +290,11 @@ export function brume(options: OptionsDeBrume): Brume {
     // Moins de nappes : le seuil monte, il n'en reste que les plus épaisses.
     const seuil = 0.56 + (1 - dose) * 0.1;
     const glisse = tm * n.vitesse * souffle;
+    for (let x = x0; x < x1 + 1; x += 2) houle[x] = Math.sin(tm * 0.3 + x * 0.02) * 0.15;
     for (let y = Math.max(0, haut); y < Math.min(H, bas); y++) {
       const bord = lisse(haut, haut + 10, y) * (1 - lisse(bas - 10, bas, y)) * 3.4 * force;
       for (let x = x0; x < x1 + 1; x += 2) {
-        ligne[x] = (lire(forme, (x + glisse) * 0.018, y * 0.22 + Math.sin(tm * 0.3 + x * 0.02) * 0.15) - seuil) * bord;
+        ligne[x] = (lire(forme, (x + glisse) * 0.018, y * 0.22 + houle[x]) - seuil) * bord;
         if (x > x0) ligne[x - 1] = (ligne[x - 2] + ligne[x]) / 2;
       }
       for (let x = x0; x < x1; x++) {
