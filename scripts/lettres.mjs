@@ -72,13 +72,100 @@ function taches(img) {
   return { liste, numero };
 }
 
-function main() {
-  const o = options(process.argv.slice(2));
-  const img = lireImage(o.source);
-  const { liste, numero } = taches(img);
-  // Les poussières (quelques pixels) ne sont pas des lettres.
-  const grandes = liste.filter((t) => t.n > (img.width * img.height) / 2000);
-  // Par lignes : une tache commence une nouvelle ligne si son milieu est sous le bas de la ligne en cours.
+/** Sépare les taches quand les contours sombres se touchent : on part des cœurs clairs puis on étend sur le reste du sujet. */
+function separerParCoeurs(img, sujet) {
+  const { width: w, height: h, data } = img;
+  const coeur = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    if (!sujet[i]) continue;
+    const r = data[i * 4];
+    const g = data[i * 4 + 1];
+    if (r > 160 && g > 110) coeur[i] = 1;
+  }
+  const numero = new Int32Array(w * h);
+  const graines = [];
+  const pile = [];
+  for (let i = 0; i < w * h; i++) {
+    if (!coeur[i] || numero[i]) continue;
+    const id = graines.length + 1;
+    let n = 0;
+    numero[i] = id;
+    pile.push(i);
+    const pixels = [i];
+    while (pile.length) {
+      const k = pile.pop();
+      n++;
+      const x = k % w;
+      const y = (k - x) / w;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          const j = ny * w + nx;
+          if (coeur[j] && !numero[j]) {
+            numero[j] = id;
+            pile.push(j);
+            pixels.push(j);
+          }
+        }
+      }
+    }
+    graines.push({ id, n, pixels });
+  }
+  // On ne garde que les cœurs de taille suffisante (vrais corps de lettres).
+  const seuil = (w * h) / 2000;
+  numero.fill(0);
+  const file = [];
+  let nouveauId = 0;
+  for (const g of graines) {
+    if (g.n <= seuil) continue;
+    nouveauId++;
+    for (const p of g.pixels) {
+      numero[p] = nouveauId;
+      file.push(p);
+    }
+  }
+  // Propagation en largeur dans tout le sujet (contours sombres, houx…) jusqu'aux bords.
+  let tete = 0;
+  while (tete < file.length) {
+    const k = file[tete++];
+    const id = numero[k];
+    const x = k % w;
+    const y = (k - x) / w;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const j = ny * w + nx;
+        if (sujet[j] && !numero[j]) {
+          numero[j] = id;
+          file.push(j);
+        }
+      }
+    }
+  }
+  const liste = [];
+  for (let id = 1; id <= nouveauId; id++) {
+    liste.push({ x0: w, y0: h, x1: -1, y1: -1, n: 0, id });
+  }
+  for (let i = 0; i < w * h; i++) {
+    const id = numero[i];
+    if (!id) continue;
+    const t = liste[id - 1];
+    const x = i % w;
+    const y = (i - x) / w;
+    t.n++;
+    if (x < t.x0) t.x0 = x;
+    if (x > t.x1) t.x1 = x;
+    if (y < t.y0) t.y0 = y;
+    if (y > t.y1) t.y1 = y;
+  }
+  return { liste, numero };
+}
+
+function regrouperEnLignes(grandes) {
   grandes.sort((a, b) => a.y0 + a.y1 - (b.y0 + b.y1));
   const lignes = [];
   for (const t of grandes) {
@@ -87,10 +174,40 @@ function main() {
     else lignes.push([t]);
   }
   for (const l of lignes) l.sort((a, b) => a.x0 - b.x0);
+  return lignes;
+}
+
+function main() {
+  const o = options(process.argv.slice(2));
+  const img = lireImage(o.source);
+  let { liste, numero } = taches(img);
+  // Les poussières (quelques pixels) ne sont pas des lettres.
+  let grandes = liste.filter((t) => t.n > (img.width * img.height) / 2000);
+  let lignes = regrouperEnLignes(grandes);
+
   const mots = o.texte.split(/\s+/);
-  const attendu = mots.map((m) => m.length);
+  const attenduMulti = mots.map((m) => m.length);
+  const totalAttendu = attenduMulti.reduce((a, b) => a + b, 0);
+  const correspond = (ls) => {
+    const tr = ls.map((l) => l.length);
+    return JSON.stringify(attenduMulti) === JSON.stringify(tr) || (ls.length === 1 && tr[0] === totalAttendu);
+  };
+
+  if (!correspond(lignes)) {
+    const sujet = new Uint8Array(img.width * img.height);
+    for (let i = 0; i < img.width * img.height; i++) {
+      sujet[i] = estMagenta(img.data[i * 4], img.data[i * 4 + 1], img.data[i * 4 + 2]) ? 0 : 1;
+    }
+    ({ liste, numero } = separerParCoeurs(img, sujet));
+    grandes = liste.filter((t) => t.n > (img.width * img.height) / 2000);
+    lignes = regrouperEnLignes(grandes);
+  }
+
   const trouve = lignes.map((l) => l.length);
-  if (JSON.stringify(attendu) !== JSON.stringify(trouve)) throw new Error(`Lettres trouvées par ligne : ${trouve.join(', ')} ; attendues : ${attendu.join(', ')}`);
+  if (!correspond(lignes)) {
+    throw new Error(`Lettres trouvées par ligne : ${trouve.join(', ')} ; attendues : ${attenduMulti.join(', ')} (ou ${totalAttendu} sur une ligne)`);
+  }
+  const lettresParLigne = lignes.length === 1 && mots.length > 1 ? [mots.join('')] : mots;
 
   // L'échelle : le logo entier fait `largeur` pixels de large.
   const toutes = lignes.flat();
@@ -133,7 +250,7 @@ function main() {
           px.push(n * 2 >= total ? [r / n, g / n, b / n] : null);
         }
       }
-      reduites.push({ lettre: mots[li][ci], ligne: li, x, y, largeur, hauteur, px });
+      reduites.push({ lettre: lettresParLigne[li][ci], ligne: li, x, y, largeur, hauteur, px });
     }),
   );
 

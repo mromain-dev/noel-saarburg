@@ -1,0 +1,114 @@
+{
+  "largeur": 260,
+  "hauteur": 48,
+  "lettres": [
+    {
+      "lettre": "T",
+      "ligne": 0,
+      "x": 0,
+      "y": 11,
+      "largeur": 24,
+      "hauteur": 36,
+      "fichier": "lettre-00.png"
+    },
+    {
+      "lettre": "H",
+      "ligne": 0,
+      "x": 22,
+      "y": 14,
+      "largeur": 25,
+      "hauteur": 33,
+      "fichier": "lettre-01.png"
+    },
+    {
+      "lettre": "I",
+      "ligne": 0,
+      "x": 44,
+      "y": 14,
+      "largeur": 12,
+      "hauteur": 33,
+      "fichier": "lettre-02.png"
+    },
+    {
+      "lettre": "S",
+      "ligne": 0,
+      "x": 53,
+      "y": 13,
+      "largeur": 22,
+      "hauteur": 34,
+      "fichier": "lettre-03.png"
+    },
+    {
+      "lettre": "O",
+      "ligne": 0,
+      "x": 75,
+      "y": 0,
+      "largeur": 30,
+      "hauteur": 48,
+      "fichier": "lettre-04.png"
+    },
+    {
+      "lettre": "L",
+      "ligne": 0,
+      "x": 103,
+      "y": 14,
+      "largeur": 20,
+      "hauteur": 33,
+      "fichier": "lettre-05.png"
+    },
+    {
+      "lettre": "D",
+      "ligne": 0,
+      "x": 120,
+      "y": 14,
+      "largeur": 24,
+      "hauteur": 33,
+      "fichier": "lettre-06.png"
+    },
+    {
+      "lettre": "D",
+      "ligne": 0,
+      "x": 147,
+      "y": 11,
+      "largeur": 27,
+      "hauteur": 36,
+      "fichier": "lettre-07.png"
+    },
+    {
+      "lettre": "R",
+      "ligne": 0,
+      "x": 171,
+      "y": 14,
+      "largeur": 25,
+      "hauteur": 33,
+      "fichier": "lettre-08.png"
+    },
+    {
+      "lettre": "E",
+      "ligne": 0,
+      "x": 192,
+      "y": 14,
+      "largeur": 21,
+      "hauteur": 33,
+      "fichier": "lettre-09.png"
+    },
+    {
+      "lettre": "A",
+      "ligne": 0,
+      "x": 210,
+      "y": 14,
+      "largeur": 26,
+      "hauteur": 33,
+      "fichier": "lettre-10.png"
+    },
+    {
+      "lettre": "M",
+      "ligne": 0,
+      "x": 232,
+      "y": 14,
+      "largeur": 28,
+      "hauteur": 33,
+      "fichier": "lettre-11.png"
+    }
+  ]
+}
