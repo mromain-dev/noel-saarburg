@@ -8,6 +8,7 @@ import { FIL, type Halte } from '../jeu/progression';
 import { type EtatDuPassage, avancer, etatDuPassage, inviteDuPassage, planDuPassage } from '../passage/passage';
 import { aUnRegard, imageDeLaChambre, planDuRegard } from '../passage/regard';
 import { RenduDuPassage } from '../passage/rendu';
+import { SEQUENCE_DE_RETOUR } from '../sequence/sequences/retours';
 import { existe, lancer } from './fil';
 
 /**
@@ -27,6 +28,7 @@ export class PassageScene extends Phaser.Scene {
   private ctx!: CanvasRenderingContext2D;
   private pixels!: ImageData;
   private vers: Halte = 'relais';
+  private capture?: Uint8ClampedArray;
 
   constructor() {
     super('passage');
@@ -34,12 +36,13 @@ export class PassageScene extends Phaser.Scene {
 
   private de: Halte = 'route-1';
 
-  init(data: { de?: Halte; vers?: Halte }): void {
+  init(data: { de?: Halte; vers?: Halte; capture?: Uint8ClampedArray }): void {
     // Seul (adresse terminée par #passage) : de la route vers le relais ; `?de=etangs#passage` part d'une autre halte, vers la suivante du fil.
     const voulue = new URLSearchParams(location.search).get('de') as Halte | null;
     const de = data?.de ?? (voulue && FIL.includes(voulue) && voulue !== 'fin' ? voulue : 'route-1');
     this.de = de;
     this.vers = data?.vers ?? (data?.de ? 'relais' : FIL[FIL.indexOf(de) + 1]);
+    this.capture = data?.capture;
     // Pour Noël, la chambre se voit en image fixe (assets/chambre/) : le regard a lieu dès que ses images sont là.
     const chambreEnImage = this.textures.exists('chambre-choses');
     this.etat = etatDuPassage(planDuPassage(this.de, this.vers, { existe, chambreEnImage }));
@@ -64,6 +67,11 @@ export class PassageScene extends Phaser.Scene {
   }
 
   create(): void {
+    const retour = SEQUENCE_DE_RETOUR[this.de];
+    if (retour && !new URLSearchParams(location.search).has('regard')) {
+      this.scene.start('sequence', { nom: retour, vers: this.vers, capture: this.capture, musiqueContinue: true });
+      return;
+    }
     this.horloge = new PasFixe(PAS);
     this.appui = false;
     this.padAvant = true;

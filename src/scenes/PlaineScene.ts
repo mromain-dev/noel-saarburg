@@ -73,6 +73,7 @@ export class PlaineScene extends Phaser.Scene {
   /** L'écran « Guru Meditation » est devant : la plaine ne le relance pas. */
   private guruLance = false;
   private finie = false;
+  private captureFin?: Uint8ClampedArray;
   private etatMusique: EtatMusiqueDeLaPlaine = musiqueNeuve();
   private ordreDeReprise = 0;
   /** Le temps moyen de calcul d'une image, en millisecondes, et le plus long depuis le début. */
@@ -94,6 +95,7 @@ export class PlaineScene extends Phaser.Scene {
     this.touches.clear();
     this.guruLance = false;
     this.finie = false;
+    this.captureFin = undefined;
     this.etatMusique = musiqueNeuve();
     this.ordreDeReprise = 0;
     this.tempsDeLImage = 0;
@@ -242,7 +244,7 @@ export class PlaineScene extends Phaser.Scene {
     if (e.mode === 'fini') {
       if (!this.finie) {
         this.finie = true;
-        halteFinie(this, 'plaine');
+        halteFinie(this, 'plaine', this.captureFin);
       }
       return;
     }
@@ -305,6 +307,9 @@ export class PlaineScene extends Phaser.Scene {
   private dessiner(): void {
     const t0 = performance.now();
     this.rendu.dessiner(this.mots, this.horloge.fraction);
+    if (this.etat.moment === AUBE && this.etat.dansLeMoment >= MOMENTS[AUBE].duree - 102 && !this.captureFin) {
+      this.captureFin = new Uint8ClampedArray(this.pixels.data);
+    }
     const t = performance.now() - t0;
     this.tempsDeLImage = this.tempsDeLImage * 0.95 + t * 0.05;
     if (t > this.tempsLePlusLong && this.etat.pas > 10) this.tempsLePlusLong = t;

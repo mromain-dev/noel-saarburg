@@ -74,6 +74,7 @@ export class EvasionScene extends Phaser.Scene {
   /** L'écran « Guru Meditation » est devant : le vol ne le relance pas. */
   private guruLance = false;
   private finie = false;
+  private captureFin?: Uint8ClampedArray;
   /** Où en est la musique du vol, et ce que la musique entend des événements du pas (gardés : un pas ne crée rien). */
   private son: EtatMusiqueDuVol = musiqueNeuve();
   private readonly ecoute: EvenementsEcoutes = { contient: (ev) => aSignale(this.etat, ev) };
@@ -96,6 +97,7 @@ export class EvasionScene extends Phaser.Scene {
     this.touches.clear();
     this.guruLance = false;
     this.finie = false;
+    this.captureFin = undefined;
     this.tempsDeLImage = 0;
     this.tempsLePlusLong = 0;
     this.etat = volNeuf(graine, (LES_TEMPS as readonly string[]).includes(temps ?? '') ? (temps as Temps) : 'sortie');
@@ -221,7 +223,7 @@ export class EvasionScene extends Phaser.Scene {
       envolee(e);
       if (!this.finie && e.pasDuTemps - DUREE.ciel >= APRES_LA_FIN) {
         this.finie = true;
-        halteFinie(this, 'evasion');
+        halteFinie(this, 'evasion', this.captureFin);
       }
       return;
     }
@@ -258,6 +260,9 @@ export class EvasionScene extends Phaser.Scene {
   private dessiner(): void {
     const t0 = performance.now();
     this.rendu.dessiner(this.mots, this.horloge.fraction);
+    if (this.etat.mode === 'fini' && this.etat.pasDuTemps - DUREE.ciel >= 45 && !this.captureFin) {
+      this.captureFin = new Uint8ClampedArray(this.pixels.data);
+    }
     const t = performance.now() - t0;
     this.tempsDeLImage = this.tempsDeLImage * 0.95 + t * 0.05;
     if (t > this.tempsLePlusLong && this.etat.pas > 10) this.tempsLePlusLong = t;

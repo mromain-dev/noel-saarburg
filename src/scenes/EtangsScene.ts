@@ -37,6 +37,7 @@ export class EtangsScene extends Phaser.Scene {
   private readonly doigtsPoses: Doigt[] = [];
   private readonly enfantALEcran: Doigt = { x: 0, y: 0 };
   private finie = false;
+  private captureFin?: Uint8ClampedArray;
   /** La valse des étangs (src/etangs/musique.ts) : lancée au premier pas, éteinte à la fin. */
   private valse: EtatDeLaValse = valseNeuve();
   private surcouche!: Phaser.Textures.CanvasTexture;
@@ -63,6 +64,7 @@ export class EtangsScene extends Phaser.Scene {
     this.memoire = memoireDeGlisse();
     this.touches.clear();
     this.finie = false;
+    this.captureFin = undefined;
     this.valse = valseNeuve();
     this.etat = etatDeDepart(graine, reglages);
     const etangDemande = Number(params.get('etang'));
@@ -172,7 +174,7 @@ export class EtangsScene extends Phaser.Scene {
       if (!this.finie) {
         this.finie = true;
         audio.arreterLeDerapage();
-        halteFinie(this, 'etangs');
+        halteFinie(this, 'etangs', this.captureFin);
       }
       return;
     }
@@ -205,6 +207,9 @@ export class EtangsScene extends Phaser.Scene {
   private dessiner(): void {
     const t0 = performance.now();
     this.rendu.dessiner(this.mots, this.horloge.fraction);
+    if (this.etat.fini && this.etat.pasDeLaFin >= DUREE_DE_LA_FIN - 62 && !this.captureFin) {
+      this.captureFin = new Uint8ClampedArray(this.pixels.data);
+    }
     const t = performance.now() - t0;
     this.tempsDeLImage = this.tempsDeLImage * 0.95 + t * 0.05;
     if (t > this.tempsLePlusLong && this.etat.pas > 10) this.tempsLePlusLong = t;

@@ -44,11 +44,11 @@ export function lancer(scene: Phaser.Scene, halte: Halte): void {
  * Une halte vient d'être finie : la partie avance (en sautant ce qui n'a pas d'écran), elle est gardée,
  * puis le passage mène à la halte suivante. La route courue d'une traite finit toutes ses étapes.
  */
-export function halteFinie(scene: Phaser.Scene, halte: Halte): void {
+export function halteFinie(scene: Phaser.Scene, halte: Halte, capture?: Uint8ClampedArray): void {
   const avant = reprendre();
   const apres = finirJusqua(avant, halte, existe);
   if (apres.rang !== avant.rang) garder(apres);
-  scene.scene.start('passage', { de: halte, vers: suivante(halte, existe) });
+  scene.scene.start('passage', { de: halte, vers: suivante(halte, existe), capture });
 }
 
 /** CONTINUER, à l'écran titre : reprend la partie gardée, à la première halte qui a son écran. */

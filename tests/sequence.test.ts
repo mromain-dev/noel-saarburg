@@ -8,6 +8,7 @@ import { type PadState } from '../src/input/gamepad';
 import { lireLesActions, memoireNeuve } from '../src/input/actions';
 import { SEQUENCE_DEMO, sequenceParNom } from '../src/sequence/catalogue';
 import { SEQUENCE_ARRIVEE } from '../src/sequence/sequences/arrivee';
+import { RETOUR_ETANGS, RETOUR_EVASION, RETOUR_PLAINE, SEQUENCE_DE_RETOUR } from '../src/sequence/sequences/retours';
 import {
   FENETRE_DOUBLE_APPUI,
   GARDE_DEBUT,
@@ -287,6 +288,76 @@ describe('S1 : l’arrivée (arrivee.ts)', () => {
       expect(maxCouleursParLigne(pixels, W, H), `vrai plan ${rang} pas ${pas}`).toBeLessThanOrEqual(COULEURS_MAX);
       renduVide.dessiner(e, pixels);
       expect(maxCouleursParLigne(pixels, W, H), `vide plan ${rang} pas ${pas}`).toBeLessThanOrEqual(COULEURS_MAX);
+    }
+  });
+});
+
+describe('S4, S5 et S6 : les retours (retours.ts)', () => {
+  const retours: [Sequence, string, string, string][] = [
+    [RETOUR_ETANGS, 'retours/etangs', 'IL A RI. TU AS ENTENDU ?', 'chat/coeur-demi'],
+    [RETOUR_PLAINE, 'retours/plaine', 'IL DORT. PARLE BAS.', 'chat/couche'],
+    [RETOUR_EVASION, 'retours/evasion', 'ENCORE UN PEU. JE GARDE LA PLACE.', 'chat/dos'],
+  ];
+
+  it('associe chaque épreuve de Noël à sa séquence de retour', () => {
+    expect(SEQUENCE_DE_RETOUR).toEqual({
+      etangs: 'retour-etangs',
+      plaine: 'retour-plaine',
+      evasion: 'retour-evasion',
+    });
+  });
+
+  it('joue S4, S5 et S6 jusqu’au bout avec les bonnes commandes et leurs lignes exactes', () => {
+    for (const [seq, , ligne] of retours) {
+      const auto = jouerAvec(seq, () => false);
+      expect(auto.plans).toEqual(['fragment', 'chambre', 'regard']);
+      expect(auto.pas).toBe(700);
+      expect(auto.sons).toEqual(['cloche']);
+      verifierTextesSequence(seq, [ligne]);
+
+      const memClavier = memoireNeuve();
+      expect(
+        jouerAvec(seq, (pas) => lireLesActions(memClavier, pas % 40 === 15 ? ['Space'] : [], PAD_REPOS, null).includes('agir')).pas,
+      ).toBeLessThan(180);
+      const memPad = memoireNeuve();
+      expect(
+        jouerAvec(seq, (pas) => lireLesActions(memPad, [], pas % 40 === 15 ? { ...PAD_REPOS, south: true } : PAD_REPOS, null).includes('agir')).pas,
+      ).toBeLessThan(180);
+      const memDoigt = memoireNeuve();
+      expect(jouerAvec(seq, (pas) => lireLesActions(memDoigt, [], PAD_REPOS, pas % 40 === 15 ? 'agir' : null).includes('agir')).pas).toBeLessThan(180);
+    }
+  });
+
+  it('reste sous 256 couleurs par ligne avec vraies images, capture factice et remplacement', () => {
+    const captureRgba = new Uint8ClampedArray(W * H * 4);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const o = (y * W + x) * 4;
+        captureRgba[o] = (x * 2) % 256;
+        captureRgba[o + 1] = (y * 3) % 256;
+        captureRgba[o + 2] = 180;
+        captureRgba[o + 3] = 255;
+      }
+    }
+    const pixels = new Uint8ClampedArray(W * H * 4);
+    for (const [seq, img, , pose] of retours) {
+      const banque = chargerBanque([img], [pose, 'chat/trois-quarts', 'chat/tete-gauche']);
+      const renduVrai = new RenduDeSequence({ ...banque, capture: { rgba: captureRgba, largeur: W, hauteur: H } });
+      const renduVide = new RenduDeSequence({ images: {}, lutins: {} });
+      const e = etatDeSequence(seq);
+      for (const [rang, pas] of [
+        [0, 100],
+        [1, 80],
+        [1, 240],
+        [2, 45],
+      ] as const) {
+        e.rang = rang;
+        e.pas = pas;
+        renduVrai.dessiner(e, pixels);
+        expect(maxCouleursParLigne(pixels, W, H), `${seq.nom} vrai ${rang}:${pas}`).toBeLessThanOrEqual(COULEURS_MAX);
+        renduVide.dessiner(e, pixels);
+        expect(maxCouleursParLigne(pixels, W, H), `${seq.nom} vide ${rang}:${pas}`).toBeLessThanOrEqual(COULEURS_MAX);
+      }
     }
   });
 });
