@@ -27,6 +27,7 @@ import { type Bascule, type Consigne, FONDUS, MORCEAUX, avancerLaBascule, bascul
 import palette from '../../assets/marche/marche.palette.json';
 import type { DonneesDuGuru } from './GuruScene';
 import { halteFinie } from './fil';
+import { brancherLaPause } from './pause';
 
 /** La palette de la pièce de l'enfant, si son image existe. */
 const PALETTE_DE_LA_PIECE = import.meta.glob<{ palette: string[] }>('../../assets/ville/piece.palette.json', { eager: true, import: 'default' });
@@ -167,22 +168,27 @@ export class VilleScene extends Phaser.Scene {
     });
     this.toucherBref = null;
     // Après l'écran « Guru Meditation » : Peter reprend sur la place ; les touches enfoncées pendant la défaite sont oubliées.
+    // Après la pause (ou le réglage de la manette), la ville reprend telle quelle, sa musique aussi.
     const reprise = () => {
       this.touches.clear();
       this.memoire = memoireNeuve();
       this.flecheBreve = 0;
       this.rendu.flecheTenue = null;
       this.horloge = new PasFixe(PAS);
-      if (this.etat.mode === 'defaite') reprendre(this.etat);
+      if (this.etat.mode === 'defaite') {
+        reprendre(this.etat);
+        // La nuit revient, au motif où la ville s'était tue.
+        this.suivreLaMusique(reprendreLaBascule(this.bascule));
+      }
       this.guruLance = false;
-      // La nuit revient, au motif où la ville s'était tue.
-      this.suivreLaMusique(reprendreLaBascule(this.bascule));
     };
     this.events.on(Phaser.Scenes.Events.RESUME, reprise);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.RESUME, reprise));
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       this.toucherBref = actionDuToucher(this.etat.mode, Math.floor(p.x) - this.decalageDuToucher(), Math.floor(p.y));
     });
+    // Échap, P, Start ou le bouton pause : le menu de la pause passe devant (src/scenes/pause.ts).
+    brancherLaPause(this, () => !this.guruLance && this.etat.mode !== 'defaite' && this.etat.mode !== 'fini');
     // La nuit, en fondu enchaîné avec la musique d'avant (celle de la bouteille).
     this.suivreLaMusique({ jouer: 'nuit', fondu: FONDUS.entree });
     this.dessiner();

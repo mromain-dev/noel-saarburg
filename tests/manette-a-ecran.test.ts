@@ -127,6 +127,10 @@ describe('la place des commandes', () => {
         const f = p.poignee;
         expect(f.x >= 0 && f.y >= 0 && f.x + f.l <= vw + 0.01 && f.y + f.h <= vh + 0.01, `${ici} (flocon)`).toBe(true);
         for (const r of [...toutes, z]) expect(seCroisent(f, r), `${ici} (flocon)`).toBe(false);
+        // Le bouton pause : dans la fenêtre, sur aucune commande, ni sur la zone du pouce, ni sur le flocon.
+        const pa = p.pause;
+        expect(pa.x >= 0 && pa.y >= 0 && pa.x + pa.l <= vw + 0.01 && pa.y + pa.h <= vh + 0.01, `${ici} (pause)`).toBe(true);
+        for (const r of [...toutes, z, f]) expect(seCroisent(pa, r), `${ici} (pause)`).toBe(false);
         // La croix, au moins aussi agrandie que les boutons.
         expect(p.echelleCroix, ici).toBeGreaterThanOrEqual(p.echelle);
         // Assez gros pour un pouce : la croix fait 70 pixels CSS au moins, un bouton 36.

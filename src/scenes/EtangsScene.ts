@@ -15,6 +15,7 @@ import { pollPads, rumble } from '../input/gamepad';
 import { DISPOSITIONS } from '../input/manetteAEcran';
 import { montrerLaManetteAEcran } from '../input/manetteAEcranPage';
 import { halteFinie } from './fil';
+import { brancherLaPause } from './pause';
 
 /**
  * Les étangs gelés (docs/etangs.md), en isométrique : trois tableaux de cases en losange, les treize étoiles.
@@ -96,13 +97,6 @@ export class EtangsScene extends Phaser.Scene {
     // Le clavier se lit par place de touche (AZERTY et QWERTY jouent pareil).
     const bas = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement) return;
-      if (e.code === 'Escape') {
-        if (this.horloge.arretee) return;
-        this.horloge.arreter();
-        musique.arreter(FONDUS.sortie);
-        this.scene.start('menu');
-        return;
-      }
       this.touches.add(e.code);
       if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
     };
@@ -117,6 +111,16 @@ export class EtangsScene extends Phaser.Scene {
       window.removeEventListener('keyup', haut);
       window.removeEventListener('blur', perdu);
     });
+    // Après la pause (ou le réglage de la manette) : les touches tenues pendant ce temps sont oubliées.
+    const reprise = () => {
+      this.touches.clear();
+      this.memoire = memoireDeGlisse();
+      this.horloge = new PasFixe(PAS);
+    };
+    this.events.on(Phaser.Scenes.Events.RESUME, reprise);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.RESUME, reprise));
+    // Échap, P, Start ou le bouton pause : le menu de la pause passe devant (src/scenes/pause.ts).
+    brancherLaPause(this, () => !this.etat.fini);
     this.dessiner();
   }
 

@@ -47,6 +47,7 @@ import { AUBE, MOMENTS } from '../plaine/veilles';
 import { defaiteDeLaPlaine } from './defaiteDeLaPlaine';
 import palette from '../../assets/marche/marche.palette.json';
 import { halteFinie } from './fil';
+import { brancherLaPause } from './pause';
 import type { DonneesDuGuru } from './GuruScene';
 
 /**
@@ -125,13 +126,6 @@ export class PlaineScene extends Phaser.Scene {
     const bas = (e: KeyboardEvent) => {
       // Pendant l'écran « Guru Meditation », la plaine attend en pause : ses touches ne comptent pas.
       if (this.guruLance) return;
-      if (e.code === 'Escape') {
-        if (this.horloge.arretee) return;
-        this.horloge.arreter();
-        musique.arreter(0.5);
-        this.scene.start('menu');
-        return;
-      }
       this.touches.add(e.code);
       if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
     };
@@ -150,12 +144,17 @@ export class PlaineScene extends Phaser.Scene {
       this.touches.clear();
       this.memoire = memoireDesCommandes();
       this.horloge = new PasFixe(PAS);
-      if (this.etat.mode === 'defaite') reprendre(this.etat);
+      // Après la pause (ou le réglage de la manette), la plaine reprend telle quelle, sa musique aussi.
+      if (this.etat.mode === 'defaite') {
+        reprendre(this.etat);
+        this.suivreLaMusique(reprendreLaMusique(this.etatMusique));
+      }
       this.guruLance = false;
-      this.suivreLaMusique(reprendreLaMusique(this.etatMusique));
     };
     this.events.on(Phaser.Scenes.Events.RESUME, reprise);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.RESUME, reprise));
+    // Échap, P, Start ou le bouton pause : le menu de la pause passe devant (src/scenes/pause.ts).
+    brancherLaPause(this, () => !this.guruLance && this.etat.mode === 'jeu');
     this.dessiner();
     this.suivreLaMusique(CONSIGNE_ENTREE);
   }

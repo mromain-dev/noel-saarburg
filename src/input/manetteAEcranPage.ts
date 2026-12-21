@@ -155,6 +155,8 @@ let reglages: Reglages = {};
 let reglage: Reglage | null = null;
 /** Le flocon qu'on tient une seconde pour régler la manette. */
 let poignee: HTMLCanvasElement | null = null;
+/** Le bouton pause, deux barres de givre à côté du flocon : il tient le bouton Start de la manette. */
+let boutonPause: HTMLCanvasElement | null = null;
 /** Le voile du réglage, qui prend les doigts, et ses deux plaques. */
 let voile: HTMLDivElement | null = null;
 
@@ -242,6 +244,14 @@ function placer(_place: PlaceDeLaManette | null): void {
     s.width = `${places.poignee.l}px`;
     s.height = `${places.poignee.h}px`;
     // Le flocon se cache pendant le réglage : les plaques OK et COMME AVANT le remplacent.
+    s.display = reglage ? 'none' : 'block';
+  }
+  if (boutonPause) {
+    const s = boutonPause.style;
+    s.left = `${places.pause.x}px`;
+    s.top = `${places.pause.y}px`;
+    s.width = `${places.pause.l}px`;
+    s.height = `${places.pause.h}px`;
     s.display = reglage ? 'none' : 'block';
   }
   const croise = (a: Rect) => a.x < jeuRect.x + jeuRect.l && jeuRect.x < a.x + a.l && a.y < jeuRect.y + jeuRect.h && jeuRect.y < a.y + a.h;
@@ -541,6 +551,42 @@ function construire(d: Disposition): void {
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave'] as const) flocon.addEventListener(ev, lacherLeFlocon);
   dessinerLeFlocon(false);
   calque.appendChild(flocon);
+
+  // Le bouton pause : tenu, il tient le bouton Start de la manette, que l'épreuve lit (src/scenes/pause.ts).
+  boutonPause = toile(POIGNEE, POIGNEE);
+  const pause = boutonPause;
+  const dessinerLaPause = (allume: boolean) => peindre(pause, (x, y) => (dansLaPause(x, y) ? [allume ? OR : GIVRE, allume ? 255 : 150] : null));
+  // Un toucher très bref (posé et levé dans la même image) doit compter : le bouton reste tenu un dixième de seconde au moins.
+  let poseA = 0;
+  let relache = 0;
+  pause.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (reglage) return;
+    window.clearTimeout(relache);
+    poseA = performance.now();
+    dessinerLaPause(true);
+    tenirLeBouton('start', true);
+    vibrer();
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave'] as const)
+    pause.addEventListener(ev, () => {
+      window.clearTimeout(relache);
+      relache = window.setTimeout(() => {
+        tenirLeBouton('start', false);
+        dessinerLaPause(false);
+      }, Math.max(0, 100 - (performance.now() - poseA)));
+    });
+  dessinerLaPause(false);
+  calque.appendChild(pause);
+}
+
+/** Deux barres dans un rond, comme sur un magnétophone, dans un carré de POIGNEE. */
+function dansLaPause(x: number, y: number): boolean {
+  const c = (POIGNEE - 1) / 2;
+  const r = Math.hypot(x - c, y - c);
+  // Le rond, d'un pixel.
+  if (r > c - 0.6 && r < c + 0.4) return true;
+  return y >= 3 && y <= POIGNEE - 4 && (x === 3 || x === 4 || x === POIGNEE - 5 || x === POIGNEE - 4);
 }
 
 /** Un flocon à six branches, en pixels, dans un carré de POIGNEE. */

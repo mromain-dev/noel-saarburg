@@ -18,8 +18,8 @@ import type { PadState } from './gamepad';
  */
 export type GenreDeCroix = 'quatre' | 'huit' | 'horizontale';
 
-/** Le bouton de la manette que chaque bouton à l'écran tient (« down » : le bas de la croix). */
-export type ToucheAEcran = 'south' | 'west' | 'north' | 'east' | 'down';
+/** Le bouton de la manette que chaque bouton à l'écran tient (« down » : le bas de la croix ; « start » : le bouton pause). */
+export type ToucheAEcran = 'south' | 'west' | 'north' | 'east' | 'down' | 'start';
 
 export interface BoutonAEcran {
   touche: ToucheAEcran;
@@ -125,6 +125,8 @@ export interface Places {
   boutons: Rect[];
   /** Le flocon qu'on tient une seconde pour régler la manette : dans un coin, hors des commandes. */
   poignee: Rect;
+  /** Le bouton pause, deux barres de givre : à côté du flocon, sinon dans un autre coin. Il tient le bouton Start. */
+  pause: Rect;
   /** La taille retenue du réglage du joueur (1 : celle de départ) ; plus petite que demandée si la fenêtre manque de place. */
   taille?: number;
 }
@@ -187,7 +189,7 @@ export function placerLesCommandes(vw: number, vh: number, dpr: number, jeu: Rec
       const haut = borne(vh * 0.62 - total / 2, MARGE, vh - MARGE - total);
       const bx = jeu.x + jeu.l + (droite - bl) / 2;
       const boutons = d.boutons.map((_, i) => ({ x: bx, y: haut + total - bh - i * (bh + MARGE), l: bl, h: bh }));
-      return { place: 'bandes', echelle: s, echelleCroix: sc, croix, zoneCroix, boutons, poignee: placerLaPoignee(vw, vh, s, [croix, zoneCroix, ...boutons]) };
+      return { place: 'bandes', echelle: s, echelleCroix: sc, croix, zoneCroix, boutons, ...placerLeSysteme(vw, vh, s, [croix, zoneCroix, ...boutons]) };
     }
   }
 
@@ -236,7 +238,7 @@ export function placerLesCommandes(vw: number, vh: number, dpr: number, jeu: Rec
       const decale = rangee % 2 === 1 && colonnes === 2 ? (bl + MARGE) / 2 : 0;
       return { x: vw - MARGE * 2 - bl - col * (bl + MARGE) - decale, y: bas - bh - rangee * (bh + MARGE), l: bl, h: bh };
     });
-    return { place: 'par-dessus', echelle: s, echelleCroix: sc, croix, zoneCroix, boutons, poignee: placerLaPoignee(vw, vh, s, [croix, zoneCroix, ...boutons], zoneCroix) };
+    return { place: 'par-dessus', echelle: s, echelleCroix: sc, croix, zoneCroix, boutons, ...placerLeSysteme(vw, vh, s, [croix, zoneCroix, ...boutons], zoneCroix) };
   }
 
   if (dessous >= 60) {
@@ -272,7 +274,7 @@ export function placerLesCommandes(vw: number, vh: number, dpr: number, jeu: Rec
     });
     const bord = Math.min(...boutons.map((b) => b.x));
     const zoneCroix = { x: 0, y: zy, l: (croix.x + cl + bord) / 2, h: vh - zy };
-    return { place: 'dessous', echelle: s, echelleCroix: sc, croix, zoneCroix, boutons, poignee: placerLaPoignee(vw, vh, s, [croix, zoneCroix, ...boutons]) };
+    return { place: 'dessous', echelle: s, echelleCroix: sc, croix, zoneCroix, boutons, ...placerLeSysteme(vw, vh, s, [croix, zoneCroix, ...boutons]) };
   }
   return null;
 }
@@ -289,6 +291,26 @@ function placerLaPoignee(vw: number, vh: number, echelle: number, occupes: reado
     { x: vw - MARGE - c, y: vh - MARGE - c, l: c, h: c },
   ];
   return coins.find((k) => !occupes.some((o) => seCroisent(k, o))) ?? coins[0];
+}
+
+/** Le flocon du réglage et le bouton pause : le flocon d'abord, puis la pause juste à sa droite, ou sous lui, sinon dans un coin libre. */
+function placerLeSysteme(vw: number, vh: number, echelle: number, occupes: readonly Rect[], auDessusDe?: Rect): { poignee: Rect; pause: Rect } {
+  const poignee = placerLaPoignee(vw, vh, echelle, occupes, auDessusDe);
+  const c = poignee.l;
+  const pris = [...occupes, poignee];
+  const places: Rect[] = [
+    { x: poignee.x + c + MARGE, y: poignee.y, l: c, h: c },
+    { x: poignee.x - c - MARGE, y: poignee.y, l: c, h: c },
+    { x: poignee.x, y: poignee.y + c + MARGE, l: c, h: c },
+    { x: poignee.x, y: poignee.y - c - MARGE, l: c, h: c },
+    { x: vw - MARGE - c, y: MARGE, l: c, h: c },
+    { x: MARGE, y: MARGE, l: c, h: c },
+    { x: vw - MARGE - c, y: vh - MARGE - c, l: c, h: c },
+    { x: MARGE, y: vh - MARGE - c, l: c, h: c },
+  ];
+  const dedans = (k: Rect) => k.x >= 0 && k.y >= 0 && k.x + k.l <= vw && k.y + k.h <= vh;
+  const pause = places.find((k) => dedans(k) && !pris.some((o) => seCroisent(k, o))) ?? places.find(dedans) ?? places[0];
+  return { poignee, pause };
 }
 
 const seCroisent = (a: Rect, b: Rect) => a.x < b.x + b.l && b.x < a.x + a.l && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -437,8 +459,8 @@ function poserALaTaille(base: Places, bon: Reglage, t: number, vw: number, vh: n
     else hh = Math.max(hh, k.y + k.h);
   }
   const zoneCroix = { x: g, y: hh, l: d - g, h: b - hh };
-  const poignee = placerLaPoignee(vw, vh, echelle, [croix, zoneCroix, ...boutons], base.place === 'par-dessus' ? zoneCroix : undefined);
-  return { place: base.place, echelle, echelleCroix, croix, zoneCroix, boutons, poignee, taille: t };
+  const systeme = placerLeSysteme(vw, vh, echelle, [croix, zoneCroix, ...boutons], base.place === 'par-dessus' ? zoneCroix : undefined);
+  return { place: base.place, echelle, echelleCroix, croix, zoneCroix, boutons, ...systeme, taille: t };
 }
 
 // ——— Ce que lit la croix ———
@@ -513,7 +535,7 @@ const virtuelle: PadState = {
   select: false,
 };
 const stick = { x: 0, y: 0 };
-const tenus: Record<ToucheAEcran, boolean> = { south: false, west: false, north: false, east: false, down: false };
+const tenus: Record<ToucheAEcran, boolean> = { south: false, west: false, north: false, east: false, down: false, start: false };
 let montree = false;
 
 function composer(): void {
@@ -527,6 +549,7 @@ function composer(): void {
   virtuelle.west = tenus.west;
   virtuelle.north = tenus.north;
   virtuelle.east = tenus.east;
+  virtuelle.start = tenus.start;
 }
 
 /** Le pouce sur la croix (voir `lireLaCroix`) ; `null` : il s'est levé. */

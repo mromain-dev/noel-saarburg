@@ -20,6 +20,7 @@ import { RenduDeLaRoute } from '../route/rendu';
 import type { DonneesDuGuru } from './GuruScene';
 import type { Halte } from '../jeu/progression';
 import { halteFinie } from './fil';
+import { brancherLaPause } from './pause';
 import { ouvrirLeBancDeLaRoute } from './bancDeLaRoute';
 
 /**
@@ -180,6 +181,9 @@ export class RouteScene extends Phaser.Scene {
     };
     this.events.on(Phaser.Scenes.Events.RESUME, reprise);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.RESUME, reprise));
+    // Échap, P, Start ou le bouton pause : le menu de la pause passe devant (src/scenes/pause.ts).
+    // Pas pendant la défaite, ni quand la fin se joue (l'éclat blanc, la grande maison).
+    brancherLaPause(this, () => !this.guruLance && (this.etat.mode === 'depart' || this.etat.mode === 'course' || this.etat.mode === 'choc'));
     this.dessiner();
   }
 
