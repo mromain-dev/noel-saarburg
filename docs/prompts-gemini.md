@@ -2052,3 +2052,58 @@ Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien net
 ### La conversion
 
 Pour Claude, à la réception. Les matières (Z1) se découpent par `npm run couches -- assets/etangs/iso-couches.json` (fait le 20 décembre : huit zones prises à l'intérieur des carrés, palette de 56 couleurs, `assets/etangs/iso.palette.json`). Retenu à l'œil : la neige, le bois et la pierre ; la glace de Gemini répétait sa fêlure sur chaque case, elle reste au code (`MATIERES_CHOISIES`, `src/etangs/rendu.ts` ; `?matieres=toutes` pour la revoir). Le décor (Z2) se découpe par `npm run couches -- assets/etangs/iso-decor-couches.json` (fait le 20 décembre : trois rangées de quatre, chaque objet à sa hauteur, sa propre palette de 72 couleurs, `assets/etangs/iso-decor.palette.json`, pour que le bois reste brun et la neige bleutée). Le bonhomme et la congère reçoivent un fin cerne bleuté, pour ne pas se perdre sur la neige ; la lanterne du poteau allume une lueur chaude, un effet calculé. Peter et l'enfant (Z3) se découpent par `npm run couches -- assets/etangs/iso-personnages-couches.json` (fait le 20 décembre : Peter en 24 de haut, l'enfant en 17, leur propre palette de 64 couleurs, `assets/etangs/iso-personnages.palette.json` ; la palette de la marche les rendait ternes, bordés de rouge). Le jeu trouve seul la flamme de la lanterne dans chaque image de Peter, pour y poser la lueur. Pour mémoire, les noms : les matières en 32 × 32 (`iso-glace`, `iso-neige`, `iso-bois`, `iso-pierre`, `iso-tranche-berge`, `iso-tranche-glace`, `iso-tranche-bois`, `iso-tranche-pierre`), le décor à sa hauteur de jeu, Peter en 24 de haut, l'enfant en 16, sur la palette des étangs. Le jeu prend chaque image dès qu'elle est là ; une image qui manque laisse le dessin fait par code.
+
+## AA. Le bois de la fenêtre de l'écran titre (21 décembre 2026)
+
+Demandé par Mathieu le 21 décembre 2026. Le bois de la fenêtre de l'écran titre prend le style du cadre de la ville (partie R) : un bois sculpté de maison à colombages, des moulures d'or, du houx. C'est la même fenêtre que celle de l'intro : elle change donc aussi. Aujourd'hui, ce bois est calculé par le code (`src/ouverture/cadre.ts`) : un brun rouge, un fil clair, un fil sombre. Le chantier entier (le bois, la buée des coins, le menu refait) : [PLAN_FENETRE.md](../PLAN_FENETRE.md).
+
+Ce que l'enfant reçoit ici : un bois chaud autour de la nuit froide, une pièce où il fait bon. Pas de neige sur le bois : on est dedans, au chaud. La neige est dehors.
+
+**Une contrainte.** À la taille du jeu, les petits bois entre les carreaux font 4 à 7 pixels de large, et les deux montants du grand carreau 15. Les rinceaux de la ville n'y tiennent pas. Gemini dessine la fenêtre entière, au plus près des proportions. Le script de l'agent la recompose ensuite sur les carreaux du jeu, qui ne bougent pas (`src/ouverture/carreaux.ts`), comme `npm run interface` l'a fait pour la ville. Gemini ne dessine pas la ville : les carreaux sont en magenta.
+
+**Les couleurs.** Celles de la palette de la fenêtre (`assets/ouverture/saarburg.palette.json`), presque les mêmes que celles du cadre de la ville. Seul le houx en sort : la palette de la fenêtre n'a qu'un vert.
+
+- le bois, du plus sombre au plus clair : `#490900`, `#7c1f00`, `#884300`, `#bd4d15` ;
+- l'or des moulures et des étoiles : `#e29e19`, `#fec71b`, `#fccc36` ;
+- le houx : feuilles `#00491b`, `#1f4a2a`, `#3f7a3a`, baies `#cd2304`.
+
+| Ordre | Fichier | Sujet | Format | Taille dans le jeu | État |
+| --- | --- | --- | --- | --- | --- |
+| AA1 | `fenetre-bois-gemini.jpg` | la fenêtre entière, vue de la pièce, les carreaux en magenta | 16:9 | 456 × 256 | à faire |
+| AA2 | `fenetre-ornements-gemini.jpg` | les ornements à part : l'étoile des croisements, le montant sculpté, le brin de houx | 2:1 | 7 × 7, 15 × 45, 15 × 15 | facultative : seulement si ceux de AA1 se perdent à la réduction |
+
+Joindre à AA1 l'image source du cadre de la ville, `assets/sources/ville-interface-cadre-gemini-16x9.jpg`. Joindre AA1 à AA2.
+
+### AA1. La fenêtre entière
+
+```text
+Reprendre exactement le bois sculpté, les moulures dorées, le houx et la façon de dessiner de l'image jointe (le cadre d'un écran de jeu), mais pas sa disposition : ici, c'est une fenêtre.
+
+Une grande fenêtre ancienne à petits carreaux, vue de l'intérieur d'une chambre chaude, la nuit, parfaitement de face, sans aucune perspective. La fenêtre remplit toute l'image, d'un bord à l'autre. Elle a exactement cette disposition :
+- au centre, un seul grand carreau, haut et étroit, qui va du haut au bas de la fenêtre et occupe un tiers de la largeur ;
+- de chaque côté du grand carreau, quatre colonnes étroites de carreaux, toutes de la même largeur ;
+- chaque colonne a quatre carreaux, de haut en bas : un petit, un moyen, un grand (le plus haut des quatre), un petit. Les rangées sont alignées d'une colonne à l'autre ;
+- tous les carreaux, le grand comme les petits, sont remplis d'un aplat magenta pur #ff00ff, uni, sans reflet, sans givre, sans rien derrière.
+
+Le bois : un bois chaud de vieille maison à colombages d'Allemagne, un soir de Noël. Brun rouge (#7c1f00, #884300, #bd4d15), creux très sombres (#490900), le fil du bois vertical bien visible. Chaque carreau est serti d'une fine moulure dorée qui brille (#e29e19, #fec71b) : un filet clair en haut et à gauche du carreau, un filet sombre en bas et à droite. Les petits bois entre les carreaux sont fins et réguliers. À chaque croisement de deux petits bois, une petite étoile dorée à quatre branches est incrustée dans le bois (#fec71b, #fccc36). Les deux montants qui bordent le grand carreau sont deux fois et demie plus larges que les petits bois : on y a sculpté une guirlande verticale de branches de sapin et de feuilles de houx (#00491b, #1f4a2a, #3f7a3a), avec leurs baies rouges (#cd2304) et de petites étoiles dorées. La traverse du haut est fine. L'appui du bas est un peu plus épais, sculpté d'une frise de houx et d'étoiles. Aucune neige sur le bois : la fenêtre est vue du dedans, au chaud. Rien de menaçant : pas de pointe, pas de griffe, pas de visage.
+
+Pixel art 16 bits, comme un jeu d'aventure Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné, ombrage en trois ou quatre paliers. Lumière chaude qui vient d'en haut à gauche, comme une lampe dans la pièce. Couleurs vives et saturées. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune signature. Format paysage 16:9.
+```
+
+À vérifier : le grand carreau au centre, du haut en bas ; quatre colonnes de quatre carreaux de chaque côté (une colonne de plus ou de moins n'est pas grave : le script recompose) ; tout le verre en magenta uni, sans ville ni reflet ; le bois brun rouge et l'or, comme sur l'image jointe ; le houx sur les deux grands montants ; pas de neige sur le bois.
+
+### AA2. Les ornements à part (facultative)
+
+À demander seulement si, une fois AA1 réduite à 456 × 256, l'étoile des croisements ou la guirlande des montants ne se lisent plus.
+
+```text
+Reprendre exactement le bois, l'or, le houx et la façon de dessiner de l'image jointe. Une planche de trois ornements de fenêtre, sur une seule rangée, vus de face, sans perspective, chacun seul dans sa case, séparés par de larges bandes de magenta :
+1. une petite étoile dorée à quatre branches (#fec71b, #fccc36), incrustée dans un carré de bois brun rouge, comme au croisement de deux petits bois ;
+2. un morceau de montant de fenêtre, vertical, trois fois plus haut que large : bois brun rouge (#7c1f00, #884300, #bd4d15) bordé de deux filets dorés (#e29e19), sculpté d'une guirlande de branches de sapin et de houx avec ses baies rouges (#cd2304) et deux petites étoiles dorées ; le motif du haut se raccorde à celui du bas, pour qu'on puisse le répéter ;
+3. un brin de houx, aussi large que le montant : trois feuilles vertes (#00491b, #1f4a2a, #3f7a3a) et trois baies rouges (#cd2304), noué d'un petit ruban doré (#fec71b).
+Tout autour et entre les ornements : un aplat magenta pur #ff00ff, uni, sans ombre portée, sans damier.
+
+Pixel art 16 bits, comme un jeu Amiga 1200 de 1993. Gros pixels carrés bien nets, contours francs, aucun lissage, aucun flou, aucun dégradé doux : tramage ordonné, ombrage en trois ou quatre paliers. Lumière d'en haut à gauche. Couleurs vives et saturées. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune signature. Format paysage 2:1.
+```
+
+À vérifier : trois ornements séparés ; le montant (2) se répète sans couture visible ; le magenta uni.

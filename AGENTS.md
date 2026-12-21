@@ -7,3 +7,4 @@ Ce fichier est lu par les agents autres que Claude. Les règles du projet sont l
 3. Tout s'écrit en français : textes du jeu, documents, commentaires, messages de commit.
 4. **Pour générer des images** : les commandes sont dans [COMMANDES_IMAGES.md](COMMANDES_IMAGES.md). Les faire dans l'ordre, déposer chaque image dans `assets/sources/` sans la retoucher, mettre son état à jour.
 5. **Pour le chantier du 16/9** : le brief complet est dans [PLAN_16_9.md](PLAN_16_9.md). Pour ce chantier seulement, l'agent convertit aussi les images et touche au code, sur la branche `16-9`, sans fusionner dans `main`.
+6. **Pour le chantier de la fenêtre** (le bois de l'écran titre, la buée des coins, le menu refait) : le brief complet est dans [PLAN_FENETRE.md](PLAN_FENETRE.md). Pour ce chantier seulement, l'agent convertit aussi les images et touche au code, sur la branche `fenetre-bois`, sans fusionner dans `main`.
