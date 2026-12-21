@@ -11,12 +11,21 @@ import { type ImageIndexee, indexer } from '../src/gfx/cycle';
 import { type CarteDeRelief, carteDeRelief } from '../src/gfx/lumiere';
 import { Memoire, NOYAUX, ouvrirLeNoyau } from '../src/noyaux/noyau';
 import { NOYAU_VILLE } from '../src/noyaux/ville.wasm';
+import { GRAINE_DU_JEU } from '../src/route/code';
+import { avancer } from '../src/route/conduite';
+import { dessins } from '../src/route/dessins';
+import { etatDeDepart as routeAuDepart } from '../src/route/etat';
+import { type ImageDeLaRoute, type ImagesDeLaRoute, dessinsAvecImages } from '../src/route/images';
+import { METEOS } from '../src/route/meteo';
+import { RenduDeLaRoute } from '../src/route/rendu';
+import { tracer } from '../src/route/trace';
 import { DIRECTIONS, HAUTEUR, LARGEUR, franchissable } from '../src/ville/carte';
 import { etatDeDepart } from '../src/ville/etat';
 import { Facades, IMAGES_DE_LA_MARCHE, IMAGES_DE_LA_VILLE, type NomDImage } from '../src/ville/facades';
 import { type TamponDeLumiere } from '../src/ville/lumiere';
 import { RenduDeLaVille } from '../src/ville/rendu';
 import { LONG } from './couleurs';
+import { pilote } from './route-pilote';
 
 const racine = new URL('../', import.meta.url);
 const palette = (JSON.parse(readFileSync(new URL('assets/marche/marche.palette.json', racine), 'utf8')) as { palette: string[] }).palette;
@@ -37,7 +46,32 @@ for (const [dossier, noms] of [['marche', IMAGES_DE_LA_MARCHE], ['ville', IMAGES
   }
 const facades = new Facades(images, palette, reliefs);
 
+/** Les images de la route, avec leur relief, comme dans le jeu. */
+function imagesDeLaRoute(): ReturnType<typeof dessinsAvecImages> {
+  const teintes = (JSON.parse(readFileSync(new URL('assets/route/palette.json', racine), 'utf8')) as { palette: string[] }).palette;
+  const images: Record<string, ImageDeLaRoute> = {};
+  for (const f of readdirSync(new URL('assets/route/', racine))) {
+    if (!f.endsWith('.png')) continue;
+    const p = PNG.sync.read(readFileSync(new URL(`assets/route/${f}`, racine)));
+    const chemin = new URL(`assets/route/relief/${f}`, racine);
+    const relief = existsSync(chemin) ? PNG.sync.read(readFileSync(chemin)) : null;
+    images[f.slice(0, -4)] = { largeur: p.width, hauteur: p.height, rgba: p.data, ...(relief && relief.width === p.width && relief.height === p.height ? { relief: relief.data } : {}) };
+  }
+  return dessinsAvecImages(images as ImagesDeLaRoute, teintes);
+}
+
+/** Le même rendu de la route, avec le noyau et sans. */
+function lesDeuxRoutes(d?: ReturnType<typeof dessinsAvecImages>): [RenduDeLaRoute, RenduDeLaRoute] {
+  const faire = (actifs: boolean) => {
+    NOYAUX.actifs = actifs;
+    return d ? new RenduDeLaRoute(d.dessins, d.palette) : new RenduDeLaRoute(dessins());
+  };
+  return [faire(true), faire(false)];
+}
+
 const noyauDe = (r: RenduDeLaVille): unknown => (r as unknown as { tampon: TamponDeLumiere }).tampon.noyau;
+
+const noyauDeLaRoute = (r: RenduDeLaRoute): unknown => (r as unknown as { noyau: unknown }).noyau;
 
 afterEach(() => {
   NOYAUX.actifs = true;
@@ -102,6 +136,58 @@ describe('les noyaux', () => {
       }
     }
   });
+
+  it('dessinent la route au bit près comme le TypeScript : à chaque étape, par chaque temps, de jour, de nuit, dans le tunnel, avec les images et sans', () => {
+    const d = imagesDeLaRoute();
+    const a = new Uint8ClampedArray(W * H * 4);
+    const b = new Uint8ClampedArray(W * H * 4);
+    /** Ce qui n'est pas pareil dans les deux images : la couleur, et tout ce que la route note de chaque pixel. */
+    const ecarts = (x: RenduDeLaRoute, y: RenduDeLaRoute): string[] => {
+      const paires: [string, ArrayBufferView, ArrayBufferView][] = [
+        ['couleur', a, b],
+        ['teinte', x.indices, y.indices],
+        ['sorte', x.genres, y.genres],
+        ['côté', x.cotes, y.cotes],
+        ['pente', x.pentes, y.pentes],
+        ['profondeur', x.profondeurs, y.profondeurs],
+      ];
+      const octets = (v: ArrayBufferView) => new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
+      return paires.filter(([, u, v]) => Buffer.compare(octets(u), octets(v)) !== 0).map(([nom]) => nom);
+    };
+    const faux: string[] = [];
+    let k = 0;
+    for (const avecImages of [true, false]) {
+      const [avec, sans] = lesDeuxRoutes(avecImages ? d : undefined);
+      expect(noyauDeLaRoute(avec)).not.toBeNull();
+      expect(noyauDeLaRoute(sans)).toBeNull();
+      for (let etape = 0; etape < 5; etape++) {
+        const t = tracer(GRAINE_DU_JEU, etape);
+        const tunnel = t.passages.find((p) => p.type === 'tunnel');
+        for (const m of METEOS) {
+          const e = routeAuDepart(GRAINE_DU_JEU, etape, true);
+          e.mode = 'course';
+          // Une fois sur trois devant l'entrée ou dans le tunnel, s'il y en a un.
+          e.z = tunnel && k % 3 === 0 ? tunnel.debut - 40 + (k % 5) * 60 : ((k * 0.37 + 0.03) % 0.95) * t.longueur;
+          e.vitesse = 30;
+          e.neigeAuSol = (k % 4) / 3;
+          Object.assign(e, { meteo: m, suivante: null, fondu: 0, avantChangement: 1e9 });
+          avec.reglages.heure = sans.reglages.heure = k % 2 ? null : ((k * 5) % 16) / 16 + 0.01;
+          for (let p = 0; p < 25; p++) {
+            avancer(e, pilote(e));
+            avec.pasDesEffets(e);
+            sans.pasDesEffets(e);
+          }
+          avec.dessiner(e, 0.4, a);
+          sans.dessiner(e, 0.4, b);
+          const pasPareil = ecarts(avec, sans);
+          if (pasPareil.length > 0) faux.push(`étape ${etape + 1}, ${m}, à ${Math.round(e.z)} m : ${pasPareil.join(', ')}`);
+          k++;
+        }
+      }
+    }
+    expect(k).toBeGreaterThan(50);
+    expect(faux).toEqual([]);
+  }, LONG);
 
   it('éclairent la ville comme le TypeScript : une nuance ou deux au plus, sur de rares pixels', () => {
     const avec = new RenduDeLaVille(facades, palette);

@@ -17,6 +17,8 @@ import type { Rgb } from '../gfx/copper';
 import { pointsDuGlyphe } from '../gfx/glyphs';
 import { LUMIERE_MAX, type Normales, PALIERS as PALIERS_DE_LUMIERE } from '../gfx/lumiere';
 import { bayer, rgb } from '../gfx/palette';
+import { Memoire, ouvrirLeNoyau } from '../noyaux/noyau';
+import { NOYAU_ROUTE } from '../noyaux/route.wasm';
 import { ETOILES, type Reperes, ambiance, ambianceDans, auPalier, couleurDuCielDans, nuit, plier, reperesDans, soleil } from './ciel';
 import { sensDe } from './circulation';
 import { ligneDuCode } from './code';
@@ -163,29 +165,30 @@ const FAISCEAUX_X0 = 60;
 const FAISCEAUX_X1 = W - 60;
 const FAISCEAUX_Y0 = HORIZON - 30;
 const FAISCEAUX_Y1 = 212;
+const PAGE_DES_FAISCEAUX = (FAISCEAUX_Y1 - FAISCEAUX_Y0) * (FAISCEAUX_X1 - FAISCEAUX_X0);
 let faisceaux: Float64Array | null = null;
 /**
- * La lumière des phares le long du regard de chaque pixel, cumulée prise après prise : pour le pixel (x, y),
- * la case k donne la somme des k premières prises. Elle ne dépend ni de l'heure ni de la course
+ * La lumière des phares le long du regard de chaque pixel, cumulée prise après prise : une page par prise, et sur la page k,
+ * pour le pixel (x, y), la somme des k premières. (Une ligne de sol est toute à la même distance : elle se lit d'un trait, sur une page.) Elle ne dépend ni de l'heure ni de la course
  * (les phares restent fixes devant la caméra) : faite une fois, elle évite à chaque image des centaines de milliers de calculs,
  * et la mémoire qu'ils jetaient, qui faisait hoqueter l'image.
  */
 export function tableDesFaisceaux(): Float64Array {
   if (faisceaux) return faisceaux;
   const n = PRISES_DES_FAISCEAUX.length;
-  const t = new Float64Array((FAISCEAUX_Y1 - FAISCEAUX_Y0) * (FAISCEAUX_X1 - FAISCEAUX_X0) * (n + 1));
-  let q = 0;
+  const t = new Float64Array(PAGE_DES_FAISCEAUX * (n + 1));
+  let o = 0;
   for (let y = FAISCEAUX_Y0; y < FAISCEAUX_Y1; y++) {
     const cy = (y + 0.5 - HORIZON) / FOCALE;
     for (let x = FAISCEAUX_X0; x < FAISCEAUX_X1; x++) {
       let somme = 0;
       let avant = 4.5;
-      t[q++] = 0;
+      let q = o++;
       for (const Z of PRISES_DES_FAISCEAUX) {
         const X = ((x + 0.5 - W / 2) * Z) / FOCALE;
         somme += phares(X, CAMERA_H - cy * Z, Z, 0, 0, -1) * (Z - avant);
         avant = Z;
-        t[q++] = somme;
+        t[(q += PAGE_DES_FAISCEAUX)] = somme;
       }
     }
   }
@@ -312,9 +315,37 @@ function pentesDe(N: Normales): Int8Array {
   return p;
 }
 
+/** Pour chaque ligne d'un dessin, son premier et son dernier point plein (le premier vaut la largeur si elle est vide) : comptés une fois. */
+const BORDS = new WeakMap<Uint8Array, Int16Array>();
+function bordsDe(d: Dessin): Int16Array {
+  let t = BORDS.get(d.px);
+  if (!t) {
+    const { px, largeur, hauteur } = d;
+    t = new Int16Array(2 * hauteur);
+    for (let y = 0; y < hauteur; y++) {
+      let a = 0;
+      let b = largeur - 1;
+      while (a < largeur && px[y * largeur + a] === VIDE) a++;
+      while (b > a && px[y * largeur + b] === VIDE) b--;
+      t[2 * y] = a;
+      t[2 * y + 1] = b;
+    }
+    BORDS.set(px, t);
+  }
+  return t;
+}
+
+/** Une table de 256 teintes par palier de brouillard, bout à bout : une vue sur chacune. */
+const enPaliers = (t: Int32Array) => Array.from({ length: PALIERS }, (_, p) => t.subarray(256 * p, 256 * (p + 1)));
+
 const emballer = (c: Rgb) => (255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0];
 const emballer3 = (r: number, g: number, b: number) =>
   (255 << 24) | (Math.min(255, Math.max(0, Math.round(b))) << 16) | (Math.min(255, Math.max(0, Math.round(g))) << 8) | Math.min(255, Math.max(0, Math.round(r)));
+
+/** La mémoire du noyau de la route (src/noyaux/route.c), en octets : les tableaux de l'image, ses tables, les faisceaux (quatre), les images posées. */
+const MEMOIRE_DU_NOYAU = 12 * 1024 * 1024;
+/** Le noyau reçoit au plus tant de lampes ; au-delà (jamais vu), l'image se calcule en TypeScript. */
+const LAMPES_DU_NOYAU = 128;
 
 /** Une lampe de l'image : où elle est, vue de la caméra, et sa sorte (0 : le tunnel, 1 : un lampadaire, 2 : un gyrophare). */
 interface LampeVue {
@@ -328,6 +359,9 @@ interface LampeVue {
 const TRAINEE_POINTS = 22;
 
 export class RenduDeLaRoute {
+  /** Le noyau de la passe finale (src/noyaux/route.c), s'il s'ouvre : les tableaux de l'image sont alors rangés dans sa mémoire, il les lit sur place. */
+  private readonly noyau = ouvrirLeNoyau(NOYAU_ROUTE, MEMOIRE_DU_NOYAU);
+  private readonly memoire = this.noyau?.memoire ?? new Memoire();
   /** Ancrage écran exact (en pixels) des deux feux arrière [gauche, droite] du sprite de Peter. */
   private readonly feuxEcranX = new Float32Array(2);
   private readonly feuxEcranY = new Float32Array(2);
@@ -348,25 +382,25 @@ export class RenduDeLaRoute {
   private derniereEtapeTrainee = -1;
   private derniereGraineTrainee = -1;
   /** L'indice de palette de chaque pixel. */
-  private readonly ib = new Uint8Array(W * H);
+  private readonly ib = this.memoire.octets(W * H);
   /** Le palier de brouillard de chaque pixel. */
-  private readonly palier = new Uint8Array(W * H);
+  private readonly palier = this.memoire.octets(W * H);
   /** La sorte de chaque pixel, pour la lumière (GENRE). */
-  private readonly genre = new Uint8Array(W * H);
+  private readonly genre = this.memoire.octets(W * H);
   /** La profondeur de chaque pixel, en mètres devant la caméra. */
-  private readonly prof = new Float32Array(W * H);
+  private readonly prof = this.memoire.virgules(W * H);
   /** Pour ce qui est rond : de −127 (son bord gauche) à 127 (son bord droit). */
-  private readonly cote = new Int8Array(W * H);
+  private readonly cote = this.memoire.signes(W * H);
   /** Pour ce qui est rond, la pente où il regarde, de −127 (vers le bas) à 127 (vers le haut) : le relief des images. */
-  private readonly pente = new Int8Array(W * H);
+  private readonly pente = this.memoire.signes(W * H);
   /** L'ombre posée sur chaque pixel, de 0 (aucune) à 255 (la plus sombre) : celle sous la voiture de Peter. */
-  private readonly ombrage = new Uint8Array(W * H);
+  private readonly ombrage = this.memoire.octets(W * H);
   /**
    * Les lignes unies : tout leur sol a la même profondeur et le même palier, et l'ombre de la voiture n'y tombe pas (1). C'est
    * presque toutes. `sol` et `fond` le notent en les peignant ; la passe finale y va au plus court (`couleursDeLaLigne`).
    * Qui peint du sol (`GENRE.sol`) d'une autre profondeur sur une partie de ligne doit remettre 0.
    */
-  private readonly unie = new Uint8Array(VUE_H);
+  private readonly unie = this.memoire.octets(VUE_H);
   /** Le temps (en secondes) entre le dernier pas et cette image : les véhicules y glissent comme la caméra. */
   private dtFrac = 0;
   /** Les poses tournées de la voiture, faites une fois : par pose droite, par cran. */
@@ -374,12 +408,12 @@ export class RenduDeLaRoute {
   private readonly route = new RouteProjetee();
   private readonly d: Dessins;
   private readonly palette: readonly Rgb[];
-  private readonly ciel = new Int32Array(H);
-  private readonly teintes: Int32Array[] = Array.from({ length: PALIERS }, () => new Int32Array(256));
-  private readonly teintesDuTunnel: Int32Array[] = Array.from({ length: PALIERS }, () => new Int32Array(256));
-  private readonly estBrille = new Uint8Array(256);
+  private readonly ciel = this.memoire.entiers(H);
+  private readonly teintes: Int32Array[] = enPaliers(this.memoire.entiers(256 * PALIERS));
+  private readonly teintesDuTunnel: Int32Array[] = enPaliers(this.memoire.entiers(256 * PALIERS));
+  private readonly estBrille = this.memoire.octets(256);
   private readonly estFeu = new Uint8Array(256);
-  private readonly remap = allumees(0, false);
+  private readonly remap = allumees(0, false, this.memoire.octets(256));
   private readonly cretes = new Map<string, ReturnType<typeof cretes>>();
   private readonly cumuls = new WeakMap<Trace, Float32Array>();
   private camera: Camera = { z: 0, x: 0, y: CAMERA_H };
@@ -387,7 +421,7 @@ export class RenduDeLaRoute {
   private glisseDuCiel = 0;
   private readonly lampes: LampeVue[] = [];
   /** Pour chaque mètre de profondeur (décalé de RAYON_MAX), la première lampe qui peut y porter. */
-  private readonly premiereLampe = new Int16Array(PORTEE_DES_LUMIERES + 2 * RAYON_MAX + 4);
+  private readonly premiereLampe = this.memoire.courts(PORTEE_DES_LUMIERES + 2 * RAYON_MAX + 4);
   /** Les effets de la météo dans l'image en cours, et la neige sur la route. */
   private effets: EffetsDuTemps = EFFETS.eclaircie;
   private blanc = 0;
@@ -446,6 +480,75 @@ export class RenduDeLaRoute {
     for (const i of BRILLE) this.estBrille[i] = 1;
     this.estFeu[C.feuEteint] = 1;
     for (const i of d.feux) this.estFeu[i] = 1;
+    this.brancherLeNoyau();
+  }
+
+  /** Les nombres de l'image, ses lampes et sa sortie, dans la mémoire du noyau ; null sans noyau. */
+  private branche: {
+    readonly reglages: Float64Array;
+    readonly lampes: Float64Array;
+    readonly sortie: Int32Array;
+    readonly faisceaux: Float64Array;
+    readonly prises: Float64Array;
+    /** La teinte qui remplace chacune quand les feux sont allumés. */
+    readonly feux: Uint8Array;
+  } | null = null;
+  /** L'adresse de chaque image rangée dans la mémoire du noyau ; 0 : il n'y avait plus de place, elle se pose en TypeScript. */
+  private readonly ranges = new Map<Dessin | Uint8Array, number>();
+
+  /** Donne au noyau l'adresse de chaque tableau, une fois pour toutes. L'ordre est celui d'`Adresses` (src/noyaux/route.c). */
+  private brancherLeNoyau(): void {
+    const { noyau, memoire: m } = this;
+    if (!noyau) return;
+    const palette = m.doubles(4 * 256);
+    this.palette.forEach((c, i) => palette.set(c, 4 * i));
+    const lampes = m.doubles(4 * LAMPES_DU_NOYAU);
+    const sortes = m.doubles(8 * 3);
+    [LAMPE_DU_TUNNEL, LAMPADAIRE, GYROPHARE].forEach((l, sorte) => sortes.set([l.rayon, l.force, ...l.couleur], 8 * sorte));
+    const trame = m.doubles(16);
+    trame.set(SEUILS_DE_BAYER);
+    // Quatre de plus au bout : le noyau écrit quatre pixels à la fois.
+    const sortie = m.entiers(W * VUE_H + 4).subarray(0, W * VUE_H);
+    const { ib, palier, genre, prof, cote, pente, ombrage, unie, ciel, teintes, teintesDuTunnel, estBrille, remap, premiereLampe } = this;
+    const tableaux = [ib, palier, genre, prof, cote, pente, ombrage, unie, ciel, teintes[0], teintesDuTunnel[0], estBrille, remap, palette, premiereLampe, lampes, sortes, trame, sortie];
+    new Int32Array(noyau.tampon, noyau.appeler.adresses(), tableaux.length).set(tableaux.map((t) => t.byteOffset));
+    const prises = m.doubles(PRISES_DES_FAISCEAUX.length);
+    prises.set(PRISES_DES_FAISCEAUX);
+    const faisceaux = m.doubles(PAGE_DES_FAISCEAUX * (PRISES_DES_FAISCEAUX.length + 1));
+    const feux = m.octets(256);
+    for (let i = 0; i < 256; i++) feux[i] = this.estFeu[i] ? C.feu : i;
+    this.branche = { prises, faisceaux, feux, reglages: new Float64Array(noyau.tampon, noyau.appeler.reglages(), 64), lampes, sortie };
+  }
+
+  /** L'adresse dans la mémoire du noyau d'une image ; elle y est rangée la première fois. 0 : sans noyau, ou sans place. */
+  private rangee(image: Dessin | Uint8Array, ranger: (m: Memoire) => number): number {
+    if (!this.noyau) return 0;
+    let ou = this.ranges.get(image);
+    if (ou === undefined) {
+      try {
+        ou = ranger(this.memoire);
+      } catch {
+        ou = 0;
+      }
+      this.ranges.set(image, ou);
+    }
+    return ou;
+  }
+
+  /** Range un dessin et son relief dans la mémoire du noyau. L'ordre est celui d'`Image` (src/noyaux/route.c). */
+  private rangerLeDessin(m: Memoire, d: Dessin): number {
+    const copie = <T extends { set(t: T): void }>(ou: T, t: T): T => {
+      ou.set(t);
+      return ou;
+    };
+    const n = d.px.length;
+    const N = d.normales;
+    const px = copie(m.octets(n), d.px).byteOffset;
+    const bords = copie(m.courts(2 * d.hauteur), bordsDe(d)).byteOffset;
+    // Ce qui est plat regarde là où sa normale regarde, sans la forme : son côté, une fois pour toutes (comme dans `dessin`).
+    const cotes = N ? Int8Array.from(N.nx, (c) => ((Math.min(1, Math.max(-1, c)) * 127 + 128.5) | 0) - 128) : null;
+    const relief = N && cotes ? [copie(m.virgules(n), N.nx), copie(m.virgules(n), N.nz), copie(m.signes(n), pentesDe(N)), copie(m.signes(n), cotes)].map((t) => t.byteOffset) : [0, 0, 0, 0];
+    return copie(m.entiers(9), Int32Array.from([d.largeur, d.hauteur, d.forme === 'rond' ? 1 : 0, px, bords, ...relief])).byteOffset;
   }
 
   /** Les indices de palette de la dernière image (pour les tests). */
@@ -707,6 +810,16 @@ export class RenduDeLaRoute {
     if (panorama) {
       const { largeur: pl, hauteur: ph, px } = panorama;
       const off = Math.round(glisse * 0.8);
+      const range = this.rangee(px, (m) => {
+        const ou = m.octets(px.length);
+        ou.set(px);
+        return ou.byteOffset;
+      });
+      if (range !== 0 && this.noyau) {
+        const v0 = Math.max(0, ph - HORIZON);
+        this.noyau.appeler.panorama(range, pl, ph, v0, HORIZON - ph + v0, ((off % (2 * pl)) + 2 * pl) % (2 * pl), PALIERS - 2);
+        return;
+      }
       const colonne = this.colonneLue;
       for (let x = 0; x < W; x++) {
         const k = (((x + off) % (2 * pl)) + 2 * pl) % (2 * pl);
@@ -880,6 +993,12 @@ export class RenduDeLaRoute {
     const nz = 1 << Math.max(0, Math.min(6, Math.round(Math.log2(Math.max(1, lignesParMetre / 2)))));
     const zg = Math.floor(z * nz);
     const zt = z * 0.12;
+    if (this.noyau) {
+      const yi = Math.floor(zt);
+      const fy = zt - yi;
+      if (x1 > x0) this.noyau.appeler.blanchir(o + x0, x0, x1 - x0, cx, dm, s, nu, zg, yi, fy * fy * (3 - 2 * fy), C.routeBlanche, C.neigeOmbre);
+      return;
+    }
     const ib = this.ib;
     // Un bruit lisse, de 0 à 1 : des taches douces, lues entre les quatre coins d'une case ; un grain, lu dans la sienne : plusieurs pixels
     // de suite sont dans la même. Les coins et le grain ne se tirent donc qu'en changeant de case.
@@ -1228,6 +1347,11 @@ export class RenduDeLaRoute {
     const lp = Math.max(1, Math.round(largeur));
     const hp = Math.max(1, Math.round(hauteur));
     if (x0 >= W || x0 + lp <= 0 || y0 >= VUE_H || y0 + hp <= 0) return;
+    const range = this.ranges.get(d) ?? this.rangee(d, (m) => this.rangerLeDessin(m, d));
+    if (range !== 0 && this.noyau && this.branche) {
+      this.noyau.appeler.dessin(range, x0, y0, lp, hp, VUE_H, p, feuxAllumes ? this.branche.feux.byteOffset : 0, profondeur);
+      return;
+    }
     const { ib, palier, genre, prof, cote, pente, estFeu } = this;
     const rond = d.forme === 'rond';
     // Une image a son relief : il se pose sur sa forme, et ce qui est plat regarde alors de côté par endroits.
@@ -1241,22 +1365,28 @@ export class RenduDeLaRoute {
     const i0 = Math.max(0, -x0);
     const i1 = Math.min(lp, W - x0);
     for (let i = i0; i < i1; i++) colonne[i - i0] = Math.min(dl - 1, Math.floor((i * dl) / lp));
+    const bords = bordsDe(d);
     let syVu = -1;
     let a = 0;
     let b = lp - 1;
     for (let j = Math.max(0, -y0); j < hp && y0 + j < VUE_H; j++) {
       const sy = Math.min(dh - 1, Math.floor((j * dh) / hp));
+      const premier = bords[2 * sy];
+      if (premier === dl) continue; // une ligne sans rien
       const ligne = sy * dl;
-      // Ce qui est rond l'est ligne par ligne, d'un bord à l'autre de sa silhouette (un sapin est un cône, pas un cylindre).
-      if (rond && sy !== syVu) {
+      // Où la silhouette commence et finit sur cette ligne, à la taille de l'écran : seul ce qui est entre les deux est parcouru.
+      // Ce qui est rond l'est aussi d'un bord à l'autre de cette silhouette (un sapin est un cône, pas un cylindre).
+      if (sy !== syVu) {
         syVu = sy;
-        a = 0;
-        b = lp - 1;
+        a = Math.floor((premier * lp) / dl);
+        b = Math.min(lp - 1, Math.ceil(((bords[2 * sy + 1] + 1) * lp) / dl));
         while (a < b && px[ligne + Math.min(dl - 1, Math.floor((a * dl) / lp))] === VIDE) a++;
         while (b > a && px[ligne + Math.min(dl - 1, Math.floor((b * dl) / lp))] === VIDE) b--;
       }
-      let q = (y0 + j) * W + x0 + i0;
-      for (let i = i0; i < i1; i++, q++) {
+      const de = a > i0 ? a : i0;
+      const fin = b + 1 < i1 ? b + 1 : i1;
+      let q = (y0 + j) * W + x0 + de;
+      for (let i = de; i < fin; i++, q++) {
         const s = ligne + colonne[i - i0];
         const raw = px[s];
         if (raw === VIDE) continue;
@@ -1529,11 +1659,80 @@ export class RenduDeLaRoute {
     L.force = reg.brouillard ? this.effets.voile : 0;
     L.forceNuit = voitureAuTunnel ? 1 : n <= 0.25 ? 0 : Math.min(1, (n - 0.25) / 0.75);
     L.intensiteDeLaNuit = Math.min(1, (n - 0.25) / 0.75);
-    for (let y = 0; y < VUE_H; y++) this.couleursDeLaLigne(y);
+    // Dans le brouillard et la grosse neige, les faisceaux se voient dans l'air : leur force, ou 0.
+    const voile = this.effets.voile;
+    const dansLAir = allumerPhares && reg.meteo && reg.brouillard && voile > VOILE_DES_FAISCEAUX ? (voile - VOILE_DES_FAISCEAUX) / (1 - VOILE_DES_FAISCEAUX) : 0;
+    if (!this.parLeNoyau(sortie, dansLAir)) {
+      for (let y = 0; y < VUE_H; y++) this.couleursDeLaLigne(y);
+      if (dansLAir > 0) this.faisceauxDansLAir(sortie, pc, dansLAir);
+    }
     L.sortie = null;
-    // Dans le brouillard et la grosse neige, les faisceaux se voient dans l'air.
-    const ef = this.effets;
-    if (allumerPhares && reg.meteo && reg.brouillard && ef.voile > VOILE_DES_FAISCEAUX) this.faisceauxDansLAir(sortie, pc, (ef.voile - VOILE_DES_FAISCEAUX) / (1 - VOILE_DES_FAISCEAUX));
+  }
+
+  /** La passe finale par le noyau, faisceaux compris : la même image, au bit près. Rend faux s'il n'y en a pas : elle se fait alors en TypeScript. */
+  private parLeNoyau(sortie: Int32Array, dansLAir: number): boolean {
+    const { noyau, branche, lampes, brume } = this;
+    if (!noyau || !branche || lampes.length > LAMPES_DU_NOYAU) return false;
+    const L = this.pourLesLignes;
+    for (let k = 0; k < lampes.length; k++) {
+      const l = lampes[k];
+      branche.lampes[4 * k] = l.X;
+      branche.lampes[4 * k + 1] = l.Y;
+      branche.lampes[4 * k + 2] = l.Z;
+      branche.lampes[4 * k + 3] = l.sorte;
+    }
+    // L'ordre est celui de `Reglages` (src/noyaux/route.c).
+    const r = branche.reglages;
+    let k = 0;
+    r[k++] = W;
+    r[k++] = VUE_H;
+    r[k++] = FOCALE;
+    r[k++] = HORIZON;
+    r[k++] = CAMERA_H;
+    r[k++] = PORTEE_DES_LUMIERES;
+    r[k++] = RAYON_MAX;
+    r[k++] = PALIERS;
+    r[k++] = PALIERS_DE_LUMIERE;
+    r[k++] = LUMIERE_MAX;
+    r[k++] = C.glace;
+    r[k++] = C.verglas;
+    r[k++] = this.reglages.soleil ? 1 : 0;
+    r[k++] = L.allumerPhares ? 1 : 0;
+    r[k++] = lampes.length;
+    r[k++] = L.n;
+    r[k++] = L.camZ;
+    r[k++] = L.tDebut;
+    r[k++] = L.tFin;
+    r[k++] = L.forceNuit;
+    r[k++] = L.intensiteDeLaNuit;
+    r[k++] = L.force;
+    r[k++] = L.vx;
+    r[k++] = L.vy;
+    r[k++] = L.vz;
+    for (let c = 0; c < 3; c++) r[k++] = L.sc[c];
+    r[k++] = L.sf;
+    r[k++] = SOLEIL.seuil;
+    r[k++] = SOLEIL.ombre;
+    for (let c = 0; c < 3; c++) r[k++] = L.pc[c];
+    r[k++] = FALLOFF_NUIT.debut;
+    r[k++] = FALLOFF_NUIT.portee;
+    r[k++] = FALLOFF_NUIT.fin;
+    r[k++] = FALLOFF_NUIT.chaleur;
+    r[k++] = FALLOFF_NUIT.ombreLoin;
+    for (let c = 0; c < 3; c++) r[k++] = L.amb[c];
+    for (let c = 0; c < 3; c++) r[k++] = AMBIANCE_DU_TUNNEL[c];
+    for (let c = 0; c < 3; c++) r[k++] = brume[c];
+    r[k++] = OMBRE_DE_LA_VOITURE.force;
+    noyau.appeler.couleurs(0, VUE_H);
+    if (dansLAir > 0) {
+      const { faisceaux: table, prises } = branche;
+      if (table[table.length - 1] === 0) table.set(tableDesFaisceaux());
+      const pc = L.pc;
+      const cible = (q: number) => 255 * Math.min(1, pc[q]);
+      noyau.appeler.faisceaux(table.byteOffset, prises.byteOffset, prises.length, FAISCEAUX_X0, FAISCEAUX_X1, FAISCEAUX_Y0, FAISCEAUX_Y1, dansLAir, cible(0), cible(1), cible(2));
+    }
+    sortie.set(branche.sortie);
+    return true;
   }
 
   /** Ce que la passe finale d'une image donne à chacune de ses lignes (`couleursDeLaLigne`). */
@@ -1829,13 +2028,13 @@ export class RenduDeLaRoute {
     const n = PRISES_DES_FAISCEAUX.length;
     let q = 0;
     for (let y = FAISCEAUX_Y0; y < FAISCEAUX_Y1; y++) {
-      for (let x = FAISCEAUX_X0; x < FAISCEAUX_X1; x++, q += n + 1) {
+      for (let x = FAISCEAUX_X0; x < FAISCEAUX_X1; x++, q++) {
         const j = y * W + x;
         const d = prof[j];
         // Combien de prises tombent avant ce que le regard touche : la somme de leur lumière est dans la table.
         let k = 0;
         while (k < n && PRISES_DES_FAISCEAUX[k] < d) k++;
-        const somme = table[q + k];
+        const somme = table[k * PAGE_DES_FAISCEAUX + q];
         if (somme <= 0) continue;
         const f = Math.min(0.4, somme * 0.0065 * densite);
         const s = sortie[j];

@@ -129,13 +129,16 @@ Les tours des démos Amiga marchent toujours : ne jamais calculer deux fois la m
 Le jeu en a deux, mesurés dans Node sur la même machine :
 
 - **la lumière de la ville** (`src/noyaux/ville.c`) : une vue entièrement refaite passe de 6,1 à 3,5 ms ;
-- **la brume sur la rivière** (`src/noyaux/brume.c`) : un pas de brume passe de 1,5 à 1,05 ms.
+- **la brume sur la rivière** (`src/noyaux/brume.c`) : un pas de brume passe de 1,5 à 1,05 ms ;
+- **la route** (`src/noyaux/route.c`), ses cinq boucles : le panorama, la neige sur la chaussée, la pose des dessins, la couleur de chaque pixel, les faisceaux dans le brouillard. Une image passe de 2,5 à 1,6 ms.
 
 Trois règles.
 
 - **Un noyau n'est qu'un raccourci.** Le même calcul reste en TypeScript : c'est la référence, et le secours si le navigateur ne sait pas (Safari avant 16.4). Rien à faire : `ouvrirLeNoyau` rend `null` et le jeu calcule autrement.
-- **Il ne change pas l'image.** La brume compte en 64 bits, dans le même ordre que le TypeScript : elle est la même au bit près. La ville compte en 32 bits, pour aller deux fois plus vite : une valeur sur dix mille diffère d'une nuance ou deux. Le test `tests/noyaux.test.ts` compare les deux calculs et refuse davantage.
+- **Il ne change pas l'image.** La brume et la route comptent en 64 bits, dans le même ordre que le TypeScript : elles sont les mêmes au bit près. La ville compte en 32 bits, pour aller deux fois plus vite : une valeur sur dix mille diffère d'une nuance ou deux. Le test `tests/noyaux.test.ts` compare les deux calculs et refuse davantage.
 - **On n'en écrit un qu'après la mesure**, quand la boucle TypeScript est déjà au plus court. Le masque, le tri et les tables ont rapporté plus que lui.
+
+**La ruse du doute** (la route) : aller vite sans se tromper. Quatre pixels se calculent d'un coup en nombres de 32 bits, un peu courts. Presque toujours, l'arrondi final donne quand même le bon entier. Quand une couleur tombe à un cheveu de changer d'entier (à moins de 1/256), le pixel est marqué, et refait en 64 bits. Un ou deux pixels sur cent repassent ; l'image est exacte. Vérifié sur 12 687 images de courses entières, par tous les temps : aucun pixel faux.
 
 `?sansnoyau` au bout de l'adresse les éteint, pour comparer sur un vrai appareil.
 
