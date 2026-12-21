@@ -26,6 +26,7 @@ Il ne change pas la façon de jouer des niveaux. Il change ce qui les relie.
 | La fin | La chambre inondée de lumière, toutes ses couleurs. Puis les mains de l'homme, la même lettre, une autre histoire. |
 | La seconde lettre | Elle dit les choses : c'est la seule exception à « vécu, jamais dit ». |
 | Qui parle | Les séquences sont au chat. La voix de l'enfant reste dans le poste, sur la route. |
+| Comment on entend l'enfant | Par un seul objet : le poste radio de la chambre. Peter l'emporte ; c'est lui qu'on voit dans chaque voiture. Le chat parle sans appareil. |
 | Les intros | Plus courtes : avant le menu, et avant la ville. |
 | Le style | Les intros de l'Amiga : Wolfchild, Premiere, Lionheart, et les exemples déjà donnés. |
 

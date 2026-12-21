@@ -39,6 +39,17 @@ Il parle peu : sept lignes dans tout le jeu, pas plus d'une par séquence. Il di
 
 Pour après Noël : S2 (le relais), « Il t'entend, maintenant. » ; S3 (le chalet), « Il fait bon. Reste un peu. » ; S7 (le parc) : aucune ligne.
 
+## Comment on entend l'enfant : un seul poste
+
+Décidé par Mathieu le 21 décembre 2026. Pas de talkie-walkie, pas de haut-parleur : un seul objet.
+
+- **Le poste radio de la chambre.** Dans S1, le chat le regarde ; Peter le prend et l'emporte.
+- **C'est le même poste à l'avant de chaque voiture**, quelle que soit l'époque, et dans chaque passage. Il a partout le même dessin.
+- **Plus Peter approche de 1986, mieux la voix passe.** Rien ne l'explique.
+- **On ne montre jamais dans quoi l'enfant parle.** Il parle, le poste l'entend.
+- **La voix de l'enfant grésille** : elle ne sort que du poste. Dans les épreuves, ses sons aussi (le souffle, le ronflement, le rire).
+- **Le chat parle sans appareil**, sans grésillement. À l'écran, ses lignes ont une autre couleur que celles de l'enfant.
+
 ## Le poste : les lignes vérifiées
 
 Vérifié le 21 décembre 2026, ligne par ligne (`src/route/voix.ts`, `src/passage/textes.ts`), contre la nouvelle histoire.
@@ -91,7 +102,7 @@ Dans la pièce de la grande maison, Peter prend le chat. Noir, la cloche.
 | --- | --- | --- | --- | --- |
 | 1. L'œil | 5 s | `oeil` : le chat en très gros plan, dans les mains de Peter. 456 × 168. | Un œil s'ouvre (deux poses). | |
 | 2. La chambre | 9 s | `chambre` : la chambre de l'enfant, grise, vue du seuil. 600 × 168, glisse de gauche à droite. Seule la fenêtre est en couleur. | La neige à la fenêtre. Le chat, assis sur le lit, tourne la tête. | « TU EN AS MIS, DU TEMPS. » |
-| 3. Le poste | 8 s | `poste` : le poste radio en gros plan, le chat à côté. 456 × 168. | Le cadran s'allume (cycle). La couture du cœur, sombre. | « ÉCOUTE. IL T'APPELLE. » |
+| 3. Le poste | 8 s | `poste` : le poste radio en gros plan, le chat à côté. 456 × 168. | Le cadran s'allume (cycle). La couture du cœur, sombre. Les mains de Peter prennent le poste. | « ÉCOUTE. IL T'APPELLE. » |
 | 4. Les phares | 3 s | Blanc : deux phares naissent du cadran. | Fondu par le blanc. | |
 
 Puis la route, étape 1.
@@ -152,7 +163,7 @@ La même feuille, la même date, la même main d'enfant. Elle est adressée à s
 | Lot | Image | Taille | Notes |
 | --- | --- | --- | --- |
 | G1 | `chat/planche` : les poses du chat | 48 × 48 par pose | assis de face, de trois quarts, de dos ; œil ouvert et fermé ; tête tournée à gauche et à droite ; queue (trois poses) ; couché en rond ; cœur vide, à demi, plein. Fond magenta. |
-| G2 | `arrivee/oeil`, `arrivee/chambre`, `arrivee/poste` | 456 × 168, 600 × 168, 456 × 168 | la chambre grise reprend le dessin de `assets/chambre/` |
+| G2 | `arrivee/oeil`, `arrivee/chambre`, `arrivee/poste` | 456 × 168, 600 × 168, 456 × 168 | la chambre grise reprend le dessin de `assets/chambre/` ; le poste a le même dessin que dans le passage et sur la route |
 | G3 | `retours/etangs`, `retours/plaine`, `retours/evasion` | 456 × 168 | le chat est un lutin posé par le code, pas peint dans l'image |
 | G4 | `fin/coeur`, `fin/chambre-lumiere`, `fin/mains`, `fin/saarburg` | 456 × 168, 600 × 168, 456 × 168, 456 × 168 | `saarburg` reprend le quai de la marche (`assets/marche/`) |
 | G5 | `retours/relais`, `retours/chalet`, `retours/parc` | 456 × 168 | après Noël |
