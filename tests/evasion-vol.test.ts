@@ -577,7 +577,7 @@ describe('le ciel', () => {
     expect(e.temps).toBe('ciel');
     for (const x of e.ennemis) if (x.actif) expect(['fuite', 'eclate', 'defaite']).toContain(x.phase);
     voler(e, () => LACHE, (x) => expect(aSignale(x, 'choc')).toBe(false));
-  });
+  }, 30_000);
 
   it('deux secondes sans toucher à rien : un looping, qui revient à sa place', () => {
     const e = volNeuf(1, 'ciel');

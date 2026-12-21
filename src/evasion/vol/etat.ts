@@ -259,9 +259,17 @@ export function aSignale(e: EtatDuVol, ev: Evenement): boolean {
   return false;
 }
 
-/** Une copie entière, qui ne partage rien (pour essayer un vol sans toucher l'autre). */
+/**
+ * Une copie pour essayer un vol sans toucher l'autre. Elle ne partage rien, sauf la liste des vagues du temps en cours :
+ * aucun pas ne la retouche, et elle est longue (plus de cent bonbons dans la Sarre).
+ */
 export function copierLeVol(e: EtatDuVol): EtatDuVol {
-  return structuredClone(e);
+  const vagues = e.vagues;
+  e.vagues = [];
+  const copie = structuredClone(e);
+  e.vagues = vagues;
+  copie.vagues = vagues;
+  return copie;
 }
 
 /**
