@@ -182,6 +182,11 @@ function garderLesReglages(): void {
   }
 }
 
+/** Le joueur joue-t-il au doigt (ni clavier, ni vraie manette) ? La notice montre alors les touches du doigt (src/notice/). */
+export function joueAuDoigt(): boolean {
+  return auDoigt;
+}
+
 /** La manette doit-elle être montrée ? Lu par le cadrage, qui garde alors de la place autour de l'image. */
 function doitEtreMontree(): boolean {
   return disposition !== null && auDoigt;

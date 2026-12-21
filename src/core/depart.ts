@@ -23,8 +23,8 @@ export const STUDIO = {
  */
 export const STUDIO_COURT = { suite: 'marche' } as const;
 
-/** Les écrans du jeu, dans l'ordre où ils s'enchaînent (voir docs/ecran-titre.md) ; la route vient après la chambre, puis les épreuves (ouvertes seules par leur adresse en attendant d'être dans le fil) ; « Guru Meditation » est la défaite ; « passage » relie deux haltes (la disquette) ; « generique » est la fin du jeu, en attendant la fin entière. */
-export const ECRANS = ['titre', 'marche', 'montee', 'ouverture', 'menu', 'bouteille', 'ville', 'route', 'etangs', 'plaine', 'evasion', 'guru', 'passage', 'sequence', 'lettre', 'generique'] as const;
+/** Les écrans du jeu, dans l'ordre où ils s'enchaînent (voir docs/ecran-titre.md) ; la route vient après la chambre, puis les épreuves (ouvertes seules par leur adresse en attendant d'être dans le fil) ; « Guru Meditation » est la défaite ; « passage » relie deux haltes (la disquette) ; « notice » est le mode d'emploi montré avant une épreuve (« ?de=plaine#notice ») ; « generique » est la fin du jeu, en attendant la fin entière. */
+export const ECRANS = ['titre', 'marche', 'montee', 'ouverture', 'menu', 'bouteille', 'ville', 'route', 'etangs', 'plaine', 'evasion', 'guru', 'passage', 'notice', 'sequence', 'lettre', 'generique'] as const;
 export type Ecran = (typeof ECRANS)[number];
 
 /**

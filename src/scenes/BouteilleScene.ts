@@ -5,6 +5,7 @@ import { H, PAS, W } from '../config';
 import { PasFixe } from '../core/pasFixe';
 import { EcranAnime, indexer } from '../gfx/cycle';
 import { pollPads } from '../input/gamepad';
+import { lancer } from './fil';
 import { CYCLES_DES_IMAGES } from '../marche/decor';
 import { type Images, RenduDeLaMarche } from '../marche/rendu';
 import { NOMS_D_IMAGES } from '../marche/rue';
@@ -131,7 +132,8 @@ export class BouteilleScene extends Phaser.Scene {
   /** La séquence finie : la ville commence, une seule fois. */
   private versLaVille(): void {
     this.horloge.arreter();
-    this.scene.start('ville');
+    // Par le fil : la notice de la ville d'abord (src/notice/).
+    lancer(this, 'ville');
   }
 
   /** Les bruitages, calés sur l'image : l'eau des gros plans, le plouf de la main, le papier, le crayon des dessins. */

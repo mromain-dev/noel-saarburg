@@ -9,7 +9,7 @@ Mis en ordre le 29 novembre 2026, à la demande de Mathieu. L'écran titre s'ins
 | 1. Le logo du studio (`TitreScene`) | 24 s | Au premier lancement, les étoiles dérivent et « APPUIE POUR LANCER » clignote : il faut un geste pour le son. Puis les lettres d'Infinite Mega Stars arrivent du fond des étoiles, sur la fanfare du studio. La neige tombe et tient sur les lettres. La flûte de Pan joue alors le début de « O Tannenbaum », le thème du jeu, et « PRÉSENTE » s'écrit sous le logo. Voir [titre.md](titre.md). | L'intro du jeu |
 | 2. L'intro du jeu (`MarcheScene`, `MonteeScene`, `OuvertureScene`) | 108 s | La marche du porteur (la musique de l'intro démarre), la montée, la fenêtre, minuit. Le titre s'écrit dans le givre. Voir [ouverture.md](ouverture.md). | L'écran titre |
 | 3. L'écran titre (`MenuScene`) | jusqu'au choix | La même fenêtre, le titre écrit, et le menu. | Selon le choix |
-| 4. La séquence de la bouteille (`BouteilleScene`) | 2 min environ | L'introduction avant le premier niveau. Voir [bouteille.md](bouteille.md). | Le premier niveau |
+| 4. La séquence de la bouteille (`BouteilleScene`) | 2 min environ | L'introduction avant le premier niveau. Voir [bouteille.md](bouteille.md). | La notice de la ville ([notice.md](notice.md)), puis le premier niveau |
 | 5. Le premier niveau (`VilleScene`, la ville, [ville.md](ville.md)) | dix à quinze minutes | Du quai au chat en peluche, dans la pièce de l'enfant. | Le fil |
 | 6. Le fil (`src/scenes/fil.ts`) | | Depuis le 10 décembre 2026 : la partie est gardée, puis le passage (`PassageScene`) mène à la halte suivante qui a son écran ([progression.md](progression.md)). La chambre n'existe pas encore : elle est sautée. | La route |
 | 7. La route (`RouteScene`, [route.md](route.md)) | un quart d'heure | Les cinq étapes, d'une traite (le lot 2 s'arrêtera au bout de chacune). Une épreuve qui a son écran passera par la disquette ; aucune n'en a encore. | « À suivre » |
@@ -25,6 +25,8 @@ Mis en ordre le 29 novembre 2026, à la demande de Mathieu. L'écran titre s'ins
 - Dans la séquence de la bouteille, rien ne change : un appui passe au plan suivant.
 
 **La boucle.** Sur l'écran titre, sans un geste pendant une minute, l'intro repasse depuis le logo du studio, comme sur les jeux de l'époque.
+
+**La notice.** Avant chaque épreuve du fil (la ville après la bouteille, chaque étape de la route, les étangs, la plaine, le vol), donc après le passage : un écran qui dit l'histoire, le but et les touches de ce que le joueur tient. Un appui lance l'épreuve. Pas de notice pour une épreuve ouverte par son adresse, ni après une défaite. `?de=plaine#notice` l'ouvre seule. Voir [notice.md](notice.md) ; le code : `src/notice/` (testé), `src/scenes/NoticeScene.ts`.
 
 **Aller droit à un écran.** Ajouter son nom à la fin de l'adresse : `#titre`, `#bouteille`, `#marche`, `#montee`, `#fenetre`, `#studio`, `#ville` (le premier niveau), `#route` (le deuxième), `#guru` (l'écran de défaite, [defaite.md](defaite.md)), `#passage` (l'écran de la disquette, de la route vers le relais). Exemple : https://mromain-dev.github.io/noel-saarburg/#titre (`src/core/depart.ts`).
 

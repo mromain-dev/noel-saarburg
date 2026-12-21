@@ -24,7 +24,7 @@ Le rapport et une capture de chaque écran vont dans `essais/recette/` (pas gard
 
 **Le test du fil** (`tests/recette.test.ts`) suit le fil comme le jeu le suit. Chaque halte finie fait avancer la partie, qui est gardée. Chaque passage se joue jusqu'au bout. CONTINUER reprendrait au bon endroit. Il vérifie aussi que chaque écran nommé par le fil existe et qu'il est donné au jeu (`src/main.ts`).
 
-**La recette dans le navigateur** (`scripts/recette.ts`) part d'une partie neuve et joue le vrai jeu. Sur chaque écran, elle regarde cinq secondes : le temps de calcul de chaque image, les images par seconde, les couleurs, les erreurs. Puis elle finit l'écran comme le joueur (un appui), ou, pour une épreuve, en posant son état à la fin : la fin de l'épreuve, son passage et l'écran suivant se jouent alors pour de vrai. Sur la route, elle roule pied au plancher.
+**La recette dans le navigateur** (`scripts/recette.ts`) part d'une partie neuve et joue le vrai jeu. Sur chaque écran, elle regarde cinq secondes : le temps de calcul de chaque image, les images par seconde, les couleurs, les erreurs. Chaque notice d'avant une épreuve ([notice.md](notice.md)) se passe d'un appui. Puis elle finit l'écran comme le joueur (un appui), ou, pour une épreuve, en posant son état à la fin : la fin de l'épreuve, son passage et l'écran suivant se jouent alors pour de vrai. Sur la route, elle roule pied au plancher.
 
 Qu'une épreuve se finisse en jouant, ce sont ses pilotes de test qui le prouvent (`npm test`) : la ville, la route, les étangs, la plaine, le vol.
 
