@@ -1,5 +1,6 @@
 import type { Copper, Rgb } from './copper';
 import { bayer, rgb } from './palette';
+import { emballerLesTeintes, vue32 } from './tampon';
 
 /**
  * Le cycle de couleurs, la vieille astuce de l'Amiga : on fait tourner quelques couleurs de la palette,
@@ -92,6 +93,8 @@ export class EcranAnime {
   /** Les rampes, en numéros de registre : le copper les touche aussi, comme sur l'Amiga. */
   private readonly rampes: number[][];
   private readonly teintes: Rgb[];
+  /** Où en est chaque cycle, refait à chaque image (rien de jeté). */
+  private readonly pasDesCycles: Int32Array;
 
   /** La palette de l'image, suivie des couleurs de rampe qui y manquaient. */
   readonly paletteEtendue: readonly string[];
@@ -117,6 +120,7 @@ export class EcranAnime {
     );
     if (etendue.length >= TRANSPARENT) throw new Error(`Trop de registres : ${etendue.length}.`);
     this.paletteEtendue = etendue;
+    this.pasDesCycles = new Int32Array(cycles.length);
     this.teintes = etendue.map(rgb);
     const departs = cycles.map((c) => {
       const f = c.couleurs;
@@ -155,6 +159,30 @@ export class EcranAnime {
     return r[modulo(this.phase[i] + Math.floor(t * this.cycles[k].vitesse), r.length)];
   }
 
+  /**
+   * Les registres que montre la ligne `y` au temps t (avant le copper), écrits dans `vers` (au moins la largeur de l'image) :
+   * la même chose que `registre` pour chaque pixel de la ligne, d'un seul appel.
+   */
+  registresDeLaLigne(y: number, t: number, vers: Uint8Array): void {
+    const { largeur, registres } = this.image;
+    const debut = y * largeur;
+    if (this.cycles.length === 0) {
+      vers.set(registres.subarray(debut, debut + largeur));
+      return;
+    }
+    const pas = this.pasDesCycles;
+    for (let k = 0; k < this.cycles.length; k++) pas[k] = Math.floor(t * this.cycles[k].vitesse);
+    const { cycleDuPixel, phase, rampes } = this;
+    for (let x = 0, i = debut; x < largeur; x++, i++) {
+      const k = cycleDuPixel[i];
+      if (k < 0) vers[x] = registres[i];
+      else {
+        const r = rampes[k];
+        vers[x] = r[modulo(phase[i] + pas[k], r.length)];
+      }
+    }
+  }
+
   /** La palette de l'image, en teintes : de quoi la modifier image par image (fondus) avant de la passer à `poser`. */
   get teintesDeBase(): readonly Rgb[] {
     return this.teintes;
@@ -178,10 +206,60 @@ export class EcranAnime {
     fonduGauche = 0,
   ): void {
     const { largeur, hauteur, registres } = this.image;
-    const pas = this.cycles.map((c) => Math.floor(t * c.vitesse));
     const yFin = prolonger ? hauteurSortie : Math.min(hauteurSortie, dy + hauteur);
     const x0 = Math.max(0, dx);
     const x1 = Math.min(largeurSortie, dx + largeur);
+    const s32 = vue32(sortie);
+    if (s32) {
+      // Le chemin rapide : un pixel écrit d'un coup (src/gfx/tampon.ts), à l'image près.
+      const t32 = emballerLesTeintes(teintes, sortie);
+      const sansCycle = this.cycles.length === 0;
+      const pas = this.pasDesCycles;
+      for (let k = 0; k < this.cycles.length; k++) pas[k] = Math.floor(t * this.cycles[k].vitesse);
+      const cycleDuPixel = this.cycleDuPixel;
+      const phase = this.phase;
+      const rampes = this.rampes;
+      for (let y = Math.max(0, dy); y < yFin; y++) {
+        const sy = Math.min(hauteur - 1, y - dy);
+        const ligne = sy * largeur - dx;
+        const o = y * largeurSortie;
+        let x = x0;
+        // Le fondu du bord gauche, sur ses seules colonnes.
+        const finDuFondu = Math.min(x1, dx + fonduGauche);
+        for (; x < finDuFondu; x++) {
+          const i = ligne + x;
+          let reg = registres[i];
+          if (reg === TRANSPARENT) continue;
+          if (bayer(x, y) >= (x - dx + 0.5) / fonduGauche) continue;
+          const k = cycleDuPixel[i];
+          if (k >= 0) {
+            const r = rampes[k];
+            reg = r[modulo(phase[i] + pas[k], r.length)];
+          }
+          s32[o + x] = t32[reg];
+        }
+        if (sansCycle) {
+          for (; x < x1; x++) {
+            const reg = registres[ligne + x];
+            if (reg !== TRANSPARENT) s32[o + x] = t32[reg];
+          }
+        } else {
+          for (; x < x1; x++) {
+            const i = ligne + x;
+            let reg = registres[i];
+            if (reg === TRANSPARENT) continue;
+            const k = cycleDuPixel[i];
+            if (k >= 0) {
+              const r = rampes[k];
+              reg = r[modulo(phase[i] + pas[k], r.length)];
+            }
+            s32[o + x] = t32[reg];
+          }
+        }
+      }
+      return;
+    }
+    const pas = this.cycles.map((c) => Math.floor(t * c.vitesse));
     for (let y = Math.max(0, dy); y < yFin; y++) {
       const sy = Math.min(hauteur - 1, y - dy);
       for (let x = x0; x < x1; x++) {

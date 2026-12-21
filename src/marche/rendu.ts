@@ -2,6 +2,7 @@ import { H, W } from '../config';
 import type { Rgb } from '../gfx/copper';
 import { type EcranAnime, TRANSPARENT } from '../gfx/cycle';
 import { bayer, rgb } from '../gfx/palette';
+import { emballer, vue32 } from '../gfx/tampon';
 import { COULEURS_LANTERNES, ETOILES, FLOCONS, LANTERNES, TEINTES_ETOILES, couleurDuCiel, teintesDuSoir } from './decor';
 import { NEIGES_DU_QUAI, dessinerEau, dessinerGardeCorps, dessinerTrottoirEtQuai } from './quai';
 import { type Morceau, type NomDImage, PLANS, PONT, POSES_DU_PORTEUR, SOL, taille, xAEcran } from './rue';
@@ -83,9 +84,11 @@ export class RenduDeLaMarche {
     };
 
     // 1. Le ciel : le copper change sa teinte à chaque ligne, du crépuscule à la nuit. Puis les étoiles.
+    const s32 = vue32(sortie);
     for (let y = 0; y < H; y++) {
       const c = couleurDuCiel(y, nuit);
-      for (let x = 0; x < W; x++) poser(x, y, c);
+      if (s32) s32.fill(emballer(c, sortie), y * W, (y + 1) * W);
+      else for (let x = 0; x < W; x++) poser(x, y, c);
     }
     ETOILES.forEach((e, i) => {
       if (nuit >= e.seuil) poser(e.x, e.y, this.etoiles[(i + Math.floor(t * 3)) % this.etoiles.length]);
