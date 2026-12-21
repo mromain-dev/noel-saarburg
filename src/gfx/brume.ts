@@ -201,10 +201,18 @@ export function brume(options: OptionsDeBrume): Brume {
     const voile = rangsVoiles[Math.floor(code / poidsDeTete) - 1];
     for (let rang = 0; rang < permises.length; rang++) composes[code * permises.length + rang] = voile[composes[avant + rang]];
   }
+  /** Le même rang, déjà changé en pixel prêt à écrire : le voile d'un pixel est une seule lecture (`voilerLaLigne`). */
+  const motsComposes = (mots: Int32Array) => Int32Array.from(composes, (rang) => mots[rang]);
   /** Les teintes permises, en pixels prêts à écrire. */
   const motsDe = (image: Uint8ClampedArray | Uint8Array) => Int32Array.from(permises, (c) => emballer([c >> 16, (c >> 8) & 255, c & 255], image));
   const motsBornes = motsDe(new Uint8ClampedArray(0));
   const motsSimples = motsDe(new Uint8Array(0));
+  // Des nombres entiers de 0 à 255 : les deux sortes d'images les rangent de la même façon.
+  const composesEnMots = motsComposes(motsBornes);
+  const teintes = permises.length;
+  /** Les derniers pixels lus et leur rang parmi les teintes permises (-1 : une teinte d'ailleurs, d'un personnage). */
+  const pixelsLus = new Int32Array(4096);
+  const rangsDesPixels = new Int16Array(4096).fill(-2);
   /** Les dernières teintes lues et leur rang parmi les permises (-1 : une teinte d'ailleurs, d'un personnage). */
   const lues = new Int32Array(4096).fill(-1);
   const rangsLus = new Int16Array(4096);
@@ -415,22 +423,23 @@ export function brume(options: OptionsDeBrume): Brume {
     }
   };
 
-  /** Une ligne du voile, un pixel lu et écrit d'un coup. La même teinte sous le même voile ressert d'un pixel au suivant. */
+  /** Une ligne du voile, un pixel lu et écrit d'un coup : son rang parmi les teintes permises, puis sa teinte sous ce voile. */
   const voilerLaLigne = (s32: Int32Array, mots: Int32Array, masque: Uint8Array, debut: number, fin: number): void => {
-    let teinteLue = 0;
-    let codeLu = 0;
-    let mot = 0;
     for (let k = debut; k < fin; k++) {
       const code = masque[k];
       if (code === 0) continue;
       const lu = s32[k];
-      if (lu !== teinteLue || code !== codeLu) {
-        teinteLue = lu;
-        codeLu = code;
-        mot = mots[rangVoile(((lu & 255) << 16) | (lu & 0xff00) | ((lu >> 16) & 255), code)];
-      }
-      s32[k] = mot;
+      const h = Math.imul(lu, 0x9e3779b1) >>> 20;
+      let rang = rangsDesPixels[h];
+      if (pixelsLus[h] !== lu || rang === -2) rang = chercherLePixel(lu, h);
+      s32[k] = rang >= 0 ? composesEnMots[code * teintes + rang] : mots[rangVoile(((lu & 255) << 16) | (lu & 0xff00) | ((lu >> 16) & 255), code)];
     }
+  };
+
+  /** Le rang d'un pixel pas encore lu, rangé pour la fois suivante. */
+  const chercherLePixel = (lu: number, h: number): number => {
+    pixelsLus[h] = lu;
+    return (rangsDesPixels[h] = rangDe.get(((lu & 255) << 16) | (lu & 0xff00) | ((lu >> 16) & 255)) ?? -1);
   };
 
   /** Le rang de la teinte `c` sous le voile `code` : un voile par passe, dans l'ordre, le banc du fond, le banc suivant, les nappes. */

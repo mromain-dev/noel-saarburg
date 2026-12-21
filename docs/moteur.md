@@ -118,6 +118,8 @@ Les tours des démos Amiga marchent toujours : ne jamais calculer deux fois la m
 
 - **Un masque plutôt qu'une distance par pixel.** La ville peint ses façades de la plus proche à la plus lointaine. Une table dit, colonne par colonne, quelles lignes sont déjà couvertes : ce qui est caché n'est jamais calculé (`mesurerLesFaces`, comme les jeux de 1993).
 - **La palette de la ligne se garde.** Sur la route, le Copper change les teintes d'une ligne à l'autre. Quand la ligne suivante a les mêmes, on ne les recalcule pas.
+- **C'est la palette qui tourne, pas l'image.** Un pixel qui coule ou qui scintille reçoit une fois sa case dans la table des couleurs, après les 256 registres. À chaque image, on tourne seulement ces cases (`EcranAnime`, « tourner ») : chaque pixel se lit en une fois, sans demander s'il appartient à un cycle.
+- **Une table au lieu de trois.** Sous la brume, la teinte d'un pixel et les voiles qui le couvrent donnent directement le pixel à écrire (`voilerLaLigne`, `src/gfx/brume.ts`).
 - **Restaurer sous les bobs.** On ne repeint pas le ciel pour deux cents étoiles et flocons : on remet le fond là où ils étaient.
 - **Une interface gardée.** On note en nombres ce qu'elle montre. Si rien n'a changé, l'image d'avant ressert.
 - **Mesurer le code du jeu, pas celui des tests.** Vitest ajoute des étapes à chaque appel et ralentit une boucle de deux fois : il fausse les comparaisons. Mesurer le code empaqueté par esbuild, dans Node, puis dans le navigateur.

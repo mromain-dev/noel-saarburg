@@ -119,8 +119,6 @@ export class RenduDeLaBouteille {
   private readonly brume: Brume;
   /** Où Peter plante son sapin, en pixels de la rue : là où il le pose, devant lui, dans l'image où il le tient. */
   private readonly sapinPlante: number;
-  /** Les registres d'une ligne de la rivière, relus à chaque ligne (rien de jeté). */
-  private readonly ligneDeLaRiviere: Uint8Array;
 
   constructor(
     readonly riviere: EcranAnime,
@@ -128,7 +126,6 @@ export class RenduDeLaBouteille {
     readonly lutins: LutinsDeLaBouteille,
   ) {
     this.teintesRiviere = riviere.teintesDeBase;
-    this.ligneDeLaRiviere = new Uint8Array(riviere.image.largeur);
     const ox = Math.floor((W - riviere.image.largeur) / 2);
     this.brume = brume({ palette: this.teintesRiviere, zone: { x: Math.max(0, ox), y: EAU_HAUT, l: Math.min(W, riviere.image.largeur), h: H - EAU_HAUT }, ...BRUME_SUR_L_EAU });
     const pose = lutins['peter-pose'];
@@ -151,24 +148,22 @@ export class RenduDeLaBouteille {
     const ox = Math.floor((W - iw) / 2);
     const s32 = vue32(sortie);
     if (s32) {
-      // Le chemin rapide : les registres de la ligne lus d'un coup, un pixel écrit d'un coup (src/gfx/tampon.ts), à l'image près.
-      const t32 = emballerLesTeintes(this.teintesRiviere, sortie);
+      // Le chemin rapide : les cycles tournent dans la table des couleurs (src/gfx/cycle.ts), un pixel écrit d'un coup, à l'image près.
+      const couleurs = e.couleursDesPlaces(t, emballerLesTeintes(this.teintesRiviere, sortie));
+      const places = e.placesDeLImage;
       const noir = emballer(NOIR, sortie);
-      const ligne = this.ligneDeLaRiviere;
       const x0 = Math.max(0, ox);
       const x1 = Math.min(W, ox + iw);
       for (let y = 0; y < H; y++) {
         const profondeur = y - EAU_HAUT;
         const vague = profondeur < 0 ? 0 : Math.round(Math.sin(y * 0.55 + t * 2.4) * (0.5 + profondeur * 0.01) + Math.sin(y * 0.13 - t * 1.1) * 0.9);
-        e.registresDeLaLigne(y, t, ligne);
         const o = y * W;
         if (x0 > 0) s32.fill(noir, o, o + x0);
         if (x1 < W) s32.fill(noir, o + x1, o + W);
-        const dernier = iw - 1;
-        for (let x = x0; x < x1; x++) {
-          const ix = x - ox + vague;
-          s32[o + x] = t32[ligne[ix < 0 ? 0 : ix > dernier ? dernier : ix]];
-        }
+        // La ligne glisse de `vague` pixels ; au bord, son premier ou son dernier pixel se répète.
+        const debut = y * iw;
+        const dernier = debut + iw - 1;
+        for (let x = x0, i = debut + x0 - ox + vague; x < x1; x++, i++) s32[o + x] = couleurs[places[i < debut ? debut : i > dernier ? dernier : i]];
       }
       return;
     }

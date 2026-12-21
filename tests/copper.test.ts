@@ -68,6 +68,31 @@ describe('le cycle de couleurs', () => {
     expect(e.registre(0, 1, 1)).toBe(e.registre(0, 0, 0));
   });
 
+  it('dessine par sa table des couleurs la même image que pixel par pixel : temps négatif, copper, bords coupés', () => {
+    const e = new EcranAnime(image, [
+      { rampe: ['#3355cc', '#aa2200', '#eeeeff'], couleurs: { '#3355cc': -4, '#eeeeff': 7 }, vitesse: 3, zone: (x) => x < 3, decalage: (x, y) => x * 5 - y * 2 },
+      { rampe: ['#eeeeff', '#88ddee'], couleurs: { '#88ddee': 1, '#eeeeff': 0 }, vitesse: -2, zone: () => true },
+    ]);
+    // Le registre 1 change sur la ligne du bas, et le 4 : la couleur de rampe qui manquait à la palette.
+    const copper = (y: number) => (y === 1 ? new Map([[1, rgb('#112233')], [4, rgb('#445566')]]) : undefined);
+    for (const t of [-1.3, 0, 0.4, 1, 7.9]) {
+      const vite = new Uint8Array(4 * 2 * 4);
+      // Un tampon qui ne commence pas sur un mot de 32 bits prend le chemin lent, pixel par pixel.
+      const lent = new Uint8Array(4 * 2 * 4 + 1).subarray(1);
+      e.rendre(t, vite, copper);
+      e.rendre(t, lent, copper);
+      expect([...vite]).toEqual([...lent]);
+      vite.fill(9);
+      lent.fill(9);
+      e.poser(t, vite, 4, 2, -1, 0, undefined, true);
+      e.poser(t, lent, 4, 2, -1, 0, undefined, true);
+      expect([...vite]).toEqual([...lent]);
+      const ligne = new Uint8Array(4);
+      e.registresDeLaLigne(0, t, ligne);
+      expect([...ligne]).toEqual([0, 1, 2, 3].map((x) => e.registre(x, 0, t)));
+    }
+  });
+
   it('laisse le copper changer un registre sur une ligne, sans dépasser 32 couleurs par ligne', () => {
     const e = new EcranAnime(image, []);
     const sortie = new Uint8Array(4 * 2 * 4);

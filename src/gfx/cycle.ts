@@ -115,16 +115,22 @@ const NOIR = [0, 0, 0] as const;
 export class EcranAnime {
   /** Numéro du cycle de chaque pixel, ou -1. */
   readonly cycleDuPixel: Int8Array;
-  /** Place de départ de chaque pixel dans la rampe de son cycle. */
-  private readonly phase: Int32Array;
+  /**
+   * La place de chaque pixel dans la table des couleurs : son registre s'il ne bouge pas, sinon une case à lui après les
+   * 256 registres, celle de son cycle et de son départ dans la rampe. C'est la table qui tourne, pas l'image, comme sur
+   * l'Amiga : un pixel se lit en une fois, sans demander s'il appartient à un cycle.
+   */
+  private readonly places: Uint8Array | Uint16Array;
+  /** La première case de chaque cycle dans la table des couleurs. */
+  private readonly debuts: number[];
   /** Les rampes, en numéros de registre : le copper les touche aussi, comme sur l'Amiga. */
   private readonly rampes: number[][];
   private readonly teintes: Rgb[];
-  /** Où en est chaque cycle, refait à chaque image (rien de jeté). */
-  private readonly pasDesCycles: Int32Array;
-  /** La palette de l'image en pixels de 32 bits (le registre transparent : noir), et celle d'une ligne sous le copper. */
-  private readonly paletteEmballee = new Int32Array(256);
-  private readonly paletteDeLaLigne = new Int32Array(256);
+  /** Le registre que montre chaque place en ce moment : les 256 premières ne bougent pas, les autres tournent (rien de jeté). */
+  private readonly registresDesPlaces: Uint8Array;
+  /** La couleur de chaque place en pixels de 32 bits (le registre transparent : noir), et celle d'une ligne sous le copper. */
+  private readonly paletteEmballee: Int32Array;
+  private readonly paletteDeLaLigne: Int32Array;
 
   /** La palette de l'image, suivie des couleurs de rampe qui y manquaient. */
   readonly paletteEtendue: readonly string[];
@@ -150,7 +156,12 @@ export class EcranAnime {
     );
     if (etendue.length >= TRANSPARENT) throw new Error(`Trop de registres : ${etendue.length}.`);
     this.paletteEtendue = etendue;
-    this.pasDesCycles = new Int32Array(cycles.length);
+    let taille = 256;
+    this.debuts = this.rampes.map((r) => (taille += r.length) - r.length);
+    this.registresDesPlaces = new Uint8Array(taille);
+    for (let i = 0; i < 256; i++) this.registresDesPlaces[i] = i;
+    this.paletteEmballee = new Int32Array(taille);
+    this.paletteDeLaLigne = new Int32Array(taille);
     this.teintes = etendue.map(rgb);
     // Pour chaque registre, les cycles qui reprennent sa teinte et sa place de départ dans chacun, cherchés une fois, à son
     // premier pixel. Presque aucune teinte ne tourne : la plupart des pixels n'ont rien à demander à personne.
@@ -164,8 +175,9 @@ export class EcranAnime {
       return (candidats[reg] = liste);
     };
     this.cycleDuPixel = new Int8Array(largeur * hauteur).fill(-1);
-    this.phase = new Int32Array(largeur * hauteur);
+    this.places = registres;
     if (cycles.length === 0) return;
+    const places = (this.places = Uint16Array.from(registres));
     for (let y = 0; y < hauteur; y++) {
       for (let x = 0; x < largeur; x++) {
         const i = y * largeur + x;
@@ -178,7 +190,7 @@ export class EcranAnime {
           const c = cycles[k];
           if (!c.zone(x, y)) continue;
           this.cycleDuPixel[i] = k;
-          this.phase[i] = depart + Math.round(c.decalage?.(x, y) ?? 0);
+          places[i] = this.debuts[k] + modulo(depart + Math.round(c.decalage?.(x, y) ?? 0), this.rampes[k].length);
           break;
         }
       }
@@ -191,7 +203,42 @@ export class EcranAnime {
     const k = this.cycleDuPixel[i];
     if (k < 0) return this.image.registres[i];
     const r = this.rampes[k];
-    return r[modulo(this.phase[i] + Math.floor(t * this.cycles[k].vitesse), r.length)];
+    return r[modulo(this.places[i] - this.debuts[k] + Math.floor(t * this.cycles[k].vitesse), r.length)];
+  }
+
+  /** Tourne les cycles jusqu'au temps t : le registre que montre chaque case, après les 256 qui ne bougent pas. */
+  private tourner(t: number): void {
+    const { rampes, debuts, registresDesPlaces } = this;
+    for (let k = 0; k < rampes.length; k++) {
+      const r = rampes[k];
+      let j = modulo(Math.floor(t * this.cycles[k].vitesse), r.length);
+      for (let i = 0, place = debuts[k]; i < r.length; i++, place++) {
+        registresDesPlaces[place] = r[j];
+        if (++j === r.length) j = 0;
+      }
+    }
+  }
+
+  /** Donne aux cases qui tournent la couleur de leur registre, dans une table dont les 256 premières couleurs sont posées. */
+  private suivre(couleurs: Int32Array): void {
+    const { registresDesPlaces } = this;
+    for (let place = 256; place < registresDesPlaces.length; place++) couleurs[place] = couleurs[registresDesPlaces[place]];
+  }
+
+  /**
+   * La couleur de chaque place au temps t, d'après la palette `t32` (256 pixels de 32 bits) : un pixel de l'image se lit
+   * ensuite `couleurs[placesDeLImage[i]]`. La table rendue est la même d'un appel à l'autre.
+   */
+  couleursDesPlaces(t: number, t32: Int32Array): Int32Array {
+    this.tourner(t);
+    this.paletteEmballee.set(t32);
+    this.suivre(this.paletteEmballee);
+    return this.paletteEmballee;
+  }
+
+  /** La place de chaque pixel, à lire avec `couleursDesPlaces`. */
+  get placesDeLImage(): Uint8Array | Uint16Array {
+    return this.places;
   }
 
   /**
@@ -205,17 +252,9 @@ export class EcranAnime {
       vers.set(registres.subarray(debut, debut + largeur));
       return;
     }
-    const pas = this.pasDesCycles;
-    for (let k = 0; k < this.cycles.length; k++) pas[k] = Math.floor(t * this.cycles[k].vitesse);
-    const { cycleDuPixel, phase, rampes } = this;
-    for (let x = 0, i = debut; x < largeur; x++, i++) {
-      const k = cycleDuPixel[i];
-      if (k < 0) vers[x] = registres[i];
-      else {
-        const r = rampes[k];
-        vers[x] = r[modulo(phase[i] + pas[k], r.length)];
-      }
-    }
+    this.tourner(t);
+    const { places, registresDesPlaces } = this;
+    for (let x = 0, i = debut; x < largeur; x++, i++) vers[x] = registresDesPlaces[places[i]];
   }
 
   /** La palette de l'image, en teintes : de quoi la modifier image par image (fondus) avant de la passer à `poser`. */
@@ -249,11 +288,8 @@ export class EcranAnime {
       // Le chemin rapide : un pixel écrit d'un coup (src/gfx/tampon.ts), à l'image près.
       const t32 = emballerLesTeintes(teintes, sortie);
       const sansCycle = this.cycles.length === 0;
-      const pas = this.pasDesCycles;
-      for (let k = 0; k < this.cycles.length; k++) pas[k] = Math.floor(t * this.cycles[k].vitesse);
-      const cycleDuPixel = this.cycleDuPixel;
-      const phase = this.phase;
-      const rampes = this.rampes;
+      const places = this.places;
+      const couleurs = sansCycle ? t32 : this.couleursDesPlaces(t, t32);
       for (let y = Math.max(0, dy); y < yFin; y++) {
         const sy = Math.min(hauteur - 1, y - dy);
         const ligne = sy * largeur - dx;
@@ -262,16 +298,10 @@ export class EcranAnime {
         // Le fondu du bord gauche, sur ses seules colonnes.
         const finDuFondu = Math.min(x1, dx + fonduGauche);
         for (; x < finDuFondu; x++) {
-          const i = ligne + x;
-          let reg = registres[i];
-          if (reg === TRANSPARENT) continue;
+          const place = places[ligne + x];
+          if (place === TRANSPARENT) continue;
           if (bayer(x, y) >= (x - dx + 0.5) / fonduGauche) continue;
-          const k = cycleDuPixel[i];
-          if (k >= 0) {
-            const r = rampes[k];
-            reg = r[modulo(phase[i] + pas[k], r.length)];
-          }
-          s32[o + x] = t32[reg];
+          s32[o + x] = couleurs[place];
         }
         if (sansCycle) {
           for (; x < x1; x++) {
@@ -280,15 +310,8 @@ export class EcranAnime {
           }
         } else {
           for (; x < x1; x++) {
-            const i = ligne + x;
-            let reg = registres[i];
-            if (reg === TRANSPARENT) continue;
-            const k = cycleDuPixel[i];
-            if (k >= 0) {
-              const r = rampes[k];
-              reg = r[modulo(phase[i] + pas[k], r.length)];
-            }
-            s32[o + x] = t32[reg];
+            const place = places[ligne + x];
+            if (place !== TRANSPARENT) s32[o + x] = couleurs[place];
           }
         }
       }
@@ -305,7 +328,7 @@ export class EcranAnime {
         const k = this.cycleDuPixel[i];
         if (k >= 0) {
           const r = this.rampes[k];
-          reg = r[modulo(this.phase[i] + pas[k], r.length)];
+          reg = r[modulo(this.places[i] - this.debuts[k] + pas[k], r.length)];
         }
         const c = teintes[reg];
         const o = (y * largeurSortie + x) * 4;
@@ -330,10 +353,10 @@ export class EcranAnime {
       const base = this.paletteEmballee;
       base.set(t32.subarray(0, this.teintes.length));
       base[TRANSPARENT] = noir;
+      this.tourner(t);
+      this.suivre(base);
       const ligne = this.paletteDeLaLigne;
-      const pasDesCycles = this.pasDesCycles;
-      for (let k = 0; k < this.cycles.length; k++) pasDesCycles[k] = Math.floor(t * this.cycles[k].vitesse);
-      const { cycleDuPixel, phase, rampes } = this;
+      const places = this.places;
       const sansCycle = this.cycles.length === 0;
       for (let y = 0; y < hauteur; y++) {
         const changes = copper?.(y);
@@ -341,6 +364,7 @@ export class EcranAnime {
         if (changes && changes.size > 0) {
           ligne.set(base);
           for (const [reg, c] of changes) if (reg >= 0 && reg < TRANSPARENT) ligne[reg] = emballer(c, sortie);
+          this.suivre(ligne);
           p32 = ligne;
         }
         const debut = y * largeur;
@@ -348,15 +372,7 @@ export class EcranAnime {
           for (let i = debut; i < debut + largeur; i++) s32[i] = p32[registres[i]];
           continue;
         }
-        for (let i = debut; i < debut + largeur; i++) {
-          const k = cycleDuPixel[i];
-          let reg = registres[i];
-          if (k >= 0) {
-            const r = rampes[k];
-            reg = r[modulo(phase[i] + pasDesCycles[k], r.length)];
-          }
-          s32[i] = p32[reg];
-        }
+        for (let i = debut; i < debut + largeur; i++) s32[i] = p32[places[i]];
       }
       return;
     }
@@ -369,7 +385,7 @@ export class EcranAnime {
         let reg = registres[i];
         if (k >= 0) {
           const r = this.rampes[k];
-          reg = r[modulo(this.phase[i] + pas[k], r.length)];
+          reg = r[modulo(this.places[i] - this.debuts[k] + pas[k], r.length)];
         }
         const o = i * 4;
         // Un pixel transparent n'a pas de teinte : il reste noir (l'écran est opaque).
