@@ -23,7 +23,7 @@ Les modèles donnés par Mathieu : Wolfchild et Premiere (Core Design), Lionhear
 - **Son cœur** : vide au début, la couture est sombre. Une lueur dorée y grandit à chaque épreuve faite. Entière à la fin.
 - Il rappelle le grand-père : celui qui reste, qui ne gronde pas, qui attend. Le jeu ne le dit pas.
 
-### Ses lignes (proposées, à choisir par Mathieu)
+### Ses lignes (gardées toutes les sept par Mathieu, le 21 décembre 2026)
 
 Il parle peu : sept lignes dans tout le jeu, pas plus d'une par séquence. Il dit « tu ». Il ne nomme ni les ombres, ni la lumière.
 
@@ -49,7 +49,7 @@ Vérifié le 21 décembre 2026, ligne par ligne (`src/route/voix.ts`, `src/passa
 - **La voix hachée à l'étape 1, nette ensuite** : le chat a mené Peter au poste, et Peter approche. Aucune ligne ne l'explique, et c'est bien.
 - **Le fondeur** (la ville) : « J'ai vu des ombres porter un enfant. Je n'ai rien dit. » Un adulte qui a vu et s'est tu : la fin lui donne tout son sens. Elle reste.
 
-Trois retouches proposées, pour que le poste porte aussi le fil de la lumière, sans rien nommer :
+Deux retouches, acceptées par Mathieu le 21 décembre 2026, pour que le poste porte aussi le fil de la lumière, sans rien nommer :
 
 | Où | Aujourd'hui | Proposé |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ Trois retouches proposées, pour que le poste porte aussi le fil de la lumière,
 | L'arrivée de chaque étape (neuve) | rien | « Là-bas ! Ça brille ! » |
 | Avant l'évasion | « C'est toi, en bas ? Je vois tes phares. Monte ! » | inchangée : les phares sont déjà une lumière qui vient. |
 
-Elles attendent l'accord de Mathieu (lot E3).
+Elles restent à écrire dans le code (lot E3).
 
 ## L'intro courte, avant le menu (45 secondes)
 
@@ -68,7 +68,7 @@ Aujourd'hui : deux minutes ([storyboard.md](storyboard.md)). L'intro entière re
 | 1. Le studio | 6 s | Le logo, la fanfare. | Le rappel de « O Tannenbaum ». |
 | 2. La marche | 15 s | Du quai au pont. Peter lève les yeux. | L'arrêt devant la fonderie, le début de la rue. |
 | 3. La fenêtre | 14 s | La fin de la montée, l'enfant, sa main dans le givre. | L'étoile filante, les fumées. |
-| 4. Minuit | 10 s | Trois coups, le givre s'illumine, le titre. | Neuf coups. |
+| 4. Minuit | 10 s | Trois coups (choisi par Mathieu le 21 décembre 2026), le givre s'illumine, le titre. | Neuf coups. |
 
 La musique de l'intro suit l'image plan par plan (`src/ouverture/musique.ts`) : il lui faut une version courte, faite des mêmes phrases.
 
@@ -123,7 +123,7 @@ Pour Noël : S4, S5, S6.
 | 1. Le cœur | 10 s | `coeur` : les mains de Peter, la lumière entière entre elles ; le chat, de face, la couture ouverte. 456 × 168. | La lumière descend sur le cœur. Le chat ferme les yeux. | « POSE-LA LÀ. DOUCEMENT. » |
 | 2. La lumière | 12 s | `chambre-lumiere` : la chambre entière, toutes ses couleurs, le matin. 600 × 168, glisse lente. | Un éclat blanc part du chat et inonde tout. Les ombres, aux coins, se défont en neige. | « JE SAVAIS QUE TU VIENDRAIS. » |
 | 3. La lettre | 28 s | `mains` : les mains de l'homme tiennent la feuille, la même. Puis la feuille seule, en vectoriel, comme la première lettre. | L'encre des vieux mots s'efface. Les nouveaux s'écrivent. Deux dessins se tracent. | la seconde lettre |
-| 4. Saarburg | 10 s | `saarburg` : le quai, la neige, le matin. Peter reprend son sapin. À la fenêtre de la grande maison, les volets sont ouverts ; un chat sur le rebord. | La neige. Le chat cligne des yeux. | |
+| 4. Saarburg (gardé par Mathieu le 21 décembre 2026) | 10 s | `saarburg` : le quai, la neige, le matin. Peter reprend son sapin. À la fenêtre de la grande maison, les volets sont ouverts ; un chat sur le rebord. | La neige. Le chat cligne des yeux. | |
 
 Puis le générique.
 
