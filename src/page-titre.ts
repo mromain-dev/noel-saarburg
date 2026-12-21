@@ -33,8 +33,13 @@ class ChargementDuTitre extends Phaser.Scene {
   }
 }
 
+// Le moteur calcule chaque pixel lui-même : Phaser n'a qu'une image à poser à l'écran. Le rendu « canvas » la pose
+// telle quelle ; le rendu WebGL devait d'abord l'envoyer à la carte graphique à chaque image, ce qui coûte plus cher
+// qu'il ne rapporte ici (et bien plus sur un appareil sans accélération). « ?webgl » dans l'adresse le remet, pour comparer.
+const rendu = new URLSearchParams(window.location.search).has('webgl') ? Phaser.AUTO : Phaser.CANVAS;
+
 const game = new Phaser.Game({
-  type: Phaser.AUTO,
+  type: rendu,
   parent: 'game',
   width: W,
   height: H,

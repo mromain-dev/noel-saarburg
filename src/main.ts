@@ -33,8 +33,13 @@ for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click',
   window.addEventListener(ev, () => audio.debloquer(), { passive: true, capture: true });
 }
 
+// Le moteur calcule chaque pixel lui-même : Phaser n'a qu'une image à poser à l'écran. Le rendu « canvas » la pose
+// telle quelle ; le rendu WebGL devait d'abord l'envoyer à la carte graphique à chaque image, ce qui coûte plus cher
+// qu'il ne rapporte ici (et bien plus sur un appareil sans accélération). « ?webgl » dans l'adresse le remet, pour comparer.
+const rendu = new URLSearchParams(window.location.search).has('webgl') ? Phaser.AUTO : Phaser.CANVAS;
+
 const game = new Phaser.Game({
-  type: Phaser.AUTO,
+  type: rendu,
   parent: 'game',
   // Le canevas a la taille de l'image Amiga ; l'agrandissement est fait par le navigateur, sans lissage.
   width: W,
