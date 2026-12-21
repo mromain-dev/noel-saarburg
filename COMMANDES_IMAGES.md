@@ -84,8 +84,8 @@ Le brief complet : [PLAN_ECRAN_TITRE.md](PLAN_ECRAN_TITRE.md). Prompts dans [doc
 
 | N° | Fichier (dans `assets/sources/`) | Prompt | Image à joindre | État |
 | --- | --- | --- | --- | --- |
-| 25 | `ecran-titre-gemini.jpg` | partie AA, AA1 | `ville-interface-cadre-gemini-16x9.jpg`, puis `fenetre-vue-canva-16x9.jpg` | à faire |
-| 26 | `ecran-titre-logo-gemini.jpg` | partie AA, AA2 | `ecran-titre-gemini.jpg` | à faire, après la 25 |
+| 25 | `ecran-titre-gemini.jpg` | partie AA, AA1 | `ville-interface-cadre-gemini-16x9.jpg`, puis `fenetre-vue-canva-16x9.jpg` | reçue (21 décembre 2026) ; convertie (`--vote 1`) ; dans le jeu (branche `ecran-titre`) |
+| 26 | `ecran-titre-logo-gemini.jpg` | partie AA, AA2 | `ecran-titre-gemini.jpg` | reçue au 2e essai (21 décembre 2026) ; découpée en 12 lettres ; dans le jeu (branche `ecran-titre`) |
 
 ## À venir
 

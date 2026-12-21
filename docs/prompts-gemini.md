@@ -2071,8 +2071,8 @@ Gemini peint tout, sauf ce qui doit pouvoir changer : le titre (encore provisoir
 
 | Ordre | Fichier | Sujet | Format | Taille dans le jeu | État |
 | --- | --- | --- | --- | --- | --- |
-| AA1 | `ecran-titre-gemini.jpg` | l'écran entier : la chambre, la fenêtre sculptée, la buée, la ville la nuit, la plaque vide de l'appui | 16:9 | 456 × 256 | à faire |
-| AA2 | `ecran-titre-logo-gemini.jpg` | le logo « THIS OLD DREAM », sur magenta | 4:1 | 260 de large | à faire, après AA1 |
+| AA1 | `ecran-titre-gemini.jpg` | l'écran entier : la chambre, la fenêtre sculptée, la buée, la ville la nuit, la plaque vide de l'appui | 16:9 | 456 × 256 | reçue (21 décembre 2026) ; convertie (`--vote 1`) ; dans le jeu (branche `ecran-titre`) |
+| AA2 | `ecran-titre-logo-gemini.jpg` | le logo « THIS OLD DREAM », sur magenta | 4:1 | 260 de large | reçue au 2e essai (21 décembre 2026) ; découpée en 12 lettres ; dans le jeu (branche `ecran-titre`) |
 
 Joindre à AA1, dans cet ordre : le cadre de la ville (`assets/sources/ville-interface-cadre-gemini-16x9.jpg`), puis la vue sur Saarburg (`assets/sources/fenetre-vue-canva-16x9.jpg`). Joindre AA1 à AA2.
 
@@ -2107,3 +2107,9 @@ Pixel art 16 bits. Gros pixels carrés bien nets, contours francs, aucun lissage
 ```
 
 À vérifier : THIS OLD DREAM écrit juste, lettre par lettre, et rien d'autre ; aucune lettre ne touche sa voisine (le script les découpe une à une) ; le contour sombre tout autour ; le magenta uni. Après trois essais ratés, ne pas insister : Mathieu ou Claude le feront dans Canva.
+
+### Ce qui a été reçu, et la conversion
+
+- **AA1** (`ecran-titre-gemini.jpg`) : premier essai retenu parmi trois (les essais 2 et 3 avaient une plaque trop basse, 18 px au lieu de 26 px). Converti par `npm run images -- assets/sources/ecran-titre-gemini.jpg assets/ecran-titre/ecran --largeur 456 --vote 1` : la réduction par vote est nettement plus nette que la moyenne à la taille du jeu (200 couleurs dont 70 chaudes). Le logo se pose en haut du cadre (`y = 0`), laissant le sapin suspendu et le château dégagés.
+- **AA2** (`ecran-titre-logo-gemini.jpg`) : deuxième essai retenu (lettres plus nettes et lisibles, orthographe exacte, houx sur le O). Les contours sombres de lettres voisines se frôlaient ; `scripts/lettres.mjs` a été étendu pour gérer les logos sur une seule ligne et séparer les contours à partir des cœurs dorés des 12 lettres. Converti en `assets/ecran-titre/lettre-00.png` à `lettre-11.png` (260 × 48, 40 couleurs).
+

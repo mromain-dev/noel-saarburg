@@ -30,11 +30,13 @@ Mis en ordre le 29 novembre 2026, à la demande de Mathieu. L'écran titre s'ins
 
 ## L'écran titre
 
-C'est la fenêtre de la fin de l'intro, arrêtée au moment où le titre est écrit dans le givre. L'image ne coupe pas : l'intro se pose, le menu apparaît en tramage.
-Derrière le givre, la ville vit toujours : la neige tombe, la cascade coule, le sapin clignote à travers les lettres du titre.
-Si on arrive d'ailleurs (intro passée, fin de la bouteille), l'écran sort du noir en tramage.
+Remplacé le 21 décembre 2026 (branche `ecran-titre`, [PLAN_ECRAN_TITRE.md](../PLAN_ECRAN_TITRE.md)) par une image peinte dans le style du cadre de la ville (`assets/ecran-titre/ecran.png`, 456 × 256) : une chambre chaude, une grande fenêtre de bois sculpté et doré garnie de houx, la ville de Saarburg la nuit derrière les trois carreaux, un peu de buée dans les coins, une bougie allumée sur l'appui, et une plaque bleu nuit bordée d'or pour le menu. Le titre « THIS OLD DREAM » est un logo dessiné (`assets/ecran-titre/lettre-00.png` à `lettre-11.png`), arrivé lettre par lettre puis traversé d'un reflet d'or toutes les huit secondes environ.
 
-Le menu tient dans le grand carreau, entre le titre et l'empreinte de la main :
+L'intro ne change pas : la fenêtre givrée garde le titre une demi-seconde, glisse vers le noir par la palette (0,5 s), puis le nouvel écran sort du noir (0,5 s), sans couture dans la musique. Si on arrive d'ailleurs (intro passée, fin d'une partie), l'écran sort du noir par la palette (0,6 s). L'ancien écran reste accessible derrière `?ancien#titre` le temps de comparer (`?colonne#titre` montre une variante en colonne).
+
+Derrière les vitres, la ville vit discrètement : la neige tombe dans les trois carreaux (plus rare dans la buée), la cascade coule, le sapin clignote, quelques fenêtres palpitent et la flamme de la bougie vacille, par cycles de couleurs.
+
+Le menu tient dans la plaque bleu nuit de l'appui, en une rangée centrée (deux ou trois choix, l'invite dessous dans la plaque), ou sur deux rangées centrées (quatre choix avec CONTINUER, l'invite sur l'appui juste au-dessus) :
 
 | Choix | Effet |
 | --- | --- |
@@ -43,32 +45,34 @@ Le menu tient dans le grand carreau, entre le titre et l'empreinte de la main :
 | REVOIR L'INTRO | Relance tout depuis le logo du studio ; la musique reprend au début. |
 | PLEIN ÉCRAN (ou FENÊTRE) | Seulement là où le navigateur le permet. Sur iPhone, une ligne explique à la place : Partager, puis écran d'accueil. |
 
-Le choix en cours est entre deux marques (`> JOUER <`) et bat entre deux rouges. Sous les lettres, le givre est plus épais : le texte reste net.
-Quand on quitte l'écran, le menu s'efface et le givre recouvre le titre et l'empreinte (2 s) : c'est l'ancienne fin de l'intro.
+Le choix en cours s'allume comme un bouton enfoncé de l'écran de la ville : lettres d'or, bordure dorée et cœur chaud qui respire doucement. Les autres cartouches portent des lettres blanc bleuté cernées d'un fin filet sombre. Le pied (« INFINITE MEGA STARS », ou les deux lignes de l'iPhone) s'écrit en petit sous le logo.
+Quand on quitte l'écran, le menu s'efface puis tout glisse vers le noir par la palette (`DUREES.sortie`).
 
 **Commandes.**
 
 | | Choisir | Valider |
 | --- | --- | --- |
-| Clavier | Flèches haut et bas (ou Z, S, W) | Entrée ou Espace ; F : plein écran |
-| Manette | Croix ou stick | Bouton du bas (A, Croix) ou Start |
-| Souris | Survoler un choix | Clic |
-| Tactile | | Toucher un choix ; toucher ailleurs prend le choix en cours (JOUER) |
+| Clavier | Flèches gauche/droite ou haut/bas (ou Z, S, Q, D, W, A) | Entrée ou Espace ; F : plein écran |
+| Manette | Croix ou stick (dans les deux sens) | Bouton du bas (A, Croix) ou Start |
+| Souris | Survoler un cartouche | Clic |
+| Tactile | | Toucher un cartouche ; toucher ailleurs prend le choix en cours |
 
-L'invite, sous les choix, suit ce que le joueur a en main : « ENTRÉE : CHOISIR », « TOUCHE POUR CHOISIR », « A : CHOISIR » (ou « CROIX », selon la manette).
+L'invite suit ce que le joueur a en main : « ENTRÉE : CHOISIR », « TOUCHE POUR CHOISIR », « A : CHOISIR » (ou « CROIX », selon la manette). Elle pâlit une demi-seconde sur deux sans disparaître.
 Les premiers instants (0,3 s), les appuis ne comptent pas : celui qui a passé l'intro ne lance pas le jeu.
-Bruitage : le doigt sur la vitre, celui du titre. Musique : celle de l'intro continue, dans sa boucle de l'écran titre (36 s, [ouverture.md](ouverture.md), « La musique »). Si on a passé l'intro, elle saute en fondu à cette boucle ; si on arrive directement (`#titre`), elle y commence.
+Bruitage : le doigt sur la vitre. Musique : celle de l'intro continue, dans sa boucle de l'écran titre (36 s, [ouverture.md](ouverture.md), « La musique »). Si on a passé l'intro, elle saute en fondu à cette boucle ; si on arrive directement (`#titre`), elle y commence.
 
-**Couleurs.** Le menu n'ajoute aucune teinte : il prend les siennes dans la palette de la fenêtre. Un test le vérifie.
+**Couleurs.** L'écran compte 200 couleurs (`assets/ecran-titre/ecran.palette.json`) et le logo 40 (`assets/ecran-titre/logo.palette.json`). Les cycles, la neige, le reflet d'or et le menu prennent toutes leurs teintes dans ces deux palettes : aucune teinte n'est ajoutée hors fondus, et chaque ligne reste sous 256 couleurs, même pendant les fondus par la palette. Un test le vérifie.
 
 **Fichiers.**
 
 | Quoi | Où |
 | --- | --- |
 | Choix, mise en page, zones à toucher, invite, durées | `src/menu/menu.ts` |
-| Image | `src/menu/rendu.ts` (elle prolonge `src/ouverture/rendu.ts`) |
+| Zones relevées (plaque, carreaux, logo) et cycles de couleurs | `src/menu/places.ts` |
+| Image (décor peint, neige, logo, menu, fondus par palette) | `src/menu/rendu.ts` |
+| Ancien rendu (fenêtre givrée, derrière `?ancien#titre`) | `src/menu/ancien.ts` |
 | Écran : clavier, manette, souris, tactile | `src/scenes/MenuScene.ts` |
-| La fenêtre, préparée pour les deux écrans | `src/scenes/fenetre.ts` |
+| Images converties et palettes | `assets/ecran-titre/` |
 | Premier écran d'après l'adresse | `src/core/depart.ts` |
 | Tests | `tests/menu.test.ts` |
 
