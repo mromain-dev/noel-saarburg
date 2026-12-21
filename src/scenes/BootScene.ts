@@ -38,6 +38,8 @@ const IMAGES_DE_LA_CHAMBRE = import.meta.glob<string>('../../assets/chambre/*.pn
 
 /** Le logo du studio : ses dix-sept lettres. */
 const LETTRES_DU_STUDIO = import.meta.glob<string>('../../assets/titre/lettre-*.png', { eager: true, import: 'default' });
+/** Le nouvel écran titre : l'image peinte et les douze lettres du logo THIS OLD DREAM. */
+const IMAGES_DE_L_ECRAN_TITRE = import.meta.glob<string>('../../assets/ecran-titre/*.png', { eager: true, import: 'default' });
 
 /** Charge les images, prépare la police en pixels, puis lance le logo du studio. */
 export class BootScene extends Phaser.Scene {
@@ -49,6 +51,9 @@ export class BootScene extends Phaser.Scene {
     // La séquence titre du studio : la nébuleuse et les lettres du logo.
     this.load.image('titre-nebuleuse', nebuleuse);
     for (const [chemin, url] of Object.entries(LETTRES_DU_STUDIO)) this.load.image(`titre-${chemin.split('/').pop()}`, url);
+    for (const [chemin, url] of Object.entries(IMAGES_DE_L_ECRAN_TITRE)) {
+      this.load.image(`ecran-titre-${chemin.replace(/^.*\/(.*)\.png$/, '$1')}`, url);
+    }
     this.load.image('saarburg-vide', saarburgVide);
     this.load.image('garcon', garcon);
     [reflet1, reflet2, reflet3, reflet4].forEach((url, i) => this.load.image(`reflet-${i}`, url));

@@ -4,23 +4,58 @@ import { describe, expect, it } from 'vitest';
 import { COULEURS_MAX, H, W } from '../src/config';
 import { ECRANS, premierEcran } from '../src/core/depart';
 import { EcranAnime, indexer } from '../src/gfx/cycle';
-import { CARREAU_CENTRAL } from '../src/ouverture/carreaux';
 import { cyclesDeLaFenetre, fenetresDeLaVille } from '../src/ouverture/cycles';
 import { type Calque, RenduDeLaFenetre } from '../src/ouverture/rendu';
 import { FIN_INTRO, FIN_SEQUENCE, TEMPS, ecritureDuTitre, recouvrement } from '../src/ouverture/sequence';
-import { BAS_DU_MENU, DUREES, HAUT_DE_L_EMPREINTE, LETTRES_MAX, MISE_EN_PAGE, deplacer, invite, optionSous, optionsDuMenu, pied, zonesDesOptions } from '../src/menu/menu';
-import { type EtatDuMenu, RenduDuMenu, pixelsDuTexte } from '../src/menu/rendu';
+import { DUREES, deplacer, invite, optionSous, optionsDuMenu, pied, tientSurUneRangee, zonesDesOptions } from '../src/menu/menu';
+import { PLAQUE, cyclesDeLEcranTitre } from '../src/menu/places';
+import { type EtatDuMenu, type LogoDuMenu, RenduDuMenu, etatDuFondu } from '../src/menu/rendu';
 import { LONG, maxCouleursParLigne, toutesLesCouleurs } from './couleurs';
 
-const json = <T>(chemin: string) => JSON.parse(readFileSync(new URL(`../assets/ouverture/${chemin}`, import.meta.url), 'utf8')) as T;
-const png = (chemin: string) => PNG.sync.read(readFileSync(new URL(`../assets/ouverture/${chemin}`, import.meta.url)));
-const palette = json<{ palette: string[] }>('saarburg.palette.json').palette;
+const jsonEcran = <T>(chemin: string) => JSON.parse(readFileSync(new URL(`../assets/ecran-titre/${chemin}`, import.meta.url), 'utf8')) as T;
+const pngEcran = (chemin: string) => PNG.sync.read(readFileSync(new URL(`../assets/ecran-titre/${chemin}`, import.meta.url)));
+const paletteEcran = jsonEcran<{ palette: string[] }>('ecran.palette.json').palette;
+const paletteLogo = jsonEcran<{ palette: string[] }>('logo.palette.json').palette;
+
+const jsonOuv = <T>(chemin: string) => JSON.parse(readFileSync(new URL(`../assets/ouverture/${chemin}`, import.meta.url), 'utf8')) as T;
+const pngOuv = (chemin: string) => PNG.sync.read(readFileSync(new URL(`../assets/ouverture/${chemin}`, import.meta.url)));
+const paletteOuv = jsonOuv<{ palette: string[] }>('saarburg.palette.json').palette;
 
 function fenetre(): RenduDeLaFenetre {
-  const fond = png('saarburg-vide.png');
-  const image = indexer(fond.data, fond.width, fond.height, palette);
-  const calque = (nom: string): Calque => ({ ...json<{ x: number; y: number; largeur: number; hauteur: number }>(`${nom}.json`), pixels: png(`${nom}.png`).data });
-  return new RenduDeLaFenetre(new EcranAnime(image, cyclesDeLaFenetre(image)), palette, calque('garcon'), [1, 2, 3, 4].map((i) => calque(`reflet-${i}`)), fenetresDeLaVille(image));
+  const fond = pngOuv('saarburg-vide.png');
+  const image = indexer(fond.data, fond.width, fond.height, paletteOuv);
+  const calque = (nom: string): Calque => ({
+    ...jsonOuv<{ x: number; y: number; largeur: number; hauteur: number }>(`${nom}.json`),
+    pixels: pngOuv(`${nom}.png`).data,
+  });
+  return new RenduDeLaFenetre(
+    new EcranAnime(image, cyclesDeLaFenetre(image)),
+    paletteOuv,
+    calque('garcon'),
+    [1, 2, 3, 4].map((i) => calque(`reflet-${i}`)),
+    fenetresDeLaVille(image),
+  );
+}
+
+function construireRendu(avecFenetre = false): RenduDuMenu {
+  const fondPng = pngEcran('ecran.png');
+  const image = indexer(fondPng.data, fondPng.width, fondPng.height, paletteEcran);
+  const ecran = new EcranAnime(image, cyclesDeLEcranTitre(image));
+  const meta = jsonEcran<{
+    largeur: number;
+    hauteur: number;
+    lettres: { lettre: string; x: number; y: number; largeur: number; hauteur: number; fichier: string }[];
+  }>('lettres.json');
+  const logo: LogoDuMenu = {
+    largeur: meta.largeur,
+    hauteur: meta.hauteur,
+    palette: paletteLogo,
+    lettres: meta.lettres.map((l) => {
+      const p = pngEcran(l.fichier);
+      return { lettre: l.lettre, x: l.x, y: l.y, image: indexer(p.data, p.width, p.height, paletteLogo) };
+    }),
+  };
+  return new RenduDuMenu(ecran, logo, avecFenetre ? fenetre() : undefined);
 }
 
 const etat = (e: Partial<EtatDuMenu> = {}): EtatDuMenu => ({
@@ -30,7 +65,7 @@ const etat = (e: Partial<EtatDuMenu> = {}): EtatDuMenu => ({
   invite: invite('clavier'),
   pied: pied(false),
   sortie: -1,
-  duNoir: false,
+  duNoir: true,
   ...e,
 });
 
@@ -46,7 +81,6 @@ describe('l’ordre des écrans', () => {
     expect(premierEcran('#titre')).toBe('menu');
     expect(premierEcran('#menu')).toBe('menu');
     expect(premierEcran('#Bouteille')).toBe('bouteille');
-    // Les noms hérités d'un objet JavaScript ne sont pas des écrans.
     expect(premierEcran('#constructor')).toBe('titre');
     expect(premierEcran('#__proto__')).toBe('titre');
     expect(premierEcran('#tostring')).toBe('titre');
@@ -84,46 +118,50 @@ describe('le menu de l’écran titre', () => {
     expect(deplacer(0, 3, -1)).toBe(2);
   });
 
-  it('tient dans le grand carreau, entre le titre et l’empreinte de la main', () => {
-    const textes = [
-      ...optionsDuMenu(true, false, true).map((o) => `> ${o.texte} <`),
-      '> FENÊTRE <',
-      invite('clavier'),
-      invite('tactile'),
-      invite('manette', 'CROIX'),
-      ...pied(false),
-      ...pied(true),
-    ];
-    for (const texte of textes) {
-      expect(texte.length, texte).toBeLessThanOrEqual(LETTRES_MAX);
-      for (const p of pixelsDuTexte(texte, MISE_EN_PAGE.haut)) {
-        expect(p.x).toBeGreaterThanOrEqual(CARREAU_CENTRAL.x + 2);
-        expect(p.x).toBeLessThan(CARREAU_CENTRAL.x + CARREAU_CENTRAL.w - 2);
+  it('centre les cartouches dans la plaque, avec deux, trois ou quatre choix, sans recouvrement', () => {
+    const centrePlaque = PLAQUE.x + PLAQUE.w / 2;
+    for (const opts of [optionsDuMenu(false, false, false), optionsDuMenu(true, false, false), optionsDuMenu(true, false, true)]) {
+      const zones = zonesDesOptions(opts);
+      expect(zones.length).toBe(opts.length);
+      for (const z of zones) {
+        expect(z.x).toBeGreaterThanOrEqual(PLAQUE.x);
+        expect(z.x + z.w).toBeLessThanOrEqual(PLAQUE.x + PLAQUE.w);
+        expect(z.y).toBeGreaterThanOrEqual(PLAQUE.y);
+        expect(z.y + z.h).toBeLessThanOrEqual(PLAQUE.y + PLAQUE.h);
+      }
+      // Aucun recouvrement entre deux cartouches.
+      for (let i = 0; i < zones.length; i++) {
+        for (let j = i + 1; j < zones.length; j++) {
+          const a = zones[i];
+          const b = zones[j];
+          const chevauche = a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+          expect(chevauche).toBe(false);
+        }
+      }
+      // Chaque rangée est centrée horizontalement dans la plaque.
+      const parLigne = new Map<number, typeof zones>();
+      for (const z of zones) parLigne.set(z.y, [...(parLigne.get(z.y) ?? []), z]);
+      for (const ligne of parLigne.values()) {
+        const gauche = Math.min(...ligne.map((z) => z.x));
+        const droite = Math.max(...ligne.map((z) => z.x + z.w));
+        expect(Math.abs((gauche + droite) / 2 - centrePlaque)).toBeLessThanOrEqual(1);
       }
     }
-    // Sous le titre (deux lignes, la seconde finit vers 64), au-dessus de l'empreinte ; le pied sous l'empreinte.
-    expect(MISE_EN_PAGE.haut).toBeGreaterThan(70);
-    expect(BAS_DU_MENU).toBeLessThan(HAUT_DE_L_EMPREINTE - 10);
-    expect(MISE_EN_PAGE.pied).toBeGreaterThan(HAUT_DE_L_EMPREINTE + 15);
-    expect(MISE_EN_PAGE.pied + MISE_EN_PAGE.pasDuPied + 7).toBeLessThan(CARREAU_CENTRAL.y + CARREAU_CENTRAL.h);
+    expect(tientSurUneRangee(optionsDuMenu(true, false, false))).toBe(true);
+    expect(tientSurUneRangee(optionsDuMenu(true, false, true))).toBe(false);
   });
 
-  it('se touche du doigt : une bande par choix, sans trou ni recouvrement', () => {
-    const zones = zonesDesOptions(3);
-    for (let i = 0; i < 3; i++) {
-      const z = zones[i];
-      expect(z.h).toBeGreaterThanOrEqual(16);
-      expect(optionSous(z.x + 5, z.y, 3)).toBe(i);
-      expect(optionSous(z.x + z.w - 1, z.y + z.h - 1, 3)).toBe(i);
-      // Les lettres du choix sont au milieu de sa bande.
-      for (const p of pixelsDuTexte('JOUER', MISE_EN_PAGE.haut + i * MISE_EN_PAGE.pas)) expect(optionSous(p.x, p.y, 3)).toBe(i);
+  it('se touche du doigt : chaque cartouche répond sous ses pixels, et rien à côté', () => {
+    for (const opts of [optionsDuMenu(true, false, false), optionsDuMenu(true, false, true)]) {
+      const zones = zonesDesOptions(opts);
+      zones.forEach((z, i) => {
+        expect(optionSous(z.x, z.y, opts)).toBe(i);
+        expect(optionSous(z.x + Math.floor(z.w / 2), z.y + Math.floor(z.h / 2), opts)).toBe(i);
+        expect(optionSous(z.x + z.w - 1, z.y + z.h - 1, opts)).toBe(i);
+      });
+      expect(optionSous(10, 10, opts)).toBe(-1);
+      expect(optionSous(PLAQUE.x - 5, PLAQUE.y + 5, opts)).toBe(-1);
     }
-    expect(optionSous(10, zones[0].y + 2, 3)).toBe(-1);
-    expect(optionSous(160, zones[2].y + zones[2].h, 3)).toBe(-1);
-    expect(optionSous(160, MISE_EN_PAGE.invite, 3)).toBe(-1);
-    // Avec CONTINUER, quatre choix : le dernier reste au-dessus de l'invite.
-    const quatre = zonesDesOptions(4);
-    expect(quatre[3].y + quatre[3].h).toBeLessThanOrEqual(MISE_EN_PAGE.invite);
   });
 
   it('parle au joueur selon ce qu’il a en main', () => {
@@ -133,8 +171,8 @@ describe('le menu de l’écran titre', () => {
   });
 });
 
-describe('l’image de l’écran titre', () => {
-  const rendu = new RenduDuMenu(fenetre());
+describe('l’image du nouvel écran titre', () => {
+  const rendu = construireRendu(true);
   const dessiner = (e: Partial<EtatDuMenu> = {}) => {
     const d = new Uint8Array(W * H * 4);
     rendu.dessiner(etat(e), d);
@@ -150,72 +188,66 @@ describe('l’image de l’écran titre', () => {
   };
 
   it(
-    'garde au plus 256 couleurs par ligne, toutes dans la palette de la fenêtre, du début à la sortie',
+    'garde au plus 256 couleurs par ligne, et toutes les teintes dans la palette de l’écran et du logo hors fondu',
     () => {
-      // Le menu n'ajoute aucune teinte : la palette de la fenêtre, et ce que la fenêtre dessine elle-même (bois, givre, porteur).
-      const permises = new Set(palette);
-      for (const [t, tDecor] of [[TEMPS.ecranTitre, 63], [TEMPS.regivrage + 0.3, 72], [TEMPS.regivrage + 1.2, 73], [FIN_SEQUENCE, 74]]) {
-        const nu = new Uint8Array(W * H * 4);
-        rendu.fenetre.dessiner(t, nu, tDecor);
-        for (const c of toutesLesCouleurs(nu, W, H)) permises.add(c);
-      }
-      const etats: Partial<EtatDuMenu>[] = [
-        { t: 0.1, duNoir: true },
-        { t: 0.4 },
-        { t: 3, selection: 1 },
-        { t: 3.3, selection: 2, invite: invite('manette', 'CROIX') },
-        { t: 9, options: optionsDuMenu(false, false), pied: pied(true), invite: invite('tactile') },
-        { t: 12, sortie: 0.3 },
-        { t: 13, sortie: 1.2 },
-        { t: 14, sortie: DUREES.sortie },
+      const permises = new Set([...paletteEcran, ...paletteLogo]);
+      const pleins: Partial<EtatDuMenu>[] = [
+        { t: 3, selection: 0 },
+        { t: 3.5, selection: 1, options: optionsDuMenu(true, false, true) },
+        { t: 9.5, selection: 2, invite: invite('manette', 'CROIX') },
+        { t: 10.2, options: optionsDuMenu(false, false), pied: pied(true), invite: invite('tactile') },
+        { t: 5, selection: 0, colonne: true },
       ];
-      for (const e of etats) {
+      for (const e of pleins) {
         const d = dessiner(e);
         expect(maxCouleursParLigne(d, W, H)).toBeLessThanOrEqual(COULEURS_MAX);
         for (const c of toutesLesCouleurs(d, W, H)) expect(permises.has(c), c).toBe(true);
+      }
+      // Pendant les fondus par la palette aussi : au plus 256 couleurs par ligne.
+      const fondus: Partial<EtatDuMenu>[] = [
+        { t: 0.25, duNoir: true },
+        { t: 0.75, duNoir: false },
+        { t: 1.25, duNoir: false },
+        { t: 12, sortie: 0.3 },
+        { t: 12, sortie: 1.2 },
+        { t: 12, sortie: DUREES.sortie },
+      ];
+      for (const e of fondus) {
+        const d = dessiner(e);
+        expect(maxCouleursParLigne(d, W, H)).toBeLessThanOrEqual(COULEURS_MAX);
       }
     },
     LONG,
   );
 
-  it('n’écrit que dans le grand carreau : la fenêtre autour est celle de l’intro, arrêtée sur le titre', () => {
-    const nu = new Uint8Array(W * H * 4);
-    rendu.fenetre.dessiner(TEMPS.ecranTitre, nu, TEMPS.ecranTitre + 5);
-    const menu = dessiner();
-    const ox = rendu.fenetre.decalageX;
-    const dedans = (x: number, y: number) => x >= ox + CARREAU_CENTRAL.x && x < ox + CARREAU_CENTRAL.x + CARREAU_CENTRAL.w && y >= MISE_EN_PAGE.haut - 4 && y < CARREAU_CENTRAL.y + CARREAU_CENTRAL.h;
-    expect(differents(menu, nu, (x, y) => !dedans(x, y))).toBe(0);
-    expect(differents(menu, nu, dedans)).toBeGreaterThan(400);
+  it('montre le choix en cours sur son cartouche, et il respire doucement', () => {
+    const opts = optionsDuMenu(true, false, false);
+    const zone = (i: number) => (x: number, y: number) => optionSous(x, y, opts) === i;
+    const a = dessiner({ t: 5, selection: 0, options: opts });
+    const b = dessiner({ t: 5, selection: 1, options: opts });
+    expect(differents(a, b, zone(0))).toBeGreaterThan(20);
+    expect(differents(a, b, zone(1))).toBeGreaterThan(20);
+    expect(differents(a, b, zone(2))).toBe(0);
+    // Respiration douce entre deux instants.
+    expect(differents(dessiner({ t: 5, selection: 0, options: opts }), dessiner({ t: 6.2, selection: 0, options: opts }), zone(0))).toBeGreaterThan(10);
   });
 
-  it('montre le choix en cours : il change d’aspect, et il bat', () => {
-    const bande = (i: number) => (x: number, y: number) => optionSous(x, y, 3) === i;
-    const a = dessiner({ selection: 0 });
-    const b = dessiner({ selection: 1 });
-    expect(differents(a, b, bande(0))).toBeGreaterThan(20);
-    expect(differents(a, b, bande(1))).toBeGreaterThan(20);
-    expect(differents(a, b, bande(2))).toBe(0);
-    expect(differents(dessiner({ t: 5 }), dessiner({ t: 5.2 }), bande(0))).toBeGreaterThan(20);
-  });
+  it('enchaîne les fondus par la palette : après l’intro, venu d’ailleurs, et à la sortie', () => {
+    // Après l'intro : 0,5 s de maintien sur la fenêtre givrée, 0,5 s de fondu au noir, 0,5 s de sortie du noir.
+    expect(etatDuFondu(etat({ t: 0.2, duNoir: false }))).toMatchObject({ surIntro: true, lumiere: 1 });
+    expect(etatDuFondu(etat({ t: 0.75, duNoir: false })).surIntro).toBe(true);
+    expect(etatDuFondu(etat({ t: 0.75, duNoir: false })).lumiere).toBeLessThan(1);
+    expect(etatDuFondu(etat({ t: 1.25, duNoir: false })).surIntro).toBe(false);
+    expect(etatDuFondu(etat({ t: 1.25, duNoir: false })).lumiere).toBeGreaterThan(0);
+    expect(etatDuFondu(etat({ t: 1.6, duNoir: false }))).toMatchObject({ surIntro: false, lumiere: 1 });
 
-  it('apparaît en tramage, et sort du noir quand on ne vient pas de la fenêtre', () => {
-    const zone = (x: number, y: number) => optionSous(x, y, 3) >= 0;
-    const nu = new Uint8Array(W * H * 4);
-    rendu.fenetre.dessiner(TEMPS.ecranTitre, nu, TEMPS.ecranTitre);
-    expect(differents(dessiner({ t: 0 }), nu)).toBe(0);
-    const peu = new Uint8Array(W * H * 4);
-    rendu.fenetre.dessiner(TEMPS.ecranTitre, peu, TEMPS.ecranTitre + 0.3);
-    const debut = differents(dessiner({ t: 0.3 }), peu, zone);
-    expect(debut).toBeGreaterThan(0);
+    // Venu d'ailleurs : noir à t=0, plein éclat après DUREES.entree.
     const noir = dessiner({ t: 0, duNoir: true });
     expect(toutesLesCouleurs(noir, W, H).size).toBe(1);
     expect(toutesLesCouleurs(dessiner({ t: 0.3, duNoir: true }), W, H).size).toBeGreaterThan(10);
-  });
 
-  it('s’efface à la sortie : le givre recouvre le menu, le titre et l’empreinte', () => {
+    // Sortie : tout glisse vers le noir.
     const fin = dessiner({ t: 20, sortie: DUREES.sortie });
-    const couvert = new Uint8Array(W * H * 4);
-    rendu.fenetre.dessiner(FIN_SEQUENCE, couvert, TEMPS.ecranTitre + 20);
-    expect(differents(fin, couvert)).toBe(0);
+    expect(toutesLesCouleurs(fin, W, H).size).toBe(1);
   });
 });

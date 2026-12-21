@@ -1,24 +1,32 @@
 import * as Phaser from 'phaser';
+import paletteEcran from '../../assets/ecran-titre/ecran.palette.json';
+import lettresLogo from '../../assets/ecran-titre/lettres.json';
+import paletteLogo from '../../assets/ecran-titre/logo.palette.json';
 import { audio } from '../audio/audio';
 import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
 import { STUDIO } from '../core/depart';
 import { PasFixe } from '../core/pasFixe';
+import { EcranAnime, indexer } from '../gfx/cycle';
 import { fullscreenSupported, isFullscreen, needsHomeScreen, toggleFullscreen } from '../input/fullscreen';
 import { padActive, padButton, pollPads } from '../input/gamepad';
-import { type Choix, type Commande, DUREES, deplacer, invite, optionSous, optionsDuMenu, pied } from '../menu/menu';
-import { RenduDuMenu } from '../menu/rendu';
-import { DEBUT_DU_MENU, MORCEAU_DE_L_INTRO, ORDRE_DU_MENU } from '../ouverture/musique';
 import { effacer, partieCommencee } from '../jeu/sauvegarde';
+import { RenduAncienDuMenu, optionSousAncienne } from '../menu/ancien';
+import { type Choix, type Commande, DUREES, deplacer, invite, optionSous, optionsDuMenu, pied } from '../menu/menu';
+import { cyclesDeLEcranTitre } from '../menu/places';
+import { type LettreDuMenu, RenduDuMenu } from '../menu/rendu';
+import { DEBUT_DU_MENU, MORCEAU_DE_L_INTRO, ORDRE_DU_MENU } from '../ouverture/musique';
 import { construireLaFenetre } from './fenetre';
 import { continuer } from './fil';
 
 /**
- * L'écran titre (docs/ecran-titre.md) : la fenêtre givrée où le titre vient de s'écrire, et le menu dans le grand carreau.
+ * L'écran titre (docs/ecran-titre.md) : la chambre chaude et la fenêtre peinte sur Saarburg,
+ * le logo « THIS OLD DREAM » et le menu dans la plaque bleu nuit de l'appui.
  * CONTINUER (avec une partie gardée) reprend le fil (src/scenes/fil.ts) ; JOUER efface la partie gardée et lance la séquence
  * de la bouteille ; REVOIR L'INTRO la relance depuis le studio ; PLEIN ÉCRAN là où c'est possible.
- * Clavier : flèches et Entrée. Manette : croix ou stick, puis le bouton du bas. Tactile et souris : on touche un choix.
- * Sans un geste pendant une minute, l'intro repasse, comme sur les jeux de l'époque.
+ * Clavier : flèches (gauche/droite ou haut/bas) et Entrée. Manette : croix ou stick, puis le bouton du bas.
+ * Tactile et souris : on touche un cartouche. Sans un geste pendant une minute, l'intro repasse.
+ * ?ancien#titre montre l'ancienne fenêtre givrée pour comparer ; ?colonne#titre montre la variante en colonne.
  * Toute l'image vient de src/menu/ (testé).
  */
 export class MenuScene extends Phaser.Scene {
@@ -32,10 +40,12 @@ export class MenuScene extends Phaser.Scene {
   /** Une partie est gardée : CONTINUER est proposé. Lu une fois, à l'arrivée sur l'écran. */
   private partieGardee = false;
   private duNoir = false;
+  private ancien = false;
+  private colonne = false;
   private dernierGeste = 0;
   private commande: Commande = 'clavier';
-  private padAvant = { haut: true, bas: true, valider: true };
-  private rendu!: RenduDuMenu;
+  private padAvant = { precedent: true, suivant: true, valider: true };
+  private rendu!: RenduDuMenu | RenduAncienDuMenu;
   private surcouche!: Phaser.Textures.CanvasTexture;
   private ctx!: CanvasRenderingContext2D;
   private pixels!: ImageData;
@@ -44,19 +54,22 @@ export class MenuScene extends Phaser.Scene {
     super('menu');
   }
 
-  /** `depuis` : l'écran d'où l'on vient. De la fenêtre de l'intro, l'image continue ; sinon, elle sort du noir. */
+  /** `depuis` : l'écran d'où l'on vient. De la fenêtre de l'intro, un fondu mène au nouvel écran ; sinon, il sort du noir. */
   init(data: { depuis?: string }): void {
     this.duNoir = data?.depuis !== 'ouverture';
   }
 
   create(): void {
+    const params = new URLSearchParams(window.location.search);
+    this.ancien = params.has('ancien');
+    this.colonne = params.has('colonne');
     this.horloge = new PasFixe(PAS);
     this.t = 0;
     this.selection = 0;
     this.sortie = -1;
     this.dernierGeste = 0;
     this.partieGardee = partieCommencee();
-    this.padAvant = { haut: true, bas: true, valider: true };
+    this.padAvant = { precedent: true, suivant: true, valider: true };
     this.commande = window.matchMedia?.('(pointer: coarse)').matches ? 'tactile' : 'clavier';
     audio.precharger();
     // La musique de l'intro continue. Si on a passé l'intro, elle saute (en fondu) à la boucle de l'écran titre ;
@@ -73,7 +86,7 @@ export class MenuScene extends Phaser.Scene {
     if (this.textures.exists('menu')) this.textures.remove('menu');
     this.surcouche = this.textures.addCanvas('menu', canvas)!;
     this.add.image(0, 0, 'menu').setOrigin(0);
-    this.rendu = new RenduDuMenu(construireLaFenetre(this));
+    this.rendu = this.ancien ? new RenduAncienDuMenu(construireLaFenetre(this)) : this.construireLeNouvelEcran();
 
     this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => this.touche(ev));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.survol(p));
@@ -81,8 +94,42 @@ export class MenuScene extends Phaser.Scene {
     this.dessiner();
   }
 
+  private construireLeNouvelEcran(): RenduDuMenu {
+    const lirePixels = (cle: string, l: number, h: number): Uint8ClampedArray => {
+      const source = this.textures.get(cle).getSourceImage() as HTMLImageElement;
+      const tampon = document.createElement('canvas');
+      tampon.width = l;
+      tampon.height = h;
+      const tctx = tampon.getContext('2d', { willReadFrequently: true })!;
+      tctx.drawImage(source, 0, 0);
+      return tctx.getImageData(0, 0, l, h).data;
+    };
+    const fond = indexer(lirePixels('ecran-titre-ecran', W, H), W, H, paletteEcran.palette, false);
+    const ecran = new EcranAnime(fond, cyclesDeLEcranTitre(fond));
+    const lettres: LettreDuMenu[] = lettresLogo.lettres.map((l) => {
+      const cle = `ecran-titre-${l.fichier.replace(/\.png$/, '')}`;
+      return {
+        lettre: l.lettre,
+        x: l.x,
+        y: l.y,
+        image: indexer(lirePixels(cle, l.largeur, l.hauteur), l.largeur, l.hauteur, paletteLogo.palette, false),
+      };
+    });
+    const fenetre = this.duNoir ? undefined : construireLaFenetre(this);
+    return new RenduDuMenu(
+      ecran,
+      { largeur: lettresLogo.largeur, hauteur: lettresLogo.hauteur, palette: paletteLogo.palette, lettres },
+      fenetre,
+    );
+  }
+
   private options() {
     return optionsDuMenu(fullscreenSupported(), isFullscreen(), this.partieGardee);
+  }
+
+  private indexSous(x: number, y: number): number {
+    const opts = this.options();
+    return this.ancien ? optionSousAncienne(x, y, opts.length) : optionSous(x, y, opts, this.colonne);
   }
 
   /** Vrai si les gestes comptent : pas dans les premiers instants, ni une fois l'écran quitté. */
@@ -95,15 +142,15 @@ export class MenuScene extends Phaser.Scene {
   private touche(ev: KeyboardEvent): void {
     if (ev.repeat || !this.geste()) return;
     this.commande = 'clavier';
-    if (['ArrowUp', 'KeyW', 'KeyZ'].includes(ev.code)) this.bouger(-1);
-    else if (['ArrowDown', 'KeyS'].includes(ev.code)) this.bouger(1);
+    if (['ArrowLeft', 'KeyA', 'KeyQ', 'ArrowUp', 'KeyW', 'KeyZ'].includes(ev.code)) this.bouger(-1);
+    else if (['ArrowRight', 'KeyD', 'ArrowDown', 'KeyS'].includes(ev.code)) this.bouger(1);
     else if (['Enter', 'NumpadEnter', 'Space'].includes(ev.code)) this.choisir(this.selection);
     else if (ev.code === 'KeyF') this.lancer('plein-ecran');
   }
 
   private survol(p: Phaser.Input.Pointer): void {
     if (this.sortie >= 0 || p.wasTouch) return;
-    const i = optionSous(p.x, p.y, this.options().length);
+    const i = this.indexSous(p.x, p.y);
     if (i >= 0 && i !== this.selection) {
       this.selection = i;
       this.dernierGeste = this.t;
@@ -114,7 +161,7 @@ export class MenuScene extends Phaser.Scene {
   private pointe(p: Phaser.Input.Pointer): void {
     if (!this.geste()) return;
     if (p.wasTouch) this.commande = 'tactile';
-    const i = optionSous(p.x, p.y, this.options().length);
+    const i = this.indexSous(p.x, p.y);
     this.choisir(i >= 0 ? i : this.selection);
   }
 
@@ -141,7 +188,7 @@ export class MenuScene extends Phaser.Scene {
     this.quitter(choix === 'jouer' ? 'bouteille' : choix === 'continuer' ? 'continuer' : 'titre');
   }
 
-  /** Quitte l'écran : le menu s'efface, le givre recouvre le titre, puis l'écran suivant commence. */
+  /** Quitte l'écran : le menu s'efface, tout glisse au noir, puis l'écran suivant commence. */
   private quitter(suite: string): void {
     this.suite = suite;
     this.sortie = 0;
@@ -168,14 +215,18 @@ export class MenuScene extends Phaser.Scene {
     // Arrivé sans son (adresse directe) : la musique part dès que le son est débloqué.
     if (musique.courant === null && audio.sortie) musique.jouer(MORCEAU_DE_L_INTRO, 1.5, true, ORDRE_DU_MENU, DEBUT_DU_MENU);
     const pad = pollPads();
-    const maintenant = { haut: pad.up || pad.y < -0.5, bas: pad.down || pad.y > 0.5, valider: pad.south || pad.start };
+    const maintenant = {
+      precedent: pad.left || pad.x < -0.5 || pad.up || pad.y < -0.5,
+      suivant: pad.right || pad.x > 0.5 || pad.down || pad.y > 0.5,
+      valider: pad.south || pad.start,
+    };
     const avant = this.padAvant;
     this.padAvant = maintenant;
-    if ((maintenant.haut && !avant.haut) || (maintenant.bas && !avant.bas) || (maintenant.valider && !avant.valider)) {
+    if ((maintenant.precedent && !avant.precedent) || (maintenant.suivant && !avant.suivant) || (maintenant.valider && !avant.valider)) {
       if (this.geste()) {
         this.commande = 'manette';
-        if (maintenant.haut && !avant.haut) this.bouger(-1);
-        else if (maintenant.bas && !avant.bas) this.bouger(1);
+        if (maintenant.precedent && !avant.precedent) this.bouger(-1);
+        else if (maintenant.suivant && !avant.suivant) this.bouger(1);
         else this.choisir(this.selection);
       }
     }
@@ -196,6 +247,7 @@ export class MenuScene extends Phaser.Scene {
         pied: pied(needsHomeScreen()),
         sortie: this.sortie,
         duNoir: this.duNoir,
+        colonne: this.colonne,
       },
       this.pixels.data,
     );
