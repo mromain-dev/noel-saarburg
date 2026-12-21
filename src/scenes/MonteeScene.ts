@@ -6,7 +6,7 @@ import { EcranAnime, indexer } from '../gfx/cycle';
 import { pollPads } from '../input/gamepad';
 import { musique } from '../audio/music';
 import { DUREE_MONTEE, RenduDeLaMontee } from '../montee/montee';
-import { DEBUTS, MORCEAU_DE_L_INTRO, tempsRecale } from '../ouverture/musique';
+import { DEBUTS, MORCEAU_COURT, MORCEAU_DE_L_INTRO, sauterLesCoupes, tempsDeLIntro } from '../ouverture/musique';
 import palette from '../../assets/montee/montee.palette.json';
 
 /**
@@ -18,6 +18,8 @@ export class MonteeScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
   /** Temps de la montée, en secondes, compté en pas fixes. */
   t = 0;
+  /** L'intro courte du premier lancement. */
+  private courte = true;
   private padAvant = true;
   private rendu!: RenduDeLaMontee;
   private surcouche!: Phaser.Textures.CanvasTexture;
@@ -30,7 +32,8 @@ export class MonteeScene extends Phaser.Scene {
 
   create(): void {
     this.horloge = new PasFixe(PAS);
-    this.t = 0;
+    this.courte = this.registry.get('introEntiere') !== true;
+    this.t = this.courte ? sauterLesCoupes(DEBUTS.montee) - DEBUTS.montee : 0;
     this.padAvant = true;
     const canvas = document.createElement('canvas');
     canvas.width = W;
@@ -72,7 +75,7 @@ export class MonteeScene extends Phaser.Scene {
   }
 
   private pas(): void {
-    this.t = tempsRecale(this.t + PAS, musique.positionDe(MORCEAU_DE_L_INTRO), DEBUTS.montee);
+    this.t = tempsDeLIntro(this.t + PAS, musique.positionDe(this.courte ? MORCEAU_COURT : MORCEAU_DE_L_INTRO), DEBUTS.montee, this.courte);
     const pad = pollPads();
     const appui = pad.south || pad.east || pad.start;
     if (appui && !this.padAvant) this.passer();

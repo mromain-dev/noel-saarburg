@@ -48,8 +48,8 @@ Une épreuve sans écran est sautée, comme aujourd'hui. La lumière du chat ne 
 
 ## 3. Ce qui change dans le jeu
 
-1. **L'intro avant le menu** passe de deux minutes à quarante-cinq secondes. L'intro entière reste dans « REVOIR L'INTRO ».
-2. **La bouteille** passe à trente secondes. La lettre entière se relit dans l'inventaire.
+1. **L'intro avant le menu** passe de 2 minutes 12 à 55 secondes (fait). L'intro entière reste dans « REVOIR L'INTRO ».
+2. **La bouteille** passe de 83 à 58 secondes, le texte de la lettre entier (fait).
 3. **Après la ville** : la séquence S1, à la place du saut vers la route.
 4. **Après chaque épreuve** : la séquence du retour (S2 à S7) remplace le regard de trois secondes. Elle reprend son fondu des couleurs.
 5. **Après la dernière épreuve** : la fin (S8), puis le générique.
@@ -114,8 +114,8 @@ Les lots d'une même ligne avancent en même temps.
 | Ordre | E. L'écriture | G. Les graphismes | P. La programmation |
 | --- | --- | --- | --- |
 | 1 | **E1** (fait, 21 déc.) : ce plan, l'histoire, le storyboard, les lignes du chat, le brouillon de la seconde lettre. | **G1** : le chat. Une planche de poses (assis, œil ouvert, tête tournée, queue, cœur vide, cœur plein), sur magenta, palette de la chambre. | **P1** : le moteur. Les plans, les couches, les fondus de palette, le texte, les dessins de remplacement. `SequenceScene`, `#sequence`. Tests. |
-| 2 | **E2** : les deux intros courtes. Le minutage de `src/ouverture/musique.ts`, la musique (`src/music/noel.ts`), la bouteille (`src/bouteille/sequence.ts`). | **G2** : S1, l'arrivée (trois images). | **P2** : S1 jouée par le moteur. `SCENES.chambre` la lance. Après elle : la route. |
-| 3 | **E3** : les deux lignes du poste retouchées. La lueur au bout des étapes. | **G3** : les retours S4, S5, S6 (une image chacun, le chat devant le jouet). | **P3** : les retours. Le passage lance la séquence à la place du regard ; le fondu des couleurs de `regard.ts` y entre comme un effet. |
+| 2 | **E2** (fait, 21 déc.) : les deux intros courtes. Le minutage de `src/ouverture/musique.ts`, la musique (`src/music/noel.ts`), la bouteille (`src/bouteille/sequence.ts`). | **G2** : S1, l'arrivée (trois images). | **P2** : S1 jouée par le moteur. `SCENES.chambre` la lance. Après elle : la route. |
+| 3 | **E3** (en partie, 21 déc.) : les deux lignes du poste retouchées (fait). La lueur au bout des étapes. | **G3** : les retours S4, S5, S6 (une image chacun, le chat devant le jouet). | **P3** : les retours. Le passage lance la séquence à la place du regard ; le fondu des couleurs de `regard.ts` y entre comme un effet. |
 | 4 | **E4** : la seconde lettre (le texte de Mathieu est dans [docs/sequences.md](docs/sequences.md)), dans le moteur vectoriel (`src/bouteille/lettre.ts` sert de modèle). | **G4** : la fin, S8 (quatre images). | **P4** : la fin. `SCENES.fin` joue S8, puis le générique. Le dernier fragment dans la dernière image de chaque épreuve. |
 | 5 | **E5** : la recette de la narration. Jouer tout le fil, lire chaque ligne, les deux questions de la règle la plus importante. | **G5** : les retours S2, S3, S7 (après Noël, avec leurs épreuves). | **P5** : les retouches après la recette. |
 

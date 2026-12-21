@@ -7,7 +7,7 @@ import { writeFileSync } from 'node:fs';
 import { packSong, writeMod } from '../src/audio/mod/format.ts';
 import { defineReplayer } from '../src/audio/mod/replayer.ts';
 import { meditation } from '../src/music/meditation.ts';
-import { sapinDeSaarburg } from '../src/music/noel.ts';
+import { sapinDeSaarburg, sapinDeSaarburgCourt } from '../src/music/noel.ts';
 import { jingleDeNoel, jingleDuStudio, themeDuStudio } from '../src/music/studio.ts';
 import { villeDanger, villeLaNuit } from '../src/music/ville.ts';
 import { plaineAube, plaineNuit } from '../src/music/plaine.ts';
@@ -22,7 +22,8 @@ import { MORCEAU as VOL } from '../src/evasion/musique.ts';
 import { MORCEAUX as RADIO } from '../src/route/musique.ts';
 
 const MORCEAUX: [string, () => ReturnType<typeof sapinDeSaarburg>][] = [
-  ['sapin-de-saarburg.mod', sapinDeSaarburg],
+  ['sapin-de-saarburg.mod', () => sapinDeSaarburg()],
+  ['sapin-de-saarburg-court.mod', sapinDeSaarburgCourt],
   ['infinite-mega-stars.mod', themeDuStudio],
   ['infinite-mega-stars-jingle.mod', jingleDuStudio],
   ['infinite-mega-stars-noel.mod', jingleDeNoel],

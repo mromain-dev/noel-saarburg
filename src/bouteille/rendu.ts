@@ -220,13 +220,13 @@ export class RenduDeLaBouteille {
     this.brume.voiler(sortie, 'derriere');
     // La bouteille arrive de la droite, portée par le courant, ralentit devant nous et tangue.
     const departBouteille = Math.floor((W - this.riviere.image.largeur) / 2) + this.riviere.image.largeur + 60;
-    const x = Math.round(aCle([[0, departBouteille], [6.2, FLOTTE.x + 14]], tau));
+    const x = Math.round(aCle([[0, departBouteille], [4, FLOTTE.x + 14]], tau));
     const y = Math.round(FLOTTE.y + Math.sin(tau * 1.7) * 2);
     const nom = poseDeLaBouteille(Math.sin(tau * 1.3) * 4);
     this.ride(poser, x - 2, y + 2, 60 + Math.sin(tau * 2) * 2, 0.6);
     this.bouteille(poser, nom, 'centre', x, y, FLOTTE.y + 1);
     // Un éclat sur le verre.
-    const eclat = Math.max(0, 1 - Math.abs(tau - 4.2) * 3);
+    const eclat = Math.max(0, 1 - Math.abs(tau - 2.8) * 3);
     if (eclat > 0) {
       const [ex, ey] = pointAEcran(this.lutins[nom], 'centre', x, y, 'eclat');
       const n = eclat > 0.5 ? 3 : 1;

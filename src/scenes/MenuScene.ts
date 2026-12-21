@@ -14,7 +14,7 @@ import { effacer, partieCommencee } from '../jeu/sauvegarde';
 import { type Choix, type Commande, DUREES, deplacer, invite, optionSous, optionsDuMenu, pied } from '../menu/menu';
 import { cyclesDeLEcranTitre } from '../menu/places';
 import { type LettreDuMenu, RenduDuMenu } from '../menu/rendu';
-import { DEBUT_DU_MENU, MORCEAU_DE_L_INTRO, ORDRE_DU_MENU } from '../ouverture/musique';
+import { DEBUT_DU_MENU, DEBUT_DU_MENU_COURT, MORCEAU_COURT, MORCEAU_DE_L_INTRO, ORDRE_DU_MENU, ORDRE_DU_MENU_COURT } from '../ouverture/musique';
 import { construireLaFenetre } from './fenetre';
 import { continuer } from './fil';
 
@@ -67,8 +67,12 @@ export class MenuScene extends Phaser.Scene {
     audio.precharger();
     // La musique de l'intro continue. Si on a passé l'intro, elle saute (en fondu) à la boucle de l'écran titre ;
     // si on arrive sans elle (adresse directe), elle démarre à cette boucle.
+    // L'intro courte a son morceau : la même boucle, plus tôt dans l'ordre des motifs.
+    const courte = musique.positionDe(MORCEAU_COURT);
     const position = musique.positionDe(MORCEAU_DE_L_INTRO);
-    if (position === null) musique.jouer(MORCEAU_DE_L_INTRO, 1.5, true, ORDRE_DU_MENU, DEBUT_DU_MENU);
+    if (courte !== null) {
+      if (courte < DEBUT_DU_MENU_COURT - 0.5) musique.sauterA(ORDRE_DU_MENU_COURT, DEBUT_DU_MENU_COURT);
+    } else if (position === null) musique.jouer(MORCEAU_DE_L_INTRO, 1.5, true, ORDRE_DU_MENU, DEBUT_DU_MENU);
     else if (position < DEBUT_DU_MENU - 0.5) musique.sauterA(ORDRE_DU_MENU, DEBUT_DU_MENU);
 
     const canvas = document.createElement('canvas');
@@ -200,7 +204,11 @@ export class MenuScene extends Phaser.Scene {
         // Une seule fois : les pas qui restent dans cette image ne relancent pas l'écran suivant.
         this.horloge.arreter();
         if (this.suite === 'continuer') continuer(this);
-        else this.scene.start(this.suite, this.suite === 'titre' ? STUDIO : undefined);
+        else {
+          // « REVOIR L'INTRO » (ou personne ne touche à rien) : l'intro repasse en entier.
+          if (this.suite === 'titre') this.registry.set('introEntiere', true);
+          this.scene.start(this.suite, this.suite === 'titre' ? STUDIO : undefined);
+        }
       }
       return;
     }

@@ -8,7 +8,7 @@ import { type EtatDeLaRoute, PAS_PAR_SECONDE, etatDeDepart } from '../src/route/
 import { VUE_H } from '../src/route/projection';
 import { RenduDeLaRoute } from '../src/route/rendu';
 import { ETAPES, TRONCON } from '../src/route/trace';
-import { LIGNES, VIRAGE_DUR, VOIX, hacher, parler, texteDeLaVoix, texteEcrit, toutesLesLignes } from '../src/route/voix';
+import { LIGNES, LUEUR_A, VIRAGE_DUR, VOIX, hacher, parler, texteDeLaVoix, texteEcrit, toutesLesLignes } from '../src/route/voix';
 import { LONG } from './couleurs';
 import { pilote, rouler } from './route-pilote';
 
@@ -82,6 +82,23 @@ describe('ce que dit la voix', () => {
     e.voix = null;
     parler(e, traceEnCours(e), []);
     expect(ceQueDit(e)).not.toBe(LIGNES.meteo.neige);
+  });
+
+  it('voit la lueur au bout d’une étape, une fois, sauf à la dernière', () => {
+    for (let etape = 0; etape < ETAPES.length; etape++) {
+      const e = enCourse(etape);
+      e.annonces = ['debut'];
+      const t = traceEnCours(e);
+      e.z = t.longueur - LUEUR_A + 10;
+      e.suivante = null;
+      parler(e, t, []);
+      if (etape < ETAPES.length - 1) expect(ceQueDit(e), `étape ${etape + 1}`).toBe(LIGNES.lueur);
+      else expect(ceQueDit(e)).not.toBe(LIGNES.lueur);
+      e.voix = null;
+      e.silence = 1000;
+      parler(e, t, []);
+      expect(ceQueDit(e)).not.toBe(LIGNES.lueur);
+    }
   });
 
   it('réagit aux chocs, et dit l’arrivée', () => {

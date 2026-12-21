@@ -23,13 +23,16 @@ export const VOIX = {
   largeur: Math.floor((W - 2) / 6),
 } as const;
 
+/** À moins de tant de mètres du bout d'une étape, la voix voit la lueur. */
+export const LUEUR_A = 300;
+
 /** Un virage aussi serré, ou plus, est « dur » : la voix prévient. */
 export const VIRAGE_DUR = 0.6;
 
 /** Ce que dit l'enfant. Une apostrophe droite ; l'écran écrit tout en capitales. */
 export const LIGNES = {
   debut: [
-    "Tu m'entends ? Suis la route, vite !",
+    "Tu m'entends ? Suis la route ! Le chat sait où.",
     'Le soir tombe sur les crêtes !',
     "Il fait nuit. On n'y voit rien !",
     'La tempête ! Tout est blanc !',
@@ -57,6 +60,8 @@ export const LIGNES = {
   choc: ['Aïe !', 'Ouille ! Doucement !', 'Ça va ? Repars vite !'],
   touche: 'Hé ! Attention aux autres !',
   presse: 'Vite, le temps file !',
+  /** Le bout d'une étape : là-bas, une lueur (PLAN_NARRATION.md). À la dernière, c'est la grande maison. */
+  lueur: 'Là-bas ! Ça brille !',
   arrivee: "C'est là ! La grande maison !",
 } as const;
 
@@ -155,6 +160,7 @@ export function aDire(e: EtatDeLaRoute, t: Trace, ev: readonly string[]): ADire 
   const n = e.noire;
   if (n?.perdue && pas('perdue')) return { texte: LIGNES.perdue, cle: 'perdue' };
   if (n?.vue && pas('noire')) return { texte: LIGNES.noire, cle: 'noire' };
+  if (e.mode === 'course' && e.etape < 4 && e.z > t.longueur - LUEUR_A && pas('lueur')) return { texte: LIGNES.lueur, cle: 'lueur' };
   if (e.suivante && pas(`meteo:${e.suivante}`)) return { texte: LIGNES.meteo[e.suivante], cle: `meteo:${e.suivante}` };
   const danger = e.mode === 'course' ? leDanger(e, t) : null;
   if (danger) return danger;
@@ -196,8 +202,8 @@ export function parler(e: EtatDeLaRoute, t: Trace, ev: readonly string[]): boole
   return true;
 }
 
-/** Les mots qui ne se hachent jamais : ceux qui disent où aller. */
-const MOTS_GARDES = new Set(['gauche', 'droite']);
+/** Les mots qui ne se hachent jamais : ceux qui disent où aller, et celui qui y mène. */
+const MOTS_GARDES = new Set(['gauche', 'droite', 'chat']);
 
 /** La part des mots hachés, à peu près, dans une ligne de l'étape 1. */
 const PART_HACHEE = 0.35;

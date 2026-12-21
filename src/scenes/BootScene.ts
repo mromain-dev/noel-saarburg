@@ -8,7 +8,7 @@ import saarburgVide from '../../assets/ouverture/saarburg-vide.png';
 import monteeFacade from '../../assets/montee/facade.png';
 import nebuleuse from '../../assets/titre/nebuleuse.png';
 import riviere from '../../assets/bouteille/riviere.png';
-import { STUDIO, premierEcran } from '../core/depart';
+import { STUDIO_COURT, premierEcran } from '../core/depart';
 import { registerPixelFont } from '../gfx/font';
 import { defaiteDeLaPlaine } from './defaiteDeLaPlaine';
 import { NOMS_D_IMAGES } from '../marche/rue';
@@ -83,6 +83,6 @@ export class BootScene extends Phaser.Scene {
     const premier = new URLSearchParams(window.location.search).has('ville') ? 'ville' : premierEcran(window.location.hash);
     // « ?plaine#guru » : l'écran de défaite de la plaine, seul.
     const defaite = premier === 'guru' && new URLSearchParams(window.location.search).has('plaine') ? defaiteDeLaPlaine() : undefined;
-    this.scene.start(premier, premier === 'titre' ? STUDIO : defaite);
+    this.scene.start(premier, premier === 'titre' ? STUDIO_COURT : defaite);
   }
 }

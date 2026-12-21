@@ -10,7 +10,7 @@ import { CYCLES_DES_IMAGES } from '../marche/decor';
 import { type Images, RenduDeLaMarche } from '../marche/rendu';
 import { NOMS_D_IMAGES } from '../marche/rue';
 import { DUREE_MARCHE, TEMPS_MARCHE } from '../marche/trajet';
-import { CLOCHES, DEBUTS, MORCEAU_DE_L_INTRO, tempsRecale } from '../ouverture/musique';
+import { CLOCHES, DEBUTS, MORCEAU_COURT, MORCEAU_DE_L_INTRO, sauterLesCoupes, tempsDeLIntro } from '../ouverture/musique';
 import palette from '../../assets/marche/marche.palette.json';
 
 /**
@@ -25,6 +25,8 @@ export class MarcheScene extends Phaser.Scene {
   /** Temps de la marche, en secondes, compté en pas fixes. */
   t = 0;
   private clocheSonnee = false;
+  /** L'intro courte du premier lancement (src/ouverture/musique.ts, `TRANCHES`) ; « REVOIR L'INTRO » la joue entière. */
+  private courte = true;
   private padAvant = true;
   private rendu!: RenduDeLaMarche;
   private surcouche!: Phaser.Textures.CanvasTexture;
@@ -37,12 +39,13 @@ export class MarcheScene extends Phaser.Scene {
 
   create(): void {
     this.horloge = new PasFixe(PAS);
-    this.t = 0;
+    this.courte = this.registry.get('introEntiere') !== true;
+    this.t = this.courte ? sauterLesCoupes(DEBUTS.marche) - DEBUTS.marche : 0;
     this.clocheSonnee = false;
     this.padAvant = true;
     audio.precharger();
     // La musique de l'intro commence ici, après le jingle du studio ; depuis le début, même quand l'intro repasse.
-    musique.jouer(MORCEAU_DE_L_INTRO, 2, true);
+    musique.jouer(this.courte ? MORCEAU_COURT : MORCEAU_DE_L_INTRO, this.courte ? 0.6 : 2, true);
 
     const canvas = document.createElement('canvas');
     canvas.width = W;
@@ -89,7 +92,7 @@ export class MarcheScene extends Phaser.Scene {
   }
 
   private pas(): void {
-    this.t = tempsRecale(this.t + PAS, musique.positionDe(MORCEAU_DE_L_INTRO), DEBUTS.marche);
+    this.t = tempsDeLIntro(this.t + PAS, musique.positionDe(this.courte ? MORCEAU_COURT : MORCEAU_DE_L_INTRO), DEBUTS.marche, this.courte);
     const pad = pollPads();
     const appui = pad.south || pad.east || pad.start;
     if (appui && !this.padAvant) this.passer();
