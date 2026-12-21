@@ -6,6 +6,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { PNG } from 'pngjs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { H, W } from '../src/config';
+import { type OptionsDeBrume, brume } from '../src/gfx/brume';
 import { type ImageIndexee, indexer } from '../src/gfx/cycle';
 import { type CarteDeRelief, carteDeRelief } from '../src/gfx/lumiere';
 import { Memoire, NOYAUX, ouvrirLeNoyau } from '../src/noyaux/noyau';
@@ -68,6 +69,38 @@ describe('les noyaux', () => {
     expect([a.byteOffset, b.byteOffset]).toEqual([16, 32]);
     expect(() => m.entiers(40)).toThrow(RangeError);
     expect(new Memoire().entiers(40)).toHaveLength(40);
+  });
+
+  it('voilent la brume au bit près comme le TypeScript : dans une zone impaire, quand elle se lève, dans les deux sortes de tampon', () => {
+    const teintes = Array.from({ length: 60 }, (_, i) => [(i * 37) & 255, (i * 91) & 255, (i * 53 + 40) & 255] as const);
+    const fond = new Uint8Array(W * H * 4).fill(255);
+    // Des teintes de la palette par petits carreaux, et quelques teintes d'ailleurs, comme celles d'un personnage.
+    for (let i = 0; i < W * H; i++) fond.set(i % 97 ? teintes[(((i % W) >> 3) + ((i / W) >> 2) * 7) % 60] : [i & 255, (i >> 3) & 255, 9], 4 * i);
+    const reglages: Partial<OptionsDeBrume>[] = [{}, { zone: { x: 11, y: 40, l: 201, h: 150 }, vent: -1, densite: 1.3 }, { zone: { x: 0, y: 25, l: W, h: 231 }, nappes: 1, reserve: 0, graine: 4 }];
+    for (const r of reglages) {
+      const options = { palette: teintes as unknown as OptionsDeBrume['palette'], ...r };
+      NOYAUX.actifs = true;
+      const avec = brume(options);
+      NOYAUX.actifs = false;
+      const sans = brume(options);
+      for (let k = 0; k < 40; k++) {
+        if (k === 25) avec.arreter();
+        if (k === 25) sans.arreter();
+        avec.pas();
+        sans.pas();
+        if (k === 12) avec.aLInstant(41.3);
+        if (k === 12) sans.aLInstant(41.3);
+        const a = k % 2 ? new Uint8Array(fond) : new Uint8ClampedArray(fond);
+        const b = new Uint8Array(fond);
+        for (const couche of ['derriere', 'devant'] as const) {
+          avec.voiler(a, couche);
+          sans.voiler(b, couche);
+        }
+        const vus = new Uint8Array(a.buffer);
+        expect(Buffer.compare(vus, b), `${JSON.stringify(r)}, pas ${k}`).toBe(0);
+        if (k === 3) expect(Buffer.compare(vus, fond)).not.toBe(0);
+      }
+    }
   });
 
   it('éclairent la ville comme le TypeScript : une nuance ou deux au plus, sur de rares pixels', () => {

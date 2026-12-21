@@ -126,12 +126,15 @@ Les tours des démos Amiga marchent toujours : ne jamais calculer deux fois la m
 
 **Un noyau est une boucle du jeu écrite en C, compilée en WebAssembly** (le langage machine des navigateurs), qui calcule quatre nombres à la fois. C'est l'assembleur d'aujourd'hui : tout le jeu en TypeScript, et la boucle la plus chaude au plus près du processeur.
 
-Le jeu en a un : la lumière de la ville (`src/noyaux/ville.c`). Avec lui, une vue entièrement refaite passe de 6,1 à 3,5 ms, mesurée dans Node sur la même machine.
+Le jeu en a deux, mesurés dans Node sur la même machine :
+
+- **la lumière de la ville** (`src/noyaux/ville.c`) : une vue entièrement refaite passe de 6,1 à 3,5 ms ;
+- **la brume sur la rivière** (`src/noyaux/brume.c`) : un pas de brume passe de 1,5 à 1,05 ms.
 
 Trois règles.
 
 - **Un noyau n'est qu'un raccourci.** Le même calcul reste en TypeScript : c'est la référence, et le secours si le navigateur ne sait pas (Safari avant 16.4). Rien à faire : `ouvrirLeNoyau` rend `null` et le jeu calcule autrement.
-- **Il ne change pas l'image.** Un noyau compte en 32 bits, le TypeScript en 64 : une valeur sur dix mille diffère d'une nuance ou deux. Le test `tests/noyaux.test.ts` compare les deux partout dans la ville et refuse davantage.
+- **Il ne change pas l'image.** La brume compte en 64 bits, dans le même ordre que le TypeScript : elle est la même au bit près. La ville compte en 32 bits, pour aller deux fois plus vite : une valeur sur dix mille diffère d'une nuance ou deux. Le test `tests/noyaux.test.ts` compare les deux calculs et refuse davantage.
 - **On n'en écrit un qu'après la mesure**, quand la boucle TypeScript est déjà au plus court. Le masque, le tri et les tables ont rapporté plus que lui.
 
 `?sansnoyau` au bout de l'adresse les éteint, pour comparer sur un vrai appareil.

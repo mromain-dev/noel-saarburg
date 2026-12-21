@@ -1,7 +1,10 @@
 import { H, PAS, W } from '../config.ts';
+import { NOYAU_BRUME } from '../noyaux/brume.wasm.ts';
+import { Memoire, ouvrirLeNoyau } from '../noyaux/noyau.ts';
 import type { Rgb } from './copper.ts';
 import type { Couche } from './effets.ts';
 import { bayer, rgb } from './palette.ts';
+import { emballer, vue32 } from './tampon.ts';
 
 /**
  * La brume : un voile qui laisse voir le décor, sans transparence et sans damier.
@@ -58,6 +61,11 @@ const PARTS = [0.2, 0.36, 0.52, 0.72] as const;
 /** Les seuils des trois paliers, et la largeur du bord tramé. */
 const SEUILS = [0.3, 0.5, 0.7] as const;
 const BORD = 0.1;
+// Les mêmes, chacun à part : lus des dizaines de milliers de fois par image. Sous le mini, aucun palier ne se pose.
+const [SEUIL_0, SEUIL_1, SEUIL_2] = SEUILS;
+const SEUIL_MINI = SEUIL_0 - BORD;
+/** La mémoire du noyau : cinq champs, trois plis, deux masques. */
+const MEMOIRE_DU_NOYAU = 2.5 * 1024 * 1024;
 /** La brume levée s'efface en deux secondes. */
 const LEVEE = 2;
 
@@ -131,22 +139,6 @@ function champ(graine: number): Float32Array {
   return c;
 }
 
-/** La valeur du champ en (u, v), comptés en cases. Les tailles du champ sont des puissances de deux : un masque le referme sur lui-même. */
-function lire(c: Float32Array, u: number, v: number): number {
-  const x = u * CASE;
-  const y = v * CASE;
-  const fx = x - Math.floor(x);
-  const fy = y - Math.floor(y);
-  const ix = Math.floor(x) & (CL - 1);
-  const iy = Math.floor(y) & (CH - 1);
-  const x1 = (ix + 1) & (CL - 1);
-  const y0 = iy * CL;
-  const y1 = ((iy + 1) & (CH - 1)) * CL;
-  const haut = c[y0 + ix] + (c[y0 + x1] - c[y0 + ix]) * fx;
-  const bas = c[y1 + ix] + (c[y1 + x1] - c[y1 + ix]) * fx;
-  return haut + (bas - haut) * fy;
-}
-
 /** Les seize seuils de la trame, à plat : plus vite lus, des milliers de fois par image. */
 const TRAME = Float32Array.from({ length: 16 }, (_, i) => bayer(i & 3, i >> 2) - 0.5);
 
@@ -193,6 +185,20 @@ export function brume(options: OptionsDeBrume): Brume {
   // Presque tout ce que le voile rencontre est déjà une teinte permise : pour elles, le voile est un tableau, de rang à rang.
   const rangDe = new Map(permises.map((c, i) => [c, i] as const));
   const rangsVoiles = voiles.map((voile) => Int16Array.from(permises, (c) => rangDe.get(voile(c)) ?? 0));
+  /** Le rang d'une teinte permise sous chaque voile, toutes ses passes déjà composées : `composes[code * permises + rang]`. */
+  const composes = new Int16Array(125 * permises.length);
+  for (let rang = 0; rang < permises.length; rang++) composes[rang] = rang;
+  for (let code = 1; code < 125; code++) {
+    // La dernière passe est le chiffre de tête : on la pose sur le résultat des passes d'avant.
+    const poidsDeTete = code >= 25 ? 25 : code >= 5 ? 5 : 1;
+    const avant = (code % poidsDeTete) * permises.length;
+    const voile = rangsVoiles[Math.floor(code / poidsDeTete) - 1];
+    for (let rang = 0; rang < permises.length; rang++) composes[code * permises.length + rang] = voile[composes[avant + rang]];
+  }
+  /** Les teintes permises, en pixels prêts à écrire. */
+  const motsDe = (image: Uint8ClampedArray | Uint8Array) => Int32Array.from(permises, (c) => emballer([c >> 16, (c >> 8) & 255, c & 255], image));
+  const motsBornes = motsDe(new Uint8ClampedArray(0));
+  const motsSimples = motsDe(new Uint8Array(0));
   /** Les dernières teintes lues et leur rang parmi les permises (-1 : une teinte d'ailleurs, d'un personnage). */
   const lues = new Int32Array(4096).fill(-1);
   const rangsLus = new Int16Array(4096);
@@ -206,11 +212,18 @@ export function brume(options: OptionsDeBrume): Brume {
   };
   const x0 = Math.max(0, z.x);
   const x1 = Math.min(W, z.x + z.l);
-  const dessus = new Float32Array(W);
+  // Le noyau, s'il s'ouvre (src/noyaux/brume.c) : le bruit et les paliers d'une ligne, au bit près ceux du TypeScript.
+  const noyau = ouvrirLeNoyau(NOYAU_BRUME, MEMOIRE_DU_NOYAU);
+  const memoire = noyau?.memoire ?? new Memoire();
+  /** L'épaisseur de la ligne du dessus. (Le noyau lit et écrit quatre par quatre : un peu de place en plus au bout.) */
+  const dessus = memoire.virgules(W + 4);
   /** L'épaisseur de la brume sur la ligne en cours. */
   const ligne = new Float32Array(W + 2);
+  /** Les seize seuils de la trame, à portée du noyau. */
+  const trame = memoire.virgules(16);
+  trame.set(TRAME);
   /** La houle de chaque colonne (un sinus), refaite à chaque banc : en nombres à virgule de 64 bits, comme le calcul d'origine. */
-  const houle = new Float64Array(W + 2);
+  const houle = memoire.doubles(W + 4);
   let t = 0;
   let pasFaits = 0;
   let force = 1;
@@ -221,18 +234,115 @@ export function brume(options: OptionsDeBrume): Brume {
    * un chiffre de 0 à 4 par passe, en base cinq. La brume est lente : le masque ne se refait qu'un pas sur deux,
    * et les deux couches alternent. Chaque pas ne recalcule ainsi qu'une moitié de la brume.
    */
-  const masques: Record<Couche, Uint8Array> = { derriere: new Uint8Array(W * H), devant: new Uint8Array(W * H) };
+  const masques: Record<Couche, Uint8Array> = { derriere: memoire.octets(W * H + 4), devant: memoire.octets(W * H + 4) };
   const cles: Record<Couche, number> = { derriere: Number.NaN, devant: Number.NaN };
   const forces: Record<Couche, number> = { derriere: 1, devant: 1 };
   /** Le temps du masque en cours de calcul. */
   let tm = 0;
 
+  /** Les colonnes calculées : une sur deux, de x0 à x1. */
+  const colonnes = Math.floor((x1 - x0) / 2) + 1;
+  /**
+   * Le pli d'un banc : son champ lu aux colonnes calculées, pour chaque ligne du champ. Ces colonnes ne bougent pas avec le temps :
+   * la lecture en large se fait une fois pour toutes, il ne reste que celle en hauteur.
+   */
+  const plis = new Map<Banc, Float64Array>();
+  /** Le champ d'une graine, recopié dans la mémoire du noyau s'il y en a un. */
+  const champs = new Map<number, Float32Array>();
+  const champDe = (g: number): Float32Array => {
+    let c = champs.get(g);
+    if (!c) {
+      c = champ(graine * 100 + g);
+      if (noyau) {
+        const copie = memoire.virgules(c.length);
+        copie.set(c);
+        c = copie;
+      }
+      champs.set(g, c);
+    }
+    return c;
+  };
+  const pliDe = (b: Banc): Float64Array => {
+    let table = plis.get(b);
+    if (table) return table;
+    const c = champ(graine * 100 + b.graine + 50);
+    table = memoire.doubles(CH * colonnes + 2);
+    for (let k = 0; k < colonnes; k++) {
+      const px = ((x0 + 2 * k) * 0.022 + b.graine) * CASE;
+      const fx = px - Math.floor(px);
+      const ix = Math.floor(px) & (CL - 1);
+      const x2 = (ix + 1) & (CL - 1);
+      for (let y = 0; y < CH; y++) table[y * colonnes + k] = c[y * CL + ix] + (c[y * CL + x2] - c[y * CL + ix]) * fx;
+    }
+    plis.set(b, table);
+    return table;
+  };
+
+  /** Une ligne d'un banc : l'épaisseur de la brume, puis ses paliers dans le masque. Une fonction par ligne, sans rien créer. */
+  const ligneDuBanc = (masque: Uint8Array, rang: number, y: number, forme: Float32Array, pli: Float64Array, echelle: number, glisse: number, hauteur: number, poids: number): void => {
+    // La brume est douce : son épaisseur se calcule une colonne sur deux, la colonne d'entre elles prend la moyenne.
+    // Le pli se lit à hauteur fixe sur toute la ligne : ses deux lignes de la table se trouvent une fois.
+    const py = (y * 0.03 + tm * 0.12) * CASE;
+    const pfy = py - Math.floor(py);
+    const piy = Math.floor(py) & (CH - 1);
+    const p0 = piy * colonnes;
+    const p1 = ((piy + 1) & (CH - 1)) * colonnes;
+    const ye = y * 0.075 * echelle;
+    let avant = 0;
+    for (let k = 0, x = x0; k < colonnes; k++, x += 2) {
+      const p = pli[p0 + k] + (pli[p1 + k] - pli[p0 + k]) * pfy - 0.5;
+      // Le champ de la forme, lu au plus près des quatre points (il se raccorde à lui-même : un masque suffit).
+      const fxe = ((x + glisse) * 0.03 * echelle + p * 1.1) * CASE;
+      const fye = (ye + p * 0.5 + houle[x]) * CASE;
+      const bx = Math.floor(fxe);
+      const by = Math.floor(fye);
+      const fx = fxe - bx;
+      const ix = bx & (CL - 1);
+      const ix2 = (ix + 1) & (CL - 1);
+      const l0 = (by & (CH - 1)) * CL;
+      const l1 = ((by + 1) & (CH - 1)) * CL;
+      const haut = forme[l0 + ix] + (forme[l0 + ix2] - forme[l0 + ix]) * fx;
+      const bas = forme[l1 + ix] + (forme[l1 + ix2] - forme[l1 + ix]) * fx;
+      // Le bruit est poussé fort, puis borné : c'est lui, et non la hauteur, qui donne sa forme au banc.
+      let n = (haut + (bas - haut) * (fye - by) - 0.5) * 2.6 + 0.5;
+      n = (n < 0 ? 0 : n > 1 ? 1 : n) - 0.5;
+      const f = Math.fround((hauteur + n * 0.95) * poids);
+      ligne[x] = f;
+      if (k > 0) ligne[x - 1] = (avant + f) / 2;
+      avant = f;
+    }
+    const trame = (y & 3) << 2;
+    const o = y * W;
+    for (let x = x0; x < x1; x++) {
+      const f = ligne[x];
+      const audessus = dessus[x];
+      dessus[x] = f;
+      if (f <= SEUIL_MINI) continue;
+      const decalage = TRAME[trame | (x & 3)] * BORD;
+      const palier = f > SEUIL_2 + decalage ? 2 : f > SEUIL_1 + decalage ? 1 : f > SEUIL_0 + decalage ? 0 : -1;
+      if (palier < 0) continue;
+      // La crête : un pixel de lumière là où un palier dense touche une brume plus fine, au-dessus de lui.
+      const crete = audessus > 0 && (f > SEUIL_2 ? audessus < SEUIL_2 : f > SEUIL_1 && audessus < SEUIL_1);
+      masque[o + x] += (crete ? 4 : palier + 1) * rang;
+    }
+  };
+
+  /** La même ligne, par le noyau : il reçoit l'adresse de chaque tableau, à partir de x0. */
+  const bancDuNoyau = (masque: Uint8Array, rang: number, y: number, forme: Float32Array, pli: Float64Array, echelle: number, glisse: number, hauteur: number, poids: number): void => {
+    const py = (y * 0.03 + tm * 0.12) * CASE;
+    const piy = Math.floor(py) & (CH - 1);
+    const p0 = pli.byteOffset + 8 * piy * colonnes;
+    const p1 = pli.byteOffset + 8 * ((piy + 1) & (CH - 1)) * colonnes;
+    const ou = masque.byteOffset + y * W + x0;
+    noyau?.appeler.banc(ou, rang, x0, x1 - x0, colonnes, forme.byteOffset, p0, p1, py - Math.floor(py), houle.byteOffset + 8 * x0, dessus.byteOffset + 4 * x0, trame.byteOffset + 16 * (y & 3), y * 0.075 * echelle, echelle, glisse, hauteur, poids);
+  };
+
   const banc = (masque: Uint8Array, rang: number, b: Banc) => {
     const haut = z.y + b.haut * z.h;
     const plein = z.y + b.plein * z.h;
     const bas = z.y + b.bas * z.h;
-    const forme = champ(graine * 100 + b.graine);
-    const pli = champ(graine * 100 + b.graine + 50);
+    const forme = champDe(b.graine);
+    const pli = pliDe(b);
     dessus.fill(0);
     const glisse = tm * b.vitesse * souffle;
     // La houle de chaque colonne ne dépend pas de la ligne : calculée une fois par banc.
@@ -241,44 +351,43 @@ export function brume(options: OptionsDeBrume): Brume {
       const profil = lisse(haut, plein, y) * (1 - lisse(bas - 14, bas, y));
       const poids = (0.6 + 0.5 * profil) * force;
       // Même au plus fort du bruit, cette ligne reste sous le premier seuil : rien à poser.
-      if (profil <= 0.01 || (profil * 0.6 * densite + 0.475) * poids <= SEUILS[0] - BORD) {
+      if (profil <= 0.01 || (profil * 0.6 * densite + 0.475) * poids <= SEUIL_MINI) {
         dessus.fill(0);
         continue;
       }
-      // La brume est douce : son épaisseur se calcule une colonne sur deux, la colonne d'entre elles prend la moyenne.
-      // Le pli se lit à hauteur fixe sur toute la ligne : sa ligne du champ se trouve une fois (le calcul de `lire`, écrit ici).
-      const py = (y * 0.03 + tm * 0.12) * CASE;
-      const pfy = py - Math.floor(py);
-      const piy = Math.floor(py) & (CH - 1);
-      const py0 = piy * CL;
-      const py1 = ((piy + 1) & (CH - 1)) * CL;
-      for (let x = x0; x < x1 + 1; x += 2) {
-        const px = (x * 0.022 + b.graine) * CASE;
-        const pfx = px - Math.floor(px);
-        const pix = Math.floor(px) & (CL - 1);
-        const px1 = (pix + 1) & (CL - 1);
-        const phaut = pli[py0 + pix] + (pli[py0 + px1] - pli[py0 + pix]) * pfx;
-        const pbas = pli[py1 + pix] + (pli[py1 + px1] - pli[py1 + pix]) * pfx;
-        const p = phaut + (pbas - phaut) * pfy - 0.5;
-        const u = (x + glisse) * 0.03 * b.echelle + p * 1.1;
-        const v = y * 0.075 * b.echelle + p * 0.5 + houle[x];
-        // Le bruit est poussé fort, puis borné : c'est lui, et non la hauteur, qui donne sa forme au banc.
-        const n = borner((lire(forme, u, v) - 0.5) * 2.6 + 0.5) - 0.5;
-        ligne[x] = (profil * 0.6 * densite + n * 0.95) * poids;
-        if (x > x0) ligne[x - 1] = (ligne[x - 2] + ligne[x]) / 2;
-      }
-      for (let x = x0; x < x1; x++) {
-        const f = ligne[x];
-        const audessus = dessus[x];
-        dessus[x] = f;
-        if (f <= SEUILS[0] - BORD) continue;
-        const decalage = TRAME[((y & 3) << 2) | (x & 3)] * BORD;
-        const palier = f > SEUILS[2] + decalage ? 2 : f > SEUILS[1] + decalage ? 1 : f > SEUILS[0] + decalage ? 0 : -1;
-        if (palier < 0) continue;
-        const net = f > SEUILS[2] ? 2 : f > SEUILS[1] ? 1 : 0;
-        // La crête : un pixel de lumière là où un palier dense touche une brume plus fine, au-dessus de lui.
-        masque[y * W + x] += (net >= 1 && audessus > 0 && audessus < SEUILS[net] ? 4 : palier + 1) * rang;
-      }
+      if (noyau) bancDuNoyau(masque, rang, y, forme, pli, b.echelle, glisse, profil * 0.6 * densite, poids);
+      else ligneDuBanc(masque, rang, y, forme, pli, b.echelle, glisse, profil * 0.6 * densite, poids);
+    }
+  };
+
+  /** Une ligne des nappes. */
+  const ligneDesNappes = (masque: Uint8Array, rang: number, y: number, forme: Float32Array, glisse: number, seuil: number, bord: number): void => {
+    const yn = y * 0.22;
+    let avant = 0;
+    for (let k = 0, x = x0; k < colonnes; k++, x += 2) {
+      const fxe = (x + glisse) * 0.018 * CASE;
+      const fye = (yn + houle[x]) * CASE;
+      const bx = Math.floor(fxe);
+      const by = Math.floor(fye);
+      const fx = fxe - bx;
+      const ix = bx & (CL - 1);
+      const ix2 = (ix + 1) & (CL - 1);
+      const l0 = (by & (CH - 1)) * CL;
+      const l1 = ((by + 1) & (CH - 1)) * CL;
+      const haut = forme[l0 + ix] + (forme[l0 + ix2] - forme[l0 + ix]) * fx;
+      const bas = forme[l1 + ix] + (forme[l1 + ix2] - forme[l1 + ix]) * fx;
+      const f = Math.fround((haut + (bas - haut) * (fye - by) - seuil) * bord);
+      ligne[x] = f;
+      if (k > 0) ligne[x - 1] = (avant + f) / 2;
+      avant = f;
+    }
+    const trame = (y & 3) << 2;
+    const o = y * W;
+    for (let x = x0; x < x1; x++) {
+      const s = ligne[x];
+      // Sous le plus bas des seuils tramés (0,05 moins trois centièmes), rien à poser.
+      if (s <= 0.02 || s <= 0.05 + TRAME[trame | (x & 3)] * 0.06) continue;
+      masque[o + x] += (s > 0.42 ? 4 : s > 0.24 ? 3 : s > 0.12 ? 2 : 1) * rang;
     }
   };
 
@@ -286,23 +395,48 @@ export function brume(options: OptionsDeBrume): Brume {
     const n = NAPPES[couche];
     const haut = Math.round(z.y + n.haut * z.h);
     const bas = Math.round(z.y + n.bas * z.h);
-    const forme = champ(graine * 100 + n.graine);
+    const forme = champDe(n.graine);
     // Moins de nappes : le seuil monte, il n'en reste que les plus épaisses.
     const seuil = 0.56 + (1 - dose) * 0.1;
     const glisse = tm * n.vitesse * souffle;
     for (let x = x0; x < x1 + 1; x += 2) houle[x] = Math.sin(tm * 0.3 + x * 0.02) * 0.15;
     for (let y = Math.max(0, haut); y < Math.min(H, bas); y++) {
       const bord = lisse(haut, haut + 10, y) * (1 - lisse(bas - 10, bas, y)) * 3.4 * force;
-      for (let x = x0; x < x1 + 1; x += 2) {
-        ligne[x] = (lire(forme, (x + glisse) * 0.018, y * 0.22 + houle[x]) - seuil) * bord;
-        if (x > x0) ligne[x - 1] = (ligne[x - 2] + ligne[x]) / 2;
-      }
-      for (let x = x0; x < x1; x++) {
-        const s = ligne[x];
-        if (s <= 0.05 + TRAME[((y & 3) << 2) | (x & 3)] * 0.06) continue;
-        masque[y * W + x] += (s > 0.42 ? 4 : s > 0.24 ? 3 : s > 0.12 ? 2 : 1) * rang;
-      }
+      // Le bruit ne dépasse pas 1 : trop près du bord de la bande, la nappe reste sous son seuil.
+      if ((1 - seuil) * bord <= 0.02) continue;
+      if (noyau) noyau.appeler.nappes(masque.byteOffset + y * W + x0, rang, x0, x1 - x0, colonnes, forme.byteOffset, houle.byteOffset + 8 * x0, trame.byteOffset + 16 * (y & 3), y * 0.22, glisse, seuil, bord);
+      else ligneDesNappes(masque, rang, y, forme, glisse, seuil, bord);
     }
+  };
+
+  /** Une ligne du voile, un pixel lu et écrit d'un coup. La même teinte sous le même voile ressert d'un pixel au suivant. */
+  const voilerLaLigne = (s32: Int32Array, mots: Int32Array, masque: Uint8Array, debut: number, fin: number): void => {
+    let teinteLue = 0;
+    let codeLu = 0;
+    let mot = 0;
+    for (let k = debut; k < fin; k++) {
+      const code = masque[k];
+      if (code === 0) continue;
+      const lu = s32[k];
+      if (lu !== teinteLue || code !== codeLu) {
+        teinteLue = lu;
+        codeLu = code;
+        mot = mots[rangVoile(((lu & 255) << 16) | (lu & 0xff00) | ((lu >> 16) & 255), code)];
+      }
+      s32[k] = mot;
+    }
+  };
+
+  /** Le rang de la teinte `c` sous le voile `code` : un voile par passe, dans l'ordre, le banc du fond, le banc suivant, les nappes. */
+  const rangVoile = (c: number, code: number): number => {
+    let rang = rangDeLaTeinte(c);
+    if (rang >= 0) return composes[code * permises.length + rang];
+    for (let reste = code; reste > 0; reste = (reste / 5) | 0) {
+      const palier = (reste % 5) - 1;
+      if (palier < 0) continue;
+      rang = rang < 0 ? (rangDe.get(voiles[palier](c)) ?? 0) : rangsVoiles[palier][rang];
+    }
+    return rang;
   };
 
   return {
@@ -335,20 +469,20 @@ export function brume(options: OptionsDeBrume): Brume {
           }
         if (dose > 0) nappes(masque, 25, couche);
       }
-      for (let y = Math.max(0, z.y); y < Math.min(H, z.y + z.h); y++)
+      const y0 = Math.max(0, z.y);
+      const y1 = Math.min(H, z.y + z.h);
+      const s32 = vue32(image);
+      if (s32) {
+        const mots = image instanceof Uint8ClampedArray ? motsBornes : motsSimples;
+        for (let y = y0; y < y1; y++) voilerLaLigne(s32, mots, masque, y * W + x0, y * W + x1);
+        return;
+      }
+      for (let y = y0; y < y1; y++)
         for (let x = x0, k = y * W + x0; x < x1; x++, k++) {
-          let code = masque[k];
+          const code = masque[k];
           if (code === 0) continue;
           const i = k * 4;
-          let c = (image[i] << 16) | (image[i + 1] << 8) | image[i + 2];
-          let rang = rangDeLaTeinte(c);
-          // Un voile par passe, dans l'ordre : le banc du fond, le banc suivant, les nappes.
-          for (; code > 0; code = (code / 5) | 0) {
-            const palier = (code % 5) - 1;
-            if (palier < 0) continue;
-            rang = rang < 0 ? (rangDe.get(voiles[palier](c)) ?? 0) : rangsVoiles[palier][rang];
-          }
-          c = permises[rang];
+          const c = permises[rangVoile((image[i] << 16) | (image[i + 1] << 8) | image[i + 2], code)];
           image[i] = c >> 16;
           image[i + 1] = (c >> 8) & 255;
           image[i + 2] = c & 255;

@@ -208,4 +208,13 @@ describe('l’image de la séquence', () => {
     expect(couleurs(DEBUTS.lettre + DEBUTS_DES_ARRETS[1] + 6).has('#26348a')).toBe(true);
     expect(couleurs(DUREE_BOUTEILLE - 0.01)).toEqual(new Set(['#000000']));
   }, LONG);
+
+  it('se dessine pareil par les chemins rapides (un mot de 32 bits par pixel) et par le chemin lent, octet par octet', () => {
+    // Un tampon qui ne commence pas sur un mot : le chemin lent. L'eau et sa brume, puis la lettre qui se déroule, se lit, montre sa tache.
+    for (const t of [1.3, DEBUTS.main + 2, ...[0.8, 6, 21, 33, 44].map((tau) => DEBUTS.lettre + tau)]) {
+      const lent = new Uint8Array(new ArrayBuffer(W * H * 4 + 1), 1);
+      rendu.dessiner(t, lent);
+      expect(Buffer.compare(lent, dessiner(t)), `t = ${t}`).toBe(0);
+    }
+  }, LONG);
 });

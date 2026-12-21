@@ -2,7 +2,6 @@ import { H, W } from '../config';
 import { type Brume, brume } from '../gfx/brume';
 import { type Rgb, melanger } from '../gfx/copper';
 import type { EcranAnime } from '../gfx/cycle';
-import { glyphPixels } from '../gfx/glyphs';
 import { type Poser, type PointDuLutin, pointAEcran, poserLutin } from '../gfx/lutin';
 import { bayer, rgb } from '../gfx/palette';
 import { emballer, emballerLesTeintes, vue32 } from '../gfx/tampon';
@@ -10,6 +9,7 @@ import type { RenduDeLaMarche } from '../marche/rendu';
 import { SOL } from '../marche/rue';
 import { bruit } from '../ouverture/givre';
 import { aCle, ellipse, poseur, repere, teinte, tracer } from '../vectoriel/moteur';
+import { COULEURS_FEUILLE, lettresDe, poserLaTache, poserLePapier } from './feuille';
 import type { LutinsDeLaBouteille, NomDObjet } from './images';
 import { DESSINS, FEUILLE, SIGNATURE, TACHE, hautDeLigne } from './lettre';
 import { ARRET, MARCHES, TEMPS_QUAI, TROUEE, peterAuQuai } from './peter';
@@ -75,20 +75,6 @@ const GOUTTE = rgb('#bfe0ff');
 const NEIGE = rgb('#eeeeff');
 const NOIR: Rgb = [0, 0, 0];
 
-/** Les couleurs de la feuille de cahier ; la seconde lettre (src/fin/) les reprend. */
-export const COULEURS_FEUILLE = {
-  papier: rgb('#f3ecd6'),
-  fibre: rgb('#e8dfc4'),
-  bord: rgb('#cfc3a2'),
-  ligne: rgb('#a9bde3'),
-  marge: rgb('#e08a96'),
-  encre: rgb('#26348a'),
-  encrePale: rgb('#4652a6'),
-  aureole: rgb('#ddd0ac'),
-  rouleau: ['#9a8c6a', '#c2b593', '#e6dcc0', '#f8f3e4', '#fdf9ee'].map(rgb),
-  tache: ['#5a63ad', '#7d86c4', '#a8aedb'].map(rgb),
-};
-
 /** Le flou des lumières derrière la lettre : de grands disques tramés, comme une ville hors de la mise au point. */
 const LUMIERES_FLOUES = [
   { x: 20, y: 40, r: 22, c: '#a87a2a' },
@@ -102,11 +88,8 @@ const LUMIERES_FLOUES = [
   { x: Math.round(W * 0.84), y: 190, r: 16, c: '#8f2f5a' },
 ].map((l) => ({ ...l, t: rgb(l.c) }));
 
-/**
- * Au-delà de cette distance de la tache (en rayons), aucun pixel ne peut être de l'auréole : celle-ci demande une distance
- * de 1,325 au plus, ou de 2,325 sous une coulure (`dansLaTache` : la distance, plus un bruit de ± 0,175, moins 1 sous une coulure).
- */
-export const LOIN_DE_LA_TACHE = 2.5;
+/** Un pixel n'est allumé que si son seuil tramé est sous 0,5 × (1 − d⁴) : pour chaque seuil, le carré de la distance (en rayons) où il s'éteint ; 0 : jamais allumé. */
+const EXTINCTION = Float64Array.from({ length: 16 }, (_, i) => Math.sqrt(Math.max(0, 1 - 2 * bayer(i & 3, i >> 2))));
 
 /** Le fond derrière les lumières floues : la nuit, une teinte par ligne. */
 const FOND_DES_LUMIERES: readonly Rgb[] = Array.from({ length: H }, (_, y) => melanger(rgb('#060a24'), rgb('#161c4a'), y / H));
@@ -404,11 +387,13 @@ export class RenduDeLaBouteille {
       const y1 = Math.min(H - 1, Math.floor(cy + l.r));
       const x0 = Math.max(0, l.x - l.r);
       const x1 = Math.min(W - 1, l.x + l.r);
+      const r2 = l.r * l.r;
       for (let y = y0; y <= y1; y++) {
+        const dy2 = (y - cy) * (y - cy);
         for (let x = x0; x <= x1; x++) {
           if (seulement && !seulement(x, y)) continue;
-          const d = Math.hypot(x - l.x, y - cy) / l.r;
-          if (d < 1 && bayer(x, y) < 0.5 * (1 - d ** 4)) poser(x, y, l.t);
+          const dx = x - l.x;
+          if (dx * dx + dy2 < r2 * EXTINCTION[((y & 3) << 2) | (x & 3)]) poser(x, y, l.t);
         }
       }
     }
@@ -428,7 +413,7 @@ export class RenduDeLaBouteille {
     if (baisse < H) {
       // La feuille, puis les mains qui la tiennent par les bords : le pouce devant, les doigts cachés derrière.
       const mainsY = MAINS_Y + baisse + Math.round(Math.sin(tau * 1.1) * 0.8);
-      this.feuille(tau, hautDeLaFeuille(tau) + baisse, poser);
+      this.feuille(tau, hautDeLaFeuille(tau) + baisse, sortie, poser);
       poserLutin(this.lutins['main-lettre'], poser, 'bord', FEUILLE.x, mainsY);
       poserLutin(this.lutins['main-lettre-droite'], poser, 'bord', FEUILLE.x + FEUILLE.largeur - 1, mainsY);
     }
@@ -437,50 +422,28 @@ export class RenduDeLaBouteille {
   }
 
   /** La feuille de cahier, son écriture, ses dessins et sa signature noyée. `haut` : le haut de la feuille à l'écran. */
-  private feuille(tau: number, haut: number, poser: Poser): void {
+  private feuille(tau: number, haut: number, sortie: Uint8ClampedArray | Uint8Array, poser: Poser): void {
     const F = FEUILLE;
     const C = COULEURS_FEUILLE;
     const derouleJusqua = Math.min(HAUTEUR_DE_LA_FEUILLE, deroule(tau));
     const dansLaFeuille = (x: number, y: number) => x >= F.x && x < F.x + F.largeur && y >= haut && y < haut + derouleJusqua;
     const sur: Poser = (x, y, c) => (dansLaFeuille(x, y) ? poser(x, y, c) : undefined);
     const yTache = haut + hautDeLigne(MISE_EN_PAGE.signature) + TACHE.y;
-    const xTache = F.x + TACHE.x;
-    const dansLaTache = (x: number, y: number) => {
-      const d = Math.hypot((x - xTache) / TACHE.rx, (y - yTache) / TACHE.ry);
-      const coulure = y > yTache && Math.abs(((x - xTache + 40) % 13) - 6) < 1 && y - yTache < 8 + bruit(Math.floor((x - xTache + 40) / 13), 9) * 16;
-      return d + (bruit(x >> 1, y >> 1) - 0.5) * 0.35 + (coulure ? -1 : 0);
-    };
 
     // Le papier, ses fibres, les lignes du cahier, la marge rouge, l'auréole laissée par l'eau.
-    for (let y = Math.max(0, haut); y < Math.min(H, haut + derouleJusqua); y++) {
-      const py = y - haut;
-      const ligne = py > F.haut && (py - F.haut - 10) % F.interligne === 0;
-      for (let x = F.x; x < F.x + F.largeur; x++) {
-        const px = x - F.x;
-        let c = C.papier;
-        if (bruit(x, py) > 0.93) c = C.fibre;
-        if (ligne) c = C.ligne;
-        if (px === F.marge) c = C.marge;
-        if (px === 0 || px === F.largeur - 1) c = C.bord;
-        // L'auréole borde la tache : loin d'elle (plus de deux fois et demie ses rayons), inutile de la mesurer.
-        if (Math.abs(x - xTache) <= LOIN_DE_LA_TACHE * TACHE.rx && Math.abs(y - yTache) <= LOIN_DE_LA_TACHE * TACHE.ry) {
-          const tache = dansLaTache(x, y);
-          if (tache > 0.95 && tache < 1.15) c = C.aureole;
-        }
-        poser(x, y, c);
-      }
-    }
+    poserLePapier(sortie, poser, haut, derouleJusqua, HAUTEUR_DE_LA_FEUILLE, yTache);
 
     // L'écriture : des majuscules à l'encre bleue, un peu de travers, comme un enfant les écrit.
     for (const l of MISE_EN_PAGE.lignes) {
       const yl = haut + hautDeLigne(l.n);
       if (yl > H || yl + 12 < 0) continue;
-      [...l.texte].forEach((ch, i) => {
-        // Une lettre sur quatre monte d'un pixel ; pas les lettres accentuées, dont l'accent toucherait la ligne du dessus.
-        const dy = bruit(i * 7 + l.n, 3) > 0.72 && /[A-Z0-9]/.test(ch) ? -1 : 0;
-        const x0 = F.x + l.x + i * 6;
-        for (const [gx, gy] of glyphPixels(ch)) sur(x0 + gx, yl + gy + dy, bruit(x0 + gx, yl + gy) > 0.86 ? C.encrePale : C.encre);
-      });
+      for (const { x, dy, points } of lettresDe(l)) {
+        const x0 = F.x + x;
+        for (let k = 0; k < points.length; k += 2) {
+          const [gx, gy] = [points[k], points[k + 1]];
+          sur(x0 + gx, yl + gy + dy, bruit(x0 + gx, yl + gy) > 0.86 ? C.encrePale : C.encre);
+        }
+      }
     }
 
     // Les dessins aux crayons de couleur : ils se tracent pendant qu'on lit leur paragraphe.
@@ -491,14 +454,7 @@ export class RenduDeLaBouteille {
 
     // La signature, puis la tache d'encre délavée qui la noie, et ses coulures.
     tracer(SIGNATURE, 1, repere(F.x + 152, haut + hautDeLigne(MISE_EN_PAGE.signature) + 1), sur);
-    for (let y = Math.max(0, yTache - TACHE.ry - 4); y < Math.min(H, yTache + 30); y++) {
-      for (let x = xTache - TACHE.rx - 4; x < xTache + TACHE.rx + 4; x++) {
-        const d = dansLaTache(x, y);
-        if (d >= 1) continue;
-        const k = d < 0.45 ? 0 : d < 0.75 ? 1 : 2;
-        if (k < 2 || bayer(x, y) < 0.6) sur(x, y, C.tache[k]);
-      }
-    }
+    poserLaTache(sur, yTache);
 
     // Tant que la feuille se déroule, son bout reste roulé : un petit rouleau ombré.
     if (derouleJusqua < HAUTEUR_DE_LA_FEUILLE) {

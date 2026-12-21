@@ -2,7 +2,7 @@
  * Le noyau de la ville : la lumière de la nuit, quatre pixels à la fois (WebAssembly SIMD), et le halo des fenêtres.
  *
  * Le même calcul que `eclairerLaLigne`, `faireLeHalo` et `ajouterLeHalo` (src/ville/lumiere.ts), qui restent la référence et le
- * secours : ce qui change ici se change là-bas, et un essai compare les deux images (tests/ville-noyau.test.ts).
+ * secours : ce qui change ici se change là-bas, et un essai compare les deux images (tests/noyaux.test.ts).
  * Compilé par `npm run noyaux` (clang et wasm-ld) dans src/noyaux/ville.wasm.ts. Aucune bibliothèque, aucune allocation :
  * TypeScript range tout dans la mémoire du noyau et donne les adresses (`adresses`) et les réglages (`reglages`), dans l'ordre d'ici.
  */

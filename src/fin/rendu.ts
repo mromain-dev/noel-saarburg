@@ -1,7 +1,6 @@
 import { H, W } from '../config';
 import { FEUILLE, type LigneEcrite, SIGNATURE, TACHE, hautDeLigne } from '../bouteille/lettre';
-import { COULEURS_FEUILLE, LOIN_DE_LA_TACHE } from '../bouteille/rendu';
-import { glyphPixels } from '../gfx/glyphs';
+import { COULEURS_FEUILLE, lettresDe, poserLaTache, poserLePapier } from '../bouteille/feuille';
 import { type Lutin, type Poser, poserLutin } from '../gfx/lutin';
 import { melanger } from '../gfx/copper';
 import { bayer, rgb } from '../gfx/palette';
@@ -77,7 +76,7 @@ export class RenduDeLaSecondeLettre {
     const baisse = baisseDeLaLettre(t);
     if (baisse < H) {
       const mainsY = MAINS_Y + baisse + Math.round(Math.sin(t * 1.1) * 0.8);
-      this.feuille(t, hautDeLaFeuille(t) + baisse, poser);
+      this.feuille(t, hautDeLaFeuille(t) + baisse, sortie, poser);
       if (this.mains) {
         poserLutin(this.mains.gauche, poser, 'bord', FEUILLE.x, mainsY);
         poserLutin(this.mains.droite, poser, 'bord', FEUILLE.x + FEUILLE.largeur - 1, mainsY);
@@ -113,10 +112,11 @@ export class RenduDeLaSecondeLettre {
       for (let y = Math.max(0, Math.floor(cy - r)); y < Math.min(H, cy + r); y++) {
         // La teinte de la ligne, une fois par ligne et non par pixel.
         const ligne = melanger(haut, bas, y / (H - 1));
+        const dy2 = (y - cy) * (y - cy);
         for (let x = Math.max(0, Math.floor(cx - r)); x < Math.min(W, cx + r); x++) {
-          const d = Math.hypot(x - cx, y - cy) / r;
-          if (d >= 1) continue;
-          const a = force * (1 - d * d) ** 2;
+          const q = 1 - ((x - cx) * (x - cx) + dy2) / (r * r);
+          if (q <= 0) continue;
+          const a = force * q * q;
           // `melanger(ligne, l.c, a)`, écrit ici : un tableau par pixel de lumière, c'était 17 Mo jetés par seconde.
           const o = (y * W + x) * 4;
           sortie[o] = Math.min(255, Math.max(0, Math.round(ligne[0] + (l.c[0] - ligne[0]) * a)));
@@ -133,53 +133,27 @@ export class RenduDeLaSecondeLettre {
     const C = COULEURS_FEUILLE;
     const yl = haut + hautDeLigne(l.n);
     if (yl > H || yl + 12 < 0 || lettres <= 0 || reste <= 0) return;
-    [...l.texte].slice(0, lettres).forEach((ch, i) => {
-      // Une lettre sur quatre monte d'un pixel, comme un enfant écrit ; pas les lettres accentuées.
-      const dy = bruit(i * 7 + l.n, 3) > 0.72 && /[A-Z0-9]/.test(ch) ? -1 : 0;
-      const x0 = FEUILLE.x + l.x + i * 6;
-      for (const [gx, gy] of glyphPixels(ch)) {
-        const x = x0 + gx;
-        const y = yl + gy + dy;
+    const posees = lettresDe(l);
+    for (let i = 0; i < posees.length && i < Math.trunc(lettres); i++) {
+      const { x: colonne, dy, points } = posees[i];
+      for (let k = 0; k < points.length; k += 2) {
+        const x = FEUILLE.x + colonne + points[k];
+        const y = yl + points[k + 1] + dy;
         // L'encre qui s'efface : elle pâlit d'abord, puis part point par point.
         if (reste < 1 && bayer(x, y) >= reste * 1.4) continue;
         const encre = bruit(x, y) > 0.86 || reste < 0.7 ? C.encrePale : C.encre;
         sur(x, y, reste < 0.45 ? C.tache[2] : encre);
       }
-    });
+    }
   }
 
   /** La feuille de cahier : le papier, la date, les vieux mots qui s'effacent, les nouveaux, les dessins, la signature noyée. */
-  private feuille(t: number, haut: number, poser: Poser): void {
+  private feuille(t: number, haut: number, sortie: Uint8ClampedArray | Uint8Array, poser: Poser): void {
     const F = FEUILLE;
-    const C = COULEURS_FEUILLE;
     const dansLaFeuille = (x: number, y: number) => x >= F.x && x < F.x + F.largeur && y >= haut && y < haut + HAUTEUR_DE_LA_FEUILLE;
     const sur: Poser = (x, y, c) => (dansLaFeuille(x, y) ? poser(x, y, c) : undefined);
     const yTache = haut + hautDeLigne(MISE_EN_PAGE.signature) + TACHE.y;
-    const xTache = F.x + TACHE.x;
-    const dansLaTache = (x: number, y: number) => {
-      const d = Math.hypot((x - xTache) / TACHE.rx, (y - yTache) / TACHE.ry);
-      const coulure = y > yTache && Math.abs(((x - xTache + 40) % 13) - 6) < 1 && y - yTache < 8 + bruit(Math.floor((x - xTache + 40) / 13), 9) * 16;
-      return d + (bruit(x >> 1, y >> 1) - 0.5) * 0.35 + (coulure ? -1 : 0);
-    };
-
-    for (let y = Math.max(0, haut); y < Math.min(H, haut + HAUTEUR_DE_LA_FEUILLE); y++) {
-      const py = y - haut;
-      const ligne = py > F.haut && (py - F.haut - 10) % F.interligne === 0;
-      for (let x = F.x; x < F.x + F.largeur; x++) {
-        const px = x - F.x;
-        let c = C.papier;
-        if (bruit(x, py) > 0.93) c = C.fibre;
-        if (ligne) c = C.ligne;
-        if (px === F.marge) c = C.marge;
-        if (px === 0 || px === F.largeur - 1) c = C.bord;
-        // L'auréole borde la tache : loin d'elle (plus de deux fois et demie ses rayons), inutile de la mesurer.
-        if (Math.abs(x - xTache) <= LOIN_DE_LA_TACHE * TACHE.rx && Math.abs(y - yTache) <= LOIN_DE_LA_TACHE * TACHE.ry) {
-          const tache = dansLaTache(x, y);
-          if (tache > 0.95 && tache < 1.15) c = C.aureole;
-        }
-        poser(x, y, c);
-      }
-    }
+    poserLePapier(sortie, poser, haut, HAUTEUR_DE_LA_FEUILLE, HAUTEUR_DE_LA_FEUILLE, yTache);
 
     // La date reste : c'est le même jour. Les vieux mots s'effacent ; les nouveaux s'écrivent à leur place.
     this.ecrire(DATE, haut, sur, DATE.texte.length);
@@ -194,13 +168,6 @@ export class RenduDeLaSecondeLettre {
 
     // La signature, et la tache d'eau qui la noie toujours : le prénom ne se lit pas.
     tracer(SIGNATURE, 1, repere(F.x + 152, haut + hautDeLigne(MISE_EN_PAGE.signature) + 1), sur);
-    for (let y = Math.max(0, yTache - TACHE.ry - 4); y < Math.min(H, yTache + 30); y++) {
-      for (let x = xTache - TACHE.rx - 4; x < xTache + TACHE.rx + 4; x++) {
-        const d = dansLaTache(x, y);
-        if (d >= 1) continue;
-        const k = d < 0.45 ? 0 : d < 0.75 ? 1 : 2;
-        if (k < 2 || bayer(x, y) < 0.6) sur(x, y, C.tache[k]);
-      }
-    }
+    poserLaTache(sur, yTache);
   }
 }

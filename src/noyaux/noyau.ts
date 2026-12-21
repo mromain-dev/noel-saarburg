@@ -8,10 +8,14 @@
 
 /** Où un calcul range ses tableaux : bout à bout dans la mémoire d'un noyau, ou, sans noyau, dans des tableaux ordinaires. */
 export class Memoire {
-  constructor(
-    private readonly tampon: ArrayBuffer | null = null,
-    private place = 0,
-  ) {}
+  private readonly tampon: ArrayBuffer | null;
+  private place: number;
+
+  /** `tampon` : la mémoire où ranger, à partir de `place` ; sans elle, des tableaux ordinaires. */
+  constructor(tampon: ArrayBuffer | null = null, place = 0) {
+    this.tampon = tampon;
+    this.place = place;
+  }
 
   /** `octets` de plus, à une adresse multiple de 16 (quatre nombres se lisent alors d'un coup). */
   private prendre(octets: number): number {
@@ -35,6 +39,10 @@ export class Memoire {
   }
   virgules(n: number): Float32Array {
     return this.tampon ? new Float32Array(this.tampon, this.prendre(4 * n), n) : new Float32Array(n);
+  }
+  /** Des nombres à virgule de 64 bits, ceux de JavaScript. */
+  doubles(n: number): Float64Array {
+    return this.tampon ? new Float64Array(this.tampon, this.prendre(8 * n), n) : new Float64Array(n);
   }
 }
 
