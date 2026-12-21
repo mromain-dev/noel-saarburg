@@ -89,6 +89,7 @@ export class BootScene extends Phaser.Scene {
     const premier = new URLSearchParams(window.location.search).has('ville') ? 'ville' : premierEcran(window.location.hash);
     // « ?plaine#guru » : l'écran de défaite de la plaine, seul.
     const defaite = premier === 'guru' && new URLSearchParams(window.location.search).has('plaine') ? defaiteDeLaPlaine() : undefined;
-    this.scene.start(premier, premier === 'titre' ? STUDIO_COURT : defaite);
+    const estFin = premier === 'sequence' && window.location.hash.replace(/^#/, '').toLowerCase() === 'fin';
+    this.scene.start(premier, premier === 'titre' ? STUDIO_COURT : estFin ? { nom: 'fin', suite: 'generique' } : defaite);
   }
 }

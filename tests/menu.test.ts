@@ -73,7 +73,7 @@ describe('l’ordre des écrans', () => {
   it('commence au studio, sauf si l’adresse nomme un écran', () => {
     expect(ECRANS).toEqual(['titre', 'marche', 'montee', 'ouverture', 'menu', 'bouteille', 'ville', 'route', 'etangs', 'plaine', 'evasion', 'guru', 'passage', 'sequence', 'lettre', 'generique']);
     expect(premierEcran('#generique')).toBe('generique');
-    expect(premierEcran('#fin')).toBe('lettre');
+    expect(premierEcran('#fin')).toBe('sequence');
     expect(premierEcran('#sequence')).toBe('sequence');
     expect(premierEcran('#lettre')).toBe('lettre');
     expect(premierEcran('#etangs')).toBe('etangs');

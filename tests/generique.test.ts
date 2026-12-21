@@ -459,7 +459,7 @@ describe('le générique : le mur des jeux', () => {
 
 describe('le générique : dans le jeu', () => {
   it('est la fin du fil, et s’ouvre seul par son adresse', () => {
-    expect(SCENES.fin).toBe('lettre');
+    expect(SCENES.fin).toBe('sequence');
     expect(premierEcran('#generique')).toBe('generique');
   });
 });

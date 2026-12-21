@@ -979,8 +979,10 @@ export class RenduDesEtangs {
         }
       }
     }
-    // Les étoiles remontent au ciel, une à une.
+    // Les treize étoiles convergent et se fondent en une seule, rayonnante, en haut au centre (fragment S4).
     const temps = e.pasDeLaFin;
+    const foyerX = W >> 1;
+    const foyerY = 38;
     for (let k = 0; k < e.etoiles.length; k++) {
       const s = e.etoiles[k];
       if (!s.ramassee) continue;
@@ -991,10 +993,29 @@ export class RenduDesEtangs {
       const fy = ecranY(lx, ly, s.z + 0.6) + (t.ox + t.oy) * DEMI_H;
       const qx = (fx - centreX) * echelle + W / 2;
       const qy = (fy - centreY) * echelle + (H - BANDEAU) / 2;
-      const depart = 60 + k * 14;
-      const u = Math.max(0, Math.min(1, (temps - depart) / 120));
-      const montant = u * u * (qy + 10);
-      this.poserEtoile(cible, null, Math.round(qx), Math.round(qy - montant), 0, temps + k * 5, u > 0.95);
+      const depart = 55 + k * 9;
+      const u = Math.max(0, Math.min(1, (temps - depart) / 110));
+      const v = u * u;
+      const xx = Math.round(qx + (foyerX - qx) * v);
+      const yy = Math.round(qy + (foyerY - qy) * v);
+      if (u < 1) this.poserEtoile(cible, null, xx, yy, 0, temps + k * 5, u > 0.78);
+    }
+    if (temps >= 165) {
+      const monteeEtoile = Math.min(1, (temps - 165) / 80);
+      const rayon = Math.round(10 + monteeEtoile * 18);
+      const r2 = rayon * rayon;
+      for (let y = Math.max(0, foyerY - rayon); y < Math.min(H - BANDEAU, foyerY + rayon); y++) {
+        const dy = y - foyerY;
+        for (let x = Math.max(0, foyerX - rayon); x < Math.min(W, foyerX + rayon); x++) {
+          const dx = x - foyerX;
+          const d2 = dx * dx + dy * dy;
+          if (d2 >= r2) continue;
+          const d = Math.sqrt(d2) / rayon;
+          const p = (1 - d) * (1 - d) * (0.35 + monteeEtoile * 0.5);
+          if (p > bayer(x, y)) cible[y * W + x] = d < 0.35 ? NEIGE[5] : ETOILE[Math.min(ETOILE.length - 1, d < 0.68 ? 3 : 1)];
+        }
+      }
+      this.poserEtoile(cible, null, foyerX, foyerY, 0, temps, true);
     }
   }
 

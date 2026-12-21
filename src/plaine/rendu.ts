@@ -18,6 +18,7 @@ import { H, W } from '../config';
 import { melange, pasDuHasard } from '../core/hasard';
 import { type ImageIndexee, TRANSPARENT } from '../gfx/cycle';
 import { RAMPE_DE_NEIGE } from '../gfx/neige';
+import { bayer } from '../gfx/palette';
 import { iconeDessinee } from '../ville/objets';
 import palette from '../../assets/marche/marche.palette.json';
 import {
@@ -1025,12 +1026,41 @@ export class RenduDeLaPlaine {
     } else this.rect(pixels, cx - 3, cy - 4, 2, 1, FIXES.cheveux);
     this.rect(pixels, cx - 2, cy - 3 - souffle - assis, 9, 2 + souffle, FIXES.couverture);
     this.rect(pixels, cx - 2, cy - 1, 9, 1, FIXES.couvertureOmbre);
-    // À l'aube, quand le dinosaure dort en rond : deux petits « z » montent de son museau à chaque ronflement.
+    // À l'aube, quand le dinosaure dort en rond : deux petits « z » montent de son museau à chaque ronflement,
+    // et le premier rayon de l'aube touche doucement sa bulle (fragment S5, tramé sans teinte ajoutée).
     if (e.dino.pose === 'couche' && e.moment === AUBE && e.dansLeMoment >= DEROULE_DE_L_AUBE.ronfle) {
       const cycle = DEROULE_DE_L_AUBE.entreDeuxRonflements;
       const t = (e.dansLeMoment - DEROULE_DE_L_AUBE.ronfle) % cycle;
       this.dessinerZ(pixels, mx + 2, my - 8, PETIT_Z, t, 140);
       this.dessinerZ(pixels, mx + 9, my - 12, GRAND_Z, t - 32, 140);
+      const montee = Math.min(1, (e.dansLeMoment - DEROULE_DE_L_AUBE.ronfle) / 100);
+      const cibleX = cx + 3;
+      const cibleY = cy - 9;
+      for (let yy = 0; yy <= cibleY; yy++) {
+        const u = cibleY > 0 ? yy / cibleY : 1;
+        const milieu = cibleX + (1 - u) * 96;
+        const demi = 2 + (1 - u) * 10;
+        const x0 = Math.max(0, Math.floor(milieu - demi));
+        const x1 = Math.min(W - 1, Math.ceil(milieu + demi));
+        for (let xx = x0; xx <= x1; xx++) {
+          const bord = 1 - Math.abs(xx - milieu) / demi;
+          const p = bord * montee * (0.25 + 0.35 * u);
+          if (p > bayer(xx, yy)) pixels[yy * W + xx] = u > 0.65 && bord > 0.5 ? FIXES.reflet : FIXES.creme;
+        }
+      }
+      const rayonEclat = 4 + Math.round(montee * 7);
+      for (let dy = -rayonEclat; dy <= rayonEclat; dy++) {
+        const yy = cibleY + dy;
+        if (yy < 0 || yy >= H) continue;
+        for (let dx = -rayonEclat; dx <= rayonEclat; dx++) {
+          const xx = cibleX + dx;
+          if (xx < 0 || xx >= W) continue;
+          const d2 = dx * dx + dy * dy;
+          if (d2 >= rayonEclat * rayonEclat) continue;
+          const d = Math.sqrt(d2) / rayonEclat;
+          if ((1 - d) * montee * 0.9 > bayer(xx, yy)) pixels[yy * W + xx] = d < 0.45 ? FIXES.reflet : FIXES.creme;
+        }
+      }
     }
   }
 

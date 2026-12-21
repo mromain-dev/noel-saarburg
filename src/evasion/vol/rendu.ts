@@ -513,8 +513,13 @@ export class RenduDuVol {
     this.poserLesHalos(pixels);
     this.dessinerLaNeige(pixels, true);
     this.dessinerLesAiles(pixels);
-    // La fin : la navette s'en va vers le soleil, et tout devient lumière.
-    if (e.mode === 'fini') this.blanchir(pixels, Math.min(256, (((e.pasDuTemps - DUREE.ciel) * 256) / FIN_EN_BLANC) | 0));
+    // La fin : le soleil s'embrase en or, la navette entre dans la lumière, et tout devient blanc (fragment S6).
+    if (e.mode === 'fini') {
+      const k = Math.min(256, (((e.pasDuTemps - DUREE.ciel) * 256) / FIN_EN_BLANC) | 0);
+      this.poserUneLueur(pixels, LUEUR_DU_SOLEIL, SOLEIL.lueur, SOLEIL.x, SOLEIL.arrivee, 255, 224, 128, Math.min(255, 90 + ((k * 165) >> 8)));
+      this.poserUneLueur(pixels, LUEUR_DU_SOLEIL, SOLEIL.lueur, Math.round(e.navette.x), Math.round(e.navette.y), 255, 240, 176, Math.min(255, 50 + ((k * 140) >> 8)));
+      this.blanchir(pixels, k);
+    }
   }
 
   /** Mêle toute l'image au blanc chaud du soleil (#fff8ec), de `k` sur 256 (un effet : sans limite de couleurs). */

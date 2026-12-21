@@ -8,7 +8,17 @@ import { type PadState } from '../src/input/gamepad';
 import { lireLesActions, memoireNeuve } from '../src/input/actions';
 import { SEQUENCE_DEMO, sequenceParNom } from '../src/sequence/catalogue';
 import { SEQUENCE_ARRIVEE } from '../src/sequence/sequences/arrivee';
+import { SEQUENCE_FIN } from '../src/sequence/sequences/fin';
 import { RETOUR_ETANGS, RETOUR_EVASION, RETOUR_PLAINE, SEQUENCE_DE_RETOUR } from '../src/sequence/sequences/retours';
+import { PARAGRAPHES } from '../src/fin/lettre';
+import { GRAINE_DES_ETANGS, etatDeDepart as etatEtangs } from '../src/etangs/etat';
+import { RenduDesEtangs } from '../src/etangs/rendu';
+import { etatDeDepart as etatPlaine } from '../src/plaine/etat';
+import { RenduDeLaPlaine } from '../src/plaine/rendu';
+import { AUBE, DEROULE_DE_L_AUBE } from '../src/plaine/veilles';
+import { volNeuf } from '../src/evasion/vol/etat';
+import { RenduDuVol, SOLEIL } from '../src/evasion/vol/rendu';
+import { DUREE as DUREE_VOL } from '../src/evasion/vol/vagues';
 import {
   FENETRE_DOUBLE_APPUI,
   GARDE_DEBUT,
@@ -359,5 +369,119 @@ describe('S4, S5 et S6 : les retours (retours.ts)', () => {
         expect(maxCouleursParLigne(pixels, W, H), `${seq.nom} vide ${rang}:${pas}`).toBeLessThanOrEqual(COULEURS_MAX);
       }
     }
+  });
+});
+
+describe('S8 : la fin (fin.ts) et les fragments des épreuves', () => {
+  it('se joue jusqu’au bout en cinq plans, au clavier, à la manette et au doigt', () => {
+    const auto = jouerAvec(SEQUENCE_FIN, () => false);
+    expect(auto.plans).toEqual(['coeur', 'chambre-lumiere', 'mains', 'lettre', 'saarburg']);
+    expect(auto.sons).toContain('papier');
+    expect(auto.sons).toContain('crayon');
+
+    const memClavier = memoireNeuve();
+    expect(
+      jouerAvec(SEQUENCE_FIN, (pas) => lireLesActions(memClavier, pas % 35 === 15 ? ['Enter'] : [], PAD_REPOS, null).includes('agir')).pas,
+    ).toBeLessThan(800);
+    const memPad = memoireNeuve();
+    expect(
+      jouerAvec(SEQUENCE_FIN, (pas) => lireLesActions(memPad, [], pas % 35 === 15 ? { ...PAD_REPOS, south: true } : PAD_REPOS, null).includes('agir')).pas,
+    ).toBeLessThan(800);
+    const memDoigt = memoireNeuve();
+    expect(jouerAvec(SEQUENCE_FIN, (pas) => lireLesActions(memDoigt, [], PAD_REPOS, pas % 35 === 15 ? 'agir' : null).includes('agir')).pas).toBeLessThan(800);
+  });
+
+  it('garde les deux lignes du chat, autorise la révélation et reprend la seconde lettre intacte', () => {
+    expect(SEQUENCE_FIN.autoriseRevelation).toBe(true);
+    verifierTextesSequence(SEQUENCE_FIN, ['POSE-LA LÀ. DOUCEMENT.', 'JE SAVAIS QUE TU VIENDRAIS.']);
+    expect(PARAGRAPHES.map((p) => p.texte).join(' ')).toContain('Coucou Minou,');
+    expect(PARAGRAPHES.map((p) => p.texte).join(' ')).toContain('je crois que ça va aller mieux maintenant.');
+  });
+
+  it('reste sous 256 couleurs par ligne sur les plans peints et trace la seconde lettre en vectoriel', () => {
+    const banque = chargerBanque(['fin/coeur', 'fin/chambre-lumiere', 'fin/mains', 'fin/saarburg'], []);
+    const renduVrai = new RenduDeSequence(banque);
+    const renduVide = new RenduDeSequence({ images: {}, lutins: {} });
+    const pixels = new Uint8ClampedArray(W * H * 4);
+    const e = etatDeSequence(SEQUENCE_FIN);
+    for (const [rang, pas] of [
+      [0, 280],
+      [1, 260],
+      [2, 100],
+      [4, 225],
+    ] as const) {
+      e.rang = rang;
+      e.pas = pas;
+      renduVrai.dessiner(e, pixels);
+      expect(maxCouleursParLigne(pixels, W, H), `fin vrai ${rang}:${pas}`).toBeLessThanOrEqual(COULEURS_MAX);
+      renduVide.dessiner(e, pixels);
+      expect(maxCouleursParLigne(pixels, W, H), `fin vide ${rang}:${pas}`).toBeLessThanOrEqual(COULEURS_MAX);
+    }
+
+    // Plan 3 : la seconde lettre réutilise RenduDeLaSecondeLettre (papier #f3ecd6, encre #26348a).
+    e.rang = 3;
+    e.pas = 950;
+    renduVrai.dessiner(e, pixels);
+    const teintes = toutesLesCouleurs(pixels, W, H);
+    expect(teintes.has('#f3ecd6')).toBe(true);
+    expect(teintes.has('#26348a')).toBe(true);
+  });
+
+  it('montre le fragment dans la dernière image des étangs, de la plaine et de l’évasion', () => {
+    // 1. Étangs : les treize étoiles fusionnent en une étoile rayonnante en (W/2, 38).
+    const eEtangs = etatEtangs(GRAINE_DES_ETANGS);
+    eEtangs.fini = true;
+    for (const s of eEtangs.etoiles) s.ramassee = true;
+    eEtangs.pasDeLaFin = 260;
+    const rEtangs = new RenduDesEtangs(eEtangs);
+    rEtangs.preparerLesFonds();
+    const mEtangs = new Uint32Array(W * H);
+    rEtangs.dessiner(mEtangs);
+    const octEtangs = new Uint8Array(mEtangs.buffer);
+    expect(maxCouleursParLigne(octEtangs, W, H)).toBeLessThanOrEqual(COULEURS_MAX);
+    let clairsEtangs = 0;
+    for (let y = 26; y <= 50; y++) {
+      for (let x = (W >> 1) - 12; x <= (W >> 1) + 12; x++) {
+        const o = (y * W + x) * 4;
+        if (octEtangs[o] > 220 && octEtangs[o + 1] > 200) clairsEtangs++;
+      }
+    }
+    expect(clairsEtangs).toBeGreaterThan(25);
+
+    // 2. Plaine : premier rayon de l'aube vers la bulle, toujours sous 256 couleurs par ligne.
+    const ePlaine = etatPlaine(1);
+    ePlaine.moment = AUBE;
+    ePlaine.dino.pose = 'couche';
+    ePlaine.dansLeMoment = DEROULE_DE_L_AUBE.ronfle + 80;
+    const rPlaine = new RenduDeLaPlaine(ePlaine);
+    const mPlaine = new Uint32Array(W * H);
+    rPlaine.dessiner(mPlaine);
+    const octPlaine = new Uint8Array(mPlaine.buffer);
+    expect(maxCouleursParLigne(octPlaine, W, H)).toBeLessThanOrEqual(COULEURS_MAX);
+    let clairsPlaine = 0;
+    for (let y = 20; y <= 90; y++) {
+      for (let x = 220; x <= 340; x++) {
+        const o = (y * W + x) * 4;
+        if (octPlaine[o] > 235 && octPlaine[o + 1] > 220) clairsPlaine++;
+      }
+    }
+    expect(clairsPlaine).toBeGreaterThan(15);
+
+    // 3. Évasion : l'éclat solaire doré s'allume quand mode === 'fini'.
+    const eAvant = volNeuf(1, 'ciel');
+    eAvant.pasDuTemps = DUREE_VOL.ciel;
+    const eFin = volNeuf(1, 'ciel');
+    eFin.mode = 'fini';
+    eFin.pasDuTemps = DUREE_VOL.ciel + 40;
+    const rAvant = new RenduDuVol(eAvant);
+    const rFin = new RenduDuVol(eFin);
+    const mAvant = new Uint32Array(W * H);
+    const mFin = new Uint32Array(W * H);
+    rAvant.dessiner(mAvant);
+    rFin.dessiner(mFin);
+    const oSol = (SOLEIL.arrivee * W + SOLEIL.x) * 4;
+    const octAvant = new Uint8Array(mAvant.buffer);
+    const octFin = new Uint8Array(mFin.buffer);
+    expect(octFin[oSol] + octFin[oSol + 1]).toBeGreaterThan(octAvant[oSol] + octAvant[oSol + 1]);
   });
 });

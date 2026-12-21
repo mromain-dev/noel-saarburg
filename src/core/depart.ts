@@ -31,7 +31,7 @@ export type Ecran = (typeof ECRANS)[number];
  * Les noms qu'on écrit dans une adresse. Attention : « titre » est le nom, dans le code, de la séquence titre du studio
  * (TitreScene, reprise telle quelle d'un jeu à l'autre) ; dans une adresse, « #titre » veut dire l'écran titre du jeu.
  */
-const NOMS: Record<string, Ecran> = { titre: 'menu', studio: 'titre', fenetre: 'ouverture', intro: 'marche', defaite: 'guru', course: 'route', vol: 'evasion', credits: 'generique', fin: 'lettre' };
+const NOMS: Record<string, Ecran> = { titre: 'menu', studio: 'titre', fenetre: 'ouverture', intro: 'marche', defaite: 'guru', course: 'route', vol: 'evasion', credits: 'generique', fin: 'sequence' };
 
 /** Le premier écran, d'après la fin de l'adresse (« #titre »). Un nom inconnu : on commence au studio. */
 export function premierEcran(hash: string): Ecran {

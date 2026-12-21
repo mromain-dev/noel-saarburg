@@ -1,4 +1,5 @@
 import { SEQUENCE_ARRIVEE } from './sequences/arrivee';
+import { SEQUENCE_FIN } from './sequences/fin';
 import { RETOUR_ETANGS, RETOUR_EVASION, RETOUR_PLAINE } from './sequences/retours';
 import type { Sequence } from './types';
 
@@ -50,6 +51,7 @@ export const SEQUENCES: Record<string, Sequence> = {
   'retour-etangs': RETOUR_ETANGS,
   'retour-plaine': RETOUR_PLAINE,
   'retour-evasion': RETOUR_EVASION,
+  fin: SEQUENCE_FIN,
 };
 
 export const SEQUENCE_DEFAUT = 'arrivee';
