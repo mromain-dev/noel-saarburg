@@ -2123,9 +2123,9 @@ Demandé par Mathieu le 21 décembre 2026 ([PLAN_NARRATION.md](../PLAN_NARRATION
 | AB2 | G2 | `arrivee-oeil-gemini.jpg` | `arrivee/oeil.png` | 16:9 | 456 × 168 | reçue (21 déc. 2026) |
 | AB3 | G2 | `arrivee-chambre-gemini.jpg` | `arrivee/chambre.png` | 16:9 | 600 × 168 | reçue (21 déc. 2026) |
 | AB4 | G2 | `arrivee-poste-gemini.jpg` | `arrivee/poste.png` | 16:9 | 456 × 168 | reçue (21 déc. 2026) |
-| AB5 | G3 | `retours-etangs-gemini.jpg` | `retours/etangs.png` | 16:9 | 456 × 168 | à faire |
-| AB6 | G3 | `retours-plaine-gemini.jpg` | `retours/plaine.png` | 16:9 | 456 × 168 | à faire |
-| AB7 | G3 | `retours-evasion-gemini.jpg` | `retours/evasion.png` | 16:9 | 456 × 168 | à faire |
+| AB5 | G3 | `retours-etangs-gemini.jpg` | `retours/etangs.png` | 16:9 | 456 × 168 | reçue (21 déc. 2026) |
+| AB6 | G3 | `retours-plaine-gemini.jpg` | `retours/plaine.png` | 16:9 | 456 × 168 | reçue (21 déc. 2026) |
+| AB7 | G3 | `retours-evasion-gemini.jpg` | `retours/evasion.png` | 16:9 | 456 × 168 | reçue (21 déc. 2026) |
 | AB8 | G4 | `fin-coeur-gemini.jpg` | `fin/coeur.png` | 16:9 | 456 × 168 | à faire |
 | AB9 | G4 | `fin-chambre-lumiere-gemini.jpg` | `fin/chambre-lumiere.png` | 16:9 | 600 × 168 | à faire |
 | AB10 | G4 | `fin-mains-gemini.jpg` | `fin/mains.png` | 16:9 | 456 × 168 | à faire |
@@ -2208,4 +2208,54 @@ Gros plan cinéma chaleureux et tendre :
 
 Lumière ambrée douce qui commence à poindre dans le cadran du poste (#ffcc22, #ffe066) face au bleu nuit enneigé dehors. Pixel art 16 bits richement peint, tramage ordonné Amiga 1200, couleurs éclatantes, aucun flou, aucun texte, aucune lettre, aucun chiffre, aucune marque, aucune signature. Format paysage 16:9.
 ```
+
+### AB5. Le retour des étangs (`retours/etangs`, lot G3)
+
+Références jointes : `assets/sources/hub-chambre-canva.png`, `assets/chambre/regard-1.png`.
+Conversion : `--largeur 456 --hauteur 168 --cadre "0,220,1344" --total 200 --chaudes 60 --fixes "#eeeeff,#ffcc22,#ffe066,#e29e19" --vote 0`.
+
+```text
+Une grande image peinte en pixel art 16 bits, dans le style des cinématiques d'introduction de l'Amiga 1200 de 1993. Cadrage cinémascope très large : tout l'essentiel tient dans la bande horizontale médiane de l'image, car le haut et le bas seront coupés pour former une bande 2,7:1.
+
+Vue rapprochée basse dans la chambre d'enfant des images jointes, par une nuit claire étoilée (la lune et la neige du parc se voient doucement par la fenêtre au fond).
+- Au premier plan centre-gauche, posé sur le tapis rond arc-en-ciel aux couleurs éclatantes sur le parquet en bois chaud (en couleur), une toupie en métal peinte (rouge vif, or, bleu ciel) tourne encore tout doucement, légèrement inclinée.
+- TRÈS IMPORTANT : à DROITE sur le tapis, laisser un large espace vide bien dégagé sur le tapis (NE PAS DESSINER DE CHAT NI D'ANIMAL nulle part dans l'image : le chat sera ajouté par le code).
+- En arrière-plan, la pièce reprend les meubles des images jointes : le coffre, les deux lits, le papier peint et les jouets pas encore revenus (le dinosaure et la navette) restent en niveaux de gris doux argentés, seule la fenêtre de nuit claire avec la lune, le parquet chaud, le tapis rond et la toupie sont en couleurs vives et chaleureuses.
+
+Pixel art 16 bits peint richement, tramage ordonné Amiga 1200, aucun flou, aucun lissage, aucun texte, aucune lettre, aucun chiffre, aucune signature. Format paysage 16:9.
+```
+
+### AB6. Le retour de la plaine (`retours/plaine`, lot G3)
+
+Références jointes : `assets/sources/hub-chambre-canva.png`, `assets/sources/hub-jouets-canva.png`.
+Conversion : `--largeur 456 --hauteur 168 --cadre "0,220,1344" --total 200 --chaudes 60 --fixes "#eeeeff,#ffcc22,#ffe066,#e29e19" --vote 0`.
+
+```text
+Une grande image peinte en pixel art 16 bits, dans le style des cinématiques d'introduction de l'Amiga 1200 de 1993. Cadrage cinémascope très large : tout l'essentiel tient dans la bande horizontale médiane de l'image, car le haut et le bas seront coupés pour former une bande 2,7:1.
+
+Vue rapprochée chaleureuse de la chambre d'enfant des images jointes, à L'AUBE (par la fenêtre centrale au fond, le ciel est violet, rose et orange doux sur le parc enneigé, les fenêtres des résidences éteintes).
+- Sur le tapis rond arc-en-ciel, à gauche du centre, le jouet dinosaure vert au long cou portant sa capsule argentée à bulle de verre (identique à la deuxième image jointe) est paisiblement COUCHÉ sur le ventre, endormi, les yeux fermés.
+- Les deux petites lampes de chevet de la chambre sont ALLUMÉES d'une douce et chaude lumière dorée (#ffcc22, #ffe066) qui réchauffe le bois et les murs proches.
+- TRÈS IMPORTANT : à DROITE sur le tapis à côté du dinosaure couché, laisser un espace vide bien dégagé (NE PAS DESSINER DE CHAT NI D'ANIMAL nulle part dans l'image : le chat sera posé par le code).
+- En couleur vive : le parquet, le tapis, la toupie, le coffre, le dinosaure, les deux lampes allumées et la fenêtre à l'aube. Le lit de gauche, les rideaux et la navette spatiale restent plus ternes ou en niveaux de gris.
+
+Pixel art 16 bits peint richement, tramage ordonné Amiga 1200, ambiance apaisante et rassurante, aucun flou, aucun lissage, aucun texte, aucune lettre, aucun chiffre, aucune signature. Format paysage 16:9.
+```
+
+### AB7. Le retour de l'évasion (`retours/evasion`, lot G3)
+
+Références jointes : `assets/sources/hub-chambre-canva.png`, `assets/sources/hub-jouets-canva.png`.
+Conversion : `--largeur 456 --hauteur 168 --cadre "0,120,1344" --total 200 --chaudes 60 --fixes "#eeeeff,#ffcc22,#ffe066,#e29e19" --vote 0`.
+
+```text
+Une grande image peinte en pixel art 16 bits, dans le style des cinématiques d'introduction de l'Amiga 1200 de 1993. Cadrage cinémascope très large : tout l'essentiel tient dans la bande horizontale médiane de l'image, car le haut et le bas seront coupés pour former une bande 2,7:1.
+
+Vue cinéma rapprochée sur la fenêtre centrale de la chambre d'enfant des images jointes, au MATIN DE NOËL (derrière les carreaux fermés, un ciel bleu clair lumineux, un soleil bas d'hiver rayonnant, de longues ombres bleutées sur le parc enneigé et la balançoire à deux sièges).
+- Posée sur le rebord intérieur en bois de la fenêtre, côté GAUCHE, exactement la navette spatiale blanche aux ailes delta et canons orange vif de la deuxième image jointe, le nez gris tourné vers la fenêtre ensoleillée comme prête à s'envoler.
+- TRÈS IMPORTANT : à DROITE sur le large rebord en bois (ou le dessus du coffre collé juste dessous), laisser un espace vide bien dégagé face à la fenêtre lumineuse (NE PAS DESSINER DE CHAT NI D'ANIMAL nulle part dans l'image : le chat assis de dos sera ajouté par le code).
+- La chambre est presque toute en couleurs vives : papier peint crème chaud à petits motifs, affiche de la fusée à gauche, bois du coffre et de la fenêtre, navette blanche, soleil d'hiver ; seuls les rideaux verts et la guirlande tout autour restent encore un peu gris et éteints.
+
+Pixel art 16 bits peint richement, tramage ordonné Amiga 1200, lumière dorée du matin de Noël, aucun flou, aucun lissage, aucun texte, aucune lettre, aucun chiffre, aucune signature. Format paysage 16:9.
+```
+
 
