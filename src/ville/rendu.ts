@@ -14,6 +14,7 @@
 import { NeigeDeLaVille, PLANS } from './neige';
 import { H, PAS_PAR_SECONDE, W } from '../config';
 import { generateur } from '../core/hasard';
+import type { Travail } from '../core/preparation';
 import { type Rgb, melanger } from '../gfx/copper';
 import { EcranAnime, TRANSPARENT } from '../gfx/cycle';
 import { glyphPixels } from '../gfx/glyphs';
@@ -347,12 +348,13 @@ export class RenduDeLaVille {
    * Celles qui manquent sont dessinées par code.
    * `options.lumiere` : la lumière de la nuit (oui, sauf avis contraire) ; les tests des couleurs du pixel art l'éteignent.
    * `options.noyau` : la lumière calculée par le noyau (src/noyaux/, oui s'il s'ouvre) ; les essais comparent avec et sans.
+   * `options.cartes` : les ombres de la ville, déjà calculées (`CartesDeLumiere.parMorceaux`).
    */
   constructor(
     readonly facades: Facades,
     readonly palette: readonly string[],
     images: { icones?: Partial<Record<ObjetDeLaVille, ImageIndexee>>; enPied?: Partial<Record<Habitant, ImageIndexee>>; lutins?: Partial<Record<Pose, ImageIndexee>>; habillage?: Habillage | null } = {},
-    options: { lumiere?: boolean; noyau?: boolean } = {},
+    options: { lumiere?: boolean; noyau?: boolean; cartes?: CartesDeLumiere } = {},
   ) {
     this.habillage = images.habillage ?? null;
     const lus = poses(images.lutins ?? {}, palette);
@@ -391,12 +393,32 @@ export class RenduDeLaVille {
     this.teintesDuSapin = this.sapin.paletteEtendue.map(rgb);
     this.registresDuSapin = new Uint8Array(this.sapin.image.registres.length);
     this.pasDuSapin = new Float64Array(this.sapin.cycles.length);
-    this.cartes = options.lumiere === false ? null : new CartesDeLumiere(facades);
+    this.cartes = options.lumiere === false ? null : (options.cartes ?? new CartesDeLumiere(facades));
     this.tampon = new TamponDeLumiere(this.cartes !== null && options.noyau !== false);
     // Le lointain n'a pas de relief : la nuit, et la lune sur des toits qui la regardent à moitié.
     const lointain = NUIT.map((n, k) => n + 0.55 * LUNE.vers[2] * LUNE.couleur[k]);
     this.teintesDeNuit = this.teintes.map((c) => (brilleSeul(c) ? c : ([c[0] * lointain[0], c[1] * lointain[1], c[2] * lointain[2]].map(Math.round) as unknown as Rgb)));
     this.cielsPeints = this.peindreLesCiels(this.cartes ? this.teintesDeNuit : this.teintes);
+  }
+
+  /**
+   * Tire d'avance le relief de chaque image, une à la fois : sinon, il se calcule à la première vue, d'un bloc à l'entrée de la ville,
+   * puis d'un à-coup à chaque façade neuve au détour d'une rue. Le résultat est gardé par image, comme au premier regard.
+   */
+  *tirerLesReliefs(): Travail<void> {
+    const R = this.reglagesDuRelief;
+    for (const { image, normales, relief } of this.facades.toutes()) {
+      yield;
+      if (!normales) normalesDe(image);
+      if (!relief) continue;
+      if (R.creux) creux(relief, R.profondeur);
+      yield;
+      if (R.neige) neigeDesRebords(relief, R.profondeur);
+      if (R.parallaxe) demiEnfoncements(relief, R.profondeur);
+    }
+    const sol = this.facades.texture('sol');
+    if (sol.relief) normalesDuRelief(sol.relief, RELIEF_DU_SOL);
+    else normalesDe(sol.image, RELIEF_DU_SOL);
   }
 
   /** La lumière de la nuit est-elle allumée ? */
@@ -1041,14 +1063,22 @@ export class RenduDeLaVille {
 
   /** Le ciel des quatre directions, une teinte par ligne, et son lointain : peint une fois. `teintes` : celles du lointain. */
   private peindreLesCiels(teintes: readonly Rgb[]): Int32Array[] {
+    // Chaque teinte du lointain sous son voile, mêlée une fois : le panorama n'en a que quelques centaines (0 : pas encore mêlée).
+    const melees = new Int32Array(1000 * (PALIERS_DU_BROUILLARD + 1));
+    const meler = (reg: number) => {
+      const palier = Math.floor(reg / 1000);
+      return (melees[reg] = enUnMot(palier <= 0 ? teintes[reg] : melanger(teintes[reg % 1000], this.brouillard, palier / PALIERS_DU_BROUILLARD)));
+    };
     return DIRECTIONS.map((_, d) => {
       const f = new Int32Array(VUE.largeur * HORIZON);
-      for (let y = 0; y < HORIZON; y++)
+      for (let y = 0; y < HORIZON; y++) {
+        const ciel = enUnMot(this.ciel[y]);
+        const loin = y * TOUR_DU_CIEL + d * VUE.largeur;
         for (let x = 0; x < VUE.largeur; x++) {
-          const reg = this.panorama[y * TOUR_DU_CIEL + x + d * VUE.largeur];
-          const palier = Math.floor(reg / 1000);
-          f[y * VUE.largeur + x] = enUnMot(reg === -1 ? this.ciel[y] : palier <= 0 ? teintes[reg] : melanger(teintes[reg % 1000], this.brouillard, palier / PALIERS_DU_BROUILLARD));
+          const reg = this.panorama[loin + x];
+          f[y * VUE.largeur + x] = reg === -1 ? ciel : melees[reg] || meler(reg);
         }
+      }
       return f;
     });
   }

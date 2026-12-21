@@ -1,4 +1,5 @@
 import { H, W } from '../config';
+import { type Travail, dUnTrait } from '../core/preparation';
 import { rgb } from '../gfx/palette';
 import { emballer } from '../gfx/tampon';
 import { CARREAUX, type Carreau, carreauxDesCotes, dansRect } from './carreaux';
@@ -55,12 +56,19 @@ export function couleurDeLaVitreDuDehors(x: number, y: number): string {
 let vitre: Int32Array | null = null;
 
 /** La fenêtre vue du dehors sur tout l'écran (W × H), un pixel de 32 bits chacun : elle ne bouge pas, calculée une fois pour la montée et la fenêtre. */
-export function vitreDuDehors(): Int32Array {
+export const vitreDuDehors = (): Int32Array => vitre ?? dUnTrait(vitreParMorceaux());
+
+/** Le même calcul, seize lignes à la fois (src/core/preparation.ts). */
+export function* vitreParMorceaux(): Travail<Int32Array> {
   if (vitre) return vitre;
   const mots = new Map<string, number>();
   const octets = new Uint8Array(0);
   for (const hex of Object.values(C)) mots.set(hex, emballer(rgb(hex), octets));
-  vitre = new Int32Array(W * H);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) vitre[y * W + x] = mots.get(couleurDeLaVitreDuDehors(x - DECALAGE_DE_LA_FENETRE, y)) ?? 0;
-  return vitre;
+  const faite = new Int32Array(W * H);
+  for (let y = 0; y < H; y++) {
+    if (y > 0 && y % 16 === 0) yield;
+    for (let x = 0; x < W; x++) faite[y * W + x] = mots.get(couleurDeLaVitreDuDehors(x - DECALAGE_DE_LA_FENETRE, y)) ?? 0;
+  }
+  vitre = faite;
+  return faite;
 }

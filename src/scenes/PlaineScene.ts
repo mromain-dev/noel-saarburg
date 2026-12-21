@@ -4,6 +4,7 @@ import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
 import { Cadence } from '../core/cadence';
 import { PasFixe } from '../core/pasFixe';
+import { type Travail, preparation } from '../core/preparation';
 import { type ImageIndexee, indexer } from '../gfx/cycle';
 import { pollPads, rumble } from '../input/gamepad';
 import { DISPOSITIONS } from '../input/manetteAEcran';
@@ -92,7 +93,8 @@ export class PlaineScene extends Phaser.Scene {
     montrerLaManetteAEcran(this, DISPOSITIONS.plaine);
     audio.precharger();
     const params = new URLSearchParams(window.location.search);
-    const graine = Number(params.get('graine')) || 1;
+    // Les images demandent du calcul : lues d'avance pendant la notice, ou maintenant (src/core/preparation.ts).
+    ({ etat: this.etat, rendu: this.rendu } = preparation.recolter('plaine', () => this.preparer()));
     this.horloge = new PasFixe(PAS);
     this.cadence = new Cadence(true);
     this.memoire = memoireDesCommandes();
@@ -104,7 +106,6 @@ export class PlaineScene extends Phaser.Scene {
     this.ordreDeReprise = 0;
     this.tempsDeLImage = 0;
     this.tempsLePlusLong = 0;
-    this.etat = etatDeDepart(graine);
     if (params.has('aube')) {
       this.etat.moment = AUBE - 1;
       this.etat.dansLeMoment = MOMENTS[AUBE - 1].duree - 250;
@@ -124,9 +125,6 @@ export class PlaineScene extends Phaser.Scene {
     if (this.textures.exists('plaine')) this.textures.remove('plaine');
     this.surcouche = this.textures.addCanvas('plaine', canvas)!;
     this.add.image(0, 0, 'plaine').setOrigin(0);
-    // « ?dessins » garde tout ce qui est dessiné par code (le décor, le dinosaure, Peter), pour comparer.
-    const dessins = params.has('dessins');
-    this.rendu = new RenduDeLaPlaine(this.etat, this.iconeDeLaBoule(), dessins ? null : this.dinoEnImages(), dessins ? null : this.decorEnImages(), dessins ? null : this.peterEnImages(), dessins ? null : this.ombresEnImages(), dessins ? null : bonhommeEnImages(this.imageDe('bonhomme'), this.imageDe('bonhomme-tas')));
 
     // Le clavier se lit par place de touche (AZERTY et QWERTY jouent pareil).
     const bas = (e: KeyboardEvent) => {
@@ -166,6 +164,26 @@ export class PlaineScene extends Phaser.Scene {
     this.suivreLaMusique(CONSIGNE_ENTREE);
   }
 
+  /** Ce que la plaine calcule avant de s'ouvrir, par morceaux : l'état de départ, les images lues et leurs teintes. */
+  *preparer(): Travail<{ etat: EtatDeLaPlaine; rendu: RenduDeLaPlaine }> {
+    const params = new URLSearchParams(window.location.search);
+    const etat = etatDeDepart(Number(params.get('graine')) || 1);
+    const icone = this.iconeDeLaBoule();
+    // « ?dessins » garde tout ce qui est dessiné par code (le décor, le dinosaure, Peter), pour comparer.
+    if (params.has('dessins')) return { etat, rendu: new RenduDeLaPlaine(etat, icone) };
+    const dino = yield* this.dinoEnImages();
+    yield;
+    const decor = yield* this.decorEnImages();
+    yield;
+    const peter = yield* this.peterEnImages();
+    yield;
+    const ombres = yield* this.ombresEnImages();
+    yield;
+    const bonhomme = bonhommeEnImages(this.imageDe('bonhomme'), this.imageDe('bonhomme-tas'));
+    yield;
+    return { etat, rendu: new RenduDeLaPlaine(etat, icone, dino, decor, peter, ombres, bonhomme) };
+  }
+
   /** L'icône de la boule de neige de la ville, si elle est chargée (sinon le rendu la dessine). */
   private iconeDeLaBoule(): ImageIndexee | undefined {
     const cle = 'ville-icone-boule-de-neige';
@@ -195,27 +213,39 @@ export class PlaineScene extends Phaser.Scene {
     return { l: p.width, h: p.height, px: new Uint32Array(p.data.buffer) };
   }
 
-  private dinoEnImages(): PosesEnImages | null {
+  private *dinoEnImages(): Travail<PosesEnImages | null> {
     const images: Partial<Record<NomDuDino, ImageEnCouleurs>> = {};
-    for (const nom of NOMS_DU_DINO) images[nom] = this.imageDe(`dinosaure-${nom}`);
+    for (const nom of NOMS_DU_DINO) {
+      images[nom] = this.imageDe(`dinosaure-${nom}`);
+      yield;
+    }
     return posesEnImages(images);
   }
 
-  private decorEnImages(): DecorEnImages | null {
+  private *decorEnImages(): Travail<DecorEnImages | null> {
     const images: Partial<Record<NomDuDecor, ImageEnCouleurs>> = {};
-    for (const nom of NOMS_DU_DECOR) images[nom] = this.imageDe(nom);
+    for (const nom of NOMS_DU_DECOR) {
+      images[nom] = this.imageDe(nom);
+      yield;
+    }
     return decorEnImages(images);
   }
 
-  private ombresEnImages() {
+  private *ombresEnImages(): Travail<ReturnType<typeof ombresEnImages>> {
     const images: Partial<Record<NomDOmbre, ImageEnCouleurs>> = {};
-    for (const nom of NOMS_DES_OMBRES) images[nom] = this.imageDe(`ombre-${nom}`);
+    for (const nom of NOMS_DES_OMBRES) {
+      images[nom] = this.imageDe(`ombre-${nom}`);
+      yield;
+    }
     return ombresEnImages(images);
   }
 
-  private peterEnImages(): PeterEnImages | null {
+  private *peterEnImages(): Travail<PeterEnImages | null> {
     const images: Partial<Record<NomDePeter, ImageEnCouleurs>> = {};
-    for (const nom of NOMS_DE_PETER) images[nom] = this.imageDe(`peter-${nom}`);
+    for (const nom of NOMS_DE_PETER) {
+      images[nom] = this.imageDe(`peter-${nom}`);
+      yield;
+    }
     return peterEnImages(images);
   }
 

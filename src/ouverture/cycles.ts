@@ -67,11 +67,28 @@ const FUMEES = [
 ];
 const FUMEE = ['#6655bb', '#8899ee', '#99bbee', '#bbccff', '#99bbee', '#8899ee'];
 
-/** Lit la teinte d'un pixel de l'image (hors image : noir). */
+type Famille = (r: number, g: number, b: number) => boolean;
+
+/**
+ * Un pixel de l'image est-il de cette famille ? (Hors image : noir.) La réponse ne dépend que de sa teinte :
+ * elle se calcule une fois par registre de la palette, puis se lit dans une table.
+ */
 function lecteur(image: ImageIndexee) {
   const { largeur, hauteur, registres, palette } = image;
   const teintes = palette.map(rgb);
-  return (x: number, y: number): Rgb => (x < 0 || y < 0 || x >= largeur || y >= hauteur ? [0, 0, 0] : teintes[registres[y * largeur + x]]);
+  return (famille: Famille): ((x: number, y: number) => boolean) => {
+    const table = Uint8Array.from(teintes, (c) => (famille(...c) ? 1 : 0));
+    const dehors = famille(0, 0, 0);
+    return (x, y) => (x < 0 || y < 0 || x >= largeur || y >= hauteur ? dehors : table[registres[y * largeur + x]] === 1);
+  };
+}
+
+/** Les pixels de verre d'une fenêtre de cette largeur, un octet chacun. */
+function masqueDuVerre(largeur: number, hauteur: number): Uint8Array {
+  const verre = new Uint8Array(largeur * hauteur);
+  for (const c of tousLesCarreaux(largeur))
+    for (let y = Math.max(0, c.y); y < Math.min(hauteur, c.y + c.h); y++) verre.fill(1, y * largeur + Math.max(0, c.x), y * largeur + Math.min(largeur, c.x + c.w));
+  return verre;
 }
 
 const decalerZone = (z: { x: number; y: number; w: number; h: number }, ox: number) => ({ ...z, x: z.x + ox });
@@ -86,22 +103,21 @@ export function cyclesDeLaFenetre(image: ImageIndexee): Cycle[] {
   const cascade = decalerZone(ZONE_CASCADE, ox);
   const sapin = decalerZone(ZONE_SAPIN, ox);
   const fumees = FUMEES.map((z) => decalerZone(z, ox));
-  const carreaux = tousLesCarreaux(largeur);
-  const verre = (x: number, y: number) => carreaux.some((c) => dansRect(c, x, y));
-  const teinte = lecteur(image);
-  const est = (famille: (r: number, g: number, b: number) => boolean, x: number, y: number) => famille(...teinte(x, y));
+  const verre = masqueDuVerre(largeur, hauteur);
+  const est = lecteur(image);
+  const [aiguille, lumiere, nuit, brille] = [est(FAMILLES.aiguille), est(FAMILLES.lumiere), est(FAMILLES.nuit), est(FAMILLES.point)];
 
   // Une lumière du sapin : un pixel vif, avec des aiguilles tout près (les câbles et la neige n'en ont pas).
   const presDesAiguilles = (x: number, y: number) => {
-    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (est(FAMILLES.aiguille, x + dx, y + dy)) return true;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (aiguille(x + dx, y + dy)) return true;
     return false;
   };
-  const estLumiere = (x: number, y: number) => dansRect(sapin, x, y) && est(FAMILLES.lumiere, x, y) && presDesAiguilles(x, y);
+  const estLumiere = (x: number, y: number) => dansRect(sapin, x, y) && lumiere(x, y) && presDesAiguilles(x, y);
   // Chaque lumière (une petite tache de pixels) clignote à son heure.
   const taches = numeroterTaches(largeur, hauteur, estLumiere);
 
   // Une étoile : une petite tache claire (six pixels au plus) sur le verre, dans le haut, entourée de nuit de tous côtés.
-  const point = (x: number, y: number) => y <= 110 && verre(x, y) && !dansRect(sapin, x, y) && !est(FAMILLES.nuit, x, y) && est(FAMILLES.point, x, y);
+  const point = (x: number, y: number) => y <= 110 && verre[y * largeur + x] === 1 && !dansRect(sapin, x, y) && !nuit(x, y) && brille(x, y);
   const points = numeroterTaches(largeur, hauteur, point);
   const taille = new Map<number, number>();
   const dansLaNuit = new Map<number, boolean>();
@@ -114,7 +130,7 @@ export function cyclesDeLaFenetre(image: ImageIndexee): Cycle[] {
       for (let dy = -1; dy <= 1 && entoure; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
           const v = y + dy < 0 || x + dx < 0 || x + dx >= largeur ? 0 : points[(y + dy) * largeur + x + dx];
-          if (v !== n && !est(FAMILLES.nuit, x + dx, y + dy)) entoure = false;
+          if (v !== n && !nuit(x + dx, y + dy)) entoure = false;
         }
       }
       dansLaNuit.set(n, entoure);
@@ -168,14 +184,14 @@ export function cyclesDeLaFenetre(image: ImageIndexee): Cycle[] {
 export function masqueDuCiel(image: ImageIndexee): Uint8Array {
   const { largeur, hauteur } = image;
   const ox = largeur > 320 ? Math.floor((largeur - 320) / 2) : 0;
-  const teinte = lecteur(image);
+  const nuit = lecteur(image)(FAMILLES.nuit);
   const masque = new Uint8Array(320 * hauteur);
   for (const c of CARREAUX) {
     for (let x = c.x; x < c.x + c.w; x++) {
       let commence = false;
       let trou = 0;
       for (let y = c.y; y < c.y + c.h; y++) {
-        if (FAMILLES.nuit(...teinte(x + ox, y))) {
+        if (nuit(x + ox, y)) {
           for (let k = 0; k <= trou; k++) masque[(y - k) * 320 + x] = 1;
           commence = true;
           trou = 0;
@@ -210,11 +226,10 @@ export function fenetresDeLaVille(image: ImageIndexee): FenetresDeLaVille {
   const ox = largeur > 320 ? Math.floor((largeur - 320) / 2) : 0;
   const sapin = decalerZone(ZONE_SAPIN, ox);
   const cascade = decalerZone(ZONE_CASCADE, ox);
-  const carreaux = tousLesCarreaux(largeur);
-  const verre = (x: number, y: number) => carreaux.some((c) => dansRect(c, x, y));
-  const teinte = lecteur(image);
+  const verre = masqueDuVerre(largeur, hauteur);
+  const chaude = lecteur(image)(FAMILLES.fenetre);
   const estFenetre = (x: number, y: number) =>
-    FAMILLES.fenetre(...teinte(x, y)) && verre(x, y) && !dansRect(sapin, x, y) && !dansRect(cascade, x, y);
+    chaude(x, y) && verre[y * largeur + x] === 1 && !dansRect(sapin, x, y) && !dansRect(cascade, x, y);
   const taches = numeroterTaches(largeur, hauteur, estFenetre);
   const pixels: number[] = [];
   const allumage: number[] = [];

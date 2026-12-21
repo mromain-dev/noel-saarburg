@@ -11,6 +11,7 @@
 import { H, PAS, W } from '../config';
 import { couper } from '../bouteille/lettre';
 import type { Rgb } from '../gfx/copper';
+import { type Travail, dUnTrait } from '../core/preparation';
 import { EcranAnime, type ImageIndexee, TRANSPARENT } from '../gfx/cycle';
 import { glyphPixels } from '../gfx/glyphs';
 import { rgb } from '../gfx/palette';
@@ -41,7 +42,7 @@ export function lignesDeLaReplique(replique: string): string[] {
 }
 
 export class RenduDuDialogue {
-  private readonly portraits: Record<Habitant, Portrait>;
+  private readonly portraits = {} as Record<Habitant, Portrait>;
   private readonly c: Record<keyof typeof TEINTES, Rgb>;
   /** Les gros plans dessinés par code, faute d'image. */
   readonly remplaces: Habitant[] = [];
@@ -53,23 +54,37 @@ export class RenduDuDialogue {
    * `grosPlans` : les gros plans lus (assets/ville/gros-plan-*.png), chacun indexé sur sa palette ;
    * `yeuxFermes` : les mêmes, yeux fermés (assets/ville/yeux-fermes-*.png), sur la même palette.
    * Ce qui manque est dessiné par code. `palette` : celle de la marche, pour le bas de l'écran.
+   * `toutDeSuite` : faux pour `parMorceaux` seulement, qui peint les portraits lui-même.
    */
-  constructor(grosPlans: Partial<Record<Habitant, ImageIndexee>>, palette: readonly string[], yeuxFermes: Partial<Record<Habitant, ImageIndexee>> = {}) {
+  constructor(grosPlans: Partial<Record<Habitant, ImageIndexee>>, palette: readonly string[], yeuxFermes: Partial<Record<Habitant, ImageIndexee>> = {}, toutDeSuite = true) {
     this.c = Object.fromEntries(Object.entries(TEINTES).map(([k, hex]) => [k, rgb(palette[registreProche(palette, hex)])])) as unknown as Record<keyof typeof TEINTES, Rgb>;
-    this.portraits = Object.fromEntries(
-      HABITANTS.map((h) => {
-        let image = grosPlans[h];
-        if (!image) {
-          image = grosPlanDessine(h, palette);
-          this.remplaces.push(h);
-        }
-        const fermes = grosPlans[h] ? yeuxFermes[h] : undefined;
-        if (!fermes) this.paupieresRemplacees.push(h);
-        // Les zones du feu et de l'eau sont relevées sur les images : un gros plan dessiné par code ne bouge pas.
-        const ecran = new EcranAnime(image, grosPlans[h] ? cyclesDuGrosPlan(h, image) : []);
-        return [h, { ecran, teintes: ecran.teintesDeBase, fermes: paupieres(image, YEUX[h], fermes) }];
-      }),
-    ) as unknown as Record<Habitant, Portrait>;
+    if (toutDeSuite) dUnTrait(this.peindreLesPortraits(grosPlans, palette, yeuxFermes));
+  }
+
+  /** L'écran de dialogue, fait par morceaux (un habitant à la fois) : la ville se prépare pendant la notice (src/core/preparation.ts). */
+  static *parMorceaux(grosPlans: Partial<Record<Habitant, ImageIndexee>>, palette: readonly string[], yeuxFermes: Partial<Record<Habitant, ImageIndexee>> = {}): Travail<RenduDuDialogue> {
+    const rendu = new RenduDuDialogue(grosPlans, palette, yeuxFermes, false);
+    yield* rendu.peindreLesPortraits(grosPlans, palette, yeuxFermes);
+    return rendu;
+  }
+
+  private *peindreLesPortraits(grosPlans: Partial<Record<Habitant, ImageIndexee>>, palette: readonly string[], yeuxFermes: Partial<Record<Habitant, ImageIndexee>>): Travail<void> {
+    for (const h of HABITANTS) {
+      let image = grosPlans[h];
+      if (!image) {
+        image = grosPlanDessine(h, palette);
+        this.remplaces.push(h);
+      }
+      const fermes = grosPlans[h] ? yeuxFermes[h] : undefined;
+      if (!fermes) this.paupieresRemplacees.push(h);
+      yield;
+      // Les zones du feu et de l'eau sont relevées sur les images : un gros plan dessiné par code ne bouge pas.
+      const cycles = grosPlans[h] ? cyclesDuGrosPlan(h, image) : [];
+      yield;
+      const ecran = new EcranAnime(image, cycles);
+      yield;
+      this.portraits[h] = { ecran, teintes: ecran.teintesDeBase, fermes: paupieres(image, YEUX[h], fermes) };
+    }
   }
 
   /** Décalage horizontal pour centrer le dialogue 320px dans `W`. */

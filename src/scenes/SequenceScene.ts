@@ -7,6 +7,7 @@ import { lutinsDeLaBouteille } from '../bouteille/images';
 import { H, PAS, W } from '../config';
 import { Cadence } from '../core/cadence';
 import { PasFixe } from '../core/pasFixe';
+import { type Travail, preparation } from '../core/preparation';
 import { indexer } from '../gfx/cycle';
 import { type Lutin, lutin } from '../gfx/lutin';
 import { lireLesActions, memoireNeuve } from '../input/actions';
@@ -15,7 +16,8 @@ import type { Halte } from '../jeu/progression';
 import { sequenceParNom } from '../sequence/catalogue';
 import { type EtatDeSequence, avancer, etatDeSequence } from '../sequence/moteur';
 import { type BanqueDeSequence, RenduDeSequence } from '../sequence/rendu';
-import { halteFinie, lancer } from './fil';
+import { SCENES, halteFinie, lancer } from './fil';
+import { annoncerLEcran } from './preparer';
 
 /**
  * Les palettes des images de séquences, chargées avec Vite.
@@ -36,7 +38,12 @@ export interface DonneesDeSequence {
 }
 
 /** Les images et les poses du chat des séquences, indexées une fois (elles servent à toutes les séquences). */
-let banqueDuJeu: { images: Record<string, ReturnType<typeof indexer>>; lutins: Record<string, Lutin> } | null = null;
+let banqueDuJeu: ImagesDesSequences | null = null;
+
+interface ImagesDesSequences {
+  images: Record<string, ReturnType<typeof indexer>>;
+  lutins: Record<string, Lutin>;
+}
 
 /**
  * Écran mince qui joue une séquence narrative (src/sequence/, testé).
@@ -113,8 +120,13 @@ export class SequenceScene extends Phaser.Scene {
     this.surcouche = this.textures.addCanvas('sequence', canvas)!;
     this.add.image(0, 0, 'sequence').setOrigin(0);
 
-    const banque = this.construireBanque(sequence.plans.some((p) => p.secondeLettre));
+    // Les images : lues d'avance pendant le passage, ou maintenant (src/core/preparation.ts).
+    banqueDuJeu = preparation.recolter('sequence', () => this.preparer());
+    const banque = this.construireBanque(banqueDuJeu, sequence.plans.some((p) => p.secondeLettre));
     this.rendu = new RenduDeSequence(banque);
+    // Et l'écran qui suit la séquence se prépare à son tour.
+    if (this.vers) annoncerLEcran(this, SCENES[this.vers]);
+    else if (this.suite) annoncerLEcran(this, this.suite);
 
     const bas = (ev: KeyboardEvent) => {
       if (ev.repeat) return;
@@ -166,36 +178,39 @@ export class SequenceScene extends Phaser.Scene {
     return { data: img.data, largeur: img.width, hauteur: img.height };
   }
 
-  private construireBanque(avecLettre: boolean): BanqueDeSequence {
-    // Les images des séquences, lues et indexées une seule fois pour tout le jeu : elles ne changent pas, et les relire
-    // à chaque séquence gelait l'image à son entrée.
-    if (!banqueDuJeu) {
-      const images: Record<string, ReturnType<typeof indexer>> = {};
-      const lutins: Record<string, Lutin> = {};
-      const paletteChat = PALETTES_DES_SEQUENCES['../../assets/sequences/chat/chat.palette.json']?.palette;
-      for (const cle of this.textures.getTextureKeys()) {
-        if (!cle.startsWith('sequence-')) continue;
-        const nom = cle.slice('sequence-'.length);
-        const tex = this.lireTexture(cle);
-        if (!tex) continue;
-        if (nom.startsWith('chat/')) {
-          if (!paletteChat) continue;
-          const img = indexer(tex.data, tex.largeur, tex.hauteur, paletteChat, false);
-          lutins[nom] = lutin(img, {
-            pieds: [Math.round(tex.largeur / 2), tex.hauteur],
-            centre: [Math.round(tex.largeur / 2), Math.round(tex.hauteur / 2)],
-            coeur: [Math.round(tex.largeur / 2), Math.round(tex.hauteur * 0.56)],
-          });
-        } else {
-          const pal = PALETTES_DES_SEQUENCES[`../../assets/sequences/${nom}.palette.json`]?.palette;
-          if (!pal) continue;
-          images[nom] = indexer(tex.data, tex.largeur, tex.hauteur, pal, false);
-        }
+  /**
+   * Les images des séquences, par morceaux, lues et indexées une seule fois pour tout le jeu : elles ne changent pas,
+   * et les relire à chaque séquence gelait l'image à son entrée.
+   */
+  *preparer(): Travail<ImagesDesSequences> {
+    if (banqueDuJeu) return banqueDuJeu;
+    const images: Record<string, ReturnType<typeof indexer>> = {};
+    const lutins: Record<string, Lutin> = {};
+    const paletteChat = PALETTES_DES_SEQUENCES['../../assets/sequences/chat/chat.palette.json']?.palette;
+    for (const cle of this.textures.getTextureKeys()) {
+      if (!cle.startsWith('sequence-')) continue;
+      const nom = cle.slice('sequence-'.length);
+      const tex = this.lireTexture(cle);
+      if (!tex) continue;
+      if (nom.startsWith('chat/')) {
+        if (!paletteChat) continue;
+        const img = indexer(tex.data, tex.largeur, tex.hauteur, paletteChat, false);
+        lutins[nom] = lutin(img, {
+          pieds: [Math.round(tex.largeur / 2), tex.hauteur],
+          centre: [Math.round(tex.largeur / 2), Math.round(tex.hauteur / 2)],
+          coeur: [Math.round(tex.largeur / 2), Math.round(tex.hauteur * 0.56)],
+        });
+      } else {
+        const pal = PALETTES_DES_SEQUENCES[`../../assets/sequences/${nom}.palette.json`]?.palette;
+        if (!pal) continue;
+        images[nom] = indexer(tex.data, tex.largeur, tex.hauteur, pal, false);
       }
-      banqueDuJeu = { images, lutins };
+      yield;
     }
-    const { images, lutins } = banqueDuJeu;
+    return { images, lutins };
+  }
 
+  private construireBanque({ images, lutins }: ImagesDesSequences, avecLettre: boolean): BanqueDeSequence {
     let mainsLettre: BanqueDeSequence['mainsLettre'] = null;
     if (avecLettre && this.textures.exists('bouteille-main-lettre') && this.textures.exists('bouteille-main-lettre-droite')) {
       const l = lutinsDeLaBouteille(

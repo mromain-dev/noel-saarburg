@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { H, PAS, W } from '../config';
 import { Cadence } from '../core/cadence';
 import { PasFixe } from '../core/pasFixe';
+import { type Travail, dUnTrait, preparation } from '../core/preparation';
 import { ouvrirLeBancDesEtangs } from '../etangs/banc';
 import { type Doigt, lireLaGlisse, memoireDeGlisse } from '../etangs/commandes';
 import { audio } from '../audio/audio';
@@ -61,8 +62,6 @@ export class EtangsScene extends Phaser.Scene {
     montrerLaManetteAEcran(this, DISPOSITIONS.etangs);
     audio.precharger();
     const params = new URLSearchParams(window.location.search);
-    const graine = Number(params.get('graine')) || GRAINE_DES_ETANGS;
-    const reglages = reglagesDuJeu();
     this.horloge = new PasFixe(PAS);
     this.cadence = new Cadence(true);
     this.memoire = memoireDeGlisse();
@@ -70,7 +69,8 @@ export class EtangsScene extends Phaser.Scene {
     this.finie = false;
     this.captureFin = undefined;
     this.valse = valseNeuve();
-    this.etat = etatDeDepart(graine, reglages);
+    // Les trois fonds demandent du calcul : faits d'avance pendant la notice, ou maintenant (src/core/preparation.ts).
+    ({ etat: this.etat, images: this.images, matieres: this.matieres, rendu: this.rendu } = preparation.recolter('etangs', () => this.preparer()));
     const etangDemande = Number(params.get('etang'));
     if (params.has('etang') && Number.isInteger(etangDemande) && etangDemande >= 0 && etangDemande < this.etat.etangs.length) {
       ouvrirLEtang(this.etat, etangDemande);
@@ -85,14 +85,10 @@ export class EtangsScene extends Phaser.Scene {
     if (this.textures.exists('etangs')) this.textures.remove('etangs');
     this.surcouche = this.textures.addCanvas('etangs', canvas)!;
     this.add.image(0, 0, 'etangs').setOrigin(0);
-    this.images = params.has('dessins') ? undefined : this.lireLesImages();
-    this.matieres = matieresDemandees(params.get('matieres'));
-    this.rendu = new RenduDesEtangs(this.etat, this.images, { matieres: this.matieres });
-    this.rendu.preparerLesFonds();
 
     if (params.has('banc')) {
       const fermer = ouvrirLeBancDesEtangs(
-        reglages,
+        this.etat.reglages,
         () => this.tempsDeLImage,
         () => vitesse(this.etat),
         () => this.recommencer(),
@@ -131,8 +127,20 @@ export class EtangsScene extends Phaser.Scene {
     this.dessiner();
   }
 
+  /** Ce que les étangs calculent avant de s'ouvrir, par morceaux : l'état de départ, les images, les fonds des trois tableaux. */
+  *preparer(): Travail<{ etat: EtatDesEtangs; images: ImagesDesEtangs | undefined; matieres: readonly NomDeMatiere[]; rendu: RenduDesEtangs }> {
+    const params = new URLSearchParams(window.location.search);
+    const etat = etatDeDepart(Number(params.get('graine')) || GRAINE_DES_ETANGS, reglagesDuJeu());
+    const images = params.has('dessins') ? undefined : yield* this.lireLesImages();
+    const matieres = matieresDemandees(params.get('matieres'));
+    yield;
+    const rendu = new RenduDesEtangs(etat, images, { matieres });
+    yield* rendu.preparerLesFonds();
+    return { etat, images, matieres, rendu };
+  }
+
   /** Lit les PNG des étangs chargés par BootScene (tous facultatifs). */
-  private lireLesImages(): ImagesDesEtangs {
+  private *lireLesImages(): Travail<ImagesDesEtangs> {
     const sources: Partial<Record<string, ImageEnCouleurs>> = {};
     for (const nom of NOMS_IMAGES_ETANGS) {
       const cle = `etangs-${nom}`;
@@ -145,6 +153,7 @@ export class EtangsScene extends Phaser.Scene {
       tctx.drawImage(source, 0, 0);
       const p = tctx.getImageData(0, 0, source.width, source.height);
       sources[nom] = { l: p.width, h: p.height, px: new Uint32Array(p.data.buffer) };
+      yield;
     }
     return imagesDesEtangs(sources);
   }
@@ -154,7 +163,7 @@ export class EtangsScene extends Phaser.Scene {
     this.etat = etatDeDepart(this.etat.graine, this.etat.reglages);
     this.valse = valseNeuve();
     this.rendu = new RenduDesEtangs(this.etat, this.images, { matieres: this.matieres });
-    this.rendu.preparerLesFonds();
+    dUnTrait(this.rendu.preparerLesFonds());
   }
 
   /** Les doigts posés (ou la souris enfoncée), en pixels du jeu. Le tableau est gardé d'un pas à l'autre. */

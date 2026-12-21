@@ -2,9 +2,12 @@ import * as Phaser from 'phaser';
 import { H, PAS, W } from '../config';
 import { Cadence } from '../core/cadence';
 import { PasFixe } from '../core/pasFixe';
+import { type Travail, preparation } from '../core/preparation';
 import { partir } from './partir';
+import { annoncerLEcran } from './preparer';
 import { EcranAnime, indexer } from '../gfx/cycle';
 import { pollPads } from '../input/gamepad';
+import { vitreParMorceaux } from '../ouverture/vitreDehors';
 import { musique } from '../audio/music';
 import { DUREE_MONTEE, RenduDeLaMontee } from '../montee/montee';
 import { DEBUTS, MORCEAU_COURT, MORCEAU_DE_L_INTRO, sauterLesCoupes, tempsDeLIntro } from '../ouverture/musique';
@@ -48,6 +51,19 @@ export class MonteeScene extends Phaser.Scene {
     this.surcouche = this.textures.addCanvas('montee', canvas)!;
     this.add.image(0, 0, 'montee').setOrigin(0);
 
+    this.rendu = preparation.recolter('montee', () => this.preparer());
+    // La fenêtre qui suit demande du calcul : elle se prépare pendant que la caméra monte (src/core/preparation.ts).
+    annoncerLEcran(this, 'ouverture');
+
+    this.input.on('pointerdown', () => this.passer());
+    this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => {
+      if (!ev.repeat) this.passer();
+    });
+    this.dessiner();
+  }
+
+  /** Ce que la montée calcule avant de s'ouvrir, par morceaux : la façade, puis la vitre vue du dehors. */
+  *preparer(): Travail<RenduDeLaMontee> {
     const source = this.textures.get('montee-facade').getSourceImage() as HTMLImageElement;
     const tampon = document.createElement('canvas');
     tampon.width = source.width;
@@ -55,13 +71,11 @@ export class MonteeScene extends Phaser.Scene {
     const tctx = tampon.getContext('2d', { willReadFrequently: true })!;
     tctx.drawImage(source, 0, 0);
     const rgba = tctx.getImageData(0, 0, source.width, source.height).data;
-    this.rendu = new RenduDeLaMontee(new EcranAnime(indexer(rgba, source.width, source.height, palette.palette, false), []));
-
-    this.input.on('pointerdown', () => this.passer());
-    this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => {
-      if (!ev.repeat) this.passer();
-    });
-    this.dessiner();
+    yield;
+    const ecran = new EcranAnime(indexer(rgba, source.width, source.height, palette.palette, false), []);
+    yield;
+    yield* vitreParMorceaux();
+    return new RenduDeLaMontee(ecran);
   }
 
   /** Un appui passe l'intro. */

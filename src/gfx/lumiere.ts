@@ -62,38 +62,35 @@ function gardees(cle: object, relief: number, calculer: () => Normales): Normale
  */
 function normalesDesHauteurs(brute: Float32Array, pleins: Uint8Array, L: number, H: number, relief: number): Normales {
   const hauteur = new Float32Array(L * H);
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < L; x++) {
-      const i = y * L + x;
-      if (!pleins[i]) continue;
-      let somme = 0;
-      let n = 0;
-      for (let dy = -1; dy <= 1; dy++)
-        for (let dx = -1; dx <= 1; dx++) {
-          const xx = x + dx;
-          const yy = y + dy;
-          if (xx < 0 || yy < 0 || xx >= L || yy >= H || !pleins[yy * L + xx]) continue;
-          somme += brute[yy * L + xx];
-          n++;
-        }
-      hauteur[i] = (somme / n) * relief;
-    }
+  // Le flou en fenêtre qui glisse : la somme de trois hauteurs par colonne, avec une colonne vide de chaque côté. Avancer d'un pixel
+  // ne demande que trois additions. Les hauteurs tiennent sur 24 bits et leurs sommes sur 53 : l'ordre des additions n'y change rien.
+  const sommes = new Float64Array(L + 2);
+  const nombres = new Uint8Array(L + 2);
+  for (let y = 0; y < H; y++) {
+    const ligne = y * L;
+    sommes.fill(0);
+    nombres.fill(0);
+    for (let yy = y > 0 ? y - 1 : 0; yy <= y + 1 && yy < H; yy++)
+      for (let x = 0, j = yy * L; x < L; x++, j++) {
+        if (!pleins[j]) continue;
+        sommes[x + 1] += brute[j];
+        nombres[x + 1]++;
+      }
+    for (let x = 0; x < L; x++)
+      if (pleins[ligne + x]) hauteur[ligne + x] = ((sommes[x] + sommes[x + 1] + sommes[x + 2]) / (nombres[x] + nombres[x + 1] + nombres[x + 2])) * relief;
+  }
   const nx = new Float32Array(L * H);
   const ny = new Float32Array(L * H);
   const nz = new Float32Array(L * H).fill(1);
-  const h = (x: number, y: number, i: number) => {
-    // Au bord de l'image ou d'un objet, le pixel compte pour son voisin : la pente s'y aplatit.
-    if (x < 0 || y < 0 || x >= L || y >= H) return hauteur[i];
-    const j = y * L + x;
-    return pleins[j] ? hauteur[j] : hauteur[i];
-  };
   for (let y = 0; y < H; y++)
     for (let x = 0; x < L; x++) {
       const i = y * L + x;
       if (!pleins[i]) continue;
-      const gx = (h(x + 1, y, i) - h(x - 1, y, i)) / 2;
-      const gy = (h(x, y + 1, i) - h(x, y - 1, i)) / 2;
-      const l = Math.hypot(gx, gy, 1);
+      // Au bord de l'image ou d'un objet, le pixel compte pour son voisin : la pente s'y aplatit.
+      const ici = hauteur[i];
+      const gx = ((x < L - 1 && pleins[i + 1] ? hauteur[i + 1] : ici) - (x > 0 && pleins[i - 1] ? hauteur[i - 1] : ici)) / 2;
+      const gy = ((y < H - 1 && pleins[i + L] ? hauteur[i + L] : ici) - (y > 0 && pleins[i - L] ? hauteur[i - L] : ici)) / 2;
+      const l = Math.sqrt(gx * gx + gy * gy + 1);
       nx[i] = -gx / l;
       ny[i] = -gy / l;
       nz[i] = 1 / l;

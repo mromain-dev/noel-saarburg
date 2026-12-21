@@ -13,6 +13,7 @@
  * la couleur du pixel art, la profondeur, la normale, la part de brouillard), puis `eclairer` éclaire chaque pixel une seule fois.
  */
 
+import { type Travail, dUnTrait } from '../core/preparation';
 import { vue32 } from '../gfx/tampon';
 import type { Rgb } from '../gfx/copper';
 import { bruit } from '../gfx/effets';
@@ -92,10 +93,10 @@ function hauteurEn(murs: Float32Array, x: number, y: number): number {
 }
 
 /**
- * Suit le segment (x0, y0) → (x1, y1) case par case (sans la case de départ) : `voir(x, y, t)` à l'entrée de chaque case,
- * t allant de 0 à 1 le long du segment. S'arrête dès que `voir` rend faux ; rend faux dans ce cas.
+ * Suit le segment (x0, y0) → (x1, y1) case par case, sans la case de départ. Le rayon part de la hauteur h et monte avec le
+ * chemin t, de 0 à 1 : h + t × loin × pente. Rend 1 s'il passe au-dessus de tous les murs, 0 dès que l'un d'eux l'arrête.
  */
-function traverser(x0: number, y0: number, x1: number, y1: number, voir: (x: number, y: number, t: number) => boolean): boolean {
+function passeAuDessus(murs: Float32Array, x0: number, y0: number, x1: number, y1: number, h: number, loin: number, pente: number): number {
   const dx = x1 - x0;
   const dy = y1 - y0;
   let cx = Math.floor(x0);
@@ -120,27 +121,28 @@ function traverser(x0: number, y0: number, x1: number, y1: number, voir: (x: num
       tmy += tdy;
     }
     if (t > 1) break;
-    if (!voir(cx, cy, t)) return false;
+    if (h + t * loin * pente < hauteurEn(murs, cx, cy)) return 0;
   }
-  return true;
+  return 1;
 }
+
+/** La lune à plat sur le sol, en longueur 1, et ce que son rayon monte par case parcourue. */
+const LUNE_A_PLAT = Math.hypot(LUNE.vers[0], LUNE.vers[1]);
+const LUNE_X = LUNE.vers[0] / LUNE_A_PLAT;
+const LUNE_Y = LUNE.vers[1] / LUNE_A_PLAT;
+const PENTE_DE_LA_LUNE = LUNE.vers[2] / LUNE_A_PLAT;
 
 /** La lune voit-elle le point (wx, wy), à la hauteur h ? 1 oui, 0 si une maison la cache. */
 export function vueDeLaLune(murs: Float32Array, hautMax: number, wx: number, wy: number, h: number): number {
-  const [lx, ly, lz] = LUNE.vers;
-  const plat = Math.hypot(lx, ly);
-  const pente = lz / plat;
-  const loin = (hautMax - h) / pente;
+  const loin = (hautMax - h) / PENTE_DE_LA_LUNE;
   if (loin <= 0) return 1;
-  const ex = wx + (lx / plat) * loin;
-  const ey = wy + (ly / plat) * loin;
-  return traverser(wx, wy, ex, ey, (x, y, t) => h + t * loin * pente >= hauteurEn(murs, x, y)) ? 1 : 0;
+  return passeAuDessus(murs, wx, wy, wx + LUNE_X * loin, wy + LUNE_Y * loin, h, loin, PENTE_DE_LA_LUNE);
 }
 
 /** La lampe voit-elle le point (wx, wy), à la hauteur h ? 1 oui, 0 s'il est trop loin ou si un mur la cache. */
 export function vueDeLaLampe(murs: Float32Array, lampe: Lampe, wx: number, wy: number, h: number): number {
   if ((lampe.x - wx) ** 2 + (lampe.y - wy) ** 2 >= lampe.rayon ** 2) return 0;
-  return traverser(wx, wy, lampe.x, lampe.y, (x, y, t) => h + (lampe.h - h) * t >= hauteurEn(murs, x, y)) ? 1 : 0;
+  return passeAuDessus(murs, wx, wy, lampe.x, lampe.y, h, lampe.h - h, 1);
 }
 
 /** Ce que voit la lumière k (0 : la lune, puis les lampes fixes) du point (wx, wy, h). */
@@ -206,22 +208,44 @@ export class CartesDeLumiere {
   private readonly indices = new Map<string, number>();
   readonly grilles: GrilleDeFace[] = [];
 
-  constructor(facades: Facades) {
+  /** Les ombres, faites par morceaux (une rangée de cases à la fois) : la ville se prépare pendant la notice (src/core/preparation.ts). */
+  static *parMorceaux(facades: Facades): Travail<CartesDeLumiere> {
+    const cartes = new CartesDeLumiere(facades, false);
+    yield* cartes.calculer(facades);
+    return cartes;
+  }
+
+  /** `toutDeSuite` : faux pour `parMorceaux` seulement, qui fait le calcul lui-même. */
+  constructor(facades: Facades, toutDeSuite = true) {
     this.murs = hauteursDesMurs(facades);
     this.hautMax = Math.max(HORS_CARTE, ...this.murs);
     const L = LARGEUR * POINTS_PAR_CASE;
     const H = HAUTEUR * POINTS_PAR_CASE;
     this.sol = new Float32Array(LUMIERES * L * H);
-    for (let k = 0; k < LUMIERES; k++)
-      for (let j = 0; j < H; j++)
-        for (let i = 0; i < L; i++) {
-          const wx = (i + 0.5) / POINTS_PAR_CASE;
-          const wy = (j + 0.5) / POINTS_PAR_CASE;
-          if (opaque(caseEn(Math.floor(wx), Math.floor(wy)))) continue;
-          this.sol[(k * H + j) * L + i] = vueDe(this.murs, this.hautMax, k, wx, wy, 0);
+    this.solSousLaLune = new Uint8Array(L * H);
+    if (toutDeSuite) dUnTrait(this.calculer(facades));
+  }
+
+  private *calculer(facades: Facades): Travail<void> {
+    const L = LARGEUR * POINTS_PAR_CASE;
+    const H = HAUTEUR * POINTS_PAR_CASE;
+    for (let y = 0; y < HAUTEUR; y++) {
+      yield;
+      for (let x = 0; x < LARGEUR; x++) {
+        if (opaque(caseEn(x, y))) continue;
+        for (let k = 0; k < LUMIERES; k++) {
+          const lampe = k > 0 ? LAMPES_FIXES[k - 1] : null;
+          // Une lampe trop loin de toute la case (ses coins sont à moins de trois quarts de case du milieu) n'y laisse rien.
+          if (lampe && Math.hypot(lampe.x - x - 0.5, lampe.y - y - 0.5) > lampe.rayon + 0.75) continue;
+          for (let j = y * POINTS_PAR_CASE; j < (y + 1) * POINTS_PAR_CASE; j++)
+            for (let i = x * POINTS_PAR_CASE; i < (x + 1) * POINTS_PAR_CASE; i++)
+              this.sol[(k * H + j) * L + i] = vueDe(this.murs, this.hautMax, k, (i + 0.5) / POINTS_PAR_CASE, (j + 0.5) / POINTS_PAR_CASE, 0);
         }
-    this.solSousLaLune = mailles(this.sol, L, H);
-    for (let y = 0; y < HAUTEUR; y++)
+      }
+    }
+    this.solSousLaLune.set(mailles(this.sol, L, H));
+    for (let y = 0; y < HAUTEUR; y++) {
+      yield;
       for (let x = 0; x < LARGEUR; x++) {
         const type = caseEn(x, y);
         for (const cote of DIRECTIONS) {
@@ -231,6 +255,7 @@ export class CartesDeLumiere {
           this.grilles.push(this.grilleDeLaFace(x, y, cote, facades.face(x, y, cote).hauteurEnCases));
         }
       }
+    }
   }
 
   private grilleDeLaFace(x: number, y: number, cote: Direction, hauteur: number): GrilleDeFace {

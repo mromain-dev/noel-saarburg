@@ -34,6 +34,7 @@ La conséquence est importante : **les mêmes entrées donnent toujours la même
 | Cadence | `src/core/cadence.ts` | Décide s'il faut redessiner. Un écran ne se redessine que si un pas a été joué : sur un écran à 120 Hz, plus d'une image sur deux aurait été la même. Un écran qui glisse entre deux pas (`new Cadence(true)` : la ville, la route, les étangs, la plaine, le vol) se redessine aussi entre deux pas, s'il en a le temps. |
 | Hasard | `src/core/hasard.ts` | Un générateur à graine (xorshift 32 bits). La même graine rend la même suite. Jamais `Math.random` dans la logique. |
 | Agrandissement | `src/core/cadrage.ts`, `src/core/cadre.ts` | Agrandit l'image par un nombre entier : des pixels nets, tous de la même taille. Quand la manette à l'écran est montrée, la pose dans les bandes de chaque côté de l'image si elles font 100 pixels au moins, sinon dessous (téléphone debout, tablette), sinon par-dessus le jeu ; l'image ne rapetisse jamais, écran couché. Les calculs sont dans `cadre.ts`, testés. |
+| Préparation d'avance | `src/core/preparation.ts` | Calcule l'écran suivant pendant l'écran d'avant, dans le temps qui reste à chaque image (voir « Entrer dans un écran sans attendre »). |
 | Premier écran | `src/core/depart.ts` | Lit la fin de l'adresse (`#ville`, `#route`, `#guru`…) pour ouvrir un écran directement. |
 
 ### L'image façon Amiga (`src/gfx/`)
@@ -122,11 +123,30 @@ Les tours des démos Amiga marchent toujours : ne jamais calculer deux fois la m
 - **Mesurer le code du jeu, pas celui des tests.** Vitest ajoute des étapes à chaque appel et ralentit une boucle de deux fois : il fausse les comparaisons. Mesurer le code empaqueté par esbuild, dans Node, puis dans le navigateur.
 - **Une fonction qui change de forme est recompilée** : un champ qui passe d'un entier à un nombre à virgule, un tableau qui change de type, une fonction recréée à chaque image. Le navigateur jette alors son code rapide (`--trace-deopt`).
 
+## Entrer dans un écran sans attendre
+
+Entrer dans un écran demande du calcul : lire ses images, tirer leur relief, peindre ses fonds. Fait d'un bloc, ce calcul gelait le jeu : 1,8 seconde à l'entrée de la ville, sur un téléphone simulé.
+
+Sur l'Amiga, on travaillait pendant que le faisceau de l'écran remontait. Ici, on travaille dans ce qui reste de chaque image d'un écran calme : la notice, le passage, la montée, l'écran titre. **Pendant que le joueur lit la notice, l'épreuve se prépare.** Le résultat est le même, calculé plus tôt.
+
+**Pour y brancher un écran** (exemple court : `src/scenes/MonteeScene.ts`) :
+
+1. L'écran range son calcul dans une fonction `*preparer()`. Elle fait un morceau, puis `yield`, puis un autre, et rend son résultat à la fin. Un morceau dure deux ou trois millisecondes sur PC.
+2. Son `create()` récolte : `preparation.recolter('montee', () => this.preparer())`. Si tout est prêt, c'est immédiat. S'il en manque, il finit. Si rien n'était annoncé (adresse `#montee`), il fait tout, comme avant.
+3. L'écran d'avant l'annonce : `annoncerLEcran(this, 'montee')` (`src/scenes/preparer.ts`).
+
+Quatre règles.
+
+- **Récolter d'abord, annoncer ensuite** : une seule annonce à la fois. La dernière remplace l'autre, et la mémoire est rendue.
+- **`preparer()` ne touche à rien d'autre** : ni le son, ni l'état d'un écran en cours. Il lit des images chargées et rend des objets neufs.
+- **Seul un écran calme annonce.** Une épreuve garde tout son temps pour elle.
+- **Le jeu passe avant.** `src/main.ts` fait avancer la préparation après le dessin, jusqu'à dix millisecondes après le début de l'image. Une image déjà longue ne prépare rien.
+
 ## Les noyaux
 
 **Un noyau est une boucle du jeu écrite en C, compilée en WebAssembly** (le langage machine des navigateurs), qui calcule quatre nombres à la fois. C'est l'assembleur d'aujourd'hui : tout le jeu en TypeScript, et la boucle la plus chaude au plus près du processeur.
 
-Le jeu en a deux, mesurés dans Node sur la même machine :
+Le jeu en a trois, mesurés dans Node sur la même machine :
 
 - **la lumière de la ville** (`src/noyaux/ville.c`) : une vue entièrement refaite passe de 6,1 à 3,5 ms ;
 - **la brume sur la rivière** (`src/noyaux/brume.c`) : un pas de brume passe de 1,5 à 1,05 ms ;
@@ -138,7 +158,7 @@ Trois règles.
 - **Il ne change pas l'image.** La brume et la route comptent en 64 bits, dans le même ordre que le TypeScript : elles sont les mêmes au bit près. La ville compte en 32 bits, pour aller deux fois plus vite : une valeur sur dix mille diffère d'une nuance ou deux. Le test `tests/noyaux.test.ts` compare les deux calculs et refuse davantage.
 - **On n'en écrit un qu'après la mesure**, quand la boucle TypeScript est déjà au plus court. Le masque, le tri et les tables ont rapporté plus que lui.
 
-**La ruse du doute** (la route) : aller vite sans se tromper. Quatre pixels se calculent d'un coup en nombres de 32 bits, un peu courts. Presque toujours, l'arrondi final donne quand même le bon entier. Quand une couleur tombe à un cheveu de changer d'entier (à moins de 1/256), le pixel est marqué, et refait en 64 bits. Un ou deux pixels sur cent repassent ; l'image est exacte. Vérifié sur 12 687 images de courses entières, par tous les temps : aucun pixel faux.
+**La ruse du doute** (la route) : aller vite sans se tromper. Quatre pixels se calculent d'un coup en nombres de 32 bits, un peu courts. Presque toujours, l'arrondi final donne quand même le bon entier. Quand une couleur tombe à un cheveu de changer d'entier (à moins de 1/256), le pixel est marqué, et refait en 64 bits. Un à trois pixels debout sur cent repassent ; l'image est exacte. Vérifié sur 12 687 images de courses entières, par tous les temps : aucun pixel faux.
 
 `?sansnoyau` au bout de l'adresse les éteint, pour comparer sur un vrai appareil.
 

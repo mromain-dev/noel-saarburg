@@ -14,8 +14,9 @@
  * sans carte, la clarté de l'image (le clair avance), comme dans la ville.
  */
 
+import { type Travail, dUnTrait } from '../core/preparation';
 import { indexer } from '../gfx/cycle';
-import { carteDeRelief, normalesDe, normalesDuRelief } from '../gfx/lumiere';
+import { type Normales, carteDeRelief, normalesDe, normalesDuRelief } from '../gfx/lumiere';
 import { rgb } from '../gfx/palette';
 import { type Dessin, type Dessins, PALETTE, VIDE, dessins } from './dessins';
 import type { Decor, TypeDeBord } from './trace';
@@ -430,6 +431,22 @@ export const HAUTEUR_DU_TRAIN = 4.4;
 
 /** Les dessins de la route avec les images reçues à la place des leurs, et la palette qui va avec. */
 export function dessinsAvecImages(images: ImagesDeLaRoute, paletteDesImages: readonly string[]): { dessins: Dessins; palette: string[] } {
+  return dUnTrait(dessinsParMorceaux(images, paletteDesImages));
+}
+
+/** Les mêmes dessins, faits par morceaux : la route se prépare pendant la notice (src/core/preparation.ts). */
+export function* dessinsParMorceaux(images: ImagesDeLaRoute, paletteDesImages: readonly string[]): Travail<{ dessins: Dessins; palette: string[] }> {
+  // Le plus long d'abord, une image à la fois : ses registres et son relief. Peter n'a pas de relief (voir plus bas).
+  const lues: Record<string, { registres: Uint8Array; normales?: Normales }> = {};
+  for (const [nom, im] of Object.entries(images)) {
+    if (!im) continue;
+    const image = indexer(im.rgba, im.largeur, im.hauteur, paletteDesImages, false);
+    let normales: Normales | undefined;
+    if (!nom.startsWith('peter-'))
+      normales = im.relief ? normalesDuRelief(carteDeRelief(im.relief, im.largeur, im.hauteur), RELIEF_DE_LA_ROUTE) : normalesDe(image, RELIEF_DE_LA_ROUTE);
+    lues[nom] = { registres: image.registres, normales };
+    yield;
+  }
   const d = dessins();
   const palette: string[] = [...PALETTE, ...paletteDesImages];
   const debut = PALETTE.length;
@@ -457,7 +474,7 @@ export function dessinsAvecImages(images: ImagesDeLaRoute, paletteDesImages: rea
   const enDessin = (nom: string, metres: number, forme: Dessin['forme'], voiture: boolean): Dessin | null => {
     const im = images[nom];
     if (!im) return null;
-    const { registres } = indexer(im.rgba, im.largeur, im.hauteur, paletteDesImages, false);
+    const { registres, normales } = lues[nom];
     const px = new Uint8Array(im.largeur * im.hauteur);
     const avecVitres = AUX_VITRES.has(nom);
     let peindreFeux = voiture;
@@ -477,9 +494,6 @@ export function dessinsAvecImages(images: ImagesDeLaRoute, paletteDesImages: rea
       const r = registres[i];
       px[i] = r === VIDE ? VIDE : peindreFeux && rouges[r] ? feux.copie(r) : avecVitres && bleus[r] ? vitres.copie(r) : debut + r;
     }
-    const normales = im.relief
-      ? normalesDuRelief(carteDeRelief(im.relief, im.largeur, im.hauteur), RELIEF_DE_LA_ROUTE)
-      : normalesDe({ largeur: im.largeur, hauteur: im.hauteur, registres: px, palette }, RELIEF_DE_LA_ROUTE);
     return { largeur: im.largeur, hauteur: im.hauteur, px, metres, forme, normales };
   };
   /** L'image `nom` à la place du dessin `ancien`, à sa hauteur et de sa forme ; ou le dessin, s'il n'y a pas d'image. */

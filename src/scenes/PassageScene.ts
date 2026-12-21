@@ -10,7 +10,8 @@ import { type EtatDuPassage, avancer, etatDuPassage, inviteDuPassage, planDuPass
 import { aUnRegard, imageDeLaChambre, planDuRegard } from '../passage/regard';
 import { RenduDuPassage } from '../passage/rendu';
 import { SEQUENCE_DE_RETOUR } from '../sequence/sequences/retours';
-import { existe, lancer } from './fil';
+import { SCENES, existe, lancer } from './fil';
+import { annoncerLEcran } from './preparer';
 
 /**
  * Le passage d'une halte à la suivante (src/passage/, testé) : le poste, la voix, la cloche, la disquette, le noir.
@@ -107,6 +108,8 @@ export class PassageScene extends Phaser.Scene {
       if (p.wasTouch) this.commande = 'tactile';
       this.appui = true;
     });
+    // La halte qui suit se prépare déjà ; sa notice, s'il y en a une, continue le même travail (src/core/preparation.ts).
+    annoncerLEcran(this, SCENES[this.vers]);
     this.dessiner();
   }
 

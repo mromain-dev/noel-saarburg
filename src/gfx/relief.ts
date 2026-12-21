@@ -66,11 +66,11 @@ const NIVEAUX = garde<number>();
 /** La hauteur du mur : la médiane des pixels pleins. C'est le plan qui ne bouge pas avec la parallaxe. */
 export function niveauDuMur(carte: CarteDeRelief): number {
   return NIVEAUX(carte, 0, () => {
-    const pleins: number[] = [];
-    for (let i = 0; i < carte.hauteurs.length; i++) if (carte.pleins[i]) pleins.push(carte.hauteurs[i]);
-    if (!pleins.length) return 0.5;
-    pleins.sort((a, b) => a - b);
-    return pleins[pleins.length >> 1];
+    // Un tableau typé se trie tout seul, en nombres : pas de fonction appelée à chaque comparaison.
+    const pleins = new Float32Array(carte.hauteurs.length);
+    let n = 0;
+    for (let i = 0; i < pleins.length; i++) if (carte.pleins[i]) pleins[n++] = carte.hauteurs[i];
+    return n ? pleins.subarray(0, n).sort()[n >> 1] : 0.5;
   });
 }
 
@@ -94,24 +94,31 @@ export function creux(carte: CarteDeRelief, profondeur: number, rayon = 6): Floa
   return CREUX(carte, profondeur * 100 + rayon, () => {
     const { largeur: L, hauteur: H, hauteurs, pleins } = carte;
     const sortie = new Float32Array(L * H);
+    // Les hauteurs en pixels, dans un cadre de vide large de `rayon` : un voisin hors de l'image ou vide est un puits sans fond,
+    // qui ne cache rien. Plus aucun bord à surveiller.
+    const large = L + 2 * rayon;
+    const h = new Float64Array(large * (H + 2 * rayon)).fill(Number.NEGATIVE_INFINITY);
+    for (let y = 0; y < H; y++)
+      for (let x = 0, i = y * L, j = (y + rayon) * large + rayon; x < L; x++, i++, j++) if (pleins[i]) h[j] = hauteurs[i] * profondeur;
+    // Où regarder autour d'un pixel, direction par direction : les mêmes places pour tous, calculées une fois.
+    const places = new Int32Array(DIRECTIONS.length * rayon);
+    for (let d = 0; d < DIRECTIONS.length; d++)
+      for (let r = 1; r <= rayon; r++) places[d * rayon + r - 1] = Math.round(DIRECTIONS[d][1] * r) * large + Math.round(DIRECTIONS[d][0] * r);
     for (let y = 0; y < H; y++)
       for (let x = 0; x < L; x++) {
         const i = y * L + x;
         if (!pleins[i]) continue;
-        const h0 = hauteurs[i] * profondeur;
+        const j = (y + rayon) * large + x + rayon;
+        const h0 = h[j];
         let somme = 0;
-        for (const [dx, dy] of DIRECTIONS) {
+        for (let k = 0; k < places.length; ) {
           let pente = 0;
-          for (let r = 1; r <= rayon; r++) {
-            const sx = Math.round(x + dx * r);
-            const sy = Math.round(y + dy * r);
-            if (sx < 0 || sy < 0 || sx >= L || sy >= H) break;
-            const j = sy * L + sx;
-            if (!pleins[j]) continue;
-            const p = (hauteurs[j] * profondeur - h0) / r;
-            if (p > pente) pente = p;
+          for (let r = 1; r <= rayon; r++, k++) {
+            const monte = h[j + places[k]] - h0;
+            // Un voisin qui n'est pas plus haut ne cache rien : la plupart. La division n'est que pour les autres.
+            if (monte > 0 && monte / r > pente) pente = monte / r;
           }
-          somme += pente / Math.sqrt(1 + pente * pente);
+          if (pente > 0) somme += pente / Math.sqrt(1 + pente * pente);
         }
         sortie[i] = somme / DIRECTIONS.length;
       }

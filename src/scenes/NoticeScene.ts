@@ -8,7 +8,8 @@ import { FIL, type Halte } from '../jeu/progression';
 import { type EtatDeLaNotice, type Notice, type Page, avancerLaNotice, faconDe, miseEnPage, noticeDe, noticeFinie, noticeNeuve } from '../notice/notice';
 import { type ImageDeNotice, RenduDeLaNotice } from '../notice/rendu';
 import type { Facon } from '../notice/textes';
-import { lancerLEpreuve } from './fil';
+import { SCENES, lancerLEpreuve } from './fil';
+import { annoncerLEcran } from './preparer';
 
 /** Ce que le fil donne à la notice : la halte qui va se jouer. `facon` : pour voir une notice seule (« ?facon=manette »). */
 export interface DonneesDeLaNotice {
@@ -99,6 +100,8 @@ export class NoticeScene extends Phaser.Scene {
       window.removeEventListener('keydown', bas);
       window.removeEventListener('pointerdown', pointe);
     });
+    // Pendant que le joueur lit, l'épreuve se prépare : elle s'ouvre sans attendre.
+    annoncerLEcran(this, SCENES[this.halte]);
     this.dessiner();
   }
 

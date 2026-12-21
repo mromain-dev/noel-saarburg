@@ -13,6 +13,7 @@
  * La mémoire : tout est fait au départ (les dessins, les lignes du ciel). Une image ne crée aucun objet.
  */
 
+import { type Travail, dUnTrait } from '../../core/preparation';
 import { H, W } from '../../config';
 import { RAMPE_DE_NEIGE } from '../../gfx/neige';
 import { AILES, type Ennemi, type EtatDuVol, poseDe, rangDu } from './etat';
@@ -30,7 +31,7 @@ import {
   type LutinsDuVol,
   type PremierPlan,
   type PremierPlanDuVol,
-  decorDuVol,
+  decorParMorceaux,
   entreDose,
   lutinsDuVol,
   mot,
@@ -346,6 +347,33 @@ const H_BRUIT = 128;
 /** Les traits de neige que le vent couche, dans la bourrasque : leur nombre. */
 const STRIES = 170;
 
+/** Tout ce que le vol montre, dessiné une fois. */
+export interface DessinsDuVol {
+  decor: DecorDuVol;
+  devant: PremierPlanDuVol;
+  lutins: LutinsDuVol;
+  navette: NavetteEnImages;
+  etranges: ReturnType<typeof etrangesEnImages>;
+}
+
+/** Les dessins du vol, faits par morceaux : ils se préparent pendant la notice (src/core/preparation.ts). */
+export function* dessinsDuVol(images: NavetteEnImages | null = null, autres: ImagesDuVol | null = null): Travail<DessinsDuVol> {
+  const decor = yield* decorParMorceaux();
+  if (autres?.decor) decorEnImages(decor, autres.decor);
+  yield;
+  const devant = premierPlanDuVol();
+  if (autres?.devant) premierPlanEnImages(devant, autres.devant);
+  yield;
+  const lutins = lutinsDuVol();
+  yield;
+  if (autres?.lutins) lutinsEnImages(lutins, autres.lutins);
+  if (autres?.grande) grandeEnImages(lutins, autres.grande);
+  yield;
+  const navette = images ?? calculerLaNavette();
+  yield;
+  return { decor, devant, lutins, navette, etranges: autres?.etranges ? etrangesEnImages(autres.etranges) : {} };
+}
+
 /** Le halo d'une boule de lumière : 9 × 9 poids, de 0 à 256. */
 const HALO = (() => {
   const h = new Int32Array(81);
@@ -422,16 +450,14 @@ export class RenduDuVol {
     private readonly etat: EtatDuVol,
     images: NavetteEnImages | null = null,
     autres: ImagesDuVol | null = null,
+    /** Les dessins du vol, s'ils sont déjà faits (`dessinsDuVol`, par morceaux). */
+    dessins: DessinsDuVol = dUnTrait(dessinsDuVol(images, autres)),
   ) {
-    this.decor = decorDuVol();
-    if (autres?.decor) decorEnImages(this.decor, autres.decor);
-    this.devant = premierPlanDuVol();
-    if (autres?.devant) premierPlanEnImages(this.devant, autres.devant);
-    this.lutins = lutinsDuVol();
-    if (autres?.lutins) lutinsEnImages(this.lutins, autres.lutins);
-    if (autres?.grande) grandeEnImages(this.lutins, autres.grande);
-    this.navette = images ?? calculerLaNavette();
-    this.etranges = autres?.etranges ? etrangesEnImages(autres.etranges) : {};
+    this.decor = dessins.decor;
+    this.devant = dessins.devant;
+    this.lutins = dessins.lutins;
+    this.navette = dessins.navette;
+    this.etranges = dessins.etranges;
     for (const p of PASSAGES_ETRANGES) {
       const chose = this.etranges[p.nom];
       if (chose) this.passages.push({ chose, p });

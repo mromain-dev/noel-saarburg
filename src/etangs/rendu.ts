@@ -16,6 +16,7 @@
  * Les effets (la lueur de la lanterne, la neige qui tombe) se coupent avec `effets: false`, pour compter le pixel art seul.
  */
 
+import { type Travail, dUnTrait } from '../core/preparation';
 import { H, PAS, W } from '../config';
 import { bayer } from '../gfx/palette';
 import { type Case, type Matiere, type NomDeDecor, type Tableau, caseDu, hauteurDansLaCase } from './carte';
@@ -552,15 +553,17 @@ export class RenduDesEtangs {
     return tramee(GLACE, 4.6 - d * 5 - sombre, px, py);
   }
 
-  /** Fait les fonds des trois tableaux tout de suite (sinon, à la première visite : un petit à-coup). */
-  preparerLesFonds(): void {
-    for (let i = 0; i < this.etat.etangs.length; i++) this.fondDe(i);
+  /** Fait les fonds des trois tableaux d'avance (sinon, à la première visite : un petit à-coup), une rangée de cases à la fois. */
+  *preparerLesFonds(): Travail<void> {
+    for (let i = 0; i < this.etat.etangs.length; i++) if (!this.fonds[i]) yield* this.peindreLeFond(i);
   }
 
   /** Le fond d'un tableau : le ciel, les cases en blocs, le décor, les traits déjà faits. */
   private fondDe(index: number): Uint32Array {
-    const deja = this.fonds[index];
-    if (deja) return deja;
+    return this.fonds[index] ?? dUnTrait(this.peindreLeFond(index));
+  }
+
+  private *peindreLeFond(index: number): Travail<Uint32Array> {
     const t = this.etat.etangs[index];
     const fond = new Uint32Array(W * H);
     fond.set(this.ciel);
@@ -586,6 +589,7 @@ export class RenduDesEtangs {
 
     const PAS_U = 40;
     for (let j = 0; j < RANGEES; j++) {
+      yield;
       for (let i = 0; i < COLONNES; i++) {
         const c = caseDu(t, i, j);
         // La tranche de droite (vers +x) : de ce que cache la case voisine jusqu'au haut de la case.

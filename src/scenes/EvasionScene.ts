@@ -4,6 +4,7 @@ import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
 import { Cadence } from '../core/cadence';
 import { PasFixe } from '../core/pasFixe';
+import { type Travail, preparation } from '../core/preparation';
 import {
   type ConsigneDuVol,
   type EtatMusiqueDuVol,
@@ -30,7 +31,7 @@ import {
   type NomDeLaNavette,
   navetteEnImages,
 } from '../evasion/vol/images';
-import { RenduDuVol } from '../evasion/vol/rendu';
+import { RenduDuVol, dessinsDuVol } from '../evasion/vol/rendu';
 import { RECIT_DE_LA_DEFAITE } from '../evasion/vol/textes';
 import { DUREE, LES_TEMPS, type Temps } from '../evasion/vol/vagues';
 import { APRES_LA_FIN, avancer, envolee, reprendre } from '../evasion/vol/vol';
@@ -94,9 +95,8 @@ export class EvasionScene extends Phaser.Scene {
     // Au doigt, sans clavier ni manette : la croix à huit directions et le bouton de tir dans les bandes noires.
     montrerLaManetteAEcran(this, DISPOSITIONS.evasion);
     audio.precharger();
-    const params = new URLSearchParams(window.location.search);
-    const graine = Number(params.get('graine')) || 1;
-    const temps = params.get('temps');
+    // Les dessins du vol demandent du calcul : faits d'avance pendant la notice, ou maintenant (src/core/preparation.ts).
+    ({ etat: this.etat, rendu: this.rendu } = preparation.recolter('evasion', () => this.preparer()));
     this.horloge = new PasFixe(PAS);
     this.cadence = new Cadence(true);
     this.touches.clear();
@@ -105,7 +105,6 @@ export class EvasionScene extends Phaser.Scene {
     this.captureFin = undefined;
     this.tempsDeLImage = 0;
     this.tempsLePlusLong = 0;
-    this.etat = volNeuf(graine, (LES_TEMPS as readonly string[]).includes(temps ?? '') ? (temps as Temps) : 'sortie');
     // La grande musique du jeu part au début du temps où commence le vol.
     this.son = musiqueNeuve();
     appliquer(demarrerLaMusique(this.son, this.etat));
@@ -119,8 +118,6 @@ export class EvasionScene extends Phaser.Scene {
     if (this.textures.exists('evasion')) this.textures.remove('evasion');
     this.surcouche = this.textures.addCanvas('evasion', canvas)!;
     this.add.image(0, 0, 'evasion').setOrigin(0);
-    const dessins = params.has('dessins');
-    this.rendu = new RenduDuVol(this.etat, dessins ? null : this.navetteEnImages(), dessins ? null : this.imagesDuVol());
 
     // Le clavier se lit par place de touche (AZERTY et QWERTY jouent pareil).
     const bas = (e: KeyboardEvent) => {
@@ -156,24 +153,39 @@ export class EvasionScene extends Phaser.Scene {
     this.dessiner();
   }
 
+  /** Ce que le vol calcule avant de s'ouvrir, par morceaux : l'état de départ, les images lues, les dessins. */
+  *preparer(): Travail<{ etat: EtatDuVol; rendu: RenduDuVol }> {
+    const params = new URLSearchParams(window.location.search);
+    const temps = params.get('temps');
+    const etat = volNeuf(Number(params.get('graine')) || 1, (LES_TEMPS as readonly string[]).includes(temps ?? '') ? (temps as Temps) : 'sortie');
+    const enImages = !params.has('dessins');
+    const navette = enImages ? yield* this.navetteEnImages() : null;
+    const autres = enImages ? yield* this.imagesDuVol() : null;
+    const dessins = yield* dessinsDuVol(navette, autres);
+    return { etat, rendu: new RenduDuVol(etat, navette, autres, dessins) };
+  }
+
   /** Les quatorze poses de la navette, si sa planche est convertie (sinon le rendu prend la navette calculée). */
-  private navetteEnImages(): NavetteEnImages | null {
+  private *navetteEnImages(): Travail<NavetteEnImages | null> {
     const images: Partial<Record<NomDeLaNavette, ImageEnCouleurs>> = {};
     for (const nom of NOMS_DE_LA_NAVETTE) {
       const img = this.lireLImage(`evasion-navette-${nom}`);
       if (!img) return null;
       images[nom] = img;
+      yield;
     }
     return navetteEnImages(images);
   }
 
   /** Les images converties du décor et des lutins (ce qui manque reste dessiné par code). */
-  private imagesDuVol(): ImagesDuVol {
-    const lire = <N extends string>(noms: readonly N[], prefixe: string): Partial<Record<N, ImageEnCouleurs>> => {
+  private *imagesDuVol(): Travail<ImagesDuVol> {
+    const lireLImage = (cle: string) => this.lireLImage(cle);
+    const lire = function* <N extends string>(noms: readonly N[], prefixe: string): Travail<Partial<Record<N, ImageEnCouleurs>>> {
       const images: Partial<Record<N, ImageEnCouleurs>> = {};
       for (const nom of noms) {
-        const img = this.lireLImage(`evasion-${prefixe}${nom}`);
+        const img = lireLImage(`evasion-${prefixe}${nom}`);
         if (img) images[nom] = img;
+        yield;
       }
       return images;
     };
@@ -185,10 +197,10 @@ export class EvasionScene extends Phaser.Scene {
     }
     return {
       grande: grande.length === NOMS_DE_LA_GRANDE.length ? grande : undefined,
-      decor: lire(NOMS_DU_DECOR, 'decor-'),
-      lutins: lire(NOMS_DES_LUTINS, 'vol-'),
-      devant: lire(NOMS_DEVANT, 'devant-'),
-      etranges: lire(NOMS_ETRANGES, 'etrange-'),
+      decor: yield* lire(NOMS_DU_DECOR, 'decor-'),
+      lutins: yield* lire(NOMS_DES_LUTINS, 'vol-'),
+      devant: yield* lire(NOMS_DEVANT, 'devant-'),
+      etranges: yield* lire(NOMS_ETRANGES, 'etrange-'),
     };
   }
 

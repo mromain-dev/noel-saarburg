@@ -4,7 +4,9 @@ import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
 import { Cadence } from '../core/cadence';
 import { PasFixe } from '../core/pasFixe';
+import { type Travail, preparation } from '../core/preparation';
 import { partir } from './partir';
+import { annoncerLEcran } from './preparer';
 import { EcranAnime, indexer } from '../gfx/cycle';
 import { pollPads } from '../input/gamepad';
 import { CYCLES_DES_IMAGES } from '../marche/decor';
@@ -60,6 +62,19 @@ export class MarcheScene extends Phaser.Scene {
     this.surcouche = this.textures.addCanvas('marche', canvas)!;
     this.add.image(0, 0, 'marche').setOrigin(0);
 
+    // Les images de la rue : lues d'avance pendant le logo du studio, ou maintenant (src/core/preparation.ts).
+    this.rendu = preparation.recolter('marche', () => this.preparer());
+    annoncerLEcran(this, 'montee');
+
+    this.input.on('pointerdown', () => this.passer());
+    this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => {
+      if (!ev.repeat) this.passer();
+    });
+    this.dessiner();
+  }
+
+  /** Ce que la marche calcule avant de s'ouvrir, par morceaux : les images de la rue. */
+  *preparer(): Travail<RenduDeLaMarche> {
     // Chaque image (maison, plan lointain, sapin, pose du porteur), lue une fois et indexée sur la palette de la marche.
     const images = {} as Images;
     for (const nom of NOMS_D_IMAGES) {
@@ -71,14 +86,9 @@ export class MarcheScene extends Phaser.Scene {
       tctx.drawImage(source, 0, 0);
       const rgba = tctx.getImageData(0, 0, source.width, source.height).data;
       images[nom] = new EcranAnime(indexer(rgba, source.width, source.height, palette.palette, false), CYCLES_DES_IMAGES[nom] ?? []);
+      yield;
     }
-    this.rendu = new RenduDeLaMarche(images, palette.palette);
-
-    this.input.on('pointerdown', () => this.passer());
-    this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => {
-      if (!ev.repeat) this.passer();
-    });
-    this.dessiner();
+    return new RenduDeLaMarche(images, palette.palette);
   }
 
   /** Un appui passe l'intro. */

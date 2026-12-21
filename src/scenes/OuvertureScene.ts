@@ -4,13 +4,15 @@ import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
 import { Cadence } from '../core/cadence';
 import { PasFixe } from '../core/pasFixe';
+import { type Travail, preparation } from '../core/preparation';
 import { partir } from './partir';
 import { pollPads } from '../input/gamepad';
 import type { RenduDeLaFenetre } from '../ouverture/rendu';
 import { CLOCHES, COUPS_COURTS, DEBUTS, MESURE, MORCEAU_COURT, MORCEAU_DE_L_INTRO, tempsDeLIntro } from '../ouverture/musique';
 import { COUPS, FIN_INTRO, coupsSonnes, ecritureDuTitre, instantDuCoup } from '../ouverture/sequence';
 import { debutsDesLettres } from '../ouverture/titre';
-import { construireLaFenetre } from './fenetre';
+import { construireLaFenetre, laisserLaFenetre } from './fenetre';
+import { annoncerLEcran } from './preparer';
 
 const LETTRES = debutsDesLettres();
 
@@ -62,13 +64,20 @@ export class OuvertureScene extends Phaser.Scene {
     this.surcouche = this.textures.addCanvas('surcouche', canvas)!;
     this.add.image(0, 0, 'surcouche').setOrigin(0);
 
-    this.rendu = construireLaFenetre(this);
+    // La fenêtre demande du calcul : faite d'avance pendant la montée, ou maintenant (src/core/preparation.ts).
+    this.rendu = preparation.recolter('ouverture', () => this.preparer());
+    annoncerLEcran(this, 'menu');
 
     this.input.on('pointerdown', () => this.geste());
     this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => {
       if (!ev.repeat) this.geste();
     });
     this.dessiner();
+  }
+
+  /** Ce que la fenêtre calcule avant de s'ouvrir, par morceaux. */
+  preparer(): Travail<RenduDeLaFenetre> {
+    return construireLaFenetre(this);
   }
 
   /** Un appui passe l'intro. */
@@ -105,7 +114,10 @@ export class OuvertureScene extends Phaser.Scene {
       if (ecrit - LETTRES[this.lettres - 1] < 0.1) audio.doigt();
     }
     // Le titre est écrit : l'écran titre garde cette image et y pose son menu.
-    if (this.t >= FIN_INTRO) partir(this, this.horloge, 'menu', { depuis: 'ouverture' });
+    if (this.t >= FIN_INTRO) {
+      laisserLaFenetre(this.rendu);
+      partir(this, this.horloge, 'menu', { depuis: 'ouverture' });
+    }
   }
 
   private dessiner(): void {

@@ -7,6 +7,7 @@
  * avec les couleurs de la même palette. Le tableau des faces de toute la carte est fait une fois, au chargement.
  */
 
+import { type Travail, dUnTrait } from '../core/preparation';
 import { type ImageIndexee, TRANSPARENT } from '../gfx/cycle';
 import { type CarteDeRelief, type Normales, colonnesDuRelief, normalesDuRelief } from '../gfx/lumiere';
 import { bayer, rgb } from '../gfx/palette';
@@ -298,12 +299,25 @@ export class Facades {
    * Celles de la ville qui manquent sont dessinées par code. Les façades des cases opaques sont bouchées (`boucher`).
    * `reliefs` : les cartes de relief dessinées (assets/marche/relief/ et assets/ville/relief/), recadrées comme leur image ; une carte qui n'a pas
    * la taille de son image est laissée de côté (`reliefsIgnores`), la lumière tire alors le relief de la clarté.
+   * `toutDeSuite` : faux pour `parMorceaux` seulement, qui fait le travail lui-même.
    */
   constructor(
     images: Partial<Record<NomDImage, ImageIndexee>>,
     readonly palette: readonly string[],
     reliefs: Partial<Record<NomDImage, CarteDeRelief>> = {},
+    toutDeSuite = true,
   ) {
+    if (toutDeSuite) dUnTrait(this.poserTout(images, reliefs));
+  }
+
+  /** Les façades, faites par morceaux (une image à la fois) : la ville se prépare pendant la notice (src/core/preparation.ts). */
+  static *parMorceaux(images: Partial<Record<NomDImage, ImageIndexee>>, palette: readonly string[], reliefs: Partial<Record<NomDImage, CarteDeRelief>> = {}): Travail<Facades> {
+    const facades = new Facades(images, palette, reliefs, false);
+    yield* facades.poserTout(images, reliefs);
+    return facades;
+  }
+
+  private *poserTout(images: Partial<Record<NomDImage, ImageIndexee>>, reliefs: Partial<Record<NomDImage, CarteDeRelief>>): Travail<void> {
     const poser = (nom: NomDImage, lue: ImageIndexee, dessinee: boolean) => {
       let image = lue;
       let carte = reliefs[nom];
@@ -320,12 +334,14 @@ export class Facades {
     for (const nom of IMAGES_DE_LA_MARCHE) {
       const lue = images[nom];
       if (!lue) throw new Error(`Image de la marche absente : ${nom}.`);
+      yield;
       poser(nom, lue, false);
     }
     for (const nom of [...IMAGES_DE_LA_VILLE, ...DESSINS]) {
       const lue = images[nom];
       if (!lue) this.remplacees.push(nom);
-      poser(nom, lue ?? remplacement(nom, palette), !lue);
+      yield;
+      poser(nom, lue ?? remplacement(nom, this.palette), !lue);
     }
     for (let y = 0; y < HAUTEUR; y++) {
       for (let x = 0; x < LARGEUR; x++) {
@@ -336,6 +352,11 @@ export class Facades {
         }
       }
     }
+  }
+
+  /** Toutes les images de la ville, chacune avec son relief. */
+  toutes(): Iterable<Texture> {
+    return this.textures.values();
   }
 
   texture(nom: NomDImage): Texture {

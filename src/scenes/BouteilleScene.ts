@@ -4,6 +4,7 @@ import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
 import { Cadence } from '../core/cadence';
 import { PasFixe } from '../core/pasFixe';
+import { type Travail, preparation } from '../core/preparation';
 import { EcranAnime, indexer } from '../gfx/cycle';
 import { pollPads } from '../input/gamepad';
 import { lancer } from './fil';
@@ -64,6 +65,19 @@ export class BouteilleScene extends Phaser.Scene {
     this.surcouche = this.textures.addCanvas('bouteille', canvas)!;
     this.add.image(0, 0, 'bouteille').setOrigin(0);
 
+    // Ses images demandent du calcul : lues d'avance pendant l'écran titre, ou maintenant (src/core/preparation.ts).
+    this.rendu = preparation.recolter('bouteille', () => this.preparer());
+
+    this.input.on('pointerdown', () => this.appui());
+    // Une touche tenue ne compte qu'une fois : sinon elle ferait défiler toute la lettre.
+    this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => {
+      if (!ev.repeat) this.appui();
+    });
+    this.dessiner();
+  }
+
+  /** Ce que la bouteille calcule avant de s'ouvrir, par morceaux : les images de la rivière, de Peter et de la rue. */
+  *preparer(): Travail<RenduDeLaBouteille> {
     const lire = (cle: string) => {
       const source = this.textures.get(cle).getSourceImage() as HTMLImageElement;
       const tampon = document.createElement('canvas');
@@ -75,22 +89,22 @@ export class BouteilleScene extends Phaser.Scene {
     };
     // Ce qui bouge : la bouteille et les mains (palette des objets), Peter et son sapin (palette de la marche).
     const lutins = lutinsDeLaBouteille((nom) => lire(`bouteille-${nom}`), paletteObjets.palette, paletteMarche.palette);
+    yield;
     // La rue de la marche, reprise pour le plan large et pour la cascade à la fin de la lettre.
     const images = {} as Images;
     for (const nom of NOMS_D_IMAGES) {
       const { rgba, largeur, hauteur } = lire(`marche-${nom}`);
       images[nom] = new EcranAnime(indexer(rgba, largeur, hauteur, paletteMarche.palette, false), CYCLES_DES_IMAGES[nom] ?? []);
+      yield;
     }
     const riviere = lire('bouteille-riviere');
     const image = indexer(riviere.rgba, riviere.largeur, riviere.hauteur, paletteRiviere.palette, false);
-    this.rendu = new RenduDeLaBouteille(new EcranAnime(image, cyclesDeLaRiviere(image)), new RenduDeLaMarche(images, paletteMarche.palette), lutins);
-
-    this.input.on('pointerdown', () => this.appui());
-    // Une touche tenue ne compte qu'une fois : sinon elle ferait défiler toute la lettre.
-    this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => {
-      if (!ev.repeat) this.appui();
-    });
-    this.dessiner();
+    yield;
+    const ecran = new EcranAnime(image, cyclesDeLaRiviere(image));
+    yield;
+    const marche = new RenduDeLaMarche(images, paletteMarche.palette);
+    yield;
+    return new RenduDeLaBouteille(ecran, marche, lutins);
   }
 
   /** Pour les essais : va au temps t de la séquence. */

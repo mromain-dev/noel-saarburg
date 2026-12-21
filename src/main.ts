@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { audio } from './audio/audio';
 import { cadrerLeJeu } from './core/cadrage';
+import { TEMPS_DE_L_IMAGE, preparation } from './core/preparation';
 import { installerLaManetteAEcran } from './input/manetteAEcranPage';
 import { musique } from './audio/music';
 import { H, W } from './config';
@@ -63,6 +64,13 @@ const game = new Phaser.Game({
   },
   scene: [BootScene, TitreScene, MarcheScene, MonteeScene, OuvertureScene, MenuScene, BouteilleScene, VilleScene, RouteScene, EtangsScene, PlaineScene, EvasionScene, GuruScene, HubScene, PassageScene, NoticeScene, SequenceScene, LettreScene, GeneriqueScene, PauseScene],
 });
+
+// Ce qui reste du temps d'une image sert à préparer l'écran suivant (src/core/preparation.ts) : on n'attend pas à l'entrée d'une épreuve.
+let debutDeLImage = 0;
+game.events.on(Phaser.Core.Events.PRE_STEP, () => {
+  debutDeLImage = performance.now();
+});
+game.events.on(Phaser.Core.Events.POST_RENDER, () => preparation.avancer(debutDeLImage + TEMPS_DE_L_IMAGE));
 
 // Pour les essais automatiques (adresse terminée par ?test).
 if (new URLSearchParams(window.location.search).has('test')) Object.assign(window, { __game: game, __audio: audio, __musique: musique });

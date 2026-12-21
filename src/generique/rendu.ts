@@ -1,4 +1,5 @@
 import { H, W } from '../config.ts';
+import { type Travail, dUnTrait } from '../core/preparation.ts';
 import type { Rgb } from '../gfx/copper.ts';
 import { type Neige, neige } from '../gfx/neige.ts';
 import { type Face, faceDuCube } from './cubes.ts';
@@ -39,10 +40,14 @@ const OMBRE: Teinte = [7, 5, 15];
 const CADRE_VIDE: Teinte = [58, 62, 104];
 
 /** La bande entière : les images à leur place, les lettres par-dessus. */
-export function bandeDuGenerique(mise: MiseEnPage, lire: LireImage): Bande {
+export const bandeDuGenerique = (mise: MiseEnPage, lire: LireImage): Bande => dUnTrait(bandeParMorceaux(mise, lire));
+
+/** La même, une image ou une ligne de texte à la fois (src/core/preparation.ts). */
+export function* bandeParMorceaux(mise: MiseEnPage, lire: LireImage): Travail<Bande> {
   const b = bande(W, mise.hauteur);
   for (const el of mise.elements) {
     if (el.sorte === 'image') {
+      yield;
       const img = el.vide ? null : lire(el.cle);
       if (img) {
         for (let y = 0; y < el.h; y++)
@@ -70,7 +75,8 @@ export function bandeDuGenerique(mise: MiseEnPage, lire: LireImage): Bande {
       }
     }
   }
-  for (const el of mise.elements) {
+  for (const [k, el] of mise.elements.entries()) {
+    if (k % 8 === 0) yield;
     if (el.sorte === 'petit') ecrirePetit(b, el.texte, el.x, el.y, TONS[el.ton], OMBRE);
     else if (el.sorte === 'grand') ecrireGrand(b, el.texte, el.x, el.y);
   }

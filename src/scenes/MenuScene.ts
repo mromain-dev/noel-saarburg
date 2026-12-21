@@ -8,15 +8,17 @@ import { H, PAS, W } from '../config';
 import { STUDIO } from '../core/depart';
 import { Cadence } from '../core/cadence';
 import { PasFixe } from '../core/pasFixe';
+import { type Travail, dUnTrait, preparation } from '../core/preparation';
 import { EcranAnime, indexer } from '../gfx/cycle';
 import { fullscreenSupported, isFullscreen, needsHomeScreen, toggleFullscreen } from '../input/fullscreen';
 import { padActive, padButton, pollPads } from '../input/gamepad';
 import { effacer, partieCommencee } from '../jeu/sauvegarde';
 import { type Choix, type Commande, DUREES, deplacer, invite, optionSous, optionsDuMenu, pied } from '../menu/menu';
 import { cyclesDeLEcranTitre } from '../menu/places';
-import { type LettreDuMenu, RenduDuMenu } from '../menu/rendu';
+import { type LettreDuMenu, type LogoDuMenu, RenduDuMenu } from '../menu/rendu';
 import { DEBUT_DU_MENU, DEBUT_DU_MENU_COURT, MORCEAU_COURT, MORCEAU_DE_L_INTRO, ORDRE_DU_MENU, ORDRE_DU_MENU_COURT } from '../ouverture/musique';
-import { construireLaFenetre } from './fenetre';
+import { construireLaFenetre, reprendreLaFenetre } from './fenetre';
+import { annoncerLEcran } from './preparer';
 import { continuer } from './fil';
 
 /**
@@ -87,7 +89,13 @@ export class MenuScene extends Phaser.Scene {
     if (this.textures.exists('menu')) this.textures.remove('menu');
     this.surcouche = this.textures.addCanvas('menu', canvas)!;
     this.add.image(0, 0, 'menu').setOrigin(0);
-    this.rendu = this.construireLeNouvelEcran();
+    // La fenêtre de l'intro, quand on en vient : l'écran titre la prolonge.
+    const laissee = reprendreLaFenetre();
+    const fenetre = this.duNoir ? undefined : (laissee ?? dUnTrait(construireLaFenetre(this)));
+    const { ecran, logo } = preparation.recolter('menu', () => this.preparer());
+    this.rendu = new RenduDuMenu(ecran, logo, fenetre);
+    // Une nouvelle partie commence par la bouteille : elle se prépare pendant que le joueur regarde l'écran titre.
+    annoncerLEcran(this, 'bouteille');
 
     this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => this.touche(ev));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.survol(p));
@@ -95,7 +103,8 @@ export class MenuScene extends Phaser.Scene {
     this.dessiner();
   }
 
-  private construireLeNouvelEcran(): RenduDuMenu {
+  /** Ce que l'écran titre calcule avant de s'ouvrir, par morceaux : l'image et ses couleurs qui tournent, les lettres du logo. */
+  *preparer(): Travail<{ ecran: EcranAnime; logo: LogoDuMenu }> {
     const lirePixels = (cle: string, l: number, h: number): Uint8ClampedArray => {
       const source = this.textures.get(cle).getSourceImage() as HTMLImageElement;
       const tampon = document.createElement('canvas');
@@ -106,7 +115,11 @@ export class MenuScene extends Phaser.Scene {
       return tctx.getImageData(0, 0, l, h).data;
     };
     const fond = indexer(lirePixels('ecran-titre-ecran', W, H), W, H, paletteEcran.palette, false);
-    const ecran = new EcranAnime(fond, cyclesDeLEcranTitre(fond));
+    yield;
+    const cycles = cyclesDeLEcranTitre(fond);
+    yield;
+    const ecran = new EcranAnime(fond, cycles);
+    yield;
     const lettres: LettreDuMenu[] = lettresLogo.lettres.map((l) => {
       const cle = `ecran-titre-${l.fichier.replace(/\.png$/, '')}`;
       return {
@@ -116,12 +129,7 @@ export class MenuScene extends Phaser.Scene {
         image: indexer(lirePixels(cle, l.largeur, l.hauteur), l.largeur, l.hauteur, paletteLogo.palette, false),
       };
     });
-    const fenetre = this.duNoir ? undefined : construireLaFenetre(this);
-    return new RenduDuMenu(
-      ecran,
-      { largeur: lettresLogo.largeur, hauteur: lettresLogo.hauteur, palette: paletteLogo.palette, lettres },
-      fenetre,
-    );
+    return { ecran, logo: { largeur: lettresLogo.largeur, hauteur: lettresLogo.hauteur, palette: paletteLogo.palette, lettres } };
   }
 
   private options() {

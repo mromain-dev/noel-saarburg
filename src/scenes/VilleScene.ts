@@ -6,6 +6,7 @@ import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
 import { Cadence } from '../core/cadence';
 import { PasFixe } from '../core/pasFixe';
+import { type Travail, preparation } from '../core/preparation';
 import { type ImageIndexee, indexer } from '../gfx/cycle';
 import { type CarteDeRelief, carteDeRelief } from '../gfx/lumiere';
 import { ACTIONS, type Action, lireLesActions, memoireNeuve } from '../input/actions';
@@ -17,6 +18,7 @@ import { reprendre } from '../ville/combat';
 import { type EtatDeLaVille, etatDeDepart } from '../ville/etat';
 import { Facades, IMAGES_DE_LA_MARCHE, IMAGES_DE_LA_VILLE, type NomDImage } from '../ville/facades';
 import { FLECHES, actionDuToucher } from '../ville/interface';
+import { CartesDeLumiere } from '../ville/lumiere';
 import { OBJETS, type ObjetDeLaVille, imageDeLIcone } from '../ville/objets';
 import { RenduDeLaVille, habillageDe } from '../ville/rendu';
 import { ouvrirLeBancDuRelief } from './bancDuRelief';
@@ -96,61 +98,13 @@ export class VilleScene extends Phaser.Scene {
     this.surcouche = this.textures.addCanvas('ville', canvas)!;
     this.add.image(0, 0, 'ville').setOrigin(0);
 
-    // Les maisons de la marche et les images de la ville, lues une fois et indexées sur la palette de la marche.
-    const images: Partial<Record<NomDImage, ImageIndexee>> = {};
-    const pixelsDe = (cle: string): ImageData | undefined => {
-      if (!this.textures.exists(cle)) return undefined;
-      const source = this.textures.get(cle).getSourceImage() as HTMLImageElement;
-      const tampon = document.createElement('canvas');
-      tampon.width = source.width;
-      tampon.height = source.height;
-      const tctx = tampon.getContext('2d', { willReadFrequently: true })!;
-      tctx.drawImage(source, 0, 0);
-      return tctx.getImageData(0, 0, source.width, source.height);
-    };
-    const lire = (cle: string, sa: readonly string[] = palette.palette): ImageIndexee | undefined => {
-      const p = pixelsDe(cle);
-      return p && indexer(p.data, p.width, p.height, sa, false);
-    };
-    for (const nom of IMAGES_DE_LA_MARCHE) images[nom] = lire(`marche-${nom}`);
-    for (const nom of IMAGES_DE_LA_VILLE) images[nom] = lire(`ville-${nom}`);
-    // Les cartes de relief dessinées (assets/marche/relief/ et assets/ville/relief/), pour la lumière.
-    const reliefs: Partial<Record<NomDImage, CarteDeRelief>> = {};
-    for (const nom of [...IMAGES_DE_LA_MARCHE, ...IMAGES_DE_LA_VILLE]) {
-      const p = pixelsDe(`relief-${nom}`);
-      if (p) reliefs[nom] = carteDeRelief(p.data, p.width, p.height);
-    }
-    // Les icônes des objets (celles qui manquent sont dessinées par code).
-    const icones: Partial<Record<ObjetDeLaVille, ImageIndexee>> = {};
-    for (const objet of OBJETS) icones[objet] = lire(`ville-${imageDeLIcone(objet)}`);
-    // Les habitants : debout dans la rue (palette de la marche), et en gros plan (chacun sa palette).
-    const enPied: Partial<Record<Habitant, ImageIndexee>> = {};
-    const grosPlans: Partial<Record<Habitant, ImageIndexee>> = {};
-    const yeuxFermes: Partial<Record<Habitant, ImageIndexee>> = {};
-    for (const h of HABITANTS) {
-      enPied[h] = lire(`ville-en-pied-${h}`);
-      const sa = PALETTES_DES_GROS_PLANS[`../../assets/ville/gros-plan-${h}.palette.json`];
-      if (sa) {
-        grosPlans[h] = lire(`ville-gros-plan-${h}`, sa.palette);
-        yeuxFermes[h] = lire(`ville-yeux-fermes-${h}`, sa.palette);
-      }
-    }
-    // Les poses du corbeau, du chien et de la boule de neige (celles qui manquent sont dessinées par code).
-    const lutins: Partial<Record<Pose, ImageIndexee>> = {};
-    for (const pose of POSES) lutins[pose] = lire(`ville-${pose}`);
-    // L'habillage de l'écran : le cadre de bois, les flèches de glace, la jauge (sans lui, l'écran est dessiné par code).
-    const habillage = habillageDe((nom) => lire(`ville-${nom}`));
-    this.rendu = new RenduDeLaVille(new Facades(images, palette.palette, reliefs), palette.palette, { icones, enPied, lutins, habillage });
-    this.renduDuDialogue = new RenduDuDialogue(grosPlans, palette.palette, yeuxFermes);
+    // Tout ce qui demande du calcul : fait d'avance pendant la notice, ou maintenant (src/core/preparation.ts).
+    ({ rendu: this.rendu, dialogue: this.renduDuDialogue, piece: this.renduDeLaPiece } = preparation.recolter('ville', () => this.preparer()));
     // Le banc du relief, seulement avec l'adresse « ?banc » : des interrupteurs par-dessus la ville (src/scenes/bancDuRelief.ts).
     if (new URLSearchParams(window.location.search).has('banc')) {
       const fermer = ouvrirLeBancDuRelief(this.rendu.reglagesDuRelief, () => this.tempsDeLImage, window.location.search);
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, fermer);
     }
-    // La pièce de l'enfant (sa palette à elle) et le chat en peluche (sur la palette de la pièce).
-    const paletteDeLaPiece = PALETTE_DE_LA_PIECE['../../assets/ville/piece.palette.json']?.palette;
-    this.renduDeLaPiece = new RenduDeLaPiece(paletteDeLaPiece ? { piece: lire('ville-piece', paletteDeLaPiece), chat: lire('ville-chat', paletteDeLaPiece), chatYeuxFermes: lire('ville-chat-yeux-fermes', paletteDeLaPiece) } : {}, palette.palette);
-
     // Le clavier se lit par place de touche (AZERTY et QWERTY jouent pareil).
     const bas = (e: KeyboardEvent) => {
       this.touches.add(e.code);
@@ -197,6 +151,77 @@ export class VilleScene extends Phaser.Scene {
     // La nuit, en fondu enchaîné avec la musique d'avant (celle de la bouteille).
     this.suivreLaMusique({ jouer: 'nuit', fondu: FONDUS.entree });
     this.dessiner();
+  }
+
+  /** Ce que la ville calcule avant de s'ouvrir, par morceaux : ses images lues, les ombres, les reliefs, les gros plans, la pièce de l'enfant. */
+  *preparer(): Travail<{ rendu: RenduDeLaVille; dialogue: RenduDuDialogue; piece: RenduDeLaPiece }> {
+    // Les maisons de la marche et les images de la ville, lues une fois et indexées sur la palette de la marche.
+    const images: Partial<Record<NomDImage, ImageIndexee>> = {};
+    const pixelsDe = (cle: string): ImageData | undefined => {
+      if (!this.textures.exists(cle)) return undefined;
+      const source = this.textures.get(cle).getSourceImage() as HTMLImageElement;
+      const tampon = document.createElement('canvas');
+      tampon.width = source.width;
+      tampon.height = source.height;
+      const tctx = tampon.getContext('2d', { willReadFrequently: true })!;
+      tctx.drawImage(source, 0, 0);
+      return tctx.getImageData(0, 0, source.width, source.height);
+    };
+    const lire = (cle: string, sa: readonly string[] = palette.palette): ImageIndexee | undefined => {
+      const p = pixelsDe(cle);
+      return p && indexer(p.data, p.width, p.height, sa, false);
+    };
+    for (const nom of IMAGES_DE_LA_MARCHE) {
+      images[nom] = lire(`marche-${nom}`);
+      yield;
+    }
+    for (const nom of IMAGES_DE_LA_VILLE) {
+      images[nom] = lire(`ville-${nom}`);
+      yield;
+    }
+    // Les cartes de relief dessinées (assets/marche/relief/ et assets/ville/relief/), pour la lumière.
+    const reliefs: Partial<Record<NomDImage, CarteDeRelief>> = {};
+    for (const nom of [...IMAGES_DE_LA_MARCHE, ...IMAGES_DE_LA_VILLE]) {
+      const p = pixelsDe(`relief-${nom}`);
+      if (p) reliefs[nom] = carteDeRelief(p.data, p.width, p.height);
+      yield;
+    }
+    // Les icônes des objets (celles qui manquent sont dessinées par code).
+    const icones: Partial<Record<ObjetDeLaVille, ImageIndexee>> = {};
+    for (const objet of OBJETS) icones[objet] = lire(`ville-${imageDeLIcone(objet)}`);
+    // Les habitants : debout dans la rue (palette de la marche), et en gros plan (chacun sa palette).
+    const enPied: Partial<Record<Habitant, ImageIndexee>> = {};
+    const grosPlans: Partial<Record<Habitant, ImageIndexee>> = {};
+    const yeuxFermes: Partial<Record<Habitant, ImageIndexee>> = {};
+    for (const h of HABITANTS) {
+      yield;
+      enPied[h] = lire(`ville-en-pied-${h}`);
+      yield;
+      const sa = PALETTES_DES_GROS_PLANS[`../../assets/ville/gros-plan-${h}.palette.json`];
+      if (sa) {
+        grosPlans[h] = lire(`ville-gros-plan-${h}`, sa.palette);
+        yield;
+        yeuxFermes[h] = lire(`ville-yeux-fermes-${h}`, sa.palette);
+      }
+    }
+    // Les poses du corbeau, du chien et de la boule de neige (celles qui manquent sont dessinées par code).
+    const lutins: Partial<Record<Pose, ImageIndexee>> = {};
+    yield;
+    for (const pose of POSES) lutins[pose] = lire(`ville-${pose}`);
+    // L'habillage de l'écran : le cadre de bois, les flèches de glace, la jauge (sans lui, l'écran est dessiné par code).
+    yield;
+    const habillage = habillageDe((nom) => lire(`ville-${nom}`));
+    const facades = yield* Facades.parMorceaux(images, palette.palette, reliefs);
+    const cartes = yield* CartesDeLumiere.parMorceaux(facades);
+    yield;
+    const rendu = new RenduDeLaVille(facades, palette.palette, { icones, enPied, lutins, habillage }, { cartes });
+    yield* rendu.tirerLesReliefs();
+    const dialogue = yield* RenduDuDialogue.parMorceaux(grosPlans, palette.palette, yeuxFermes);
+    yield;
+    // La pièce de l'enfant (sa palette à elle) et le chat en peluche (sur la palette de la pièce).
+    const paletteDeLaPiece = PALETTE_DE_LA_PIECE['../../assets/ville/piece.palette.json']?.palette;
+    const piece = new RenduDeLaPiece(paletteDeLaPiece ? { piece: lire('ville-piece', paletteDeLaPiece), chat: lire('ville-chat', paletteDeLaPiece), chatYeuxFermes: lire('ville-chat-yeux-fermes', paletteDeLaPiece) } : {}, palette.palette);
+    return { rendu, dialogue, piece };
   }
 
   /**

@@ -42,39 +42,49 @@ export function indexer(rgba: ArrayLike<number>, largeur: number, hauteur: numbe
   });
   const teintes = palette.map(rgb);
   const registres = new Uint8Array(largeur * hauteur);
-  // La teinte du pixel d'avant et son registre : les aplats se suivent.
-  let derniere = -1;
-  let registreDeLaDerniere = 0;
-  for (let i = 0; i < largeur * hauteur; i++) {
-    if (rgba[i * 4 + 3] < 128) {
-      registres[i] = TRANSPARENT;
-      continue;
-    }
-    const r = rgba[i * 4];
-    const g = rgba[i * 4 + 1];
-    const b = rgba[i * 4 + 2];
-    const cle = (r << 16) | (g << 8) | b;
-    if (cle === derniere) {
-      registres[i] = registreDeLaDerniere;
-      continue;
-    }
+  /** Le registre de la teinte `cle`, celle du pixel i ; hors de la palette, le plus proche, retenu pour les suivants. */
+  const registreDe = (cle: number, i: number): number => {
     let n = numero.get(cle);
-    if (n === undefined) {
-      if (strict) throw new Error(`Couleur hors palette : ${hex(r, g, b)} (pixel ${i % largeur}, ${Math.floor(i / largeur)}).`);
-      let meilleur = Infinity;
-      teintes.forEach((t, k) => {
-        const d = (t[0] - r) ** 2 + (t[1] - g) ** 2 + (t[2] - b) ** 2;
-        if (d < meilleur) {
-          meilleur = d;
-          n = k;
-        }
-      });
-      numero.set(cle, n!);
+    if (n !== undefined) return n;
+    const r = cle >> 16;
+    const g = (cle >> 8) & 255;
+    const b = cle & 255;
+    if (strict) throw new Error(`Couleur hors palette : ${hex(r, g, b)} (pixel ${i % largeur}, ${Math.floor(i / largeur)}).`);
+    let meilleur = Infinity;
+    teintes.forEach((t, k) => {
+      const d = (t[0] - r) ** 2 + (t[1] - g) ** 2 + (t[2] - b) ** 2;
+      if (d < meilleur) {
+        meilleur = d;
+        n = k;
+      }
+    });
+    numero.set(cle, n!);
+    return n!;
+  };
+  const mots = rgba instanceof Uint8ClampedArray || rgba instanceof Uint8Array ? vue32(rgba) : null;
+  if (mots) {
+    // Un pixel lu d'un mot, et une petite table à accès direct devant le dictionnaire : une image n'a que quelques centaines de
+    // teintes, presque toutes y ont leur case à elles. La case 0 ne trompe personne : un mot nul est transparent, déjà écarté.
+    const cles = new Int32Array(4096);
+    const trouves = new Uint8Array(4096);
+    for (let i = 0; i < registres.length; i++) {
+      const mot = mots[i];
+      // L'opacité est dans l'octet du haut : à partir de 128, le mot est négatif.
+      if (mot >= 0) {
+        registres[i] = TRANSPARENT;
+        continue;
+      }
+      const place = Math.imul(mot, 0x9e3779b1) >>> 20;
+      if (cles[place] !== mot) {
+        trouves[place] = registreDe(((mot & 255) << 16) | (mot & 0xff00) | ((mot >> 16) & 255), i);
+        cles[place] = mot;
+      }
+      registres[i] = trouves[place];
     }
-    registres[i] = n!;
-    derniere = cle;
-    registreDeLaDerniere = n!;
+    return { largeur, hauteur, registres, palette };
   }
+  for (let i = 0; i < registres.length; i++)
+    registres[i] = rgba[i * 4 + 3] < 128 ? TRANSPARENT : registreDe((rgba[i * 4] << 16) | (rgba[i * 4 + 1] << 8) | rgba[i * 4 + 2], i);
   return { largeur, hauteur, registres, palette };
 }
 
@@ -142,32 +152,31 @@ export class EcranAnime {
     this.paletteEtendue = etendue;
     this.pasDesCycles = new Int32Array(cycles.length);
     this.teintes = etendue.map(rgb);
-    // La place de départ de chaque registre dans chaque cycle, cherchée une fois par registre (et non à chaque pixel).
-    const departs = cycles.map((c) => {
-      const f = c.couleurs;
-      /** 0 : pas encore cherché ; 1 : une place ; 2 : aucune. */
-      const cherche = new Uint8Array(TRANSPARENT);
-      const places = new Float64Array(TRANSPARENT);
-      return (reg: number): number | undefined => {
-        if (cherche[reg] === 0) {
-          const trouve = typeof f !== 'function' ? f[palette[reg]] : f(...this.teintes[reg]);
-          cherche[reg] = trouve === undefined ? 2 : 1;
-          if (trouve !== undefined) places[reg] = trouve;
-        }
-        return cherche[reg] === 1 ? places[reg] : undefined;
-      };
-    });
+    // Pour chaque registre, les cycles qui reprennent sa teinte et sa place de départ dans chacun, cherchés une fois, à son
+    // premier pixel. Presque aucune teinte ne tourne : la plupart des pixels n'ont rien à demander à personne.
+    const candidats: ({ k: number; depart: number }[] | undefined)[] = [];
+    const chercher = (reg: number) => {
+      const liste: { k: number; depart: number }[] = [];
+      cycles.forEach(({ couleurs: f }, k) => {
+        const depart = typeof f !== 'function' ? f[palette[reg]] : f(...this.teintes[reg]);
+        if (depart !== undefined) liste.push({ k, depart });
+      });
+      return (candidats[reg] = liste);
+    };
     this.cycleDuPixel = new Int8Array(largeur * hauteur).fill(-1);
     this.phase = new Int32Array(largeur * hauteur);
+    if (cycles.length === 0) return;
     for (let y = 0; y < hauteur; y++) {
       for (let x = 0; x < largeur; x++) {
         const i = y * largeur + x;
-        if (registres[i] === TRANSPARENT) continue;
+        const reg = registres[i];
+        if (reg === TRANSPARENT) continue;
+        const liste = candidats[reg] ?? chercher(reg);
         // Le premier cycle qui reprend le pixel l'emporte.
-        for (let k = 0; k < cycles.length; k++) {
+        for (let n = 0; n < liste.length; n++) {
+          const { k, depart } = liste[n];
           const c = cycles[k];
-          const depart = departs[k](registres[i]);
-          if (depart === undefined || !c.zone(x, y)) continue;
+          if (!c.zone(x, y)) continue;
           this.cycleDuPixel[i] = k;
           this.phase[i] = depart + Math.round(c.decalage?.(x, y) ?? 0);
           break;

@@ -110,17 +110,21 @@ describe('le givre', () => {
         givre.poser(image, 320, niveau, { t: 3, force: 0 }, null);
         let translucides = 0;
         let givres = 0;
+        // Les écarts se comptent, et se vérifient à la fin : un `expect` par pixel prendrait sept secondes.
+        let horsDuVerre = 0;
+        let trousDansLaFrange = 0;
         for (let y = 0; y < H; y++)
           for (let x = 0; x < 320; x++) {
             const pose = image[y * 320 + x] !== 0;
             const etat = dansRect(c, x, y) ? etatGivre(c, x, y, niveau) : SANS;
-            if (etat === SANS) expect(pose).toBe(false);
-            else if (etat === BORD) expect(pose).toBe(true);
+            if (etat === SANS) horsDuVerre += pose ? 1 : 0;
+            else if (etat === BORD) trousDansLaFrange += pose ? 0 : 1;
             else {
               givres++;
               if (!pose) translucides++;
             }
           }
+        expect([horsDuVerre, trousDansLaFrange]).toEqual([0, 0]);
         if (niveau >= 0.5) expect(givres).toBeGreaterThan(200);
         if (niveau === 0.5) expect(translucides / givres).toBeGreaterThan(0.1);
       }

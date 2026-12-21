@@ -6,6 +6,7 @@ import { bayer, rgb } from '../gfx/palette';
 import { Cadence } from '../core/cadence';
 import { PasFixe } from '../core/pasFixe';
 import { partir } from './partir';
+import { annoncerLEcran } from './preparer';
 import { indexer } from '../gfx/cycle';
 import { pollPads } from '../input/gamepad';
 import { tempsDImpact } from '../titre/lettres';
@@ -122,6 +123,8 @@ export class TitreScene extends Phaser.Scene {
     // Dans un jeu : si le son tourne déjà (l'intro qui repasse), ou pour les essais automatiques, on part tout de suite.
     const essai = new URLSearchParams(window.location.search).has('test');
     if (this.suite && (essai || audio.sortie?.ctx.state === 'running')) this.lancer();
+    // Dans un jeu, l'écran qui suit se prépare pendant le logo (src/core/preparation.ts).
+    annoncerLEcran(this, this.suite);
     this.dessiner();
   }
 

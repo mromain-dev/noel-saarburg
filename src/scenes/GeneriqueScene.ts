@@ -4,12 +4,13 @@ import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
 import { Cadence } from '../core/cadence';
 import { PasFixe } from '../core/pasFixe';
+import { type Travail, preparation } from '../core/preparation';
 import { BLOCS } from '../generique/credits';
 import { IMAGES_DU_DEFILE } from '../generique/defile';
 import { type EtatDuGenerique, appuyer, avancerLeGenerique, etatDuGenerique, fini, recaler } from '../generique/generique';
 import { miseEnPage } from '../generique/mise';
 import { DEBUT_DU_MONTAGE, MORCEAU_DU_GENERIQUE, motifDeLaBande, tempsDeLaMesure } from '../generique/musique';
-import { type ImageDuGenerique, RenduDuGenerique, bandeDuGenerique } from '../generique/rendu';
+import { type ImageDuGenerique, RenduDuGenerique, bandeParMorceaux } from '../generique/rendu';
 import { pollPads } from '../input/gamepad';
 import { partir } from './partir';
 
@@ -57,27 +58,8 @@ export class GeneriqueScene extends Phaser.Scene {
     // Un bouton encore enfoncé en arrivant ne compte pas : il faut le relâcher.
     this.padAvant = true;
 
-    // Les images, lues une fois.
-    const images = new Map<string, ImageDuGenerique>();
-    for (const cle of BLOCS.flatMap((b) => [b.capture, b.photo])) {
-      const image = this.lire(`generique-${cle}`);
-      if (image) images.set(cle, image);
-    }
-    const mise = miseEnPage((cle) => images.get(cle) ?? null);
-    // La planche des vignettes du mur des jeux, à la fin (src/generique/mur.ts).
-    const planche = this.lire('generique-mur');
-    // Les images du défilé, chargées avec le reste du jeu (src/generique/defile.ts).
-    const defile = new Map<string, ImageDuGenerique>();
-    for (const cle of IMAGES_DU_DEFILE) {
-      const image = this.lire(cle);
-      if (image) defile.set(cle, image);
-    }
-    this.rendu = new RenduDuGenerique(
-      bandeDuGenerique(mise, (cle) => images.get(cle) ?? null),
-      mise.milieuDuStudio,
-      planche,
-      (cle) => defile.get(cle) ?? null,
-    );
+    // Les images : lues d'avance pendant la séquence de la fin, ou maintenant (src/core/preparation.ts).
+    this.rendu = preparation.recolter('generique', () => this.preparer());
 
     const canvas = document.createElement('canvas');
     canvas.width = W;
@@ -97,6 +79,31 @@ export class GeneriqueScene extends Phaser.Scene {
 
     this.lancerLeSon();
     this.dessiner();
+  }
+
+  /** Ce que le générique calcule avant de s'ouvrir, par morceaux : ses images, puis sa bande. */
+  *preparer(): Travail<RenduDuGenerique> {
+    const images = new Map<string, ImageDuGenerique>();
+    for (const cle of BLOCS.flatMap((b) => [b.capture, b.photo])) {
+      const image = this.lire(`generique-${cle}`);
+      if (image) images.set(cle, image);
+      yield;
+    }
+    const mise = miseEnPage((cle) => images.get(cle) ?? null);
+    yield;
+    // La planche des vignettes du mur des jeux, à la fin (src/generique/mur.ts).
+    const planche = this.lire('generique-mur');
+    yield;
+    // Les images du défilé, chargées avec le reste du jeu (src/generique/defile.ts).
+    const defile = new Map<string, ImageDuGenerique>();
+    for (const cle of IMAGES_DU_DEFILE) {
+      const image = this.lire(cle);
+      if (image) defile.set(cle, image);
+      yield;
+    }
+    const bande = yield* bandeParMorceaux(mise, (cle) => images.get(cle) ?? null);
+    yield;
+    return new RenduDuGenerique(bande, mise.milieuDuStudio, planche, (cle) => defile.get(cle) ?? null);
   }
 
   /** Les pixels d'une image chargée, ou rien si elle manque. */

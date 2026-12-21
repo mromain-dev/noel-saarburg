@@ -34,8 +34,6 @@ import {
   PETER_TOILE,
   type PoseDuDinoDessinee,
   type PosesDesOmbres,
-  type PosesDePeter,
-  type PosesDuDino,
   RAYON_DE_LA_BULLE,
   Teintes,
   type Toile,
@@ -300,22 +298,40 @@ function iconeReduite(image: ImageIndexee): Icone {
   return { l, h, px };
 }
 
+/** Des valeurs calculées à leur première lecture, puis gardées. */
+function tard<T extends Record<string, () => unknown>>(faire: T): { readonly [K in keyof T]: ReturnType<T[K]> } {
+  const o = {} as { [K in keyof T]: ReturnType<T[K]> };
+  for (const cle of Object.keys(faire) as (keyof T)[])
+    Object.defineProperty(o, cle, {
+      configurable: true,
+      get: () => {
+        const value = faire[cle]();
+        Object.defineProperty(o, cle, { value });
+        return value;
+      },
+    });
+  return o;
+}
+
 export class RenduDeLaPlaine {
-  private readonly montagnes: Bande = montagnes();
-  private readonly collines: Bande = collines();
-  private readonly sapins: Bande = sapinsLointains();
-  private readonly avant: Bande = premierPlan();
-  private readonly sol: Bande[] = sol();
+  /** Les dessins faits par code : ils ne se font que si l'image qui les remplace manque (ou avec `?dessins`). */
+  private readonly dessins = tard({
+    montagnes,
+    collines,
+    sapins: sapinsLointains,
+    avant: premierPlan,
+    sol,
+    puits,
+    ruines,
+    foret,
+    chalet,
+    dino: posesDuDino,
+    peter: posesDePeter,
+    bonhomme,
+    tas: tasDeNeige,
+  });
   private nuages: Nuages[] = nuages();
-  private readonly puits: Toile = puits();
-  private readonly ruines: Toile = ruines();
-  private readonly foret: Toile = foret();
-  private readonly chalet: Toile = chalet();
-  private readonly dino: PosesDuDino = posesDuDino();
-  private readonly peter: PosesDePeter = posesDePeter();
-  private ombres: PosesDesOmbres = posesDesOmbres();
-  private readonly bonhomme: Toile = bonhomme();
-  private readonly tas: Toile = tasDeNeige();
+  private readonly ombres: PosesDesOmbres;
   private readonly icone: Icone;
 
   private readonly teintes = {
@@ -384,7 +400,7 @@ export class RenduDeLaPlaine {
     ombresEnImages: PosesDesOmbres | null = null,
     private readonly bonhommeEnImages: BonhommeEnImages | null = null,
   ) {
-    if (ombresEnImages) this.ombres = ombresEnImages;
+    this.ombres = ombresEnImages ?? posesDesOmbres();
     if (this.decor) {
       const l = this.decor.collines.l;
       this.caleDesCollines = (((Math.round(l * 0.9) - LOINTAIN.ruines) % l) + l) % l;
@@ -536,24 +552,24 @@ export class RenduDeLaPlaine {
       pixels.fill(tsol[9], (LIGNES.horizon + 4) * W, H * W);
       for (let i = 0; i < d.herbe.length; i++) this.poserEnBande(pixels, d.herbe[i], heure, IMAGES.herbe[i], decalage(c, LANIERES[i].vitesse));
     } else {
-      poserUneBande(pixels, this.montagnes, decalage(c, PARALLAXE.montagnes), this.teintes.montagnes.teinter(heure));
+      poserUneBande(pixels, this.dessins.montagnes, decalage(c, PARALLAXE.montagnes), this.teintes.montagnes.teinter(heure));
       const tc = this.teintes.collines.teinter(heure);
-      poserUneBande(pixels, this.collines, oc, tc);
-      this.poser(pixels, this.ruines, tc, LOINTAIN.ruines - oc, this.piedDesRuines - this.ruines.h, false);
+      poserUneBande(pixels, this.dessins.collines, oc, tc);
+      this.poser(pixels, this.dessins.ruines, tc, LOINTAIN.ruines - oc, this.piedDesRuines - this.dessins.ruines.h, false);
       const ts = this.teintes.sapins.teinter(heure);
-      poserUneBande(pixels, this.sapins, os, ts);
-      this.poser(pixels, this.foret, ts, LOINTAIN.foret - os, LIGNES.sapins - this.foret.h, false);
+      poserUneBande(pixels, this.dessins.sapins, os, ts);
+      this.poser(pixels, this.dessins.foret, ts, LOINTAIN.foret - os, LIGNES.sapins - this.dessins.foret.h, false);
       const chaletX = LOINTAIN.chalet - os;
-      const chaletY = LIGNES.sapins + 2 - this.chalet.h;
-      this.poser(pixels, this.chalet, ts, chaletX, chaletY, false);
-      if (chaletX < W + 24 && chaletX + this.chalet.l > -24) {
+      const chaletY = LIGNES.sapins + 2 - this.dessins.chalet.h;
+      this.poser(pixels, this.dessins.chalet, ts, chaletX, chaletY, false);
+      if (chaletX < W + 24 && chaletX + this.dessins.chalet.l > -24) {
         const lueurChalet = 210 + Math.round(35 * Math.sin(e.pas * 0.06));
         for (let i = 0; i < FENETRES_CHALET_DESSIN.length; i++) {
           const f = FENETRES_CHALET_DESSIN[i];
           this.lueur(pixels, chaletX + f[0], chaletY + f[1], 18, FIXES.lanterne, lueurChalet);
         }
       }
-      poserLeSol(pixels, this.sol, c, tsol);
+      poserLeSol(pixels, this.dessins.sol, c, tsol);
     }
 
     // Les puits au bord du chemin, et la lueur de leur lanterne, qui baisse quand le jour vient.
@@ -579,7 +595,7 @@ export class RenduDeLaPlaine {
         const px = PUITS[i] - cp + CENTRE - PUITS_TOILE.x;
         if (px > W + 30 || px < -PUITS_TOILE.l - 30) continue;
         const py = PIED_DES_PUITS - PUITS_TOILE.h + 1;
-        this.poser(pixels, this.puits, tp, px, py, false);
+        this.poser(pixels, this.dessins.puits, tp, px, py, false);
         this.lueur(pixels, px + PUITS_TOILE.lx, py + PUITS_TOILE.ly, 26, FIXES.lanterne, force);
         // La flamme reste claire au milieu de sa lueur.
         for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) this.point(pixels, px + PUITS_TOILE.lx + x, py + PUITS_TOILE.ly + y, tp[9]);
@@ -619,10 +635,10 @@ export class RenduDeLaPlaine {
         this.poserEnCouleurs(pixels, bi.tas, teinter(bi.tas, heure), cx - (bi.tas.l >> 1), LIGNES.ombres - bi.tas.h + 1, false);
         if (bh.ecoule < DEFAIRE) this.poserEnNeigeEnCouleurs(pixels, bi.debout, teinter(bi.debout, heure), cx - (bi.debout.l >> 1), LIGNES.ombres - bi.debout.h + 1, seuil, 3);
       }
-    } else if (bh.etat === 'debout') this.poser(pixels, this.bonhomme, tb, bx, by, false);
+    } else if (bh.etat === 'debout') this.poser(pixels, this.dessins.bonhomme, tb, bx, by, false);
     else {
-      this.poser(pixels, this.tas, tb, bx, by, false);
-      if (bh.ecoule < DEFAIRE) this.poserEnNeige(pixels, this.bonhomme, tb, bx, by, false, Math.floor((bh.ecoule * 256) / DEFAIRE), 3);
+      this.poser(pixels, this.dessins.tas, tb, bx, by, false);
+      if (bh.ecoule < DEFAIRE) this.poserEnNeige(pixels, this.dessins.bonhomme, tb, bx, by, false, Math.floor((bh.ecoule * 256) / DEFAIRE), 3);
     }
 
     this.dessinerLeDino(pixels, heure);
@@ -642,7 +658,7 @@ export class RenduDeLaPlaine {
       const tcr = teinter(d.crayons, heure);
       for (let i = 0; i < a.crayons.length; i++) this.poserAuPremierPlan(pixels, d.crayons, tcr, a.crayons[i] - oa, a.pied - d.crayons.h);
       for (let i = 0; i < a.herbes.length; i++) this.poserAuPremierPlan(pixels, d.herbes, th, a.herbes[i] - oa, a.pied - d.herbes.h);
-    } else poserUneBande(pixels, this.avant, decalage(c, PARALLAXE.avant), this.teintes.avant.teinter(heure));
+    } else poserUneBande(pixels, this.dessins.avant, decalage(c, PARALLAXE.avant), this.teintes.avant.teinter(heure));
 
     // La neige qui tombe, couche de devant (plan 2, cristaux), devant les personnages et le premier plan.
     if (neigePresence > 0) this.dessinerLaNeige(pixels, 1, neigePresence, c, pas256);
@@ -990,7 +1006,7 @@ export class RenduDeLaPlaine {
       this.poserEnCouleurs(pixels, pose, teinter(pose, heure), x0, y0, false);
       this.poserLaBulle(pixels, pose, x0 + tremble, y0, bord, dedans);
     } else {
-      const pose = this.poseDuDino<PoseDuDinoDessinee>(this.dino);
+      const pose = this.poseDuDino<PoseDuDinoDessinee>(this.dessins.dino);
       const x0 = CENTRE - DINO_TOILE.x;
       const y0 = LIGNES.dino - (DINO_TOILE.h - 1);
       cx = x0 + pose.bulleX + tremble;
@@ -1133,7 +1149,7 @@ export class RenduDeLaPlaine {
       this.poserEnCouleurs(pixels, im, teinter(im, heure), x0, y0, miroir);
       return;
     }
-    const poses = this.peter;
+    const poses = this.dessins.peter;
     let t: Toile;
     switch (p.pose) {
       case 'debout':

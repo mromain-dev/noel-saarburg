@@ -14,6 +14,7 @@
  * Tous les dessins regardent vers la droite, sauf les ombres et leurs corbeaux, qui viennent de la droite.
  */
 
+import { type Travail, dUnTrait } from '../../core/preparation';
 import { H } from '../../config';
 import { melange, pasDuHasard } from '../../core/hasard';
 import { rgb } from '../../gfx/palette';
@@ -607,22 +608,28 @@ export interface DecorDuVol {
 
 /** Fait tout le décor, une fois. La sortie et la Sarre partagent leurs bandes : le décor continue. */
 export function decorDuVol(): DecorDuVol {
-  const hauts = nuagesHauts();
-  const collines = collinesEtChateau();
-  const lesToits = toits();
-  const leQuai = quai();
-  const laSarre = riviere();
-  return {
-    sortie: [hauts, collines, lesToits, leQuai, laSarre, sortie()],
-    sarre: [hauts, collines, lesToits, leQuai, laSarre],
-    sapins: [montagnes(), nuagesBas(), foret(), grandsSapins()],
-    ciel: [
-      nueesDuMatin(),
-      merDeNuages('mer-loin', 512, 46, 164, 0.15, 91, 36, ['#7a6aa8', '#a07ab8', '#e8a8c0']),
-      merDeNuages('mer-milieu', 640, 52, 186, 0.35, 92, 48, ['#8a78b4', '#b48ac4', '#f4c0c8']),
-      merDeNuages('mer-pres', 640, 60, 206, 0.7, 93, 64, ['#9a88c0', '#c8a0cc', '#ffd8d0']),
-    ],
+  return dUnTrait(decorParMorceaux());
+}
+
+/** Le même, une bande à la fois : le vol se prépare pendant la notice (src/core/preparation.ts). */
+export function* decorParMorceaux(): Travail<DecorDuVol> {
+  const faire = function* (bandes: readonly (() => Bande)[]): Travail<Bande[]> {
+    const faites: Bande[] = [];
+    for (const bande of bandes) {
+      faites.push(bande());
+      yield;
+    }
+    return faites;
   };
+  const ville = yield* faire([nuagesHauts, collinesEtChateau, toits, quai, riviere, sortie]);
+  const sapins = yield* faire([montagnes, nuagesBas, foret, grandsSapins]);
+  const ciel = yield* faire([
+    nueesDuMatin,
+    () => merDeNuages('mer-loin', 512, 46, 164, 0.15, 91, 36, ['#7a6aa8', '#a07ab8', '#e8a8c0']),
+    () => merDeNuages('mer-milieu', 640, 52, 186, 0.35, 92, 48, ['#8a78b4', '#b48ac4', '#f4c0c8']),
+    () => merDeNuages('mer-pres', 640, 60, 206, 0.7, 93, 64, ['#9a88c0', '#c8a0cc', '#ffd8d0']),
+  ]);
+  return { sortie: ville, sarre: ville.slice(0, 5), sapins, ciel };
 }
 
 // ---------- Le premier plan : ce qui passe devant la navette ----------

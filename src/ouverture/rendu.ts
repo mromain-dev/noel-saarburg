@@ -1,10 +1,11 @@
+import { type Travail, dUnTrait } from '../core/preparation';
 import { H, W } from '../config';
 import type { Copper } from '../gfx/copper';
-import type { EcranAnime } from '../gfx/cycle';
+import type { EcranAnime, ImageIndexee } from '../gfx/cycle';
 import { rgb } from '../gfx/palette';
 import { vue32 } from '../gfx/tampon';
 import { COULEURS_CADRE, cadreDeLaFenetre } from './cadre';
-import { CARREAUX, CARREAU_CENTRAL, carreauxDesCotes, dansRect } from './carreaux';
+import { CARREAUX, type Carreau, CARREAU_CENTRAL, carreauxDesCotes, dansRect } from './carreaux';
 import { FENETRES_DE_LA_VILLE, type FenetresDeLaVille, copperDeLaFenetre, masqueDuCiel } from './cycles';
 import { GIVRE_BLANC, GIVRE_CLAIR, bruit, clair } from './givre';
 import { GivreDuCarreau, TRAME, enUnMot } from './givreDuCarreau';
@@ -112,6 +113,41 @@ function boisDe(largeur: number): Int32Array {
   return bois;
 }
 
+/** Ce qui ne bouge pas dans la fenêtre : le bois et les tables du givre, au centre et sur les côtés (quand le décor est plus large), le ciel, le garçon, ses reflets. */
+export interface PartsDeLaFenetre {
+  centre: { cadre: Int32Array; givre: readonly GivreDuCarreau[] };
+  cotes: { cadre: Int32Array; givre: readonly GivreDuCarreau[] } | null;
+  ciel: Uint8Array;
+  garcon: CalquePret;
+  reflets: readonly CalquePret[];
+}
+
+/** Ces parts, faites par morceaux, un carreau ou un calque à la fois : la fenêtre se prépare pendant la montée (src/core/preparation.ts). */
+export function* partsDeLaFenetre(decor: ImageIndexee, garcon: Calque, reflets: readonly Calque[]): Travail<PartsDeLaFenetre> {
+  const faire = function* (largeur: number, carreaux: readonly Carreau[]) {
+    const cadre = boisDe(largeur);
+    const givre: GivreDuCarreau[] = [];
+    for (const c of carreaux) {
+      yield;
+      givre.push(new GivreDuCarreau(c));
+    }
+    yield;
+    return { cadre, givre };
+  };
+  const centre = yield* faire(LARGEUR, CARREAUX);
+  const cotes = decor.largeur > LARGEUR ? yield* faire(decor.largeur, carreauxDesCotes(decor.largeur)) : null;
+  const ciel = masqueDuCiel(decor);
+  yield;
+  // Le garçon se voit partout ; ses reflets, sur le verre seulement.
+  const garconPret = preparer(garcon, () => true, () => 1);
+  const refletsPrets: CalquePret[] = [];
+  for (const c of reflets) {
+    yield;
+    refletsPrets.push(preparer(c, (x, y) => centre.cadre[y * LARGEUR + x] === 0, opaciteDuReflet));
+  }
+  return { centre, cotes, ciel, garcon: garconPret, reflets: refletsPrets };
+}
+
 /**
  * L'image se compose dans un tampon à elle, un pixel de 32 bits à la fois (src/gfx/tampon.ts), puis se recopie dans celui de l'écran.
  * Ce qui ne bouge pas est calculé à la construction : le bois, la fenêtre vue du dehors, les tables du givre, les calques.
@@ -140,8 +176,8 @@ export class RenduDeLaFenetre {
   private readonly copie = new Int32Array(LARGEUR * H);
   private readonly ligne = new Int32Array(LARGEUR);
   /** Le bois de la fenêtre centrale, dessiné par le jeu : la teinte de chaque pixel, 0 sur le verre. */
-  private readonly cadre = boisDe(LARGEUR);
-  private readonly givre = CARREAUX.map((c) => new GivreDuCarreau(c));
+  private readonly cadre: Int32Array;
+  private readonly givre: readonly GivreDuCarreau[];
   private readonly garconPret: CalquePret;
   private readonly refletsPrets: readonly CalquePret[];
   /** Le décor et les carreaux des côtés, quand le décor fait plus de 320 de large (456 × 256). */
@@ -155,20 +191,23 @@ export class RenduDeLaFenetre {
     readonly garcon: Calque,
     readonly reflets: readonly Calque[],
     readonly fenetres: FenetresDeLaVille,
+    /** Ce qui ne bouge pas, si c'est déjà fait (`partsDeLaFenetre`, par morceaux). */
+    prets: PartsDeLaFenetre = dUnTrait(partsDeLaFenetre(decor.image, garcon, reflets)),
   ) {
-    const gw = decor.image.largeur;
-    if (gw > LARGEUR) {
-      const image = new Int32Array(gw * H);
-      this.cotes = { image, octets: new Uint8Array(image.buffer), cadre: boisDe(gw), givre: carreauxDesCotes(gw).map((c) => new GivreDuCarreau(c)) };
+    this.cadre = prets.centre.cadre;
+    this.givre = prets.centre.givre;
+    if (prets.cotes) {
+      const image = new Int32Array(decor.image.largeur * H);
+      this.cotes = { image, octets: new Uint8Array(image.buffer), ...prets.cotes };
     }
     this.copper = copperDeLaFenetre(palette);
-    this.ciel = masqueDuCiel(decor.image);
+    this.ciel = prets.ciel;
     this.eteinte = enUnMot(rgb(FENETRES_DE_LA_VILLE.eteinte));
     const pixels = pixelsDuTitre();
     this.titre = { places: Int32Array.from(pixels, (p) => p.y * LARGEUR + p.x), ordres: Float32Array.from(pixels, (p) => p.ordre) };
     this.main = Int32Array.from(EMPREINTE.forme.flatMap((ligne, j) => [...ligne].flatMap((k, i) => (k === 'x' ? [(EMPREINTE.y + j) * LARGEUR + EMPREINTE.x + i] : []))));
-    this.garconPret = preparer(garcon, () => true, () => 1);
-    this.refletsPrets = reflets.map((c) => preparer(c, (x, y) => this.surLeVerre(x, y), opaciteDuReflet));
+    this.garconPret = prets.garcon;
+    this.refletsPrets = prets.reflets;
   }
 
   pas(): void {

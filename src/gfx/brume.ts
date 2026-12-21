@@ -118,18 +118,24 @@ function champ(graine: number): Float32Array {
     const taille = CASE >> o;
     const nx = CL / taille;
     const ny = CH / taille;
+    // Le hasard aux coins des cases : quelques centaines de tirages, au lieu de quatre par point.
+    const coins = Float64Array.from({ length: nx * ny }, (_, i) => hasard2(i % nx, Math.floor(i / nx), graine * 3 + o));
     for (let y = 0; y < CH; y++) {
       const iy = Math.floor(y / taille);
       const fy = y / taille - iy;
       const v = fy * fy * (3 - 2 * fy);
-      for (let x = 0; x < CL; x++) {
-        const ix = Math.floor(x / taille);
-        const fx = x / taille - ix;
-        const u = fx * fx * (3 - 2 * fx);
-        const g = graine * 3 + o;
-        const haut = hasard2(ix, iy, g) * (1 - u) + hasard2((ix + 1) % nx, iy, g) * u;
-        const bas = hasard2(ix, (iy + 1) % ny, g) * (1 - u) + hasard2((ix + 1) % nx, (iy + 1) % ny, g) * u;
-        c[y * CL + x] += ((haut * (1 - v) + bas * v) * poids) / 0.875;
+      const dessus = iy * nx;
+      const dessous = ((iy + 1) % ny) * nx;
+      for (let ix = 0, x = 0; ix < nx; ix++) {
+        const suivant = (ix + 1) % nx;
+        const [hautG, hautD, basG, basD] = [coins[dessus + ix], coins[dessus + suivant], coins[dessous + ix], coins[dessous + suivant]];
+        for (let k = 0; k < taille; k++, x++) {
+          const fx = k / taille;
+          const u = fx * fx * (3 - 2 * fx);
+          const haut = hautG * (1 - u) + hautD * u;
+          const bas = basG * (1 - u) + basD * u;
+          c[y * CL + x] += ((haut * (1 - v) + bas * v) * poids) / 0.875;
+        }
       }
     }
   }
