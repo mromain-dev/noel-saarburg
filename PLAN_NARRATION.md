@@ -135,23 +135,26 @@ Le gel reste le 24 décembre : après lui, seule une correction qui bloque le je
 **La règle de sûreté ne change pas** : chaque lot fusionné laisse un jeu entier. Une séquence pas prête n'est pas branchée : le jeu garde le regard d'aujourd'hui et le générique.
 Un lot qui déborde le 24 passe en janvier, sans rien casser.
 
-## 8. Les messages pour Antigravity
+## 8. Le message pour Antigravity
 
-À copier tels quels pour ouvrir chaque session.
+Décidé par Mathieu le 21 décembre 2026, pour économiser le quota : **une seule session, deux temps**. D'abord toutes les images, livrées dans `main`. Ensuite les séquences animées, livrées dans `main`.
+Les deux messages séparés (une session par piste) restent possibles : il suffit de couper celui-ci à « Temps 2 ».
 
-**Session G (graphismes)** :
+À copier tel quel :
 
-> Lis `CLAUDE.md`, puis `PLAN_NARRATION.md` et `docs/sequences.md`. Tu fais la piste G, lot par lot, en commençant par G1.
-> Pour chaque image du storyboard : écris son prompt dans une partie neuve de `docs/prompts-gemini.md`, génère-la, range la source dans `assets/sources/sequences/`, convertis-la dans `assets/sequences/<séquence>/` au nom donné par le storyboard.
-> Le style : les intros de l'Amiga (Wolfchild, Premiere, Lionheart) : une grande image peinte, des couleurs éclatantes, un cadrage de cinéma, peu de détails inutiles. La chambre et le chat gardent le dessin de `assets/chambre/` et de `assets/ville/`.
-> Tu ne touches à aucun fichier de `src/`. Un commit par image ou par planche. Vérifie chaque image à la taille du jeu.
-
-**Session P (programmation)** :
-
-> Lis `CLAUDE.md`, `docs/moteur.md`, puis `PLAN_NARRATION.md` (partie 4) et `docs/sequences.md`. Tu fais la piste P, lot par lot, en commençant par P1.
-> Le moteur vit dans `src/sequence/`, sans Phaser, testé ; l'écran `SequenceScene` est mince. Le modèle : `src/passage/` et `src/bouteille/`. Réutilise `src/gfx/` et `src/vectoriel/` : n'écris pas un second moteur de cycles, de police ou de lutins.
-> N'attends jamais une image : chaque plan a son dessin de remplacement. Les textes des séquences sont écrits par la piste E : reprends-les de `docs/sequences.md` sans les changer.
-> Après chaque changement : `npm run typecheck`, `npm test`, `npm run build`, puis une capture de l'écran. Une séquence n'entre dans `SCENES` que si elle se joue jusqu'au bout au clavier, à la manette et au doigt.
+> Lis `CLAUDE.md`, puis `PLAN_NARRATION.md` et `docs/sequences.md`. Tu fais les pistes G puis P, dans cet ordre, seul.
+>
+> **Temps 1 : les images (piste G).** Fais les lots G1, G2, G3, G4, dans cet ordre. G5 attend.
+> Pour chaque image du storyboard : écris son prompt dans une partie neuve de `docs/prompts-gemini.md`, génère-la, range la source dans `assets/sources/sequences/`, convertis-la dans `assets/sequences/<séquence>/` au nom et à la taille donnés par le storyboard.
+> Le style : les intros de l'Amiga (Wolfchild, Premiere, Lionheart) : une grande image peinte, des couleurs éclatantes, un cadrage de cinéma. La chambre, le chat et le poste gardent le dessin de `assets/chambre/` et de `assets/ville/`. Le poste a partout le même dessin. Le chat ne fait jamais peur.
+> Économise le quota : une seule génération par image, une planche plutôt que plusieurs images quand c'est possible. Ne régénère que si l'image est fausse (sujet, cadrage), pas pour un détail : note le détail dans le commit. Si le quota bloque, arrête-toi et écris dans `PLAN_NARRATION.md` ce qui manque, avec le prompt prêt à copier.
+> Pendant ce temps, tu ne touches à aucun fichier de `src/`. Un commit par lot. Vérifie chaque image à la taille du jeu. **À la fin de chaque lot, fusionne dans `main` et pousse.** Note l'état du lot dans le tableau de la partie 6.
+>
+> **Temps 2 : les séquences (piste P).** Seulement quand G1 à G4 sont dans `main`. Fais les lots P1, P2, P3, P4, dans cet ordre.
+> Lis d'abord `docs/moteur.md`. Le moteur vit dans `src/sequence/`, sans Phaser, testé ; l'écran `SequenceScene` est mince. Le modèle : `src/passage/` et `src/bouteille/`. Réutilise `src/gfx/` et `src/vectoriel/` : n'écris pas un second moteur de cycles, de police ou de lutins.
+> Chaque plan garde un dessin de remplacement fait par code, pour une image absente. Les textes des séquences et la seconde lettre sont dans `docs/sequences.md` : reprends-les sans les changer. Les lignes du chat ont une autre couleur que celles de l'enfant.
+> Après chaque changement : `npm run typecheck`, `npm test`, `npm run build`, puis une capture de l'écran. Une séquence n'entre dans `SCENES` que si elle se joue jusqu'au bout au clavier, à la manette et au doigt. **À la fin de chaque lot, fusionne dans `main` et pousse.** Le jeu doit rester entier après chaque fusion.
+> Ne touche pas à l'intro, à la bouteille ni aux lignes du poste : une autre session s'en occupe (lots E2 et E3).
 
 ## 9. Les règles de ce chantier
 
