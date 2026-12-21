@@ -241,7 +241,7 @@ async function jouer(adresse: string, appareil: string): Promise<void> {
       await page.waitForTimeout(1000);
     }
   }
-  const attendus = ['ville', 'route-1', 'route-2', 'route-3', 'etangs', 'route-4', 'plaine', 'route-5', 'evasion', 'generique'];
+  const attendus = ['ville', 'route-1', 'etangs', 'route-4', 'plaine', 'route-5', 'evasion', 'generique'];
   for (const a of attendus) if (!vus.has(a)) noter(`l'écran ${a} n'a pas été vu`);
   await navigateur.close();
 }

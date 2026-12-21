@@ -73,6 +73,7 @@ Décidé par Mathieu le 6 décembre 2026. Le fil : [progression.md](progression.
 | 4 (1996) | La plaine ([plaine.md](plaine.md)) |
 | 5 (1986) | L'évasion ([evasion.md](evasion.md)), puis le parc ([parc.md](parc.md)) |
 
+- **Le 21 décembre 2026 : une seule étape avant chaque épreuve.** Les étapes 2 et 3 sont mises de côté tant que le relais et le chalet n'ont pas leur écran ([progression.md](progression.md)). Dans le fil : l'étape 1, les étangs, l'étape 4, la plaine, l'étape 5, l'évasion.
 - **Ce qui ne change pas** : chaque étape a déjà son propre temps, sa suite de météo tirée de la graine, sa voiture. Une épreuve pas encore programmée est sautée : l'année recule dans l'éclat, comme avant.
 - **Perdre** sur la route fait reprendre l'étape en cours, pas l'épreuve d'avant.
 - **La fin de l'étape 5** ne mène plus à la chambre : la lucarne s'allume, le noir, la cloche, puis l'évasion.

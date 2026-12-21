@@ -26,9 +26,18 @@ export const SCENES: Readonly<Record<Halte, string | null>> = {
   fin: 'sequence',
 };
 
-/** Cette halte a-t-elle son écran ? */
+/**
+ * Les étapes de la route mises de côté (Mathieu, le 21 décembre 2026) : tant qu'une épreuve manque, deux ou trois
+ * étapes se suivaient, et c'était trop long. Une seule étape avant chaque épreuve : la forêt (2026) avant les étangs,
+ * la tempête (1996) avant la plaine, la vallée (1986) avant le vol. La nuit (2016) et le brouillard (2006) attendent
+ * le relais et le chalet : quand une de ces épreuves a son écran, retirer d'ici l'étape qui la précède.
+ * Elles restent dans la course d'une traite (`#route`).
+ */
+export const EN_RESERVE: readonly Halte[] = ['route-2', 'route-3'];
+
+/** Cette halte se joue-t-elle dans le fil ? Elle a son écran, et n'est pas mise de côté. */
 export function existe(halte: Halte): boolean {
-  return SCENES[halte] !== null;
+  return SCENES[halte] !== null && !EN_RESERVE.includes(halte);
 }
 
 /** Démarre l'écran d'une halte. Pour la route : l'étape voulue, une seule (le lot 2 s'y arrêtera). */
