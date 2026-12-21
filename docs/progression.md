@@ -103,6 +103,7 @@ Entre une étape de la route et son épreuve :
 
 - **La défaite** dans une épreuve : l'écran « Guru Meditation » ([defaite.md](defaite.md)), puis on reprend l'épreuve à son dernier point de passage. Jamais la route.
 - **La défaite sur la route** : on reprend l'étape en cours, pas l'épreuve d'avant.
+- **Une seule étape de route à la fois** (Mathieu, le 21 décembre 2026, après avoir joué le jeu entier). Tant que le relais et le chalet manquent, trois étapes se suivaient : trop long. Les étapes 2 (la nuit, 2016) et 3 (le brouillard, 2006) sont mises de côté (`EN_RESERVE`, `src/scenes/fil.ts`). Le fil joue : la forêt (2026), les étangs, la tempête (1996), la plaine, la vallée (1986), le vol. Elles reviendront avec leur épreuve. La course d'une traite (`#route`) garde les cinq.
 - **Une épreuve pas encore programmée** est sautée, sans disquette : l'année recule dans l'éclat blanc, comme aujourd'hui. Le jeu se joue donc du début à la fin à tout moment du chantier.
 - **La partie est gardée** à chaque halte finie.
 

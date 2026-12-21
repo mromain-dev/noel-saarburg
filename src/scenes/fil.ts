@@ -1,6 +1,7 @@
 import type * as Phaser from 'phaser';
 import { type Halte, etapeDeLaRoute, finirJusqua, halteEnCours, sauter, suivante } from '../jeu/progression';
 import { garder, reprendre } from '../jeu/sauvegarde';
+import { jeuDe } from '../notice/notice';
 
 /**
  * Le fil branché sur les écrans (PLAN_FIL.md, lot 1). Le seul endroit qui sait quel écran joue quelle halte.
@@ -26,13 +27,32 @@ export const SCENES: Readonly<Record<Halte, string | null>> = {
   fin: 'sequence',
 };
 
-/** Cette halte a-t-elle son écran ? */
+/**
+ * Les étapes de la route mises de côté (Mathieu, le 21 décembre 2026) : tant qu'une épreuve manque, deux ou trois
+ * étapes se suivaient, et c'était trop long. Une seule étape avant chaque épreuve : la forêt (2026) avant les étangs,
+ * la tempête (1996) avant la plaine, la vallée (1986) avant le vol. La nuit (2016) et le brouillard (2006) attendent
+ * le relais et le chalet : quand une de ces épreuves a son écran, retirer d'ici l'étape qui la précède.
+ * Elles restent dans la course d'une traite (`#route`).
+ */
+export const EN_RESERVE: readonly Halte[] = ['route-2', 'route-3'];
+
+/** Cette halte se joue-t-elle dans le fil ? Elle a son écran, et n'est pas mise de côté. */
 export function existe(halte: Halte): boolean {
-  return SCENES[halte] !== null;
+  return SCENES[halte] !== null && !EN_RESERVE.includes(halte);
 }
 
-/** Démarre l'écran d'une halte. Pour la route : l'étape voulue, une seule (le lot 2 s'y arrêtera). */
+/**
+ * Démarre une halte du fil. Une épreuve qui a sa notice (src/notice/, docs/notice.md) la montre d'abord :
+ * la notice lance ensuite l'épreuve, par `lancerLEpreuve`. Une épreuve ouverte par son adresse, ou reprise après
+ * une défaite, ne passe pas par ici : elle n'a pas de notice.
+ */
 export function lancer(scene: Phaser.Scene, halte: Halte): void {
+  if (jeuDe(halte) !== null) scene.scene.start('notice', { halte });
+  else lancerLEpreuve(scene, halte);
+}
+
+/** Démarre l'écran d'une halte, sans notice. Pour la route : l'étape voulue, une seule (le lot 2 s'y arrêtera). */
+export function lancerLEpreuve(scene: Phaser.Scene, halte: Halte): void {
   const etape = etapeDeLaRoute(halte);
   if (etape !== null) scene.scene.start('route', { etape, uneSeule: true });
   else if (halte === 'chambre') scene.scene.start('sequence', { nom: 'arrivee', halte: 'chambre' });

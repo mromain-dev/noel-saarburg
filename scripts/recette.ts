@@ -6,7 +6,7 @@
 //   npm run recette -- --adresse http://localhost:5173/   # un serveur déjà lancé (npm run dev)
 //
 // Le script part d'une partie neuve : le studio, l'intro, l'écran titre, la bouteille, puis tout le fil de Noël,
-// la ville, la route, les étangs, la plaine, le vol, chaque passage, jusqu'au générique et au retour à l'écran titre.
+// la ville, la route, les étangs, la plaine, le vol, la notice d'avant chacun, chaque passage, jusqu'au générique et au retour à l'écran titre.
 // Sur chaque écran, il regarde quelques secondes : le temps de calcul de chaque image (la logique et le dessin),
 // les images par seconde, les couleurs par ligne à l'écran, les erreurs. Puis il finit l'écran comme le ferait
 // le joueur (un appui), ou, pour une épreuve, en posant son état à la fin : la fin de l'épreuve, son passage
@@ -103,6 +103,8 @@ function ecranEnCours(): string | null {
   const cle: string = s.sys.settings.key;
   if (cle === 'route') return `route-${(s.etat?.etape ?? 0) + 1}`;
   if (cle === 'passage') return `passage ${s.de} → ${s.vers}`;
+  // La notice d'avant chaque épreuve (src/notice/) : un appui la passe, comme le ferait le joueur.
+  if (cle === 'notice') return `notice ${s.halte}`;
   return cle;
 }
 
@@ -241,7 +243,7 @@ async function jouer(adresse: string, appareil: string): Promise<void> {
       await page.waitForTimeout(1000);
     }
   }
-  const attendus = ['ville', 'route-1', 'route-2', 'route-3', 'etangs', 'route-4', 'plaine', 'route-5', 'evasion', 'generique'];
+  const attendus = ['notice ville', 'notice route-1', 'notice etangs', 'notice route-4', 'notice plaine', 'notice route-5', 'notice evasion', 'ville', 'route-1', 'etangs', 'route-4', 'plaine', 'route-5', 'evasion', 'generique'];
   for (const a of attendus) if (!vus.has(a)) noter(`l'écran ${a} n'a pas été vu`);
   await navigateur.close();
 }

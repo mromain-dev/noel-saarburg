@@ -55,8 +55,8 @@ function jouerLeFil(): { etapes: Etape[]; coffre: Coffre } {
 describe('la recette : le fil de Noël', () => {
   const { etapes, coffre } = jouerLeFil();
 
-  it('va de la ville à la fin, par la chambre, la route, les étangs, la plaine et le vol', () => {
-    expect(etapes.map((x) => x.halte)).toEqual(['ville', 'chambre', 'route-1', 'route-2', 'route-3', 'etangs', 'route-4', 'plaine', 'route-5', 'evasion']);
+  it('va de la ville à la fin, par la chambre, une seule étape de la route avant chaque épreuve, les étangs, la plaine et le vol', () => {
+    expect(etapes.map((x) => x.halte)).toEqual(['ville', 'chambre', 'route-1', 'etangs', 'route-4', 'plaine', 'route-5', 'evasion']);
     expect(etapes.at(-1)?.vers).toBe('fin');
   });
 
@@ -108,7 +108,11 @@ describe('la recette : chaque écran est branché', () => {
       expect(classe, `l'écran « ${cle} »`).not.toBeNull();
       expect(main, classe!).toMatch(new RegExp(`scene: \\[[^\\]]*\\b${classe}\\b`));
     }
-    for (const cle of ['passage', 'hub', 'guru', 'menu']) expect(classeDe(cle), cle).not.toBeNull();
+    for (const cle of ['passage', 'hub', 'guru', 'menu', 'notice']) {
+      const classe = classeDe(cle);
+      expect(classe, cle).not.toBeNull();
+      expect(main, classe!).toMatch(new RegExp(`scene: \\[[^\\]]*\\b${classe}\\b`));
+    }
   });
 
   it('peut ouvrir chaque écran du fil seul, par son adresse', () => {

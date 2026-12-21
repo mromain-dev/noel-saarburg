@@ -878,6 +878,8 @@ export interface LutinsDuVol {
   ombreNue: Lutin;
   /** Le chapeau qui tombe, en huit angles. */
   chapeau: Lutin[];
+  /** La grande ombre, portée par deux corbeaux : ses poses (elle regarde vers la gauche). */
+  grande: Lutin[];
   /** Un barreau qui saute, en huit angles. */
   barreau: Lutin[];
   /** Une aile, en haut à gauche : là, et perdue. */
@@ -1040,6 +1042,20 @@ function ombre(avecChapeau: boolean): Lutin {
   return { toile: t, teintes: famille(TEINTES_DES_OMBRES) };
 }
 
+/** Une toile agrandie, en gros pixels nets. */
+function agrandir(t: Toile, l: number, h: number): Toile {
+  const r = toile(l, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < l; x++) r.px[y * l + x] = t.px[Math.floor((y * t.h) / h) * t.l + Math.floor((x * t.l) / l)];
+  return r;
+}
+
+/** La grande ombre, dessinée par code : l'ombre à chapeau en grand (51 × 54, la taille de son image). Deux poses : elle penche un peu. */
+function grande(): Lutin[] {
+  const o = ombre(true);
+  const droite = agrandir(o.toile, 44, 54);
+  return [droite, tourner(droite, 0.06)].map((t) => ({ toile: t, teintes: o.teintes }));
+}
+
 function chapeau(): Lutin[] {
   const t = toile(15, 7);
   rectangle(t, 0, 5, 15, 1, 1);
@@ -1109,6 +1125,7 @@ export function lutinsDuVol(): LutinsDuVol {
     ombre: ombre(true),
     ombreNue: ombre(false),
     chapeau: chapeau(),
+    grande: grande(),
     barreau: barreaux(),
     aile,
     ailePerdue,
