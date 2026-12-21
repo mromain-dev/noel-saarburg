@@ -2126,10 +2126,10 @@ Demandé par Mathieu le 21 décembre 2026 ([PLAN_NARRATION.md](../PLAN_NARRATION
 | AB5 | G3 | `retours-etangs-gemini.jpg` | `retours/etangs.png` | 16:9 | 456 × 168 | reçue (21 déc. 2026) |
 | AB6 | G3 | `retours-plaine-gemini.jpg` | `retours/plaine.png` | 16:9 | 456 × 168 | reçue (21 déc. 2026) |
 | AB7 | G3 | `retours-evasion-gemini.jpg` | `retours/evasion.png` | 16:9 | 456 × 168 | reçue (21 déc. 2026) |
-| AB8 | G4 | `fin-coeur-gemini.jpg` | `fin/coeur.png` | 16:9 | 456 × 168 | à faire |
-| AB9 | G4 | `fin-chambre-lumiere-gemini.jpg` | `fin/chambre-lumiere.png` | 16:9 | 600 × 168 | à faire |
-| AB10 | G4 | `fin-mains-gemini.jpg` | `fin/mains.png` | 16:9 | 456 × 168 | à faire |
-| AB11 | G4 | `fin-saarburg-gemini.jpg` | `fin/saarburg.png` | 16:9 | 456 × 168 | à faire |
+| AB8 | G4 | `fin-coeur-gemini.jpg` | `fin/coeur.png` | 16:9 | 456 × 168 | reçue (21 déc. 2026) |
+| AB9 | G4 | `fin-chambre-lumiere-gemini.jpg` | `fin/chambre-lumiere.png` | 16:9 | 600 × 168 | en attente (quota Gemini dépassé le 21 déc. 2026) |
+| AB10 | G4 | `fin-mains-gemini.jpg` | `fin/mains.png` | 16:9 | 456 × 168 | en attente (quota Gemini dépassé le 21 déc. 2026) |
+| AB11 | G4 | `fin-saarburg-gemini.jpg` | `fin/saarburg.png` | 16:9 | 456 × 168 | en attente (quota Gemini dépassé le 21 déc. 2026) |
 
 ### AB1. La planche du chat (`chat/planche`, lot G1)
 
@@ -2257,5 +2257,70 @@ Vue cinéma rapprochée sur la fenêtre centrale de la chambre d'enfant des imag
 
 Pixel art 16 bits peint richement, tramage ordonné Amiga 1200, lumière dorée du matin de Noël, aucun flou, aucun lissage, aucun texte, aucune lettre, aucun chiffre, aucune signature. Format paysage 16:9.
 ```
+
+### AB8. Le cœur du chat (`fin/coeur`, lot G4)
+
+Références jointes : `assets/sources/ville-chat-gemini.jpg`, `assets/sources/chat-peluche.jpg`.
+Conversion : `--largeur 456 --hauteur 168 --cadre "0,145,1344" --total 200 --chaudes 60 --fixes "#eeeeff,#ffcc22,#ffe066,#e29e19" --vote 0`.
+
+```text
+Une grande image peinte en pixel art 16 bits, dans le style des cinématiques d'introduction de l'Amiga 1200 de 1993. Cadrage cinémascope très large : tout l'essentiel (le visage du chat, sa poitrine, les mains tenant la sphère de lumière) tient dans la bande horizontale médiane de l'image, car le haut et le bas seront coupés pour former une bande 2,7:1.
+
+Gros plan cinéma extrêmement doux, chaleureux et émouvant :
+- au centre, vu de face, le vieux chat en peluche gris anthracite des deux images jointes : oreille recousue, bande frontale et plastron blanc, yeux jaunes très doux, apaisés et confiants (jamais effrayants), la petite couture en forme de cœur sur sa poitrine est entrouverte, prête à recevoir la lumière ;
+- juste devant et légèrement au-dessus de son cœur, les deux mains nues d'un adulte (poignets de manteau bleu nuit) posées en coupe tiennent délicatement une sphère rayonnante de lumière dorée et blanche (#fff4b0, #ffe066, #ffcc22), chaude comme un petit soleil de Noël.
+
+La lumière dorée éclaire doucement le poil gris du chat, les plis des mains et fait briller la chambre en arrière-plan d'un doux halo bleu nuit et or. Pixel art 16 bits peint richement, tramage ordonné Amiga 1200, couleurs éclatantes, aucun flou, aucun lissage, aucun texte, aucune lettre, aucun chiffre, aucune signature. Format paysage 16:9.
+```
+
+### AB9. La chambre inondée de lumière (`fin/chambre-lumiere`, lot G4 — en attente, quota bloqué)
+
+Références jointes : `assets/sources/hub-chambre-canva.png`, `assets/chambre/regard-3.png`.
+Fichier source attendu : `assets/sources/sequences/fin-chambre-lumiere-gemini.jpg`.
+Conversion prévue : `npm run images -- assets/sources/sequences/fin-chambre-lumiere-gemini.jpg assets/sequences/fin/chambre-lumiere --largeur 600 --hauteur 168 --cadre "0,<y0>,1344" --total 200 --chaudes 60 --fixes "#eeeeff,#ffcc22,#ffe066,#e29e19" --vote 0`.
+
+```text
+Une grande image panoramique peinte en pixel art 16 bits, dans le style des cinématiques d'introduction de l'Amiga 1200 de 1993. Composition cinémascope extrêmement large : TOUTE la scène importante (les deux lits, les tables de chevet, les lampes, le coffre, la fenêtre centrale avec la balançoire au soleil, les affiches, l'armoire, le tapis et les jouets) tient dans la bande horizontale médiane de l'image, car le haut et le bas seront rognés pour faire une bande 3,5:1 qui glissera lentement.
+
+On reprend exactement la chambre d'enfant des images jointes, vue en large panorama intérieur, AU MATIN DE NOËL, INONDÉE DE LUMIÈRE ET DANS TOUTES SES COULEURS ÉCLATANTES :
+- par la grande fenêtre centrale, un ciel bleu clair radieux, le soleil bas d'hiver rayonnant sur la neige étincelante du parc, la balançoire à deux sièges et les résidences ;
+- la guirlande de Noël autour de la fenêtre est allumée de lumières multicolores et dorées, les deux lampes de chevet diffusent un halo d'or chaud ;
+- les deux lits étoilés bleu vif (à gauche) et rouge vif (à droite), les affiches de la fusée et du dinosaure, le papier peint crème chaud, le parquet brillant, le grand tapis arc-en-ciel avec la toupie et le dinosaure vert qui dort, la boule à neige et le petit poste radio crème et bleu sur le coffre, la navette spatiale blanche sur le rebord de la fenêtre ;
+- assis sur le lit de droite, le vieux chat en peluche gris anthracite rayonne doucement d'une petite lumière dorée sur le cœur de sa poitrine, baignant toute la chambre d'un sentiment de paix, de chaleur et de joie.
+
+Pixel art 16 bits peint richement, tramage ordonné Amiga 1200, couleurs éclatantes et saturées, rayons de soleil dorés dans la pièce, aucun texte, aucune lettre, aucun chiffre, aucune signature. Format paysage 16:9.
+```
+
+### AB10. Les mains qui tiennent la feuille (`fin/mains`, lot G4 — en attente, quota bloqué)
+
+Références jointes : `assets/sources/main-lettre-canva.png`, `assets/sources/hub-chambre-canva.png`.
+Fichier source attendu : `assets/sources/sequences/fin-mains-gemini.jpg`.
+Conversion prévue : `npm run images -- assets/sources/sequences/fin-mains-gemini.jpg assets/sequences/fin/mains --largeur 456 --hauteur 168 --cadre "0,<y0>,1344" --total 200 --chaudes 60 --fixes "#eeeeff,#ffcc22,#ffe066,#e29e19" --vote 0`.
+
+```text
+Une grande image peinte en pixel art 16 bits, dans le style des cinématiques d'introduction de l'Amiga 1200 de 1993. Cadrage cinémascope très large : tout l'essentiel (les deux mains et la feuille tenue) tient dans la bande horizontale médiane de l'image, car le haut et le bas seront coupés pour former une bande 2,7:1.
+
+Gros plan cinéma chaleureux et paisible : les deux mains nues d'un homme adulte (poignets de manteau bleu nuit, inspirées de la première image jointe mais sans gants, peau chaude éclairée par le matin) tiennent délicatement par les bords une feuille de cahier d'écolier un peu froissée, papier crème (#f3ecd6) avec de fines lignes horizontales bleu pâle et une marge verticale rouge. La feuille est ENTIÈREMENT VIERGE : aucun texte, aucune lettre, aucun mot, aucun dessin, aucune signature (le jeu tracera la lettre par le code).
+
+En arrière-plan, hors de la mise au point en gros pixels doux et tramés, la chambre d'enfant chaude baignée de la lumière dorée du matin de Noël. Pixel art 16 bits peint richement, tramage ordonné Amiga 1200, lumière rassurante et douce, aucun texte, aucune lettre, aucun chiffre, aucune signature. Format paysage 16:9.
+```
+
+### AB11. Le quai de Saarburg au matin (`fin/saarburg`, lot G4 — en attente, quota bloqué)
+
+Références jointes : `assets/sources/marche-sarre-gemini.jpg`, `assets/sources/marche-pont-gemini.jpg`, `assets/sources/peter-poses-canva.png`.
+Fichier source attendu : `assets/sources/sequences/fin-saarburg-gemini.jpg`.
+Conversion prévue : `npm run images -- assets/sources/sequences/fin-saarburg-gemini.jpg assets/sequences/fin/saarburg --largeur 456 --hauteur 168 --cadre "0,<y0>,1344" --total 200 --chaudes 60 --fixes "#eeeeff,#ffcc22,#ffe066,#e29e19" --vote 0`.
+
+```text
+Une grande image peinte en pixel art 16 bits, dans le style des cinématiques d'introduction de l'Amiga 1200 de 1993. Cadrage cinémascope très large : tout l'essentiel (Peter avec son sapin sur le quai, la rivière, la grande maison et sa fenêtre ouverte avec le chat) tient dans la bande horizontale médiane de l'image, car le haut et le bas seront coupés pour former une bande 2,7:1.
+
+Plan large cinéma lumineux et apaisant sur le quai enneigé de Saarburg (repris des deux premières images jointes : maisons à colombages d'Allemagne, muret de pierre, rivière Sarre qui coule au premier plan bas, pont de pierre et cascade étincelante au fond) AU MATIN CLAIR DE NOËL : ciel bleu pâle et or rose d'hiver, soleil bas doux qui fait scintiller la neige fraîche blanche (#eeeeff) sur les toits et le quai.
+
+- Au premier plan à gauche sur le quai enneigé, Peter (exactement comme la troisième image jointe : manteau bleu nuit, bonnet bordeaux, écharpe verte, pantalon gris, bottes brunes) se relève et reprend son petit sapin de Noël saupoudré de neige sur l'épaule, de profil vers la droite, l'air serein.
+- Sur la droite, bien visible dans la bande médiane, la grande maison à colombages en bois brun et crème : les volets de bois d'une grande fenêtre à l'étage sont GRANDS OUVERTS sur la lumière chaude intérieure, et un petit chat gris anthracite (pelage gris, plastron blanc, regard doux) est assis calmement sur le rebord enneigé de la fenêtre, tourné vers la rue.
+
+Pixel art 16 bits peint richement, tramage ordonné Amiga 1200, couleurs éclatantes et fraîches du matin de Noël, aucun flou, aucun lissage, aucun texte, aucune lettre, aucun chiffre, aucune signature. Format paysage 16:9.
+```
+
 
 
