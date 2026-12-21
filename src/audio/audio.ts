@@ -28,6 +28,8 @@ class Audio {
   private readonly tampons = new Map<string, AudioBuffer>();
   private readonly chargements = new Map<string, Promise<void>>();
   muet = false;
+  /** Le jeu est en pause : le son est figé, et un geste du joueur ne le relance pas (voir `mettreEnPause`). */
+  private enPause = false;
   /** Le vent qui souffle en continu (la ville), ou null. */
   private souffleDuVent: { source: AudioBufferSourceNode; grave: BiquadFilterNode; sifflet: BiquadFilterNode; gainDuSifflet: GainNode; gain: GainNode } | null = null;
   /** Le moteur de la voiture, en continu (la route), ou null. */
@@ -48,7 +50,7 @@ class Audio {
         this.master.gain.value = this.muet ? 0 : 0.5;
         this.master.connect(this.ctx.destination);
       }
-      if (this.ctx.state !== 'running') {
+      if (this.ctx.state !== 'running' && !this.enPause) {
         void this.ctx.resume();
         // Astuce iOS : jouer un son vide pendant le geste achève de débloquer l'audio.
         const silence = this.ctx.createBufferSource();
@@ -67,6 +69,28 @@ class Audio {
    */
   get sortie(): { ctx: AudioContext; out: AudioNode } | null {
     return this.ctx && this.master ? { ctx: this.ctx, out: this.master } : null;
+  }
+
+  /**
+   * Fige tout le son (la musique, le vent, le moteur, les bruitages), ou le relance là où il s'était arrêté.
+   * Pendant la pause, l'horloge du son s'arrête aussi : la musique reprend au même endroit, calée sur l'image.
+   */
+  mettreEnPause(oui: boolean): void {
+    this.enPause = oui;
+    if (!this.ctx) return;
+    try {
+      if (oui && this.ctx.state === 'running') void this.ctx.suspend();
+      else if (!oui && this.ctx.state !== 'running') void this.ctx.resume();
+    } catch {
+      /* un navigateur qui refuse : le son continue */
+    }
+  }
+
+  /** Arrête les sons qui tournent en continu (le vent, le moteur, les pneus) : on quitte l'écran qui les jouait. */
+  arreterLesBoucles(fondu = 0.3): void {
+    this.arreterLeVent(fondu);
+    this.arreterLeMoteur(fondu);
+    this.arreterLeDerapage(fondu);
   }
 
   basculerMuet(): boolean {

@@ -37,6 +37,7 @@ import { DISPOSITIONS } from '../input/manetteAEcran';
 import { montrerLaManetteAEcran } from '../input/manetteAEcranPage';
 import type { DonneesDuGuru } from './GuruScene';
 import { halteFinie } from './fil';
+import { brancherLaPause } from './pause';
 
 /** Fait ce que la musique du vol demande à ce pas (src/evasion/musique.ts). */
 function appliquer(c: ConsigneDuVol | null): void {
@@ -117,12 +118,6 @@ export class EvasionScene extends Phaser.Scene {
     // Le clavier se lit par place de touche (AZERTY et QWERTY jouent pareil).
     const bas = (e: KeyboardEvent) => {
       if (this.guruLance) return;
-      if (e.code === 'Escape') {
-        if (this.horloge.arretee) return;
-        this.horloge.arreter();
-        this.scene.start('menu');
-        return;
-      }
       this.touches.add(e.code);
       if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
     };
@@ -148,6 +143,8 @@ export class EvasionScene extends Phaser.Scene {
     };
     this.events.on(Phaser.Scenes.Events.RESUME, reprise);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.RESUME, reprise));
+    // Échap, P, Start ou le bouton pause : le menu de la pause passe devant (src/scenes/pause.ts).
+    brancherLaPause(this, () => !this.guruLance && this.etat.mode === 'vol');
     this.dessiner();
   }
 
