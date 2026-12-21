@@ -14,7 +14,7 @@ import { imageDeRemplacement, imageDepuisCapture, lutinChatDeRemplacement } from
 import { BANDE_DEFAUT, COULEURS_TEXTE, type CycleDePlan, type EffetDePlan, type Plan } from './types';
 
 /** Un pixel noir et opaque, en 32 bits (les octets : rouge, vert, bleu, puis l'opacité). */
-const NOIR_OPAQUE = 0xff000000;
+const NOIR_OPAQUE = 0xff000000 | 0;
 
 /**
  * Le rendu d'une séquence en pixels (456 × 256), sans Phaser.

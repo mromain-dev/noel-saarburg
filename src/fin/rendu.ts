@@ -117,7 +117,12 @@ export class RenduDeLaSecondeLettre {
           const d = Math.hypot(x - cx, y - cy) / r;
           if (d >= 1) continue;
           const a = force * (1 - d * d) ** 2;
-          poser(x, y, melanger(ligne, l.c, a));
+          // `melanger(ligne, l.c, a)`, écrit ici : un tableau par pixel de lumière, c'était 17 Mo jetés par seconde.
+          const o = (y * W + x) * 4;
+          sortie[o] = Math.min(255, Math.max(0, Math.round(ligne[0] + (l.c[0] - ligne[0]) * a)));
+          sortie[o + 1] = Math.min(255, Math.max(0, Math.round(ligne[1] + (l.c[1] - ligne[1]) * a)));
+          sortie[o + 2] = Math.min(255, Math.max(0, Math.round(ligne[2] + (l.c[2] - ligne[2]) * a)));
+          sortie[o + 3] = 255;
         }
       }
     }

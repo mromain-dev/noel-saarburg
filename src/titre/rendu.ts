@@ -9,6 +9,12 @@ import { NOMBRE_D_ETOILES, etoile, teinteDEtoile, vitesse } from './etoiles';
 import { type NeigeQuiTient, pixelsDePresente } from './neige';
 import { type PlaceDeLettre, eclair, etatDeLettre, onde, origineDuLogo, reflet, tempsDImpact, tremblement } from './lettres';
 
+/** Les seuils de la trame de Bayer, ligne par ligne (les mêmes nombres que `bayer`). */
+const TRAME = [0, 1, 2, 3].map((y) => Float64Array.from([0, 1, 2, 3], (x) => bayer(x, y)));
+/** Les trois directions de la maille de l'onde : 0, 60 et 120 degrés. */
+const COS_DE_LA_MAILLE = Float64Array.from([0, 60, 120], (a) => Math.cos((a * Math.PI) / 180));
+const SIN_DE_LA_MAILLE = Float64Array.from([0, 60, 120], (a) => Math.sin((a * Math.PI) / 180));
+
 /**
  * L'image de la séquence titre du studio au temps t (secondes depuis le début de la musique), sans Phaser.
  * Du fond vers l'avant : le noir, la nébuleuse peinte (2D, elle dérive et apparaît quand on ralentit),
@@ -82,23 +88,10 @@ export class RenduDuTitre {
     const decalage = Math.round((neb.largeur - W) / 2 + Math.sin(t * 0.06) * 40);
     const s32 = vue32(sortie);
     if (s32) {
-      // Le chemin rapide : un pixel écrit d'un coup (src/gfx/tampon.ts), à l'image près.
+      // Le chemin rapide : un pixel écrit d'un coup (src/gfx/tampon.ts), ligne par ligne, à l'image près.
       const fond = emballer(FOND, sortie);
       const t32 = emballerLesTeintes(this.teintesNebuleuse, sortie);
-      const { registres, largeur: nl, hauteur: nh } = neb;
-      for (let y = 0; y < H; y++) {
-        const sy = y - choc.y;
-        const o = y * W;
-        if (sy < 0 || sy >= nh || visible <= 0) {
-          s32.fill(fond, o, o + W);
-          continue;
-        }
-        const ligne = sy * nl + decalage - choc.x;
-        for (let x = 0; x < W; x++) {
-          const sx = x + decalage - choc.x;
-          s32[o + x] = sx >= 0 && sx < nl && bayer(x, y) < visible ? t32[registres[ligne + x]] : fond;
-        }
-      }
+      for (let y = 0; y < H; y++) this.fondDeLaLigne(s32, t32, fond, y, y - choc.y, decalage - choc.x, visible);
     }
     for (let y = s32 ? H : 0; y < H; y++) {
       const sy = y - choc.y;
@@ -177,6 +170,26 @@ export class RenduDuTitre {
     if (e > 0) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (bayer(x, y) < e * 0.85) poser(x, y, BLANC);
   }
 
+  /**
+   * Une ligne du fond : la nébuleuse en tramage sur la nuit. `sy` : la ligne de la nébuleuse ; `dx` : son décalage.
+   * Une fonction appelée par ligne : le navigateur la compile vite et bien (une grande boucle dans `dessiner`, appelée une
+   * fois par image, tournait sans optimisation et jetait ses nombres).
+   */
+  private fondDeLaLigne(s32: Int32Array, t32: Int32Array, fond: number, y: number, sy: number, dx: number, visible: number): void {
+    const { registres, largeur: nl, hauteur: nh } = this.nebuleuse;
+    const o = y * W;
+    if (sy < 0 || sy >= nh || visible <= 0) {
+      s32.fill(fond, o, o + W);
+      return;
+    }
+    const ligne = sy * nl + dx;
+    const trame = TRAME[y & 3];
+    for (let x = 0; x < W; x++) {
+      const sx = x + dx;
+      s32[o + x] = sx >= 0 && sx < nl && trame[x & 3] < visible ? t32[registres[ligne + x]] : fond;
+    }
+  }
+
   /** Une lettre, agrandie ou écrasée pixel par pixel (sans lissage), et le reflet qui la balaie. */
   private lettre(i: number, e: NonNullable<ReturnType<typeof etatDeLettre>>, r: number | null, poser: ReturnType<typeof poseur>): void {
     const { image, place } = this.lettres[i];
@@ -217,11 +230,12 @@ export class RenduDuTitre {
           if (bayer(x, y) < force) poser(x, y, ONDE);
           continue;
         }
-        const maille = [0, 60, 120].some((a) => {
-          const r = (a * Math.PI) / 180;
-          const p = x * Math.cos(r) + y * Math.sin(r);
-          return ((p % 9) + 9) % 9 < 1;
-        });
+        // La maille : trois directions (0, 60 et 120 degrés). Écrit sans tableau ni fonction : c'est chaque pixel de l'onde.
+        let maille = false;
+        for (let k = 0; k < 3 && !maille; k++) {
+          const p = x * COS_DE_LA_MAILLE[k] + y * SIN_DE_LA_MAILLE[k];
+          maille = ((p % 9) + 9) % 9 < 1;
+        }
         const sillage = (d - int) / (rayon - int);
         if (maille && bayer(x, y) < force * (0.35 + 0.65 * sillage)) poser(x, y, MAILLE);
       }

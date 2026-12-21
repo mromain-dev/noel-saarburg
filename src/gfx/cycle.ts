@@ -113,8 +113,8 @@ export class EcranAnime {
   /** Où en est chaque cycle, refait à chaque image (rien de jeté). */
   private readonly pasDesCycles: Int32Array;
   /** La palette de l'image en pixels de 32 bits (le registre transparent : noir), et celle d'une ligne sous le copper. */
-  private readonly paletteEmballee = new Uint32Array(256);
-  private readonly paletteDeLaLigne = new Uint32Array(256);
+  private readonly paletteEmballee = new Int32Array(256);
+  private readonly paletteDeLaLigne = new Int32Array(256);
 
   /** La palette de l'image, suivie des couleurs de rampe qui y manquaient. */
   readonly paletteEtendue: readonly string[];

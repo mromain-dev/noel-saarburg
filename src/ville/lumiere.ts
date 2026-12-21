@@ -597,7 +597,7 @@ const E = {
   tampon: null as TamponDeLumiere | null,
   cartes: null as CartesDeLumiere | null,
   sortie: null as Uint8Array | Uint8ClampedArray | null,
-  s32: null as Uint32Array | null,
+  s32: null as Int32Array | null,
   largeurDeSortie: 0,
   ox: 0,
   oy: 0,
