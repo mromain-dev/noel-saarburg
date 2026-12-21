@@ -40,6 +40,8 @@ const IMAGES_DE_LA_CHAMBRE = import.meta.glob<string>('../../assets/chambre/*.pn
 const LETTRES_DU_STUDIO = import.meta.glob<string>('../../assets/titre/lettre-*.png', { eager: true, import: 'default' });
 /** Le nouvel écran titre : l'image peinte et les douze lettres du logo THIS OLD DREAM. */
 const IMAGES_DE_L_ECRAN_TITRE = import.meta.glob<string>('../../assets/ecran-titre/*.png', { eager: true, import: 'default' });
+/** Les images peintes et les poses du chat des séquences (assets/sequences/). */
+const IMAGES_DES_SEQUENCES = import.meta.glob<string>(['../../assets/sequences/**/*.png', '!../../assets/sequences/chat/planche.png'], { eager: true, import: 'default' });
 
 /** Charge les images, prépare la police en pixels, puis lance le logo du studio. */
 export class BootScene extends Phaser.Scene {
@@ -73,6 +75,10 @@ export class BootScene extends Phaser.Scene {
     for (const [chemin, url] of Object.entries(RELIEFS_DE_LA_ROUTE)) this.load.image(`route-relief-${chemin.replace(/^.*\/(.*)\.png$/, '$1')}`, url);
     for (const [chemin, url] of Object.entries(IMAGES_DE_LA_CHAMBRE)) this.load.image(`chambre-${chemin.replace(/^.*\/(.*)\.png$/, '$1')}`, url);
     for (const [chemin, url] of Object.entries(IMAGES_DU_GENERIQUE)) this.load.image(`generique-${chemin.replace(/^.*\/(.*)\.png$/, '$1')}`, url);
+    for (const [chemin, url] of Object.entries(IMAGES_DES_SEQUENCES)) {
+      const cle = chemin.replace(/^.*assets\/sequences\/(.*)\.png$/, '$1');
+      this.load.image(`sequence-${cle}`, url);
+    }
     for (const nom of [...NOMS_DES_OBJETS, ...NOMS_DE_PETER]) this.load.image(`bouteille-${nom}`, IMAGES_DE_LA_BOUTEILLE[`../../assets/bouteille/${nom}.png`]);
   }
 
