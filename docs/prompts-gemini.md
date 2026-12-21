@@ -2120,9 +2120,9 @@ Demandé par Mathieu le 21 décembre 2026 ([PLAN_NARRATION.md](../PLAN_NARRATION
 | Ordre | Lot | Fichier source (`assets/sources/sequences/`) | Sortie (`assets/sequences/`) | Format | Taille | État |
 | --- | --- | --- | --- | --- | --- | --- |
 | AB1 | G1 | `chat-planche-gemini.jpg` | `chat/` (12 poses + `planche.png`) | 4:3 | ≤ 48 × 48 par pose | reçue (21 déc. 2026) |
-| AB2 | G2 | `arrivee-oeil-gemini.jpg` | `arrivee/oeil.png` | 16:9 | 456 × 168 | à faire |
-| AB3 | G2 | `arrivee-chambre-gemini.jpg` | `arrivee/chambre.png` | 16:9 | 600 × 168 | à faire |
-| AB4 | G2 | `arrivee-poste-gemini.jpg` | `arrivee/poste.png` | 16:9 | 456 × 168 | à faire |
+| AB2 | G2 | `arrivee-oeil-gemini.jpg` | `arrivee/oeil.png` | 16:9 | 456 × 168 | reçue (21 déc. 2026) |
+| AB3 | G2 | `arrivee-chambre-gemini.jpg` | `arrivee/chambre.png` | 16:9 | 600 × 168 | reçue (21 déc. 2026) |
+| AB4 | G2 | `arrivee-poste-gemini.jpg` | `arrivee/poste.png` | 16:9 | 456 × 168 | reçue (21 déc. 2026) |
 | AB5 | G3 | `retours-etangs-gemini.jpg` | `retours/etangs.png` | 16:9 | 456 × 168 | à faire |
 | AB6 | G3 | `retours-plaine-gemini.jpg` | `retours/plaine.png` | 16:9 | 456 × 168 | à faire |
 | AB7 | G3 | `retours-evasion-gemini.jpg` | `retours/evasion.png` | 16:9 | 456 × 168 | à faire |
@@ -2161,4 +2161,51 @@ Rangée 3 (en bas, de gauche à droite) :
 Fond : un aplat magenta pur #ff00ff parfaitement uni et uniforme partout entre et autour des douze poses, sans aucun dégradé, sans ombre sous les pattes, sans damier. Format paysage 4:3.
 ```
 
+### AB2. L'œil du chat (`arrivee/oeil`, lot G2)
+
+Références jointes : `assets/sources/ville-chat-gemini.jpg`, `assets/sources/chat-peluche.jpg`.
+Conversion : `--largeur 456 --hauteur 168 --cadre "0,100,1344" --total 200 --chaudes 60 --fixes "#eeeeff,#ffcc22,#ffe066,#e29e19" --vote 0`.
+
+```text
+Une grande image peinte en pixel art 16 bits, dans le style des cinématiques d'introduction de l'Amiga 1200 de 1993. Cadrage cinémascope très large : tout le sujet important (le visage du chat et les mains) est placé dans la bande horizontale médiane de l'image, car le haut et le bas seront coupés pour former une bande de cinéma 2,7:1.
+
+Très gros plan cinéma doux et émouvant sur le visage du vieux chat en peluche gris anthracite des deux images jointes : pelage gris anthracite un peu usé, une oreille légèrement recousue, museau et bande frontale gris clair, deux grands yeux jaunes doux, calmes et bienveillants bien ouverts (jamais effrayants, pas de lueur menaçante dans le noir). Il est tenu délicatement entre les deux mains nues d'un homme adulte (poignets de manteau bleu nuit).
+
+Éclairage chaud d'une bougie hors champ venant de la droite, qui caresse le pelage gris et le dos des mains d'un léger reflet doré (#ffcc22, #ffe066), contre le fond sombre et doux d'une vieille chambre boisée bleu nuit profond. Couleurs éclatantes, tramage ordonné Amiga 1200, ombrage riche en quatre ou cinq paliers, aucun flou, aucun lissage, aucun texte, aucune lettre, aucun chiffre, aucune signature. Format paysage 16:9.
+```
+
+### AB3. La chambre grise (`arrivee/chambre`, lot G2)
+
+Références jointes : `assets/sources/hub-chambre-canva.png`, `assets/chambre/regard-0.png`.
+Conversion : `--largeur 600 --hauteur 168 --cadre "0,175,1344" --total 200 --chaudes 30 --fixes "#eeeeff,#ffcc22,#ffe066,#e29e19" --vote 0`.
+
+```text
+Une grande image panoramique peinte en pixel art 16 bits, dans le style des cinématiques d'introduction de l'Amiga 1200 de 1993. Composition cinémascope extrêmement large : TOUTE la scène importante (les deux lits, les tables de chevet, les lampes, le coffre, la fenêtre centrale avec la balançoire, les deux affiches, l'armoire, et le bord du tapis) tient dans la bande horizontale médiane de l'image, car le haut du plafond et le bas du premier plan seront rognés pour faire une bande 3,5:1 qui glissera lentement de gauche à droite.
+
+On reprend exactement la chambre d'enfant des images jointes, vue du seuil en un large panorama intérieur :
+- à gauche, le lit d'enfant à la couette étoilée, la table de chevet avec sa lampe éteinte, l'affiche de la fusée au mur ;
+- au centre, le coffre à jouets en bois sous la grande fenêtre fermée à quatre carreaux (guirlande de Noël éteinte et rideaux autour) ;
+- à droite, la deuxième table de chevet et lampe éteinte, le lit d'enfant à la couette étoilée entièrement VIDE (NE PAS dessiner de chat sur le lit : il sera posé par le code !), l'affiche du dinosaure au mur, et la grande armoire en bois tout à droite ;
+- devant, le parquet et le tapis rond.
+
+Choix de couleurs capital : TOUTE la chambre (murs, lits, couettes, affiches, bois, tapis, lampes, guirlande, rideaux) est entièrement en NIVEAUX DE GRIS doux et argentés (noir et blanc mélancolique mais lisible et finement nuancé). SEULE la vue par la fenêtre centrale est en COULEURS ÉCLATANTES : la nuit de Noël bleu roi profond étoilée, la neige bleutée et blanche (#eeeeff) sur le parc, la balançoire à deux sièges, et les résidences aux fenêtres chaudes dorées (#ffcc22, #ffe066) au loin.
+
+Pixel art 16 bits finement peint, tramage ordonné Amiga 1200, fort contraste poétique entre la chambre grise silencieuse et la nuit colorée derrière la vitre, aucun texte, aucune lettre, aucun chiffre, aucune signature. Format paysage 16:9.
+```
+
+### AB4. Le poste radio (`arrivee/poste`, lot G2)
+
+Références jointes : `assets/sources/hub-poste-gemini.jpg`, `assets/sources/ville-chat-gemini.jpg`.
+Conversion : `--largeur 456 --hauteur 168 --cadre "0,120,1344" --total 200 --chaudes 60 --fixes "#eeeeff,#ffcc22,#ffe066,#e29e19" --vote 0`.
+
+```text
+Une grande image peinte en pixel art 16 bits, dans le style des cinématiques d'introduction de l'Amiga 1200 de 1993. Cadrage cinémascope très large : tout l'essentiel (le poste radio, le chat, les mains qui approchent) est regroupé dans la bande horizontale médiane de l'image, car le haut et le bas seront coupés pour faire une bande 2,7:1.
+
+Gros plan cinéma chaleureux et tendre :
+- au centre gauche, posé sur le coffre en bois devant la fenêtre de nuit enneigée (guirlande de Noël douce en arrière-plan flou), EXACTEMENT le poste radio d'enfant de la première image jointe : boîtier plastique crème debout avec grande poignée en haut, façade bleue à lames horizontales, cadran sombre horizontal à traits blancs fins et aiguille rouge (aucune lettre ni chiffre ni marque), deux curseurs orange en haut, micro bleu posé à côté avec son fil noir en spirale ;
+- juste à droite du poste, assis sur le coffre et regardant doucement vers le poste de trois quarts, le vieux chat en peluche gris anthracite de la deuxième image jointe : oreille légèrement recousue, bande frontale et plastron blancs avec une petite couture sombre en forme de cœur vide au milieu de la poitrine, yeux jaunes doux et paisibles (jamais effrayants) ;
+- venant d'en bas à gauche, les deux mains nues d'un adulte (manches bleu nuit) qui s'avancent délicatement vers la poignée du poste pour le prendre.
+
+Lumière ambrée douce qui commence à poindre dans le cadran du poste (#ffcc22, #ffe066) face au bleu nuit enneigé dehors. Pixel art 16 bits richement peint, tramage ordonné Amiga 1200, couleurs éclatantes, aucun flou, aucun texte, aucune lettre, aucun chiffre, aucune marque, aucune signature. Format paysage 16:9.
+```
 
