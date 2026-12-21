@@ -11,7 +11,6 @@ import { EcranAnime, indexer } from '../gfx/cycle';
 import { fullscreenSupported, isFullscreen, needsHomeScreen, toggleFullscreen } from '../input/fullscreen';
 import { padActive, padButton, pollPads } from '../input/gamepad';
 import { effacer, partieCommencee } from '../jeu/sauvegarde';
-import { RenduAncienDuMenu, optionSousAncienne } from '../menu/ancien';
 import { type Choix, type Commande, DUREES, deplacer, invite, optionSous, optionsDuMenu, pied } from '../menu/menu';
 import { cyclesDeLEcranTitre } from '../menu/places';
 import { type LettreDuMenu, RenduDuMenu } from '../menu/rendu';
@@ -26,7 +25,6 @@ import { continuer } from './fil';
  * de la bouteille ; REVOIR L'INTRO la relance depuis le studio ; PLEIN ÉCRAN là où c'est possible.
  * Clavier : flèches (gauche/droite ou haut/bas) et Entrée. Manette : croix ou stick, puis le bouton du bas.
  * Tactile et souris : on touche un cartouche. Sans un geste pendant une minute, l'intro repasse.
- * ?ancien#titre montre l'ancienne fenêtre givrée pour comparer ; ?colonne#titre montre la variante en colonne.
  * Toute l'image vient de src/menu/ (testé).
  */
 export class MenuScene extends Phaser.Scene {
@@ -40,12 +38,10 @@ export class MenuScene extends Phaser.Scene {
   /** Une partie est gardée : CONTINUER est proposé. Lu une fois, à l'arrivée sur l'écran. */
   private partieGardee = false;
   private duNoir = false;
-  private ancien = false;
-  private colonne = false;
   private dernierGeste = 0;
   private commande: Commande = 'clavier';
   private padAvant = { precedent: true, suivant: true, valider: true };
-  private rendu!: RenduDuMenu | RenduAncienDuMenu;
+  private rendu!: RenduDuMenu;
   private surcouche!: Phaser.Textures.CanvasTexture;
   private ctx!: CanvasRenderingContext2D;
   private pixels!: ImageData;
@@ -60,9 +56,6 @@ export class MenuScene extends Phaser.Scene {
   }
 
   create(): void {
-    const params = new URLSearchParams(window.location.search);
-    this.ancien = params.has('ancien');
-    this.colonne = params.has('colonne');
     this.horloge = new PasFixe(PAS);
     this.t = 0;
     this.selection = 0;
@@ -86,7 +79,7 @@ export class MenuScene extends Phaser.Scene {
     if (this.textures.exists('menu')) this.textures.remove('menu');
     this.surcouche = this.textures.addCanvas('menu', canvas)!;
     this.add.image(0, 0, 'menu').setOrigin(0);
-    this.rendu = this.ancien ? new RenduAncienDuMenu(construireLaFenetre(this)) : this.construireLeNouvelEcran();
+    this.rendu = this.construireLeNouvelEcran();
 
     this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => this.touche(ev));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.survol(p));
@@ -128,8 +121,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private indexSous(x: number, y: number): number {
-    const opts = this.options();
-    return this.ancien ? optionSousAncienne(x, y, opts.length) : optionSous(x, y, opts, this.colonne);
+    return optionSous(x, y, this.options());
   }
 
   /** Vrai si les gestes comptent : pas dans les premiers instants, ni une fois l'écran quitté. */
@@ -247,7 +239,6 @@ export class MenuScene extends Phaser.Scene {
         pied: pied(needsHomeScreen()),
         sortie: this.sortie,
         duNoir: this.duNoir,
-        colonne: this.colonne,
       },
       this.pixels.data,
     );

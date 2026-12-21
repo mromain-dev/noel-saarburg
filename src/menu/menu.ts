@@ -1,4 +1,3 @@
-import { W } from '../config';
 import { CELL_W } from '../gfx/glyphs';
 import { TEMPS } from '../ouverture/sequence';
 import { PLAQUE, ZONE_LOGO } from './places';
@@ -6,7 +5,7 @@ import { PLAQUE, ZONE_LOGO } from './places';
 /**
  * L'écran titre (docs/ecran-titre.md), sans Phaser : la fenêtre peinte, le logo « THIS OLD DREAM »
  * et le menu dans la plaque bleu nuit de l'appui.
- * Ici : les choix, leur mise en page (en rangée, ou sur deux lignes si quatre choix, ou en colonne),
+ * Ici : les choix, leur mise en page (une rangée, ou deux rangées pour quatre choix),
  * les zones à toucher, le déplacement, l'invite et les durées.
  * L'image est dans rendu.ts ; l'écran (clavier, manette, tactile) dans src/scenes/MenuScene.ts.
  */
@@ -50,8 +49,6 @@ export const MISE_EN_PAGE = {
   inviteRangee: PLAQUE.y + 16,
   /** Y de l'invite sur l'appui, juste au-dessus de la plaque, quand quatre choix occupent deux rangées. */
   inviteDeuxRangees: PLAQUE.y - 11,
-  /** Y de l'invite dans la plaque en mode colonne. */
-  inviteColonne: PLAQUE.y + 9,
   /** Le pied (« INFINITE MEGA STARS » ou les deux lignes de l'iPhone), sous le logo. */
   pied: ZONE_LOGO.y + ZONE_LOGO.h + 1,
   pasDuPied: 9,
@@ -78,21 +75,11 @@ export function tientSurUneRangee(options: readonly Option[]): boolean {
 }
 
 /**
- * Les cartouches des choix :
- * - par défaut : en une rangée centrée dans la plaque bleu nuit si elle y tient, sinon en deux rangées de deux centrées dans la plaque ;
- * - en mode colonne (?colonne#titre) : centrés en colonne au bas du carreau central, pour comparer à l'œil.
+ * Les cartouches des choix : en une rangée centrée dans la plaque bleu nuit si elle y tient,
+ * sinon en deux rangées de deux centrées dans la plaque (quatre choix avec CONTINUER).
  */
-export function zonesDesOptions(options: readonly Option[], colonne = false): Zone[] {
+export function zonesDesOptions(options: readonly Option[]): Zone[] {
   if (options.length === 0) return [];
-  if (colonne) {
-    const h = MISE_EN_PAGE.hauteurCartouche;
-    const pas = 14;
-    const w = Math.max(...options.map((o) => largeurTexte(o.texte))) + 10;
-    const x = Math.round((W - w) / 2);
-    const totalH = (options.length - 1) * pas + h;
-    const y0 = 200 - totalH;
-    return options.map((_, i) => ({ x, y: y0 + i * pas, w, h }));
-  }
   const large = placerRangee(options, PLAQUE.y + 2, 4, 6);
   if (large) return large;
   const serree = placerRangee(options, PLAQUE.y + 2, 2, 2);
@@ -105,14 +92,13 @@ export function zonesDesOptions(options: readonly Option[], colonne = false): Zo
 }
 
 /** La hauteur Y où s'écrit l'invite, selon la disposition des choix. */
-export function yDeLInvite(options: readonly Option[], colonne = false): number {
-  if (colonne) return MISE_EN_PAGE.inviteColonne;
+export function yDeLInvite(options: readonly Option[]): number {
   return tientSurUneRangee(options) ? MISE_EN_PAGE.inviteRangee : MISE_EN_PAGE.inviteDeuxRangees;
 }
 
 /** Le choix sous le point (x, y), ou -1. */
-export function optionSous(x: number, y: number, options: readonly Option[], colonne = false): number {
-  return zonesDesOptions(options, colonne).findIndex((z) => x >= z.x && x < z.x + z.w && y >= z.y && y < z.y + z.h);
+export function optionSous(x: number, y: number, options: readonly Option[]): number {
+  return zonesDesOptions(options).findIndex((z) => x >= z.x && x < z.x + z.w && y >= z.y && y < z.y + z.h);
 }
 
 /** Recule (-1) ou avance (+1) d'un choix ; après le dernier, on revient au premier. */

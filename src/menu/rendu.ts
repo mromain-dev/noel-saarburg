@@ -32,8 +32,6 @@ export interface EtatDuMenu {
   sortie: number;
   /** Vrai si l'écran sort directement du noir (on ne vient pas de la fenêtre de l'intro). */
   duNoir: boolean;
-  /** Variante en colonne, pour comparer à l'œil (?colonne#titre). */
-  colonne?: boolean;
 }
 
 export interface LettreDuMenu {
@@ -323,8 +321,7 @@ export class RenduDuMenu {
   }
 
   private dessinerMenu(e: EtatDuMenu, t: number, attenue: boolean, d: Uint8ClampedArray | Uint8Array): void {
-    const colonne = e.colonne === true;
-    const zones = zonesDesOptions(e.options, colonne);
+    const zones = zonesDesOptions(e.options);
     // Respiration douce du choix en cours (trois paliers dans la palette de l'écran, sans clignoter).
     const souffle = 0.5 + 0.5 * Math.sin(t * 2.6);
     const rangCoeur = attenue ? 0 : souffle < 0.33 ? 0 : souffle < 0.72 ? 1 : 2;
@@ -343,7 +340,6 @@ export class RenduDuMenu {
         remplirRect(d, z.x, z.y, z.w, z.h, cCoeur);
         cadreRect(d, z.x, z.y, z.w, z.h, cBord);
       } else {
-        if (colonne) remplirRect(d, z.x, z.y, z.w, z.h, this.fondPlaque);
         cadreRect(d, z.x, z.y, z.w, z.h, this.bordColonne);
       }
       const tx = Math.round(z.x + (z.w - largeurTexte(o.texte)) / 2);
@@ -353,7 +349,7 @@ export class RenduDuMenu {
 
     // L'invite : pâlit une demi-seconde sur deux, sans disparaître.
     const cInvite = attenue ? this.invitePale : Math.floor(t * 2) % 2 ? this.invitePale : this.inviteVif;
-    const yInv = yDeLInvite(e.options, colonne);
+    const yInv = yDeLInvite(e.options);
     const xInv = Math.round((W - largeurTexte(e.invite)) / 2);
     // Hors de la plaque (quatre choix sur deux rangées), un fin contour sombre garde l'invite nette sur le bois.
     const contour = yInv < 221 || yInv > 246 ? this.fondPlaque : undefined;

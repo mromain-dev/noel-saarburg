@@ -196,7 +196,6 @@ describe('l’image du nouvel écran titre', () => {
         { t: 3.5, selection: 1, options: optionsDuMenu(true, false, true) },
         { t: 9.5, selection: 2, invite: invite('manette', 'CROIX') },
         { t: 10.2, options: optionsDuMenu(false, false), pied: pied(true), invite: invite('tactile') },
-        { t: 5, selection: 0, colonne: true },
       ];
       for (const e of pleins) {
         const d = dessiner(e);

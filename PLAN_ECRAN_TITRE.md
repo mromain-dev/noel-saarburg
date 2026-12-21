@@ -1,6 +1,6 @@
 # Le nouvel écran titre
 
-> **État au 21 décembre 2026** : lots 1, 2 et 3 terminés et vérifiés sur la branche `ecran-titre` (à juger par Mathieu avant fusion dans `main`). Brief écrit à la demande de Mathieu, pour Antigravity.
+> **État au 21 décembre 2026** : validé par Mathieu (disposition dans la plaque à 3 et 4 choix), modes provisoires retirés ; prêt sur la branche `ecran-titre` pour fusion dans `main`. Brief écrit à la demande de Mathieu, pour Antigravity.
 
 Le brief du chantier, pour l'agent qui le mène (Antigravity).
 

@@ -32,7 +32,7 @@ Mis en ordre le 29 novembre 2026, à la demande de Mathieu. L'écran titre s'ins
 
 Remplacé le 21 décembre 2026 (branche `ecran-titre`, [PLAN_ECRAN_TITRE.md](../PLAN_ECRAN_TITRE.md)) par une image peinte dans le style du cadre de la ville (`assets/ecran-titre/ecran.png`, 456 × 256) : une chambre chaude, une grande fenêtre de bois sculpté et doré garnie de houx, la ville de Saarburg la nuit derrière les trois carreaux, un peu de buée dans les coins, une bougie allumée sur l'appui, et une plaque bleu nuit bordée d'or pour le menu. Le titre « THIS OLD DREAM » est un logo dessiné (`assets/ecran-titre/lettre-00.png` à `lettre-11.png`), arrivé lettre par lettre puis traversé d'un reflet d'or toutes les huit secondes environ.
 
-L'intro ne change pas : la fenêtre givrée garde le titre une demi-seconde, glisse vers le noir par la palette (0,5 s), puis le nouvel écran sort du noir (0,5 s), sans couture dans la musique. Si on arrive d'ailleurs (intro passée, fin d'une partie), l'écran sort du noir par la palette (0,6 s). L'ancien écran reste accessible derrière `?ancien#titre` le temps de comparer (`?colonne#titre` montre une variante en colonne).
+L'intro ne change pas : la fenêtre givrée garde le titre une demi-seconde, glisse vers le noir par la palette (0,5 s), puis le nouvel écran sort du noir (0,5 s), sans couture dans la musique. Si on arrive d'ailleurs (intro passée, fin d'une partie), l'écran sort du noir par la palette (0,6 s).
 
 Derrière les vitres, la ville vit discrètement : la neige tombe dans les trois carreaux (plus rare dans la buée), la cascade coule, le sapin clignote, quelques fenêtres palpitent et la flamme de la bougie vacille, par cycles de couleurs.
 
@@ -70,7 +70,6 @@ Bruitage : le doigt sur la vitre. Musique : celle de l'intro continue, dans sa b
 | Choix, mise en page, zones à toucher, invite, durées | `src/menu/menu.ts` |
 | Zones relevées (plaque, carreaux, logo) et cycles de couleurs | `src/menu/places.ts` |
 | Image (décor peint, neige, logo, menu, fondus par palette) | `src/menu/rendu.ts` |
-| Ancien rendu (fenêtre givrée, derrière `?ancien#titre`) | `src/menu/ancien.ts` |
 | Écran : clavier, manette, souris, tactile | `src/scenes/MenuScene.ts` |
 | Images converties et palettes | `assets/ecran-titre/` |
 | Premier écran d'après l'adresse | `src/core/depart.ts` |
