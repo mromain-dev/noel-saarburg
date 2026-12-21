@@ -171,7 +171,9 @@ export class RenduDeSequence {
     private readonly banque: BanqueDeSequence,
     private readonly options: OptionsDeRendu = {},
   ) {
-    this.renduLettre = new RenduDeLaSecondeLettre(banque.mainsLettre ?? null);
+    // Dans S8, la lettre vient après la chambre en pleine lumière et le plan des mains nues : sans les mains gantées
+    // de la bouteille, et sur un matin déjà levé (src/fin/rendu.ts).
+    this.renduLettre = new RenduDeLaSecondeLettre(null, { jour: 0.7 });
   }
 
   private ecranDe(plan: Plan, indexCouche: number): EcranAnime {
@@ -636,13 +638,22 @@ export class RenduDeSequence {
       const rx = oeil.rx;
       const ry = oeil.ry;
       const basPaupiere = cy - ry + fermeture * ry * 2;
+      // Un grand œil qui se ferme sourit : le cil ne descend pas jusqu'en bas, il s'arrête en arc, comme un chat
+      // qui ronronne. Sans cet arc, l'œil fermé est un disque vide, qui inquiète. Un œil minuscule garde le cil droit.
+      const sourit = ry >= 4;
+      const arc = (x: number) => {
+        const dx = (x - cx) / rx;
+        return cy + ry * 0.3 - (1 - Math.min(1, dx * dx)) * ry * 0.45;
+      };
+      const epais = sourit ? Math.max(1.2, ry * 0.16) : 1.2;
       for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
         const dy = (y - cy) / ry;
         if (y > basPaupiere) continue;
         for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
           const dx = (x - cx) / rx;
           if (dx * dx + dy * dy > 1) continue;
-          const estCil = fermeture > 0.12 && y >= basPaupiere - 1.2;
+          const yCil = sourit ? Math.min(basPaupiere, arc(x)) : basPaupiere;
+          const estCil = fermeture > 0.12 && y >= yCil - epais && y <= yCil && (!sourit || Math.abs(dx) < 0.82);
           this.poserDansBande(x, y, estCil ? this.cilTmp : this.paupiereTmp);
         }
       }

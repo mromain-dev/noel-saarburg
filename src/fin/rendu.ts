@@ -50,8 +50,25 @@ export interface Mains {
   droite: Lutin;
 }
 
+/**
+ * Dans la fin entière (S8), la lettre suit la chambre inondée de lumière et le plan des mains nues : là, pas de mains
+ * gantées, et le matin est déjà levé derrière la feuille (`jour`). Seule (`#lettre`), elle garde les mains de la bouteille
+ * et la nuit qui devient matin.
+ */
+export interface OptionsDeLaLettre {
+  /** Le matin est déjà là au début (0 à 1) : la part de jour au premier instant. */
+  jour?: number;
+}
+
 export class RenduDeLaSecondeLettre {
-  constructor(private readonly mains: Mains | null = null) {}
+  private readonly jour: number;
+
+  constructor(
+    private readonly mains: Mains | null = null,
+    options: OptionsDeLaLettre = {},
+  ) {
+    this.jour = Math.min(1, Math.max(0, options.jour ?? 0));
+  }
 
   dessiner(t: number, sortie: Uint8ClampedArray | Uint8Array): void {
     const poser = poseur(sortie, W, H);
@@ -78,7 +95,7 @@ export class RenduDeLaSecondeLettre {
 
   /** Le matin qui se lève : un dégradé lisse, et quelques lumières douces. */
   private fond(t: number, poser: Poser): void {
-    const m = matin(t);
+    const m = this.jour + (1 - this.jour) * matin(t);
     const haut = melanger(NUIT[0], JOUR[0], m);
     const bas = melanger(NUIT[1], JOUR[1], m);
     for (let y = 0; y < H; y++) {
