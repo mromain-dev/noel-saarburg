@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { H, PAS, W } from '../config';
+import { Cadence } from '../core/cadence';
 import { PasFixe } from '../core/pasFixe';
 import { ouvrirLeBancDesEtangs } from '../etangs/banc';
 import { type Doigt, lireLaGlisse, memoireDeGlisse } from '../etangs/commandes';
@@ -26,6 +27,8 @@ import { brancherLaPause } from './pause';
  */
 export class EtangsScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
+  /** Ne redessine que si un pas a été joué ; l'écran glisse entre deux pas : aussi entre eux, s'il en a le temps (src/core/cadence.ts). */
+  private cadence = new Cadence(true);
   etat!: EtatDesEtangs;
   private rendu!: RenduDesEtangs;
   /** Les matières prises dans les images (`?matieres=`). */
@@ -61,6 +64,7 @@ export class EtangsScene extends Phaser.Scene {
     const graine = Number(params.get('graine')) || GRAINE_DES_ETANGS;
     const reglages = reglagesDuJeu();
     this.horloge = new PasFixe(PAS);
+    this.cadence = new Cadence(true);
     this.memoire = memoireDeGlisse();
     this.touches.clear();
     this.finie = false;
@@ -118,6 +122,7 @@ export class EtangsScene extends Phaser.Scene {
       this.touches.clear();
       this.memoire = memoireDeGlisse();
       this.horloge = new PasFixe(PAS);
+    this.cadence = new Cadence(true);
     };
     this.events.on(Phaser.Scenes.Events.RESUME, reprise);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.RESUME, reprise));
@@ -160,8 +165,8 @@ export class EtangsScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    this.horloge.avancer(delta / 1000, () => this.pas());
-    this.dessiner();
+    const pas = this.horloge.avancer(delta / 1000, () => this.pas());
+    this.cadence.image(pas, delta, () => this.dessiner());
   }
 
   private pas(): void {

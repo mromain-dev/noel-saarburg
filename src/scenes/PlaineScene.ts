@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { audio } from '../audio/audio';
 import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
+import { Cadence } from '../core/cadence';
 import { PasFixe } from '../core/pasFixe';
 import { type ImageIndexee, indexer } from '../gfx/cycle';
 import { pollPads, rumble } from '../input/gamepad';
@@ -59,6 +60,8 @@ import type { DonneesDuGuru } from './GuruScene';
  */
 export class PlaineScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
+  /** Ne redessine que si un pas a été joué ; l'écran glisse entre deux pas : aussi entre eux, s'il en a le temps (src/core/cadence.ts). */
+  private cadence = new Cadence(true);
   etat!: EtatDeLaPlaine;
   private rendu!: RenduDeLaPlaine;
   private memoire = memoireDesCommandes();
@@ -91,6 +94,7 @@ export class PlaineScene extends Phaser.Scene {
     const params = new URLSearchParams(window.location.search);
     const graine = Number(params.get('graine')) || 1;
     this.horloge = new PasFixe(PAS);
+    this.cadence = new Cadence(true);
     this.memoire = memoireDesCommandes();
     this.touches.clear();
     this.guruLance = false;
@@ -146,6 +150,7 @@ export class PlaineScene extends Phaser.Scene {
       this.touches.clear();
       this.memoire = memoireDesCommandes();
       this.horloge = new PasFixe(PAS);
+    this.cadence = new Cadence(true);
       // Après la pause (ou le réglage de la manette), la plaine reprend telle quelle, sa musique aussi.
       if (this.etat.mode === 'defaite') {
         reprendre(this.etat);
@@ -231,8 +236,8 @@ export class PlaineScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    if (!this.guruLance) this.horloge.avancer(delta / 1000, () => this.pas());
-    this.dessiner();
+    const pas = this.guruLance ? 0 : this.horloge.avancer(delta / 1000, () => this.pas());
+    this.cadence.image(pas, delta, () => this.dessiner());
   }
 
   private pas(): void {

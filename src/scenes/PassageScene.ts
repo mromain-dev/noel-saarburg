@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { audio } from '../audio/audio';
 import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
+import { Cadence } from '../core/cadence';
 import { PasFixe } from '../core/pasFixe';
 import { padActive, padButton, pollPads, rumble } from '../input/gamepad';
 import { FIL, type Halte } from '../jeu/progression';
@@ -19,6 +20,8 @@ import { existe, lancer } from './fil';
  */
 export class PassageScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
+  /** Ne redessine que si un pas a été joué (src/core/cadence.ts). */
+  private cadence = new Cadence();
   etat!: EtatDuPassage;
   private appui = false;
   private padAvant = true;
@@ -73,6 +76,7 @@ export class PassageScene extends Phaser.Scene {
       return;
     }
     this.horloge = new PasFixe(PAS);
+    this.cadence = new Cadence();
     this.appui = false;
     this.padAvant = true;
     this.commande = window.matchMedia?.('(pointer: coarse)').matches ? 'tactile' : 'clavier';
@@ -107,8 +111,8 @@ export class PassageScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    this.horloge.avancer(delta / 1000, () => this.pas());
-    this.dessiner();
+    const pas = this.horloge.avancer(delta / 1000, () => this.pas());
+    this.cadence.image(pas, delta, () => this.dessiner());
   }
 
   private pas(): void {

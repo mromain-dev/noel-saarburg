@@ -3,6 +3,7 @@ import { audio } from '../audio/audio';
 import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
 import { bayer, rgb } from '../gfx/palette';
+import { Cadence } from '../core/cadence';
 import { PasFixe } from '../core/pasFixe';
 import { partir } from './partir';
 import { indexer } from '../gfx/cycle';
@@ -51,6 +52,8 @@ const FOND = rgb('#02030c');
  */
 export class TitreScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
+  /** Ne redessine que si un pas a été joué (src/core/cadence.ts). */
+  private cadence = new Cadence();
   /** Temps de la séquence, en secondes depuis le début de la musique. */
   t = 0;
   /** Avant le lancement. */
@@ -84,6 +87,7 @@ export class TitreScene extends Phaser.Scene {
 
   create(): void {
     this.horloge = new PasFixe(PAS);
+    this.cadence = new Cadence();
     this.attente = true;
     this.t = 0;
     this.neige = null;
@@ -156,8 +160,8 @@ export class TitreScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    this.horloge.avancer(delta / 1000, () => this.pas());
-    this.dessiner();
+    const pas = this.horloge.avancer(delta / 1000, () => this.pas());
+    this.cadence.image(pas, delta, () => this.dessiner());
   }
 
   private pas(): void {

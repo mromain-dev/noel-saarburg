@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { H, PAS, W } from '../config';
 import { generateur } from '../core/hasard';
+import { Cadence } from '../core/cadence';
 import { PasFixe } from '../core/pasFixe';
 import { partir } from './partir';
 import { glyphPixels } from '../gfx/glyphs';
@@ -19,6 +20,8 @@ const ATTENTE = 150;
  */
 export class HubScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
+  /** Ne redessine que si un pas a été joué (src/core/cadence.ts). */
+  private cadence = new Cadence();
   private pas = 0;
   private padAvant = false;
   private ctx!: CanvasRenderingContext2D;
@@ -35,6 +38,7 @@ export class HubScene extends Phaser.Scene {
 
   create(): void {
     this.horloge = new PasFixe(PAS);
+    this.cadence = new Cadence();
     this.pas = 0;
     this.padAvant = false;
     const canvas = document.createElement('canvas');
@@ -56,14 +60,14 @@ export class HubScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    this.horloge.avancer(delta / 1000, () => {
+    const pas = this.horloge.avancer(delta / 1000, () => {
       this.pas++;
       const pad = pollPads();
       const appui = pad.south || pad.east || pad.start;
       if (appui && !this.padAvant) this.appui();
       this.padAvant = appui;
     });
-    this.dessiner();
+    this.cadence.image(pas, delta, () => this.dessiner());
   }
 
   private dessiner(): void {

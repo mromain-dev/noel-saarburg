@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { audio } from '../audio/audio';
 import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
+import { Cadence } from '../core/cadence';
 import { PasFixe } from '../core/pasFixe';
 import {
   type ConsigneDuVol,
@@ -61,6 +62,8 @@ function appliquer(c: ConsigneDuVol | null): void {
  */
 export class EvasionScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
+  /** Ne redessine que si un pas a été joué ; l'écran glisse entre deux pas : aussi entre eux, s'il en a le temps (src/core/cadence.ts). */
+  private cadence = new Cadence(true);
   etat!: EtatDuVol;
   private rendu!: RenduDuVol;
   private readonly commandes = commandesVides();
@@ -94,6 +97,7 @@ export class EvasionScene extends Phaser.Scene {
     const graine = Number(params.get('graine')) || 1;
     const temps = params.get('temps');
     this.horloge = new PasFixe(PAS);
+    this.cadence = new Cadence(true);
     this.touches.clear();
     this.guruLance = false;
     this.finie = false;
@@ -137,6 +141,7 @@ export class EvasionScene extends Phaser.Scene {
     const reprise = () => {
       this.touches.clear();
       this.horloge = new PasFixe(PAS);
+    this.cadence = new Cadence(true);
       if (this.etat.mode === 'defaite') {
         reprendre(this.etat);
         appliquer(reprendreLaMusique(this.son, this.etat));
@@ -208,8 +213,8 @@ export class EvasionScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    if (!this.guruLance) this.horloge.avancer(delta / 1000, () => this.pas());
-    this.dessiner();
+    const pas = this.guruLance ? 0 : this.horloge.avancer(delta / 1000, () => this.pas());
+    this.cadence.image(pas, delta, () => this.dessiner());
   }
 
   private pas(): void {

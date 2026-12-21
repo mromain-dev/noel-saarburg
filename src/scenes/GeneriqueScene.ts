@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { audio } from '../audio/audio';
 import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
+import { Cadence } from '../core/cadence';
 import { PasFixe } from '../core/pasFixe';
 import { BLOCS } from '../generique/credits';
 import { IMAGES_DU_DEFILE } from '../generique/defile';
@@ -27,6 +28,8 @@ const { ordre: ORDRE_DU_MUR, temps: TEMPS_DU_MUR } = motifDeLaBande(tempsDeLaMes
  */
 export class GeneriqueScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
+  /** Ne redessine que si un pas a été joué (src/core/cadence.ts). */
+  private cadence = new Cadence();
   etat: EtatDuGenerique = etatDuGenerique();
   private rendu!: RenduDuGenerique;
   private surcouche!: Phaser.Textures.CanvasTexture;
@@ -45,6 +48,7 @@ export class GeneriqueScene extends Phaser.Scene {
 
   create(): void {
     this.horloge = new PasFixe(PAS);
+    this.cadence = new Cadence();
     this.etat = etatDuGenerique();
     this.auMur = new URLSearchParams(window.location.search).has('mur');
     if (this.auMur) this.etat.pas = Math.round(TEMPS_DU_MUR * 50);
@@ -116,8 +120,8 @@ export class GeneriqueScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    this.horloge.avancer(delta / 1000, () => this.pas());
-    this.dessiner();
+    const pas = this.horloge.avancer(delta / 1000, () => this.pas());
+    this.cadence.image(pas, delta, () => this.dessiner());
   }
 
   private pas(): void {

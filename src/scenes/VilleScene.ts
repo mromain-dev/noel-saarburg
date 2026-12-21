@@ -4,6 +4,7 @@ import * as Phaser from 'phaser';
 import { audio } from '../audio/audio';
 import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
+import { Cadence } from '../core/cadence';
 import { PasFixe } from '../core/pasFixe';
 import { type ImageIndexee, indexer } from '../gfx/cycle';
 import { type CarteDeRelief, carteDeRelief } from '../gfx/lumiere';
@@ -46,6 +47,8 @@ const VOLUME_DU_VENT: Partial<Record<Mode, number>> = { marche: 1, lettre: 1, di
  */
 export class VilleScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
+  /** Ne redessine que si un pas a été joué ; l'écran glisse entre deux pas : aussi entre eux, s'il en a le temps (src/core/cadence.ts). */
+  private cadence = new Cadence(true);
   etat: EtatDeLaVille = etatDeDepart();
   private memoire = memoireNeuve();
   private readonly touches = new Set<string>();
@@ -75,6 +78,7 @@ export class VilleScene extends Phaser.Scene {
     // Au doigt, sans clavier ni manette : la croix et les boutons dans les bandes noires.
     montrerLaManetteAEcran(this, DISPOSITIONS.ville);
     this.horloge = new PasFixe(PAS);
+    this.cadence = new Cadence(true);
     this.etat = etatDeDepart();
     this.memoire = memoireNeuve();
     this.touches.clear();
@@ -175,6 +179,7 @@ export class VilleScene extends Phaser.Scene {
       this.flecheBreve = 0;
       this.rendu.flecheTenue = null;
       this.horloge = new PasFixe(PAS);
+    this.cadence = new Cadence(true);
       if (this.etat.mode === 'defaite') {
         reprendre(this.etat);
         // La nuit revient, au motif où la ville s'était tue.
@@ -237,9 +242,9 @@ export class VilleScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    this.horloge.avancer(delta / 1000, () => this.pas());
+    const pas = this.horloge.avancer(delta / 1000, () => this.pas());
     this.souffler();
-    this.dessiner();
+    this.cadence.image(pas, delta, () => this.dessiner());
   }
 
   /**

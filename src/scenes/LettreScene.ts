@@ -3,6 +3,7 @@ import { audio } from '../audio/audio';
 import { musique } from '../audio/music';
 import { lutinsDeLaBouteille } from '../bouteille/images';
 import { H, PAS, W } from '../config';
+import { Cadence } from '../core/cadence';
 import { PasFixe } from '../core/pasFixe';
 import { DUREE_DE_LA_LETTRE, TEMPS_DE_LA_FIN, apresUnAppui, dessinEnCours, ecritureEnCours } from '../fin/lettre';
 import { RenduDeLaSecondeLettre } from '../fin/rendu';
@@ -20,6 +21,8 @@ import paletteObjets from '../../assets/bouteille/objets.palette.json';
  */
 export class LettreScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
+  /** Ne redessine que si un pas a été joué (src/core/cadence.ts). */
+  private cadence = new Cadence();
   /** Temps de la lettre, en secondes, compté en pas fixes. */
   t = 0;
   private padAvant = true;
@@ -36,6 +39,7 @@ export class LettreScene extends Phaser.Scene {
 
   create(): void {
     this.horloge = new PasFixe(PAS);
+    this.cadence = new Cadence();
     this.t = 0;
     this.padAvant = true;
     this.prochainCrayon = 0;
@@ -86,8 +90,8 @@ export class LettreScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    this.horloge.avancer(delta / 1000, () => this.pas());
-    this.dessiner();
+    const pas = this.horloge.avancer(delta / 1000, () => this.pas());
+    this.cadence.image(pas, delta, () => this.dessiner());
   }
 
   private pas(): void {

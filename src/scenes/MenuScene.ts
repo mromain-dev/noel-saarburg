@@ -6,6 +6,7 @@ import { audio } from '../audio/audio';
 import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
 import { STUDIO } from '../core/depart';
+import { Cadence } from '../core/cadence';
 import { PasFixe } from '../core/pasFixe';
 import { EcranAnime, indexer } from '../gfx/cycle';
 import { fullscreenSupported, isFullscreen, needsHomeScreen, toggleFullscreen } from '../input/fullscreen';
@@ -29,6 +30,8 @@ import { continuer } from './fil';
  */
 export class MenuScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
+  /** Ne redessine que si un pas a été joué (src/core/cadence.ts). */
+  private cadence = new Cadence();
   /** Temps passé sur l'écran, en secondes, compté en pas fixes. */
   t = 0;
   selection = 0;
@@ -57,6 +60,7 @@ export class MenuScene extends Phaser.Scene {
 
   create(): void {
     this.horloge = new PasFixe(PAS);
+    this.cadence = new Cadence();
     this.t = 0;
     this.selection = 0;
     this.sortie = -1;
@@ -191,8 +195,8 @@ export class MenuScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    this.horloge.avancer(delta / 1000, () => this.pas());
-    this.dessiner();
+    const pas = this.horloge.avancer(delta / 1000, () => this.pas());
+    this.cadence.image(pas, delta, () => this.dessiner());
   }
 
   private pas(): void {

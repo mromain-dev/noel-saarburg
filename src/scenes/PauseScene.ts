@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { audio } from '../audio/audio';
 import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
+import { Cadence } from '../core/cadence';
 import { PasFixe } from '../core/pasFixe';
 import { pollPads } from '../input/gamepad';
 import { type EtatDeLaPause, type GesteDeLaPause, avancerLaPause, choixSous, pauseFinie, pauseNeuve } from '../pause/pause';
@@ -23,6 +24,8 @@ export const TOUCHES_DE_LA_PAUSE: readonly string[] = ['Escape', 'KeyP'];
  */
 export class PauseScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
+  /** Ne redessine que si un pas a été joué (src/core/cadence.ts). */
+  private cadence = new Cadence();
   etat: EtatDeLaPause = pauseNeuve();
   private donnees: DonneesDeLaPause = { reprendre: '' };
   private readonly rendu = new RenduDeLaPause();
@@ -45,6 +48,7 @@ export class PauseScene extends Phaser.Scene {
 
   create(): void {
     this.horloge = new PasFixe(PAS);
+    this.cadence = new Cadence();
     this.etat = pauseNeuve();
     this.geste = null;
     this.touches.clear();
@@ -93,8 +97,8 @@ export class PauseScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    this.horloge.avancer(delta / 1000, () => this.pas());
-    this.dessiner();
+    const pas = this.horloge.avancer(delta / 1000, () => this.pas());
+    this.cadence.image(pas, delta, () => this.dessiner());
   }
 
   private pas(): void {

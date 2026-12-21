@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { audio } from '../audio/audio';
 import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
+import { Cadence } from '../core/cadence';
 import { PasFixe } from '../core/pasFixe';
 import { type EtatDuGuru, type FondDuGuru, avancerLeGuru, continuer, etatDuGuru, fini } from '../guru/guru';
 import { RenduDuGuru } from '../guru/rendu';
@@ -39,6 +40,8 @@ export interface DonneesDuGuru {
  */
 export class GuruScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
+  /** Ne redessine que si un pas a été joué (src/core/cadence.ts). */
+  private cadence = new Cadence();
   etat: EtatDuGuru = etatDuGuru();
   private donnees: DonneesDuGuru = {};
   private rendu = new RenduDuGuru();
@@ -61,6 +64,7 @@ export class GuruScene extends Phaser.Scene {
 
   create(): void {
     this.horloge = new PasFixe(PAS);
+    this.cadence = new Cadence();
     this.etat = etatDuGuru(this.donnees.defaites ?? 1, undefined, this.donnees.recit, this.donnees.hautDuRecit);
     this.rendu.fond = this.lireLeFond(this.donnees.fond);
     this.rendu.neige = this.donnees.neige ?? true;
@@ -123,8 +127,8 @@ export class GuruScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    this.horloge.avancer(delta / 1000, () => this.pas());
-    this.dessiner();
+    const pas = this.horloge.avancer(delta / 1000, () => this.pas());
+    this.cadence.image(pas, delta, () => this.dessiner());
   }
 
   private pas(): void {

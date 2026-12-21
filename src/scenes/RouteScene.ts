@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { audio } from '../audio/audio';
 import { musique } from '../audio/music';
 import { H, PAS, W } from '../config';
+import { Cadence } from '../core/cadence';
 import { PasFixe } from '../core/pasFixe';
 import { type Doigt, lireLaConduite, memoireDeConduite } from '../input/conduite';
 import { pollPads, rumble } from '../input/gamepad';
@@ -47,6 +48,8 @@ let stationDuFil = 0;
 
 export class RouteScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
+  /** Ne redessine que si un pas a été joué ; l'écran glisse entre deux pas : aussi entre eux, s'il en a le temps (src/core/cadence.ts). */
+  private cadence = new Cadence(true);
   etat: EtatDeLaRoute = etatDeDepart(GRAINE_DU_JEU);
   private memoire = memoireDeConduite();
   private readonly touches = new Set<string>();
@@ -119,6 +122,7 @@ export class RouteScene extends Phaser.Scene {
     const graine = graineDuCode(params.get('code') ?? '') ?? GRAINE_DU_JEU;
     const etape = Math.max(0, Math.min(4, Math.trunc(this.etapeDuFil ?? (Number(params.get('etape') ?? 0) || 0))));
     this.horloge = new PasFixe(PAS);
+    this.cadence = new Cadence(true);
     this.etat = etatDeDepart(graine, etape, this.uneSeule);
     // Dans le fil, la radio reprend la station choisie à l'étape d'avant.
     if (this.uneSeule) this.etat.station = stationDuFil;
@@ -176,6 +180,7 @@ export class RouteScene extends Phaser.Scene {
       this.touches.clear();
       this.memoire = memoireDeConduite();
       this.horloge = new PasFixe(PAS);
+    this.cadence = new Cadence(true);
       if (this.etat.mode === 'defaite') reprendre(this.etat);
       this.guruLance = false;
     };
@@ -195,8 +200,8 @@ export class RouteScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    this.horloge.avancer(delta / 1000, () => this.pas());
-    this.dessiner();
+    const pas = this.horloge.avancer(delta / 1000, () => this.pas());
+    this.cadence.image(pas, delta, () => this.dessiner());
   }
 
   private pas(): void {

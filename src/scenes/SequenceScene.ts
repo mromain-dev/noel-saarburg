@@ -5,6 +5,7 @@ import { audio } from '../audio/audio';
 import { musique } from '../audio/music';
 import { lutinsDeLaBouteille } from '../bouteille/images';
 import { H, PAS, W } from '../config';
+import { Cadence } from '../core/cadence';
 import { PasFixe } from '../core/pasFixe';
 import { indexer } from '../gfx/cycle';
 import { type Lutin, lutin } from '../gfx/lutin';
@@ -42,6 +43,8 @@ export interface DonneesDeSequence {
  */
 export class SequenceScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
+  /** Ne redessine que si un pas a été joué (src/core/cadence.ts). */
+  private cadence = new Cadence();
   etat!: EtatDeSequence;
   private rendu!: RenduDeSequence;
   private surcouche!: Phaser.Textures.CanvasTexture;
@@ -77,6 +80,7 @@ export class SequenceScene extends Phaser.Scene {
     const sequence = sequenceParNom(this.nomDemande);
     this.etat = etatDeSequence(sequence);
     this.horloge = new PasFixe(PAS);
+    this.cadence = new Cadence();
     this.memoire = memoireNeuve();
     this.touches.clear();
     this.toucheEnAttente = false;
@@ -207,8 +211,8 @@ export class SequenceScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    this.horloge.avancer(delta / 1000, () => this.pas());
-    this.dessiner();
+    const pas = this.horloge.avancer(delta / 1000, () => this.pas());
+    this.cadence.image(pas, delta, () => this.dessiner());
   }
 
   private pas(): void {
