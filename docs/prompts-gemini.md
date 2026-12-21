@@ -2127,8 +2127,8 @@ Demandé par Mathieu le 21 décembre 2026 ([PLAN_NARRATION.md](../PLAN_NARRATION
 | AB6 | G3 | `retours-plaine-gemini.jpg` | `retours/plaine.png` | 16:9 | 456 × 168 | reçue (21 déc. 2026) |
 | AB7 | G3 | `retours-evasion-gemini.jpg` | `retours/evasion.png` | 16:9 | 456 × 168 | reçue (21 déc. 2026) |
 | AB8 | G4 | `fin-coeur-gemini.jpg` | `fin/coeur.png` | 16:9 | 456 × 168 | reçue (21 déc. 2026) |
-| AB9 | G4 | `fin-chambre-lumiere-gemini.jpg` | `fin/chambre-lumiere.png` | 16:9 | 600 × 168 | en attente (quota Gemini dépassé le 21 déc. 2026) |
-| AB10 | G4 | `fin-mains-gemini.jpg` | `fin/mains.png` | 16:9 | 456 × 168 | en attente (quota Gemini dépassé le 21 déc. 2026) |
+| AB9 | G4 | `fin-chambre-lumiere-gemini.jpg` | `fin/chambre-lumiere.png` | 16:9 | 600 × 168 | reçue (21 déc. 2026) |
+| AB10 | G4 | `fin-mains-gemini.jpg` | `fin/mains.png` | 16:9 | 456 × 168 | reçue (21 déc. 2026) |
 | AB11 | G4 | `fin-saarburg-gemini.jpg` | `fin/saarburg.png` | 16:9 | 456 × 168 | en attente (quota Gemini dépassé le 21 déc. 2026) |
 
 ### AB1. La planche du chat (`chat/planche`, lot G1)
@@ -2273,11 +2273,11 @@ Gros plan cinéma extrêmement doux, chaleureux et émouvant :
 La lumière dorée éclaire doucement le poil gris du chat, les plis des mains et fait briller la chambre en arrière-plan d'un doux halo bleu nuit et or. Pixel art 16 bits peint richement, tramage ordonné Amiga 1200, couleurs éclatantes, aucun flou, aucun lissage, aucun texte, aucune lettre, aucun chiffre, aucune signature. Format paysage 16:9.
 ```
 
-### AB9. La chambre inondée de lumière (`fin/chambre-lumiere`, lot G4 — en attente, quota bloqué)
+### AB9. La chambre inondée de lumière (`fin/chambre-lumiere`, lot G4)
 
 Références jointes : `assets/sources/hub-chambre-canva.png`, `assets/chambre/regard-3.png`.
-Fichier source attendu : `assets/sources/sequences/fin-chambre-lumiere-gemini.jpg`.
-Conversion prévue : `npm run images -- assets/sources/sequences/fin-chambre-lumiere-gemini.jpg assets/sequences/fin/chambre-lumiere --largeur 600 --hauteur 168 --cadre "0,<y0>,1344" --total 200 --chaudes 60 --fixes "#eeeeff,#ffcc22,#ffe066,#e29e19" --vote 0`.
+Fichier source : `assets/sources/sequences/fin-chambre-lumiere-gemini.jpg`.
+Conversion : `npm run images -- assets/sources/sequences/fin-chambre-lumiere-gemini.jpg assets/sequences/fin/chambre-lumiere --largeur 600 --hauteur 168 --cadre "0,380,2000" --total 200 --chaudes 60 --fixes "#eeeeff,#ffcc22,#ffe066,#e29e19" --vote 0`.
 
 ```text
 Une grande image panoramique peinte en pixel art 16 bits, dans le style des cinématiques d'introduction de l'Amiga 1200 de 1993. Composition cinémascope extrêmement large : TOUTE la scène importante (les deux lits, les tables de chevet, les lampes, le coffre, la fenêtre centrale avec la balançoire au soleil, les affiches, l'armoire, le tapis et les jouets) tient dans la bande horizontale médiane de l'image, car le haut et le bas seront rognés pour faire une bande 3,5:1 qui glissera lentement.
@@ -2291,11 +2291,11 @@ On reprend exactement la chambre d'enfant des images jointes, vue en large panor
 Pixel art 16 bits peint richement, tramage ordonné Amiga 1200, couleurs éclatantes et saturées, rayons de soleil dorés dans la pièce, aucun texte, aucune lettre, aucun chiffre, aucune signature. Format paysage 16:9.
 ```
 
-### AB10. Les mains qui tiennent la feuille (`fin/mains`, lot G4 — en attente, quota bloqué)
+### AB10. Les mains qui tiennent la feuille (`fin/mains`, lot G4)
 
 Références jointes : `assets/sources/main-lettre-canva.png`, `assets/sources/hub-chambre-canva.png`.
-Fichier source attendu : `assets/sources/sequences/fin-mains-gemini.jpg`.
-Conversion prévue : `npm run images -- assets/sources/sequences/fin-mains-gemini.jpg assets/sequences/fin/mains --largeur 456 --hauteur 168 --cadre "0,<y0>,1344" --total 200 --chaudes 60 --fixes "#eeeeff,#ffcc22,#ffe066,#e29e19" --vote 0`.
+Fichier source : `assets/sources/sequences/fin-mains-gemini.jpg`.
+Conversion : `npm run images -- assets/sources/sequences/fin-mains-gemini.jpg assets/sequences/fin/mains --largeur 456 --hauteur 168 --cadre "0,230,2000" --total 200 --chaudes 60 --fixes "#eeeeff,#ffcc22,#ffe066,#e29e19" --vote 0`.
 
 ```text
 Une grande image peinte en pixel art 16 bits, dans le style des cinématiques d'introduction de l'Amiga 1200 de 1993. Cadrage cinémascope très large : tout l'essentiel (les deux mains et la feuille tenue) tient dans la bande horizontale médiane de l'image, car le haut et le bas seront coupés pour former une bande 2,7:1.
