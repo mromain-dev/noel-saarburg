@@ -7,7 +7,7 @@
  * de taille fixe, faites une fois ici. Un pas ne jette aucune mémoire.
  *
  * C'est l'enfant qui pilote la navette. Rien n'y meurt : les bonbons éclatent en paillettes,
- * les ombres perdent leur chapeau et se défont en neige, la navette penche et repart.
+ * les ombres perdent leur chapeau et se défont en neige, la grande aussi, la navette penche et repart.
  */
 
 import { H, W } from '../../config';
@@ -32,7 +32,8 @@ export const DEPART_Y = 128;
 export const AILES = 3;
 
 /** Les places des listes, faites une fois. */
-export const PLACES_ENNEMIS = 24;
+/** 48 ennemis : la fin de « La Sarre » en montre une trentaine à la fois, éclats compris. */
+export const PLACES_ENNEMIS = 48;
 export const PLACES_TIRS = 16;
 export const PLACES_EVENEMENTS = 16;
 
@@ -49,7 +50,8 @@ export type Mode =
  * - `vole` : un bonbon traverse l'écran ;
  * - `arrive`, `guette`, `fond`, `remonte` : une ombre entre, attend, fond sur la navette pour l'attraper, revient ;
  * - `eclate` : un bonbon touché éclate en paillettes, en sucre et en bolduc, comme une papillote de Noël ;
- * - `defaite` : une ombre a perdu son chapeau, elle se défait en neige ; son corbeau s'en va, libre ;
+ * - `defaite` : une ombre a perdu son chapeau, elle se défait en neige ; son corbeau s'en va, libre
+ *   (la grande ombre : ses deux corbeaux) ;
  * - `fuite` : il s'en va sans plus rien toucher (son temps est passé, ou le ciel commence).
  */
 export type Phase = 'vole' | 'arrive' | 'guette' | 'fond' | 'remonte' | 'eclate' | 'defaite' | 'fuite';
@@ -78,6 +80,9 @@ export interface Ennemi {
   attente: number;
   /** Les pas qui restent où il brille d'avoir été touché (et, pour une ombre, ne compte pas un nouveau coup). */
   touche: number;
+  /** Ombre : où elle guette, depuis la gauche, et à quelle hauteur au-dessus ou au-dessous de la navette. */
+  guetX: number;
+  ecart: number;
   /** Le chapeau d'une ombre défaite, qui tombe en tournant. */
   chapeauX: number;
   chapeauY: number;
@@ -133,6 +138,8 @@ export type Evenement =
   | 'eclat'
   /** Une ombre perd son chapeau et se défait en neige. */
   | 'chapeau'
+  /** La grande ombre se défait en neige, ses deux corbeaux s'en vont. */
+  | 'grande'
   /** Un choc : la navette penche. */
   | 'choc'
   | 'defaite'
@@ -187,6 +194,8 @@ function ennemiVide(): Ennemi {
     compte: 0,
     attente: 0,
     touche: 0,
+    guetX: 0,
+    ecart: 0,
     chapeauX: 0,
     chapeauY: 0,
     chapeauVy: 0,

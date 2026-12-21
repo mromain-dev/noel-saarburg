@@ -46,6 +46,7 @@ import {
   decorEnImages,
   etrangesEnImages,
   imageDeLaPose,
+  grandeEnImages,
   lutinsEnImages,
   premierPlanEnImages,
 } from './images';
@@ -85,8 +86,9 @@ const MILIEU_DU_CIEL = 110;
 /** Les étoiles : leurs places, fixes. */
 const ETOILES = 80;
 
-/** Les ombres défaites se défont en ces flocons. */
+/** Les ombres défaites se défont en ces flocons ; la grande, en trois fois plus, plus longtemps. */
 const FLOCONS = 30;
+const FLOCONS_DE_LA_GRANDE = 96;
 
 /** Où passent, une fois, le sapin suspendu et la bouteille, pendant « La Sarre » (en pixels de leur plan, au-delà du bord droit). */
 export const UNE_FOIS = {
@@ -427,6 +429,7 @@ export class RenduDuVol {
     if (autres?.devant) premierPlanEnImages(this.devant, autres.devant);
     this.lutins = lutinsDuVol();
     if (autres?.lutins) lutinsEnImages(this.lutins, autres.lutins);
+    if (autres?.grande) grandeEnImages(this.lutins, autres.grande);
     this.navette = images ?? calculerLaNavette();
     this.etranges = autres?.etranges ? etrangesEnImages(autres.etranges) : {};
     for (const p of PASSAGES_ETRANGES) {
@@ -959,6 +962,10 @@ export class RenduDuVol {
     const x = en.x | 0;
     const y = en.y | 0;
     const blanc = en.touche > 0 && (en.touche & 2) !== 0;
+    if (en.sorte === 'grande') {
+      this.dessinerLaGrande(pixels, en, rang, x, y, blanc);
+      return;
+    }
     if (en.sorte !== 'ombre') {
       if (en.phase === 'eclate') {
         // Le bonbon éclate : des paillettes, des grains de sucre, des brins de bolduc. La graine : le pas où il a éclaté.
@@ -1107,14 +1114,40 @@ export class RenduDuVol {
     }
   }
 
+  /**
+   * La grande ombre, pendue aux pattes de deux corbeaux qui battent des ailes à contretemps. Défaite, elle se défait
+   * en neige, bien plus que les autres, et ses deux corbeaux s'en vont, libres, chacun de son côté du ciel.
+   */
+  private dessinerLaGrande(pixels: Uint32Array, en: Ennemi, rang: number, x: number, y: number, blanc: boolean): void {
+    const L = this.lutins;
+    const aile = (en.age >> 3) & 1;
+    const un = L.corbeau[aile];
+    const deux = L.corbeau[aile ^ 1];
+    if (en.phase === 'defaite') {
+      this.flocons(pixels, x, y, en.compte, rang, true);
+      poserLaToile(pixels, un.toile, un.teintes, x - 13 + ((en.compte * 3) >> 1), y - 33 - en.compte, true, false);
+      poserLaToile(pixels, deux.toile, deux.teintes, x + 14 + en.compte * 2, y - 31 - ((en.compte * 3) >> 2), true, false);
+      return;
+    }
+    const versLaDroite = en.phase === 'fuite';
+    poserLaToile(pixels, un.toile, un.teintes, x - 13, y - 33, versLaDroite, blanc);
+    poserLaToile(pixels, deux.toile, deux.teintes, x + 14, y - 31, versLaDroite, blanc);
+    // Elle se balance un peu sous eux : une pose toutes les seize images de la logique.
+    const pose = L.grande[(en.age >> 4) % L.grande.length];
+    poserLaToile(pixels, pose.toile, pose.teintes, x, y + 2, versLaDroite, blanc);
+  }
+
   /** Une ombre défaite : ses flocons s'écartent, descendent un peu, puis fondent dans la nuit. */
-  private flocons(pixels: Uint32Array, x: number, y: number, compte: number, rang: number): void {
-    if (compte > 90) return;
-    const force = 256 - ((compte * 256) / 90) | 0;
-    for (let i = 0; i < FLOCONS; i++) {
+  private flocons(pixels: Uint32Array, x: number, y: number, compte: number, rang: number, grande = false): void {
+    const duree = grande ? 130 : 90;
+    if (compte > duree) return;
+    const force = 256 - ((compte * 256) / duree) | 0;
+    const nombre = grande ? FLOCONS_DE_LA_GRANDE : FLOCONS;
+    for (let i = 0; i < nombre; i++) {
       const h = hache(rang * 64 + i);
-      const dx = (h & 15) - 8;
-      const dy = ((h >>> 4) & 31) - 12;
+      // La grande ombre : des flocons sur toute sa taille (51 × 54).
+      const dx = grande ? ((h >>> 12) % 45) - 22 : (h & 15) - 8;
+      const dy = grande ? ((h >>> 18) % 53) - 26 : ((h >>> 4) & 31) - 12;
       const fx = x + dx + ((dx * compte) >> 4) - (compte >> 2);
       const fy = y + dy + ((((h >>> 9) & 3) + 1) * compte >> 3);
       if (fx < 1 || fx >= W - 1 || fy < 1 || fy >= H - 1) continue;

@@ -59,11 +59,11 @@ La ligne de la voix, avant la disquette 6 : « C'est toi, en bas ? Je vois tes p
 | Temps | Durée | Le décor | Ce qui vient |
 | --- | --- | --- | --- |
 | La sortie | 30 s | La pièce, les barreaux qui sautent, la cascade, le pont. | Rien : on apprend à voler entre les maisons. |
-| La Sarre | 80 s | La rivière, les toits de Saarburg sous la neige, le sapin illuminé suspendu. | Des bonbons qui volent : des papillotes en files qui ondulent, de grosses sucettes lentes. Touchés, ils éclatent en paillettes, en sucre et en bolduc. |
-| Les sapins | 80 s | La forêt, les collines, des nuages bas. | Trois silhouettes à chapeau, portées par de grands corbeaux. Elles ne tirent pas : elles tentent d'attraper. |
+| La Sarre | 80 s | La rivière, les toits de Saarburg sous la neige, le sapin illuminé suspendu. | Une centaine de bonbons qui volent : des papillotes en files qui ondulent, en deux files, en pointe de flèche, de grosses sucettes lentes. Calme au début, dense à la fin. Touchés, ils éclatent en paillettes, en sucre et en bolduc. |
+| Les sapins | 80 s | La forêt, les collines, des nuages bas. | Dix silhouettes à chapeau, portées par de grands corbeaux, parfois deux ensemble. Trois fois, la grande ombre, portée par deux corbeaux ; la dernière vers la fin. Elles ne tirent pas : elles tentent d'attraper. |
 | Le ciel | 40 s | Au-dessus des nuages. Le jour se lève. | Plus rien. On vole. |
 
-- **Les ombres ne meurent pas.** Touchées trois fois chacune, elles perdent leur chapeau, qui tombe en tournant ; dessous, rien : elles se défont en neige.
+- **Les ombres ne meurent pas.** Touchées trois fois chacune, elles perdent leur chapeau, qui tombe en tournant ; dessous, rien : elles se défont en neige. La grande ombre prend six coups : elle se défait en neige, bien plus de flocons, et ses deux corbeaux s'en vont, libres.
 - **La vie** : trois chocs. Un choc fait tomber une aile en panne un instant (la navette penche), pas d'explosion. Au troisième : Guru Meditation, puis on reprend au début du temps en cours.
 - **Le ciel** : plus aucun ennemi, plus de tir. Quarante secondes à voler dans la lumière. Les commandes marchent toujours : on fait ce qu'on veut.
 
@@ -184,7 +184,7 @@ Les tests (`tests/evasion-vol.test.ts`) : un pilote de test qui esquive et tire 
 - `commandes.ts` : le clavier (les flèches, Espace), la manette (stick, croix, A ou R2) et le doigt, ramenés aux commandes du vol. Au doigt, la manette à l'écran : la croix en huit directions et TIRER (`DISPOSITIONS.evasion`).
 - `textes.ts` : le récit de la défaite, sur l'écran « Guru Meditation » : « LA NAVETTE SE POSE DANS LA NEIGE. UN PEU DE REPOS, ET ON REPART. » **Proposé à Mathieu.** Un appui, et le vol reprend au début du temps en cours.
 - `EvasionScene` : `?graine=` pour un autre vol, `?temps=sarre|sapins|ciel` pour commencer plus loin, `?dessins` pour tout voir dessiné par code. Des bruitages déjà faits en attendant le son : le tir, la cloche des barreaux, le choc. Pas de musique : la session N4 la compose. À la fin, l'écran « À suivre ».
-- Une ombre guette maintenant plus à droite (`GUETTE_X`, à 70 pixels du bord), pour l'écran plus large.
+- Une ombre guette maintenant plus à droite (`GUET_X`, dans `vagues.ts` depuis le 21 décembre ; à 70 pixels du bord), pour l'écran plus large.
 
 **Retouche du 19 décembre 2026, après le premier essai de Mathieu** (« maniabilité lourde, sprite pas esthétique ») :
 
@@ -334,3 +334,21 @@ Les tests ajoutés : le premier plan en images et ses lampes ; chaque chose étr
 - **Le voile entre deux temps** (`voile.ts`) : chaque plan du décor changeait à sa vitesse. Les plans lointains (0,1 pixel par pas) gardaient la Sarre près d'une minute en pleine forêt, coupés net, avec des trous de ciel entre les deux décors. À la place, un voile passe. Après la Sarre, une **bourrasque de neige** : des bancs qui filent vers la gauche, des traits de neige couchés par le vent ; elle monte en deux secondes, pendant les deux mesures de mi de la musique, et couvre tout pendant son silence. Avant le ciel, la navette **traverse les nuages** : des bancs roses et mauves qui descendent (elle monte), sur la cadence fa, sol, la ; ils couvrent tout sur la cymbale. Sous le voile, tout le décor change d'un coup (`VOILE` : 100 pas pour monter, 18 de part et d'autre du changement, 125 pour se lever). Puis le voile se lève sur le nouveau décor, entier, d'un bord à l'autre. La navette, les tirs et les ennemis passent devant lui ; les objets du premier plan s'y fondent, leurs lampes pâlissent. C'est un effet calculé : un vrai mélange, sans limite de couleurs, avec un léger relief qui bouge même quand il couvre tout. La sortie et la Sarre partagent leurs bandes : entre elles, pas de voile. Après une reprise, le temps recommence sans voile. Les colonnes où une bande pouvait s'arrêter (`coupes`) et le bord effrangé ne servent plus : ôtés.
 
 **Ce que l'enfant reçoit** : la neige qui l'enveloppe, puis les nuages qui s'ouvrent sur le ciel. Rien ne se déchire sous ses yeux : le monde change comme dans un rêve, doucement.
+
+## Plus de défi (21 décembre 2026)
+
+Mathieu a joué le jeu entier : « un peu plus d'ennemis, il faut du challenge ; la partie shoot 'em up est un peu ennuyeuse ; mettre aussi la grosse ombre, portée par les corbeaux ».
+
+- **La Sarre** : de 67 bonbons en moyenne à 112 (de 52 à 77 selon la graine, maintenant de 100 à 120). La montée est douce : une quinzaine dans les vingt premières secondes, une trentaine et plus dans chacun des trois quarts suivants. Les vagues se suivent de plus de trois secondes au début à une seconde et demie à la fin, et grossissent d'un bonbon passé le milieu. Deux formations de plus (`vaguesDeLaSarre`, `vagues.ts`) : **deux files**, une en haut, une en bas, qui laissent le milieu libre ; **la pointe de flèche**, cinq papillotes, celle du milieu devant. Les papillotes qui visent viennent jusqu'à trois.
+- **Les sapins** : de 3 ombres à 13. Dix petites, à leurs heures (`PETITES`, à deux secondes près selon la graine), dont deux fois deux ensemble, l'une en haut, l'autre en bas. Chacune guette à sa place (six places, `PLACES_DE_GUET` : un écart en large, une hauteur au-dessus ou au-dessous de la navette) : deux ombres ne se cachent jamais l'une l'autre. Une petite ombre reste 24 secondes au plus (30 avant).
+- **La grande ombre** (la sorte `grande`) : trois venues (`GRANDES`, vers 23 s, 47 s et 63 s), la dernière comme un petit « boss » doux, dix-sept secondes avant le ciel. Elle reprend les quatre images du grand de la plaine (`assets/plaine/ombre-grand-1.png` à `-4.png`, lues par `EvasionScene`, `grandeEnImages`) ; sans elles, ou avec `?dessins`, l'ombre à chapeau dessinée en grand. Deux corbeaux la portent, qui battent des ailes à contretemps.
+  - Plus grosse : 51 × 54, une boîte de 34 × 42 (`BOITE_X`, `BOITE_Y`), qui pardonne comme les autres.
+  - Plus lente : elle arrive à 1 pixel par pas (1,5 pour les petites), guette une demi-seconde de plus, fond à 1,7 pixel par pas (2,6 pour les petites ; la navette va à 3,5). On la voit venir. Elle guette plus à gauche que les petites (`GUET_DE_LA_GRANDE`).
+  - Six coups (`VIE.grande`). Elle reste 22 secondes au plus, puis s'en va d'elle-même.
+  - Défaite (l'événement `grande`, trois cloches graves) : pas de chapeau, elle n'en porte pas ; elle se défait en neige, 96 flocons sur toute sa taille, pendant 2,6 secondes ; ses deux corbeaux s'en vont, libres, chacun de son côté du ciel.
+  - Celle qui reste quand le ciel commence s'en va sans rien toucher, comme les autres : ne pas la défaire ne coûte rien.
+- **Les places** : `PLACES_ENNEMIS` passe de 24 à 48. Sans tirer, la fin de la Sarre montre jusqu'à 26 bonbons à la fois ; un test vérifie qu'aucun ne manque de place.
+- **Les tests** : le pilote de test finit encore le vol sans défaite, pour cinq graines, et défait au moins huit petites ombres ; il défait les trois grandes. Les coups, la boîte, la lenteur, le choc, la fuite de la grande ombre ; la montée de la Sarre ; les places de guet.
+- **La mesure** : une image prend toujours environ 1 ms, avec cinq ombres et la grande à l'écran comme avec quarante papillotes ; un pas, moins de 10 µs.
+- **Ce que l'enfant reçoit** : rien ne meurt. La grande ombre devient de la neige, et ses corbeaux retrouvent le ciel. Plus on tire juste, plus il y a de paillettes et de flocons : la fête grandit avec le défi.
+- **À régler en jouant** : un joueur simulé, qui ne décide que toutes les 0,4 seconde, finit les deux temps sans choc. Un vrai joueur en prendra : si c'est trop, espacer `PETITES`, ou rendre une aile quand une grande ombre se défait.

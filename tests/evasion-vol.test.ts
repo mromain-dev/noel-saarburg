@@ -4,6 +4,7 @@ import { generateur } from '../src/core/hasard';
 import {
   AILES,
   type EtatDuVol,
+  PLACES_ENNEMIS,
   NAVETTE_X_MAX,
   NAVETTE_X_MIN,
   NAVETTE_Y_MAX,
@@ -13,15 +14,19 @@ import {
   poseDe,
   volNeuf,
 } from '../src/evasion/vol/etat';
-import { BAS_DES_ENNEMIS, DUREE, HAUT_DES_ENNEMIS, LES_TEMPS, type Temps, vaguesDu } from '../src/evasion/vol/vagues';
+import { BAS_DES_ENNEMIS, DUREE, GUET_DE_LA_GRANDE, GUET_X, HAUT_DES_ENNEMIS, LES_TEMPS, type Temps, vaguesDu } from '../src/evasion/vol/vagues';
 import {
   APRES_LA_FIN,
   AVANT_LE_LOOPING,
+  BOITE_X,
+  BOITE_Y,
   type CommandesDuVol,
   DUREE_DE_L_ECLAT,
   DUREE_DU_LOOPING,
   HAUTEUR_DU_SOLEIL,
   LACHE,
+  VIE,
+  VITESSE_DE_LA_GRANDE,
   avancer,
   envolee,
   reprendre,
@@ -62,7 +67,7 @@ function pilote(): (e: EtatDuVol) => CommandesDuVol {
       for (let i = 0; i < 30 && essai.mode === 'vol'; i++) {
         avancer(essai, i < 12 ? c : repos);
         if (aSignale(essai, 'choc')) note -= 1000 * (30 - i);
-        if (aSignale(essai, 'chapeau') || aSignale(essai, 'eclat')) note += 5;
+        if (aSignale(essai, 'chapeau') || aSignale(essai, 'eclat') || aSignale(essai, 'grande')) note += 5;
       }
       const n = essai.navette;
       note -= Math.abs(n.x - 80) * 0.2 + Math.abs(n.y - H / 2) * 0.05;
@@ -106,17 +111,36 @@ describe('les vagues', () => {
     expect(vaguesDu(42, 'sarre')).not.toEqual(vaguesDu(43, 'sarre'));
   });
 
-  it('rien dans la sortie ni dans le ciel ; des bonbons dans la Sarre ; trois ombres dans les sapins', () => {
+  it('rien dans la sortie ni dans le ciel ; une centaine de bonbons dans la Sarre ; dix ombres et trois grandes dans les sapins', () => {
     for (const g of GRAINES) {
       expect(vaguesDu(g, 'sortie')).toEqual([]);
       expect(vaguesDu(g, 'ciel')).toEqual([]);
       const sarre = vaguesDu(g, 'sarre');
-      expect(sarre.length).toBeGreaterThan(25);
+      expect(sarre.length).toBeGreaterThanOrEqual(95);
+      expect(sarre.length).toBeLessThanOrEqual(135);
       expect(sarre.every((v) => v.sorte === 'papillote' || v.sorte === 'sucette')).toBe(true);
       expect(sarre.some((v) => v.sorte === 'sucette')).toBe(true);
       expect(sarre.some((v) => v.vise)).toBe(true);
       const sapins = vaguesDu(g, 'sapins');
-      expect(sapins.map((v) => v.sorte)).toEqual(['ombre', 'ombre', 'ombre']);
+      expect(sapins.filter((v) => v.sorte === 'ombre').length).toBe(10);
+      expect(sapins.filter((v) => v.sorte === 'grande').length).toBe(3);
+      expect(sapins.every((v) => v.sorte === 'ombre' || v.sorte === 'grande')).toBe(true);
+      // La première est une petite ombre ; la dernière, la grande, vers la fin, avec le temps de la défaire.
+      expect(sapins[0].sorte).toBe('ombre');
+      const derniere = sapins[sapins.length - 1];
+      expect(derniere.sorte).toBe('grande');
+      expect(derniere.pas).toBeGreaterThan(DUREE.sapins * 0.75);
+      expect(derniere.pas).toBeLessThan(DUREE.sapins - 600);
+      // Chacune guette à sa place, à droite de l'écran, loin de la navette.
+      for (const v of sapins) {
+        expect(v.guet).toBeGreaterThan(W * 0.65);
+        expect(v.guet).toBeLessThan(W - 30);
+        if (v.sorte === 'grande') expect(v.guet).toBe(GUET_DE_LA_GRANDE);
+        else expect(Math.abs(v.guet - GUET_X)).toBeLessThanOrEqual(40);
+      }
+      // Deux fois, deux ombres ensemble : l'une au-dessus de la navette, l'autre au-dessous.
+      const paires = sapins.filter((v, i) => i > 0 && v.sorte === 'ombre' && sapins[i - 1].sorte === 'ombre' && v.pas - sapins[i - 1].pas === 40);
+      expect(paires.length).toBe(2);
       for (const t of ['sarre', 'sapins'] as Temps[]) {
         const vs = vaguesDu(g, t);
         for (let i = 0; i < vs.length; i++) {
@@ -127,6 +151,47 @@ describe('les vagues', () => {
         }
       }
     }
+  });
+});
+
+describe('la Sarre', () => {
+  it('calme au début, dense à la fin', () => {
+    let debut = 0;
+    let fin = 0;
+    for (const g of GRAINES) {
+      const sarre = vaguesDu(g, 'sarre');
+      const d = sarre.filter((v) => v.pas < DUREE.sarre / 4).length;
+      const f = sarre.filter((v) => v.pas >= DUREE.sarre / 2).length;
+      // Le premier quart : moins d'un bonbon sur cinq. La seconde moitié : plus de la moitié.
+      expect(d * 5, `graine ${g}`).toBeLessThan(sarre.length);
+      expect(f * 2, `graine ${g}`).toBeGreaterThan(sarre.length);
+      debut += d;
+      fin += f;
+      // Les trois premières secondes : rien.
+      expect(sarre[0].pas).toBeGreaterThanOrEqual(150);
+    }
+    expect(fin).toBeGreaterThan(debut * 2.5);
+  });
+
+  it('les places suffisent : jamais plus d’ennemis à la fois que la liste n’en tient, même sans tirer', () => {
+    for (const g of GRAINES)
+      for (const t of ['sarre', 'sapins'] as Temps[]) {
+        const e = volNeuf(g, t);
+        const vagues = e.vagues.length;
+        let entres = 0;
+        let max = 0;
+        for (let i = 0; i < DUREE[t] - 1; i++) {
+          // Rien ne touche la navette : elle reste gardée, pour voir tout le temps sans défaite.
+          e.navette.garde = 10;
+          avancer(e, LACHE);
+          // Un ennemi entré à ce pas a un pas d'âge.
+          entres += e.ennemis.filter((en) => en.actif && en.age === 1).length;
+          max = Math.max(max, e.ennemis.filter((en) => en.actif).length);
+        }
+        // Tous sont entrés : aucun n'a manqué de place.
+        expect(entres, `graine ${g}, ${t}`).toBe(vagues);
+        expect(max).toBeLessThanOrEqual(PLACES_ENNEMIS - 8);
+      }
   });
 });
 
@@ -146,7 +211,7 @@ describe('le vol', () => {
       expect(e.reprises).toBe(0);
       expect([...vus]).toEqual(LES_TEMPS);
       expect(barreaux).toBe(1);
-      expect(chapeaux, `graine ${g}`).toBeGreaterThanOrEqual(2);
+      expect(chapeaux, `graine ${g}`).toBeGreaterThanOrEqual(8);
       expect(e.pas).toBe(TOUT_LE_VOL);
     }
   }, 120_000);
@@ -325,10 +390,163 @@ describe('les ombres', () => {
     expect(ombre.chapeauAngle).not.toBe(0);
   });
 
+  it('chacune guette à sa place : deux ombres ensemble ne se cachent pas l’une l’autre', () => {
+    for (const g of GRAINES) {
+      const e = volNeuf(g, 'sapins');
+      let ensemble = 0;
+      for (let i = 0; i < DUREE.sapins - 1; i++) {
+        e.navette.garde = 10;
+        avancer(e, LACHE);
+        const guet = e.ennemis.filter((en) => en.actif && en.sorte === 'ombre' && en.phase === 'guette' && en.compte > 60);
+        for (let a = 0; a < guet.length; a++)
+          for (let b = a + 1; b < guet.length; b++) {
+            ensemble++;
+            // Pas au même endroit : écartées d'au moins la moitié de leur boîte, en large ou en haut.
+            const dx = Math.abs(guet[a].x - guet[b].x);
+            const dy = Math.abs(guet[a].y - guet[b].y);
+            expect(dx >= BOITE_X.ombre || dy >= BOITE_Y.ombre, `graine ${g}, pas ${i} : ${dx}, ${dy}`).toBe(true);
+          }
+      }
+      expect(ensemble).toBeGreaterThan(0);
+    }
+  });
+
   it('elles ne tirent pas : rien d’autre que la navette ne lance de boule de lumière', () => {
     const e = volNeuf(9, 'sapins');
     voler(e, () => LACHE, (x) => expect(x.tirs.some((t) => t.actif)).toBe(false), DUREE.sapins);
   });
+});
+
+describe('la grande ombre', () => {
+  /** Un vol dans les sapins, vidé de ses vagues, avec une seule grande ombre qui entre tout de suite. */
+  function avecLaGrande(): { e: EtatDuVol; grande: EtatDuVol['ennemis'][number] } {
+    const e = volNeuf(5, 'sapins');
+    e.vagues = [{ pas: 1, sorte: 'grande', y: 128, vise: false, ampleur: 5, periode: 140, phase: 0, vitesse: 1, guet: GUET_DE_LA_GRANDE, ecart: 0 }];
+    avancer(e, LACHE);
+    const grande = e.ennemis.find((en) => en.actif)!;
+    return { e, grande };
+  }
+
+  it('prend six coups, deux fois plus qu’une ombre, dans une boîte à sa taille', () => {
+    expect(VIE.grande).toBe(6);
+    expect(VIE.grande).toBeGreaterThanOrEqual(VIE.ombre * 2 - 1);
+    expect(BOITE_X.grande).toBeGreaterThan(BOITE_X.ombre);
+    expect(BOITE_Y.grande).toBeGreaterThan(BOITE_Y.ombre);
+    // Sa boîte pardonne : plus petite que son image (51 × 54).
+    expect(BOITE_X.grande * 2).toBeLessThan(51);
+    expect(BOITE_Y.grande * 2).toBeLessThan(54);
+    const { e, grande } = avecLaGrande();
+    expect(grande.sorte).toBe('grande');
+    expect(grande.vie).toBe(6);
+    let touches = 0;
+    let defaite = false;
+    for (let i = 0; i < 3000 && !defaite && e.mode === 'vol'; i++) {
+      // Rien ne touche la navette, pour compter les coups sans défaite.
+      e.navette.garde = 10;
+      const dy = grande.y - e.navette.y;
+      avancer(e, { ...LACHE, tir: true, y: Math.abs(dy) > 3 ? Math.sign(dy) : 0 });
+      if (aSignale(e, 'touche')) touches++;
+      if (aSignale(e, 'grande')) defaite = true;
+      // Elle ne perd pas de chapeau : elle n'en porte pas.
+      expect(aSignale(e, 'chapeau')).toBe(false);
+    }
+    expect(defaite).toBe(true);
+    expect(touches).toBe(5);
+    expect(grande.phase).toBe('defaite');
+    expect(grande.vie).toBe(0);
+  });
+
+  it('un tir qui passe au-dessus de sa tête ou sous ses pieds ne la touche pas ; à sa hauteur, loin de son milieu, oui', () => {
+    for (const [dy, touche] of [[-(BOITE_Y.grande + 6), false], [BOITE_Y.grande + 6, false], [BOITE_Y.grande - 2, true], [-(BOITE_Y.ombre + 4), true]] as [number, boolean][]) {
+      const { e, grande } = avecLaGrande();
+      Object.assign(grande, { phase: 'guette', x: 300, y: 128, y0: 128, attente: 9999, ampleur: 0 });
+      Object.assign(e.navette, { y: 128 + dy - 2, x: 200, garde: 9999 });
+      e.navette.avantY = e.navette.y;
+      let vu = false;
+      for (let i = 0; i < 40; i++) {
+        grande.y0 = 128;
+        avancer(e, { ...LACHE, tir: true });
+        if (aSignale(e, 'touche')) vu = true;
+      }
+      expect(vu, `tir à ${dy}`).toBe(touche);
+    }
+  });
+
+  it('plus lente que les autres : elle arrive et fond moins vite, et on la voit venir', () => {
+    const { e, grande } = avecLaGrande();
+    const x = grande.x;
+    avancer(e, LACHE);
+    expect(x - grande.x).toBeCloseTo(1, 5);
+    let vitesseMax = 0;
+    for (let i = 0; i < 1000 && grande.actif; i++) {
+      e.navette.garde = 10;
+      const ax = grande.x;
+      const ay = grande.y;
+      avancer(e, LACHE);
+      if (grande.phase === 'fond') vitesseMax = Math.max(vitesseMax, Math.hypot(grande.x - ax, grande.y - ay));
+    }
+    expect(vitesseMax).toBeGreaterThan(1);
+    expect(vitesseMax).toBeLessThanOrEqual(VITESSE_DE_LA_GRANDE + 1e-9);
+    // La navette va deux fois plus vite qu'elle.
+    expect(VITESSE_DE_LA_GRANDE * 2).toBeLessThanOrEqual(3.5);
+  });
+
+  it('elle touche la navette comme une ombre : une aile, puis elle remonte guetter ; défaite, elle ne touche plus rien, puis s’efface', () => {
+    const { e, grande } = avecLaGrande();
+    Object.assign(grande, { phase: 'fond', x: e.navette.x + 10, y: e.navette.y, vx: 0, vy: 0, compte: 0 });
+    avancer(e, LACHE);
+    expect(aSignale(e, 'choc')).toBe(true);
+    expect(e.navette.ailes).toBe(AILES - 1);
+    expect(grande.phase).toBe('remonte');
+    // Défaite, sur la navette : rien.
+    Object.assign(grande, { phase: 'defaite', compte: 0, x: e.navette.x, y: e.navette.y });
+    e.navette.garde = 0;
+    for (let i = 0; i < 125; i++) {
+      avancer(e, LACHE);
+      expect(aSignale(e, 'choc')).toBe(false);
+      expect(grande.actif).toBe(true);
+    }
+    for (let i = 0; i < 10; i++) avancer(e, LACHE);
+    expect(grande.actif).toBe(false);
+    expect(e.navette.ailes).toBe(AILES - 1);
+  });
+
+  it('si on ne la défait pas, elle s’en va d’elle-même ; et au bout des sapins, celle qui reste s’en va sans rien toucher', () => {
+    const { e, grande } = avecLaGrande();
+    let partie = false;
+    for (let i = 0; i < 1500 && !partie; i++) {
+      e.navette.garde = 10;
+      avancer(e, LACHE);
+      if (grande.phase === 'fuite') partie = true;
+    }
+    expect(partie).toBe(true);
+    // La dernière grande ombre du temps, laissée là : le ciel commence, elle fuit.
+    const f = volNeuf(5, 'sapins');
+    for (let i = 0; i < DUREE.sapins; i++) {
+      f.navette.garde = 10;
+      avancer(f, LACHE);
+    }
+    expect(f.temps).toBe('ciel');
+    const restes = f.ennemis.filter((en) => en.actif && en.sorte === 'grande');
+    expect(restes.length).toBe(1);
+    expect(restes[0].phase).toBe('fuite');
+  });
+
+  it('un joueur qui esquive et tire les défait toutes les trois', () => {
+    for (const g of GRAINES.slice(0, 2)) {
+      const e = volNeuf(g, 'sapins');
+      let grandes = 0;
+      let chapeaux = 0;
+      voler(e, pilote(), (x) => {
+        if (aSignale(x, 'grande')) grandes++;
+        if (aSignale(x, 'chapeau')) chapeaux++;
+      }, DUREE.sapins);
+      expect(e.reprises).toBe(0);
+      expect(e.mode).toBe('vol');
+      expect(grandes, `graine ${g}`).toBe(3);
+      expect(chapeaux, `graine ${g}`).toBeGreaterThanOrEqual(8);
+    }
+  }, 120_000);
 });
 
 describe('le ciel', () => {
