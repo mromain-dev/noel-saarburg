@@ -278,6 +278,20 @@ export function codeAffiche(e: EtatDeLaRoute): boolean {
 }
 
 /** La lucarne de la grande maison s'allume : sa lueur monte en tant de pas, jusqu'à cette force, de ce rayon (mètres). */
+/**
+ * La lueur au bout d'une étape (PLAN_NARRATION.md, « Le fil, avec ses fragments ») : une lumière dorée posée au-dessus
+ * de la route, au dernier point de contrôle des étapes 1 à 4. La voix la voit (« Là-bas ! Ça brille ! ») ; elle grandit
+ * quand on approche et respire doucement. À la cinquième étape, c'est la lucarne de la grande maison qui s'allume.
+ */
+export const LUEUR_DU_BOUT = { portee: 600, hauteur: 8, taille: 9, force: 0.95, souffle: 90 } as const;
+
+/** La force de la lueur du bout (0 : on ne la voit pas), d'après ce qui reste à rouler dans l'étape. */
+export function forceDeLaLueurDuBout(etape: number, reste: number, pas: number): number {
+  if (etape >= 4 || reste <= 0 || reste >= LUEUR_DU_BOUT.portee) return 0;
+  const proche = 1 - reste / LUEUR_DU_BOUT.portee;
+  return LUEUR_DU_BOUT.force * (0.35 + 0.65 * proche) * (0.88 + 0.12 * Math.sin((pas / LUEUR_DU_BOUT.souffle) * 2 * Math.PI));
+}
+
 export const FENETRE_QUI_S_ALLUME = { debut: FIN.fenetre, duree: 25, force: 0.7, taille: 1.4 } as const;
 
 /** Un bruit de 0 à 1, toujours le même pour une case. */
@@ -1922,6 +1936,18 @@ export class RenduDeLaRoute {
       const d = nz - camZ;
       if (d >= 1.5 && d <= PORTEE_DES_LUEURS)
         for (const s of [-1, 1]) this.lueur(sortie, nz, noire.x + s * 0.15, 0.7, d, rouge, 0.8 * jour, 0.2 + 0.14 * brume, brume, 1.5);
+    }
+    // La lueur du bout de l'étape : un halo doré, et son cœur clair.
+    const bout = forceDeLaLueurDuBout(e.etape, t.longueur - camZ, e.pas);
+    if (bout > 0 && e.mode !== 'defaite') {
+      // Posée juste avant le bout : le dernier tronçon dessiné.
+      const zBout = t.longueur - 2 * TRONCON;
+      const d = zBout - camZ;
+      const g = LUEUR_DU_BOUT;
+      if (d >= 1.5) {
+        this.lueur(sortie, zBout, 0, g.hauteur, d, [255, 196, 96], bout, g.taille, brume * 0.5, 10);
+        this.lueur(sortie, zBout, 0, g.hauteur, d, [255, 240, 200], bout, g.taille * 0.35, 0, 4);
+      }
     }
     // La lucarne de la grande maison, quand elle s'allume : une lueur chaude.
     if (fenetreAllumee(e) && etapeDeLaNoire(e.etape)) {
