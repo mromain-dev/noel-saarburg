@@ -39,6 +39,11 @@ Durée visée : une heure environ. Trois à cinq minutes par épreuve, dix pour 
 
 Dans le code, cet ordre est `FIL` (`src/jeu/progression.ts`). Les noms des haltes : `ville`, `chambre`, `route-1` à `route-5`, `relais`, `chalet`, `etangs`, `plaine`, `evasion`, `parc`, `fin`.
 
+## Les fragments de lumière (Mathieu, 21 décembre 2026)
+
+Chaque épreuve rend un fragment de lumière : c'est ce que l'enfant y reçoit (« Les gestes », plus bas). Le chat en peluche le garde sur son cœur. Entière, la lumière disperse les ombres.
+Après chaque épreuve, une séquence peinte montre le chat et la chambre qui reprend ses couleurs : elle remplace le regard de trois secondes. Le détail : [PLAN_NARRATION.md](../PLAN_NARRATION.md) et [sequences.md](sequences.md).
+
 ## Deux temps
 
 - **La route compte le temps de l'adulte**, en décennies. Peter a quarante ans de retard : il les rattrape au volant.
@@ -81,7 +86,7 @@ Cette partie n'entre jamais dans le jeu. Elle guide ceux qui le font.
 3. **La chambre change.** Elle reprend des couleurs à chaque halte finie. Un jouet s'éveille après chaque épreuve : il reprend ses couleurs et porte sa trace. La fenêtre avance vers le matin.
 4. **Pas de méchant vaincu.** Les ombres se défont en neige, les machines tombent en pièces de jouet. Personne n'est blessé.
 5. **Chaque épreuve finit sur un sourire** : un détail tendre ou drôle, jamais solennel. Chaque document d'épreuve dit lequel.
-6. **Aucune morale, aucun texte à la fin.** Les mots « blessure », « guérir », « réparer », « enfance », « souvenir » n'apparaissent dans aucun texte du jeu. Un test le vérifie pour chaque épreuve.
+6. **Aucune morale.** Une seule page dit les choses : la seconde lettre, à la fin (Mathieu, 21 décembre 2026 ; [sequences.md](sequences.md), « S8 »). Partout ailleurs, les mots « blessure », « guérir », « réparer », « enfance », « souvenir » n'apparaissent dans aucun texte du jeu. Un test le vérifie pour chaque épreuve.
 7. **Les règles d'écriture de `CLAUDE.md` tiennent** : le jeu dit « tu », le héros s'appelle Peter, l'enfant n'a pas de nom.
 
 ## Le passage, toujours le même

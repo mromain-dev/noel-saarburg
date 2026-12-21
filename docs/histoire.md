@@ -7,11 +7,23 @@ Dictée par Mathieu le 28 novembre 2026, complétée le même soir (la lettre). 
 Peter, un adulte, trouve une bouteille qui flotte dans la Sarre. Dedans, une lettre : l'appel au secours d'un enfant, daté du 25 décembre 1986.
 Des ombres méchantes l'ont enlevé et l'ont enfermé dans une grande maison. Il ne sait plus où il est : de sa fenêtre, il voit une cascade (changé par Mathieu le 13 décembre 2026). Peter part retrouver cet enfant. Il voyage à travers les époques et les mondes : les mondes des jeux vidéo de l'enfance (voir [conception.md](conception.md)).
 
+## Le sens de l'histoire (décidé par Mathieu le 21 décembre 2026)
+
+Le plan de travail : [PLAN_NARRATION.md](../PLAN_NARRATION.md). Le storyboard : [sequences.md](sequences.md).
+
+- **Les ombres** sont l'image des blessures que l'enfant subit. Le jeu ne le dit pas avant la fin.
+- **Le chat en peluche** est le gardien : discret, patient, fidèle. On ne sait pas si c'est une peluche ou un vrai animal. Il mène Peter dans la chambre de l'enfant. Il dit beaucoup par le regard, parfois avec des mots.
+- **Les fragments de lumière.** Peter voyage dans les époques et les lieux pour les retrouver : un par niveau. Les voitures le guident. Entière, la lumière disperse les ombres.
+- **La fin.** Peter pose la lumière entière sur le cœur du chat. Elle inonde la chambre, qui a retrouvé ses couleurs. Puis les mains de l'homme tiennent la même lettre, avec une autre histoire : aujourd'hui, son papa et sa maman sont venus s'excuser de l'avoir grondé si fort. Ils sont désolés. Ils lui proposent d'aller manger une glace en ville.
+- **La seconde lettre est la révélation qui libère.** C'est la seule page du jeu qui dit les choses.
+- **Le grand-père et le chalet** de la première lettre : l'enfant s'imaginait avec son papy, son seul repère stable et sûr. Le chat rappelle cette stabilité et cette sécurité. La première lettre ne change pas.
+
 ## Les personnages
 
 - **Peter** : le héros, un adulte. C'est le porteur de sapin de l'intro. Cheveux très bruns, raides.
 - **L'enfant** : le garçon à la fenêtre de l'intro, le souvenir qui regarde Peter passer. On ne saura jamais son nom. Cheveux châtain clair, raides ; yeux marron.
 - **Le grand-père** : l'enfant vivait avec lui, dans un beau chalet au milieu des sapins, dans la montagne.
+- **Le chat en peluche** : le gardien (voir plus haut). Il attend dans la pièce de la grande maison depuis quarante ans.
 - **Les ombres** : elles sont venues un soir au chalet, ont emmené l'enfant très loin et l'ont enfermé dans une grande maison. Ce sont celles qu'on retrouve dans les épreuves : les silhouettes à chapeau et les corbeaux de la plaine.
 
 Peter, c'est Pierre en anglais. Le lien est là ; le jeu ne le dit jamais.
@@ -32,7 +44,7 @@ Peter, c'est Pierre en anglais. Le lien est là ; le jeu ne le dit jamais.
 6. **Le fil** (dicté par Mathieu le 6 décembre 2026, voir [progression.md](progression.md)). Dans la chambre, le poste radio appelle. Peter prend la route : cinq étapes, de 2026 à 1986. Après chaque étape, une épreuve, avec sa propre façon de jouer : le relais, le chalet, les étangs gelés, la plaine, l'évasion. Puis le parc, le matin de Noël.
 7. **Ce que le jeu ne dit pas** (entre nous). L'adulte va sauver l'enfant enlevé en 1986. En chemin, il répare ses blessures : à chaque épreuve, il fait un geste pour lui. C'est discret, guérissant, joyeux. Ça ne se devine pas : ça se vit.
 8. **La chambre, à la fin.** Le jeu fini, les jouets de la chambre se touchent et mènent droit à chaque niveau.
-9. **La fin.** À écrire par Mathieu, pour le 17 décembre 2026. Une proposition sans texte, pour Noël : [PLAN_NOEL.md](../PLAN_NOEL.md), partie 3.
+9. **La fin** (décidée par Mathieu le 21 décembre 2026). La lumière sur le cœur du chat, la chambre en couleurs, la seconde lettre. Plan par plan : [sequences.md](sequences.md), « S8 ». Elle remplace la proposition de [PLAN_NOEL.md](../PLAN_NOEL.md), partie 3.
 
 ## Qui l'on joue
 
@@ -59,9 +71,7 @@ Proposées par Claude le 28 novembre 2026. Elles attendent l'avis de Mathieu.
 
 Elles attendent une réponse de Mathieu. Une session qui en obtient une la reporte plus haut, puis la retire de la liste.
 
-- **Les ombres.** Qui sont-elles ? Pourquoi ont-elles enlevé l'enfant ?
-- **Le grand-père.** Le retrouve-t-on ? Où est son chalet (les Vosges, près de Lure) ?
 - **Le sapin.** Pour qui Peter porte-t-il un sapin, lui qui est en voyage ?
 - **Le voyage.** Décidé le 2 décembre 2026 : le chat en peluche mène à la chambre. Décidé le 6 décembre 2026 : de là, le poste mène à la route, et la route aux épreuves ([progression.md](progression.md)). Reste à trancher : la cloche de la fonderie (voir « Décors réels » dans [conception.md](conception.md)) sonne-t-elle à chaque passage, comme le propose [hub.md](hub.md) ?
-- **La fin.** Peter retrouve-t-il l'enfant ? Rien ne doit expliquer le thème : le joueur fait le lien. Le lieu et la façon de jouer sont décidés : le parc, à deux ([parc.md](parc.md)). Une piste pour la suite : la balançoire qui bouge encore ; puis Peter, à Saarburg, reprend son sapin dans la neige.
+- **Le dernier plan.** Après la seconde lettre : Peter, à Saarburg, reprend-il son sapin dans la neige ? Proposé dans [sequences.md](sequences.md).
 - **La chambre et le chalet.** La lettre parle d'un chalet et d'un grand-père ; la chambre est dans une résidence. Les questions de la chambre sont à la fin de [hub.md](hub.md).

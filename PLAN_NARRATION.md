@@ -1,0 +1,169 @@
+# Plan de la narration : les fragments de lumière, le chat, les séquences
+
+Décidé par Mathieu le 21 décembre 2026. Ce plan dit comment le jeu raconte son histoire d'un bout à l'autre.
+L'histoire : [docs/histoire.md](docs/histoire.md). Le storyboard, plan par plan, les lignes du chat et la seconde lettre : [docs/sequences.md](docs/sequences.md).
+Il ne change pas la façon de jouer des niveaux. Il change ce qui les relie.
+
+## En bref
+
+- **L'histoire tient en une phrase.** Peter retrouve, d'époque en époque, les fragments d'une lumière ; entière, elle disperse les ombres.
+- **Le chat en peluche est le gardien.** Il mène Peter dans la chambre, il est dans chaque séquence, il reçoit la lumière sur son cœur.
+- **Chaque épreuve rend un fragment.** C'est ce que l'enfant y reçoit ([docs/progression.md](docs/progression.md), « Les gestes »).
+- **La fin est une seconde lettre.** La même feuille, une autre histoire. C'est la révélation qui libère.
+- **Les séquences entre les niveaux** sont de grandes images peintes, à la façon des intros de l'Amiga.
+- **Un moteur de séquences** les joue toutes : `src/sequence/`.
+- **Trois pistes en même temps** : l'écriture (Claude), les graphismes (Antigravity), la programmation (Antigravity).
+
+## 1. Ce qui est décidé
+
+| Sujet | Décision de Mathieu (21 décembre 2026) |
+| --- | --- |
+| Les ombres | Elles sont l'image des blessures que l'enfant subit. Le jeu ne le dit pas avant la fin. |
+| Le chat | On ne sait pas si c'est une peluche ou un vrai animal. Gardien discret, patient et fidèle. Il rappelle le grand-père : la stabilité, la sécurité. |
+| Le grand-père | L'enfant s'imaginait avec lui : son seul repère stable. La première lettre ne change pas. |
+| Les fragments | Un par niveau. À la fin, Peter pose la lumière entière sur le cœur du chat. |
+| Les voitures | Elles guident Peter d'une époque à l'autre. |
+| La fin | La chambre inondée de lumière, toutes ses couleurs. Puis les mains de l'homme, la même lettre, une autre histoire. |
+| La seconde lettre | Elle dit les choses : c'est la seule exception à « vécu, jamais dit ». |
+| Qui parle | Les séquences sont au chat. La voix de l'enfant reste dans le poste, sur la route. |
+| Les intros | Plus courtes : avant le menu, et avant la ville. |
+| Le style | Les intros de l'Amiga : Wolfchild, Premiere, Lionheart, et les exemples déjà donnés. |
+
+## 2. Le fil, avec ses fragments
+
+| Halte | Le fragment | Comment il se montre | Séquence |
+| --- | --- | --- | --- |
+| La ville | Le chat. Sur son cœur, une couture vide. | Il ouvre un œil quand Peter le prend. | S1, l'arrivée |
+| La route (cinq étapes) | Aucun : elle mène au suivant. | Une lueur au loin, au dernier point de contrôle. | |
+| Le relais | La voix nette. | Une étincelle sort du poste. | S2 |
+| Le chalet | La braise du poêle. | Une braise monte par la cheminée. | S3 |
+| Les étangs | Les treize étoiles, fondues en une. | Elles remontent le long des traits des patins. | S4 |
+| La plaine | Le premier rayon de l'aube. | Il touche la bulle du dinosaure. | S5 |
+| L'évasion | Le soleil du matin. | La navette entre dans la lumière. | S6 |
+| Le parc | Le rire à deux. | La balançoire à deux sièges. | S7 |
+| La fin | La lumière entière. | Posée sur le cœur du chat. | S8 |
+
+Une épreuve sans écran est sautée, comme aujourd'hui. La lumière du chat ne se compte donc pas en morceaux : elle grandit d'une part égale à chaque épreuve faite. Elle est entière quand toutes les épreuves **qui ont un écran** sont faites.
+
+## 3. Ce qui change dans le jeu
+
+1. **L'intro avant le menu** passe de deux minutes à quarante-cinq secondes. L'intro entière reste dans « REVOIR L'INTRO ».
+2. **La bouteille** passe à trente secondes. La lettre entière se relit dans l'inventaire.
+3. **Après la ville** : la séquence S1, à la place du saut vers la route.
+4. **Après chaque épreuve** : la séquence du retour (S2 à S7) remplace le regard de trois secondes. Elle reprend son fondu des couleurs.
+5. **Après la dernière épreuve** : la fin (S8), puis le générique.
+6. **Dans les épreuves** : rien, sauf leur dernière image, qui montre le fragment.
+7. **Sur la route** : une lueur au bout de chaque étape. Les lignes du poste sont vérifiées ([docs/sequences.md](docs/sequences.md), « Le poste »).
+
+## 4. Le moteur de séquences
+
+Il vit dans `src/sequence/`, sans Phaser, testé. Un écran mince le joue : `SequenceScene`, ouvert seul par `?nom=arrivee#sequence`.
+Il réutilise ce qui existe : les cycles (`src/gfx/cycle.ts`), le copper, la police, les lutins, la neige, le moteur vectoriel pour la lettre.
+
+Une séquence est un fichier de données, `src/sequence/sequences/<nom>.ts` :
+
+```ts
+interface Sequence {
+  nom: string;
+  musique?: string;          // un module de music/
+  plans: Plan[];
+}
+interface Plan {
+  nom: string;
+  duree: number;             // en pas de 1/50 s ; Infinity : attend un appui
+  entree: 'coupe' | 'noir' | 'blanc';   // fondus par la palette
+  sortie: 'coupe' | 'noir' | 'blanc';
+  bande: { haut: number; hauteur: number };   // l'image, entre deux bandes noires
+  couches: Couche[];         // du fond vers l'avant
+  lutins?: Lutin[];          // ce qui bouge : poses, place, moments
+  cycles?: string[];         // cycles de couleurs de la palette du plan
+  effets?: Effet[];          // neige, lueur, éclat (src/gfx/effets.ts)
+  lignes?: Ligne[];          // le texte du bas, lettre à lettre
+  sons?: { pas: number; son: string }[];
+}
+interface Couche { image: string; x: number; y: number; glisse?: { dx: number; dy: number }; profondeur?: number }
+interface Ligne { pas: number; texte: string; qui?: 'chat' | 'enfant' | 'recit' }
+```
+
+Ses règles :
+
+- **Les quatre règles fixes** tiennent : 456 × 256, 256 couleurs par ligne, le pas de 1/50 s, le hasard à graine.
+- **Une image absente** est remplacée par un dessin fait par code : un aplat, le nom du plan écrit dessus.
+- **Un appui** passe au plan suivant. Deux appuis vite : toute la séquence.
+- **Clavier, manette et doigt**, par `src/input/actions.ts`.
+- **Chaque plan a sa palette** (`assets/sequences/<nom>/<plan>.palette.json`). Un test compte les couleurs par ligne.
+- **Un test par séquence** : elle se joue jusqu'au bout, aucune ligne ne dépasse 53 lettres, aucun mot interdit (sauf S8, la lettre).
+
+## 5. Les trois pistes
+
+Chacune a ses dossiers. Deux pistes ne touchent jamais le même fichier.
+
+| Piste | Qui | Ses dossiers |
+| --- | --- | --- |
+| **E. L'écriture** | Claude | `docs/`, `PLAN_NARRATION.md`, les textes dans `src/sequence/sequences/`, `src/passage/textes.ts`, `src/route/voix.ts` |
+| **G. Les graphismes** | Antigravity, session 1 | `assets/sources/sequences/`, `assets/sequences/`, `docs/prompts-gemini.md` (une partie neuve) |
+| **P. La programmation** | Antigravity, session 2 | `src/sequence/` (sauf les textes), `src/scenes/SequenceScene.ts`, `src/scenes/fil.ts`, `tests/` |
+
+Le lien entre G et P : le storyboard ([docs/sequences.md](docs/sequences.md)). Chaque plan y a son nom, sa taille, ses couches. G livre des images à ces noms ; P les attend à ces noms.
+
+## 6. Les lots
+
+Les lots d'une même ligne avancent en même temps.
+
+| Ordre | E. L'écriture | G. Les graphismes | P. La programmation |
+| --- | --- | --- | --- |
+| 1 | **E1** (fait, 21 déc.) : ce plan, l'histoire, le storyboard, les lignes du chat, le brouillon de la seconde lettre. | **G1** : le chat. Une planche de poses (assis, œil ouvert, tête tournée, queue, cœur vide, cœur plein), sur magenta, palette de la chambre. | **P1** : le moteur. Les plans, les couches, les fondus de palette, le texte, les dessins de remplacement. `SequenceScene`, `#sequence`. Tests. |
+| 2 | **E2** : les deux intros courtes. Le minutage de `src/ouverture/musique.ts`, la musique (`src/music/noel.ts`), la bouteille (`src/bouteille/sequence.ts`). | **G2** : S1, l'arrivée (trois images). | **P2** : S1 jouée par le moteur. `SCENES.chambre` la lance. Après elle : la route. |
+| 3 | **E3** : les lignes du poste retouchées, si Mathieu le demande. La lueur au bout des étapes. | **G3** : les retours S4, S5, S6 (une image chacun, le chat devant le jouet). | **P3** : les retours. Le passage lance la séquence à la place du regard ; le fondu des couleurs de `regard.ts` y entre comme un effet. |
+| 4 | **E4** : la seconde lettre, avec le texte de Mathieu, dans le moteur vectoriel (`src/bouteille/lettre.ts` sert de modèle). | **G4** : la fin, S8 (quatre images). | **P4** : la fin. `SCENES.fin` joue S8, puis le générique. Le dernier fragment dans la dernière image de chaque épreuve. |
+| 5 | **E5** : la recette de la narration. Jouer tout le fil, lire chaque ligne, les deux questions de la règle la plus importante. | **G5** : les retours S2, S3, S7 (après Noël, avec leurs épreuves). | **P5** : les retouches après la recette. |
+
+**La musique** : les séquences reprennent des airs qui existent. S1 : la boîte à musique de l'intro. Les retours : l'air de l'épreuve, qui s'éteint. S8 : « O Tannenbaum », puis le générique. Un air neuf pour S8 se décide après la recette.
+
+## 7. Le calendrier
+
+Le gel reste le 24 décembre : après lui, seule une correction qui bloque le jeu entre dans `main`.
+
+| Jour | Ce qui doit être fusionné |
+| --- | --- |
+| lun. 21 | E1. G1 et P1 lancés. |
+| mar. 22 | P1, G1, G2, E2. P2 : l'arrivée se joue. |
+| mer. 23 | G3, G4, P3, P4, E4. Le soir : E5, la recette. |
+| jeu. 24, matin | P5. Puis le gel. |
+
+**La règle de sûreté ne change pas** : chaque lot fusionné laisse un jeu entier. Une séquence pas prête n'est pas branchée : le jeu garde le regard d'aujourd'hui et le générique.
+Un lot qui déborde le 24 passe en janvier, sans rien casser.
+
+## 8. Les messages pour Antigravity
+
+À copier tels quels pour ouvrir chaque session.
+
+**Session G (graphismes)** :
+
+> Lis `CLAUDE.md`, puis `PLAN_NARRATION.md` et `docs/sequences.md`. Tu fais la piste G, lot par lot, en commençant par G1.
+> Pour chaque image du storyboard : écris son prompt dans une partie neuve de `docs/prompts-gemini.md`, génère-la, range la source dans `assets/sources/sequences/`, convertis-la dans `assets/sequences/<séquence>/` au nom donné par le storyboard.
+> Le style : les intros de l'Amiga (Wolfchild, Premiere, Lionheart) : une grande image peinte, des couleurs éclatantes, un cadrage de cinéma, peu de détails inutiles. La chambre et le chat gardent le dessin de `assets/chambre/` et de `assets/ville/`.
+> Tu ne touches à aucun fichier de `src/`. Un commit par image ou par planche. Vérifie chaque image à la taille du jeu.
+
+**Session P (programmation)** :
+
+> Lis `CLAUDE.md`, `docs/moteur.md`, puis `PLAN_NARRATION.md` (partie 4) et `docs/sequences.md`. Tu fais la piste P, lot par lot, en commençant par P1.
+> Le moteur vit dans `src/sequence/`, sans Phaser, testé ; l'écran `SequenceScene` est mince. Le modèle : `src/passage/` et `src/bouteille/`. Réutilise `src/gfx/` et `src/vectoriel/` : n'écris pas un second moteur de cycles, de police ou de lutins.
+> N'attends jamais une image : chaque plan a son dessin de remplacement. Les textes des séquences sont écrits par la piste E : reprends-les de `docs/sequences.md` sans les changer.
+> Après chaque changement : `npm run typecheck`, `npm test`, `npm run build`, puis une capture de l'écran. Une séquence n'entre dans `SCENES` que si elle se joue jusqu'au bout au clavier, à la manette et au doigt.
+
+## 9. Les règles de ce chantier
+
+1. **La règle la plus importante** ([CLAUDE.md](CLAUDE.md)) passe avant tout : le jeu console l'enfant.
+2. **Rien n'est dit avant la seconde lettre.** Les lignes du chat ne nomment ni les ombres, ni les fragments, ni ce qu'ils sont.
+3. **Le chat ne fait jamais peur.** Pas d'yeux qui brillent dans le noir : un regard doux, des gestes lents.
+4. **Peu d'animation, bien faite** : un clignement, une lueur, la neige. Une séquence dure de dix à vingt-cinq secondes ; la fin, une minute.
+5. **Aucune image, aucun nom des intros d'origine.** On reprend leur façon : la bande, le texte en bas, les fondus de palette.
+
+## 10. Questions pour Mathieu
+
+- **La seconde lettre** : le brouillon est dans [docs/sequences.md](docs/sequences.md). Le texte final est le tien.
+- **Les lignes du chat** : sept sont proposées. Lesquelles gardes-tu ?
+- **L'intro courte** : trois coups de minuit au lieu de douze, d'accord ?
+- **Peter, à la fin** : reprend-il son sapin à Saarburg, après la lettre ? Le storyboard le propose en dernier plan.
+- **Le sapin** : pour qui Peter le porte-t-il ? Une piste : pour personne au début ; à la fin, il sait où le poser.
