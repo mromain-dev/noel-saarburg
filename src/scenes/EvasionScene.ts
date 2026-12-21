@@ -20,6 +20,7 @@ import {
   type ImageEnCouleurs,
   type ImagesDuVol,
   NOMS_DE_LA_NAVETTE,
+  NOMS_DE_LA_GRANDE,
   NOMS_DES_LUTINS,
   NOMS_DEVANT,
   NOMS_ETRANGES,
@@ -171,7 +172,14 @@ export class EvasionScene extends Phaser.Scene {
       }
       return images;
     };
+    // La grande ombre reprend les images du grand de la plaine : toutes ses poses, ou son dessin.
+    const grande: ImageEnCouleurs[] = [];
+    for (const nom of NOMS_DE_LA_GRANDE) {
+      const img = this.lireLImage(`plaine-${nom}`);
+      if (img) grande.push(img);
+    }
     return {
+      grande: grande.length === NOMS_DE_LA_GRANDE.length ? grande : undefined,
       decor: lire(NOMS_DU_DECOR, 'decor-'),
       lutins: lire(NOMS_DES_LUTINS, 'vol-'),
       devant: lire(NOMS_DEVANT, 'devant-'),
@@ -238,6 +246,12 @@ export class EvasionScene extends Phaser.Scene {
         audio.cloche(2093, 0.05);
         audio.cloche(2637, 0.04);
       } else if (ev === 'chapeau') audio.cloche(1568, 0.07);
+      else if (ev === 'grande') {
+        // La grande ombre se défait : trois cloches, plus graves et plus pleines.
+        audio.cloche(784, 0.09);
+        audio.cloche(1175, 0.07);
+        audio.cloche(1568, 0.06);
+      }
       else if (ev === 'choc') {
         audio.choc(0.18);
         rumble(0.3, 0.2, 160);

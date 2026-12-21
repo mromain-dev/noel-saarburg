@@ -110,15 +110,24 @@ describe('le déroulé de la plaine', () => {
     expect(MOMENTS.map((m) => m.duree * PAS)).toEqual([20, 50, 20, 60, 20, 60, 30]);
   });
 
-  it('trois veilles ; la neige cesse au premier calme ; le grand vient à la troisième', () => {
+  it('trois veilles ; la neige cesse au premier calme ; le grand vient à la deuxième et à la troisième', () => {
     expect(MOMENTS.filter((_, r) => estUneVeille(r)).length).toBe(3);
     expect(MOMENTS[rang('veille-1')].neige).toBe(true);
     expect(MOMENTS[rang('calme-1')].neige).toBe(false);
     expect(MOMENTS[rang('veille-1')].venue?.sortes).toEqual(['marcheur']);
     expect(MOMENTS[rang('veille-1')].venue?.cotes).toBe('un');
     expect(MOMENTS[rang('veille-2')].venue?.sortes).toEqual(['marcheur', 'corbeau']);
-    expect(MOMENTS[rang('veille-2')].venue?.grand).toBeNull();
+    expect(MOMENTS[rang('veille-1')].venue?.grand).toBeNull();
+    // À la deuxième, au milieu, quand on connaît déjà les marcheurs et les corbeaux ; à la troisième, plus tôt.
+    expect(MOMENTS[rang('veille-2')].venue?.grand).toBe(MOMENTS[rang('veille-2')].duree / 2);
     expect(MOMENTS[rang('veille-3')].venue?.grand).not.toBeNull();
+    expect(MOMENTS[rang('veille-3')].venue!.grand!).toBeLessThan(MOMENTS[rang('veille-2')].venue!.grand!);
+    // Chaque veille est plus serrée que la précédente, et laisse au moins trois secondes entre deux ombres.
+    const venues = ['veille-1', 'veille-2', 'veille-3'].map((nom) => MOMENTS[rang(nom)].venue!);
+    for (let i = 0; i < venues.length; i++) {
+      expect(venues[i].intervalle * PAS).toBeGreaterThanOrEqual(3);
+      if (i > 0) expect(venues[i].intervalle + venues[i].ecart / 2).toBeLessThan(venues[i - 1].intervalle + venues[i - 1].ecart / 2);
+    }
     expect(MOMENTS[AUBE].nom).toBe('aube');
   });
 
@@ -163,6 +172,46 @@ describe('le joueur de test', () => {
       avant = etat.dino.x;
     }
     expect(etat.dino.x).toBeGreaterThan(2000);
+  });
+});
+
+describe('le nombre d’ombres', () => {
+  it('neuf à la première veille, treize à la deuxième, quinze à la troisième, grands compris ; jamais plus que la réserve', () => {
+    for (const graine of [1, 7, 1986, 2026, 31337]) {
+      const etat = etatDeDepart(graine);
+      const c: CommandesDeLaPlaine = { ...AU_REPOS };
+      const venues = MOMENTS.map(() => 0);
+      const grands = MOMENTS.map(() => 0);
+      let ensemble = 0;
+      jouer(
+        etat,
+        (e) => {
+          for (const o of e.ombres)
+            // Une ombre qui vient de venir : son premier pas, sans avoir été touchée (le grand qui recule revient).
+            if (o.etat === 'vient' && o.ecoule === 1 && o.touches === 0) {
+              venues[e.moment]++;
+              if (o.sorte === 'grand') grands[e.moment]++;
+            }
+          ensemble = Math.max(ensemble, e.ombres.filter((o) => o.etat !== 'absente').length);
+          return pilote(e, c);
+        },
+        (e) => e.mode === 'fini' || e.mode === 'defaite',
+      );
+      expect(etat.mode, `graine ${graine}`).toBe('fini');
+      const v = (nom: string) => venues[rang(nom)];
+      expect(v('veille-1'), `graine ${graine}`).toBeGreaterThanOrEqual(8);
+      expect(v('veille-1')).toBeLessThanOrEqual(10);
+      expect(v('veille-2'), `graine ${graine}`).toBeGreaterThanOrEqual(12);
+      expect(v('veille-2')).toBeLessThanOrEqual(15);
+      expect(v('veille-3'), `graine ${graine}`).toBeGreaterThanOrEqual(13);
+      expect(v('veille-3')).toBeLessThanOrEqual(17);
+      expect(grands.map((n, r) => (n > 0 ? MOMENTS[r].nom : '')).filter(Boolean)).toEqual(['veille-2', 'veille-3']);
+      expect(grands[rang('veille-2')]).toBe(1);
+      expect(grands[rang('veille-3')]).toBe(1);
+      // Aucune ombre pendant les moments calmes.
+      for (const nom of ['depart', 'calme-1', 'calme-2', 'aube']) expect(v(nom)).toBe(0);
+      expect(ensemble).toBeLessThanOrEqual(OMBRES_MAX / 2);
+    }
   });
 });
 

@@ -64,18 +64,18 @@ export const MOMENTS: readonly Moment[] = [
     ciel: 'nuit',
     neige: true,
     lointain: 'rien',
-    venue: { sortes: ['marcheur'], cotes: 'un', parVague: 3, premiere: s(2), intervalle: s(6), ecart: s(2), silenceFinal: s(6), grand: null },
+    venue: { sortes: ['marcheur'], cotes: 'un', parVague: 3, premiere: s(2), intervalle: s(4), ecart: s(1.6), silenceFinal: s(6), grand: null },
   },
   // La neige cesse. Des ruines au loin.
   { nom: 'calme-1', duree: s(20), ciel: 'lune', neige: false, lointain: 'ruines', venue: null },
-  // Marcheurs et corbeaux, des deux côtés.
+  // Marcheurs et corbeaux, des deux côtés, et un premier grand par l'arrière, au milieu.
   {
     nom: 'veille-2',
     duree: s(60),
     ciel: 'nuit-claire',
     neige: false,
     lointain: 'ruines',
-    venue: { sortes: ['marcheur', 'corbeau'], cotes: 'deux', parVague: 1, premiere: s(2), intervalle: s(4.4), ecart: s(2.4), silenceFinal: s(6), grand: null },
+    venue: { sortes: ['marcheur', 'corbeau'], cotes: 'deux', parVague: 1, premiere: s(2), intervalle: s(3.4), ecart: s(2), silenceFinal: s(6), grand: s(30) },
   },
   // Une forêt de sapins au loin.
   { nom: 'calme-2', duree: s(20), ciel: 'nuit-pale', neige: false, lointain: 'sapins', venue: null },
@@ -86,7 +86,7 @@ export const MOMENTS: readonly Moment[] = [
     ciel: 'violet-rose',
     neige: false,
     lointain: 'sapins',
-    venue: { sortes: ['marcheur', 'corbeau'], cotes: 'deux', parVague: 1, premiere: s(2), intervalle: s(3.8), ecart: s(2.2), silenceFinal: s(6), grand: s(20) },
+    venue: { sortes: ['marcheur', 'corbeau'], cotes: 'deux', parVague: 1, premiere: s(2), intervalle: s(3), ecart: s(1.8), silenceFinal: s(6), grand: s(20) },
   },
   // Les ombres qui restent se défont dans la lumière. Le chalet.
   { nom: 'aube', duree: s(30), ciel: 'rose-orange', neige: false, lointain: 'chalet', venue: null },

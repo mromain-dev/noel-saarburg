@@ -4,6 +4,7 @@
  *
  * C'est l'enfant qui pilote. Voler dans huit directions, tirer des boules de lumière.
  * - Un bonbon touché éclate en paillettes, en sucre et en bolduc. Une ombre touchée trois fois perd son chapeau et se défait en neige.
+ *   La grande ombre, portée par deux corbeaux, plus lente, en prend six.
  * - Un choc fait pencher la navette un instant (une aile en panne), jamais d'explosion.
  *   Au troisième, la défaite : on reprend au début du temps en cours (`reprendre`).
  * - Dans le ciel, plus rien ne touche la navette, plus de tir. Si l'on ne touche à rien pendant deux secondes,
@@ -25,7 +26,7 @@ import {
   NAVETTE_Y_MIN,
   entrerDansLeTemps,
 } from './etat';
-import { BAS_DES_ENNEMIS, DUREE, HAUT_DES_ENNEMIS, LES_TEMPS, type Vague } from './vagues';
+import { BAS_DES_ENNEMIS, DUREE, HAUT_DES_ENNEMIS, LES_TEMPS, type SorteEnnemi, type Vague } from './vagues';
 
 /** Ce que le joueur tient à ce pas : clavier, manette ou doigt, ramenés à un même geste. */
 export interface CommandesDuVol {
@@ -82,15 +83,21 @@ const TIR_DX = 3;
 const TIR_DY = 2;
 
 /** Les coups que prend chaque sorte, et la demi-taille de sa boîte. */
-const VIE: Readonly<Record<string, number>> = { papillote: 1, sucette: 2, ombre: 3 };
+export const VIE: Readonly<Record<SorteEnnemi, number>> = { papillote: 1, sucette: 2, ombre: 3, grande: 6 };
 /** L'éclat d'un bonbon dure un peu moins d'une seconde et demie. */
 export const DUREE_DE_L_ECLAT = 70;
-const BOITE_X: Readonly<Record<string, number>> = { papillote: 7, sucette: 8, ombre: 11 };
-const BOITE_Y: Readonly<Record<string, number>> = { papillote: 6, sucette: 8, ombre: 13 };
+/** La grande ombre fait 51 × 54 pixels : sa boîte pardonne, comme les autres. */
+export const BOITE_X: Readonly<Record<SorteEnnemi, number>> = { papillote: 7, sucette: 8, ombre: 11, grande: 17 };
+export const BOITE_Y: Readonly<Record<SorteEnnemi, number>> = { papillote: 6, sucette: 8, ombre: 13, grande: 21 };
 
-/** Une ombre reste au plus 30 secondes, puis s'en va. Elle fond à 2,6 pixels par pas. */
-const PRESENCE_DE_L_OMBRE = 1500;
+/** Une ombre reste au plus 24 secondes, puis s'en va (30 avant le 21 décembre 2026 : il en vient bien plus). Elle fond à 2,6 pixels par pas. */
+const PRESENCE_DE_L_OMBRE = 1200;
 const VITESSE_DE_L_OMBRE = 2.6;
+/** La grande ombre : 22 secondes au plus, et elle fond bien plus lentement (on la voit venir). */
+const PRESENCE_DE_LA_GRANDE = 1100;
+export const VITESSE_DE_LA_GRANDE = 1.7;
+/** Une ombre défaite reste ce temps à l'image (la neige, le chapeau, les corbeaux qui s'en vont). */
+const DEFAITE_DE_LA_GRANDE = 130;
 
 // Borner un nombre s'écrit ici `Math.max(a, Math.min(b, v))`, sur place : une petite fonction qui rend
 // un nombre à virgule le met en boîte quand le moteur JavaScript ne l'intègre pas, et jette de la mémoire à chaque pas.
@@ -329,7 +336,7 @@ function avancerLeTir(e: EtatDuVol, t: { actif: boolean; x: number; y: number })
     if (!en.actif || !nuisible(en)) continue;
     if (Math.abs(t.x - en.x) > TIR_DX + BOITE_X[en.sorte] || Math.abs(t.y - en.y) > TIR_DY + BOITE_Y[en.sorte]) continue;
     t.actif = false;
-    if (en.touche > 0 && en.sorte === 'ombre') return;
+    if (en.touche > 0 && (en.sorte === 'ombre' || en.sorte === 'grande')) return;
     en.vie--;
     en.touche = 12;
     if (en.vie > 0) {
@@ -337,7 +344,11 @@ function avancerLeTir(e: EtatDuVol, t: { actif: boolean; x: number; y: number })
       return;
     }
     en.compte = 0;
-    if (en.sorte === 'ombre') {
+    if (en.sorte === 'grande') {
+      // Elle se défait en neige, ses deux corbeaux s'en vont. Pas de chapeau : elle n'en porte pas.
+      en.phase = 'defaite';
+      signaler(e, 'grande');
+    } else if (en.sorte === 'ombre') {
       en.phase = 'defaite';
       en.chapeauX = en.x;
       en.chapeauY = en.y - 12;
@@ -372,7 +383,7 @@ function faireEntrer(e: EtatDuVol): void {
 function placer(e: EtatDuVol, en: Ennemi, v: Vague): void {
   en.actif = true;
   en.sorte = v.sorte;
-  en.phase = v.sorte === 'ombre' ? 'arrive' : 'vole';
+  en.phase = v.sorte === 'ombre' || v.sorte === 'grande' ? 'arrive' : 'vole';
   en.x = W + 24;
   en.y0 = v.vise ? Math.max(HAUT_DES_ENNEMIS, Math.min(BAS_DES_ENNEMIS, e.navette.y)) : v.y;
   en.y = en.y0;
@@ -387,6 +398,8 @@ function placer(e: EtatDuVol, en: Ennemi, v: Vague): void {
   en.compte = 0;
   en.attente = 0;
   en.touche = 0;
+  en.guetX = v.guet;
+  en.ecart = v.ecart;
 }
 
 function bouger(e: EtatDuVol, en: Ennemi): void {
@@ -405,6 +418,10 @@ function bouger(e: EtatDuVol, en: Ennemi): void {
       if (en.compte >= DUREE_DE_L_ECLAT) en.actif = false;
       return;
     case 'defaite':
+      if (en.sorte === 'grande') {
+        if (en.compte >= DEFAITE_DE_LA_GRANDE) en.actif = false;
+        return;
+      }
       // Le chapeau tombe en tournant ; l'ombre se défait en neige là où elle était.
       en.chapeauVy += 0.08;
       en.chapeauY += en.chapeauVy;
@@ -413,23 +430,21 @@ function bouger(e: EtatDuVol, en: Ennemi): void {
       if (en.compte > 100 && en.chapeauY > H + 16) en.actif = false;
       return;
     case 'fuite':
-      if (en.sorte === 'ombre') {
+      if (en.sorte === 'ombre' || en.sorte === 'grande') {
         en.x += 2;
         en.y -= 1.2;
       } else en.x -= en.vitesse + 1;
-      if (en.x < -40 || en.x > W + 40 || en.y < -40) en.actif = false;
+      if (en.x < -40 || en.x > W + 40 || en.y < -60) en.actif = false;
       return;
     default:
       bougerLOmbre(e, en);
   }
 }
 
-/** Où l'ombre guette : à droite de l'écran (en 16/9, loin de la navette). */
-const GUETTE_X = W - 70;
-
 function bougerLOmbre(e: EtatDuVol, en: Ennemi): void {
   const n = e.navette;
-  if (en.age > PRESENCE_DE_L_OMBRE && (en.phase === 'guette' || en.phase === 'remonte')) {
+  const grande = en.sorte === 'grande';
+  if (en.age > (grande ? PRESENCE_DE_LA_GRANDE : PRESENCE_DE_L_OMBRE) && (en.phase === 'guette' || en.phase === 'remonte')) {
     en.phase = 'fuite';
     en.compte = 0;
     return;
@@ -438,11 +453,11 @@ function bougerLOmbre(e: EtatDuVol, en: Ennemi): void {
     case 'arrive':
       en.x -= en.vitesse;
       en.y = en.y0 + en.ampleur * Math.sin((en.age / en.periode + en.phaseOnde) * Math.PI * 2);
-      if (en.x <= GUETTE_X) guetter(e, en);
+      if (en.x <= en.guetX) guetter(e, en);
       return;
     case 'guette':
-      // Elle suit la navette des yeux, lentement, en planant.
-      en.y0 += Math.max(-0.6, Math.min(0.6, n.y - en.y0));
+      // Elle suit la navette des yeux, lentement, en planant, chacune à sa hauteur : elles ne se cachent pas l'une l'autre.
+      en.y0 += Math.max(-0.6, Math.min(0.6, n.y + en.ecart - en.y0));
       en.y0 = Math.max(HAUT_DES_ENNEMIS, Math.min(BAS_DES_ENNEMIS, en.y0));
       en.y = en.y0 + en.ampleur * Math.sin((en.age / en.periode + en.phaseOnde) * Math.PI * 2);
       if (en.compte >= en.attente) {
@@ -450,8 +465,9 @@ function bougerLOmbre(e: EtatDuVol, en: Ennemi): void {
         const dx = n.x - en.x;
         const dy = n.y - en.y;
         const d = Math.sqrt(dx * dx + dy * dy) || 1;
-        en.vx = (dx / d) * VITESSE_DE_L_OMBRE;
-        en.vy = (dy / d) * VITESSE_DE_L_OMBRE;
+        const v = grande ? VITESSE_DE_LA_GRANDE : VITESSE_DE_L_OMBRE;
+        en.vx = (dx / d) * v;
+        en.vy = (dy / d) * v;
         en.phase = 'fond';
         en.compte = 0;
       }
@@ -459,13 +475,13 @@ function bougerLOmbre(e: EtatDuVol, en: Ennemi): void {
     case 'fond':
       en.x += en.vx;
       en.y += en.vy;
-      if (en.compte > 110 || en.x < 16 || en.y < HAUT_DES_ENNEMIS - 8 || en.y > BAS_DES_ENNEMIS + 8) {
+      if (en.compte > (grande ? 170 : 110) || en.x < 16 || en.y < HAUT_DES_ENNEMIS - 8 || en.y > BAS_DES_ENNEMIS + 8) {
         en.phase = 'remonte';
         en.compte = 0;
       }
       return;
     case 'remonte': {
-      const dx = GUETTE_X - en.x;
+      const dx = en.guetX - en.x;
       const dy = en.y0 - en.y;
       const d = Math.sqrt(dx * dx + dy * dy);
       if (d < 2) {
@@ -484,8 +500,9 @@ function bougerLOmbre(e: EtatDuVol, en: Ennemi): void {
 function guetter(e: EtatDuVol, en: Ennemi): void {
   en.phase = 'guette';
   en.compte = 0;
-  // De une seconde et demie à trois secondes : le temps de la voir venir.
+  // De une seconde et demie à trois secondes : le temps de la voir venir. La grande ombre attend une demi-seconde de plus.
   en.attente = 75 + Math.floor(hasard(e) * 75);
+  if (en.sorte === 'grande') en.attente += 25;
   en.y0 = en.y;
 }
 
@@ -500,7 +517,7 @@ function heurter(e: EtatDuVol): void {
     n.panne = PANNE;
     n.garde = GARDE;
     signaler(e, 'choc');
-    if (en.sorte === 'ombre') {
+    if (en.sorte === 'ombre' || en.sorte === 'grande') {
       // Elle n'a rien attrapé : elle remonte guetter.
       en.phase = 'remonte';
       en.compte = 0;

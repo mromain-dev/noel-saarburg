@@ -28,6 +28,8 @@ import {
   poseDeLaNavette,
   vitreDe,
   premierPlanEnImages,
+  NOMS_DE_LA_GRANDE,
+  grandeEnImages,
   lutinsEnImages,
   imageDeLaPose,
   navetteEnImages,
@@ -106,14 +108,19 @@ function imagesEtranges(): Partial<Record<NomEtrange, ImageEnCouleurs>> {
   return images;
 }
 
-/** Toutes les images du vol, sauf la navette. */
-function imagesDuVol(): ImagesDuVol {
-  return { decor: imagesDuDecor(), lutins: imagesDesLutins(), devant: imagesDevant(), etranges: imagesEtranges() };
+/** La grande ombre : les quatre poses du grand de la plaine (assets/plaine/ombre-grand-*.png). */
+function imagesDeLaGrande(): ImageEnCouleurs[] {
+  return NOMS_DE_LA_GRANDE.map((nom) => lirePng(`assets/plaine/${nom}.png`));
 }
 
-/** Remplit l'écran : un bonbon de chaque sorte, une ombre qui guette, une ombre défaite, un bonbon qui éclate, des tirs. */
+/** Toutes les images du vol, sauf la navette. */
+function imagesDuVol(): ImagesDuVol {
+  return { decor: imagesDuDecor(), lutins: imagesDesLutins(), devant: imagesDevant(), etranges: imagesEtranges(), grande: imagesDeLaGrande() };
+}
+
+/** Remplit l'écran : un bonbon de chaque sorte, une ombre qui guette, une ombre défaite, un bonbon qui éclate, la grande ombre et une autre qui se défait, des tirs. */
 function remplir(e: EtatDuVol): void {
-  const poser = (i: number, sorte: 'papillote' | 'sucette' | 'ombre', phase: EtatDuVol['ennemis'][number]['phase'], x: number, y: number) =>
+  const poser = (i: number, sorte: 'papillote' | 'sucette' | 'ombre' | 'grande', phase: EtatDuVol['ennemis'][number]['phase'], x: number, y: number) =>
     Object.assign(e.ennemis[i], { actif: true, sorte, phase, x, y, y0: y, age: 13, compte: 20, touche: 0, chapeauX: x, chapeauY: y + 10, chapeauAngle: 1.3 });
   poser(0, 'papillote', 'vole', 300, 60);
   poser(1, 'sucette', 'vole', 360, 150);
@@ -121,6 +128,8 @@ function remplir(e: EtatDuVol): void {
   poser(3, 'ombre', 'defaite', 240, 90);
   poser(4, 'papillote', 'eclate', 200, 200);
   poser(5, 'ombre', 'fuite', 150, 40);
+  poser(6, 'grande', 'guette', W - 130, 180);
+  poser(7, 'grande', 'defaite', 420, 60);
   e.ennemis[0].touche = 2;
   for (let i = 0; i < 4; i++) Object.assign(e.tirs[i], { actif: true, x: 120 + i * 40, y: 128 });
 }
@@ -680,6 +689,53 @@ describe('Le vol : l’écran dessiné par code', () => {
     rendu.dessiner(mots);
     // Rien n’a bougé dans le décor (le mur de gauche est pareil).
     for (let y = 0; y < 100; y++) expect(mots[y * W + 5]).toBe(avant[y * W + 5]);
+  });
+
+  it('la grande ombre : les quatre poses du grand de la plaine, ou son dessin ; deux corbeaux la portent ; défaite, elle devient neige', () => {
+    const L = lutinsDuVol();
+    const dessinee = L.grande;
+    expect(dessinee.length).toBeGreaterThanOrEqual(1);
+    // Une image de trop de teintes : elle garde son dessin.
+    grandeEnImages(L, []);
+    expect(L.grande).toBe(dessinee);
+    grandeEnImages(L, imagesDeLaGrande());
+    expect(L.grande.length).toBe(4);
+    for (const pose of L.grande) {
+      expect(pose.toile.l).toBeGreaterThan(40);
+      expect(pose.toile.h).toBeGreaterThan(48);
+    }
+    // À l'écran, avec les images et sans elles : elle couvre bien plus qu'une petite ombre, et ses corbeaux volent au-dessus d'elle.
+    for (const autres of [imagesDuVol(), null]) {
+      const change = (sorte: 'ombre' | 'grande', phase: 'guette' | 'defaite', compte: number) => {
+        const e = auTemps('sapins', 600);
+        const r = new RenduDuVol(e, null, autres);
+        const vide = image().mots;
+        r.dessiner(vide, 0);
+        Object.assign(e.ennemis[0], { actif: true, sorte, phase, x: 300, y: 128, y0: 128, age: 13, compte, touche: 0, chapeauX: 300, chapeauY: 400 });
+        const plein = image().mots;
+        r.dessiner(plein, 0);
+        let n = 0;
+        let haut = H;
+        let bas = 0;
+        for (let i = 0; i < COTE; i++)
+          if (vide[i] !== plein[i]) {
+            n++;
+            haut = Math.min(haut, Math.floor(i / W));
+            bas = Math.max(bas, Math.floor(i / W));
+          }
+        return { n, haut, bas };
+      };
+      const petite = change('ombre', 'guette', 20);
+      const grande = change('grande', 'guette', 20);
+      expect(grande.n).toBeGreaterThan(petite.n * 2);
+      // Les corbeaux : au-dessus de sa tête (sa boîte monte à 128 − 27).
+      expect(grande.haut).toBeLessThan(128 - 34);
+      expect(grande.bas).toBeGreaterThan(128 + 20);
+      // Défaite : plus de silhouette, de la neige (bien plus que pour une petite), puis plus rien.
+      expect(change('grande', 'defaite', 10).n).toBeLessThan(grande.n);
+      expect(change('grande', 'defaite', 30).n).toBeGreaterThan(change('ombre', 'defaite', 30).n);
+      expect(change('grande', 'defaite', 131).n).toBe(0);
+    }
   });
 
   it(

@@ -381,7 +381,12 @@ export interface ImagesDuVol {
   lutins?: Partial<Record<NomDuLutin, ImageEnCouleurs>>;
   devant?: Partial<Record<NomDevant, ImageEnCouleurs>>;
   etranges?: Partial<Record<NomEtrange, ImageEnCouleurs>>;
+  /** La grande ombre : les quatre poses du grand de la plaine (assets/plaine/ombre-grand-1.png à -4.png). */
+  grande?: ImageEnCouleurs[];
 }
+
+/** Les images du grand de la plaine, que la grande ombre du vol reprend. */
+export const NOMS_DE_LA_GRANDE = ['ombre-grand-1', 'ombre-grand-2', 'ombre-grand-3', 'ombre-grand-4'] as const;
 
 /** Une image en toile de numéros et sa famille, comme un dessin (rien si plus de 255 teintes). */
 export function toileDe(img: ImageEnCouleurs): { toile: Toile; teintes: Int32Array } | null {
@@ -468,6 +473,17 @@ export function lutinsEnImages(L: LutinsDuVol, images: Partial<Record<NomDuLutin
   if (on) L.ombreNue = on;
   const ch = lutinDe(images.chapeau);
   if (ch) L.chapeau = huitAngles(ch.toile, ch.teintes);
+}
+
+/** Remplace la grande ombre dessinée par les poses du grand de la plaine, quand elles sont toutes là. */
+export function grandeEnImages(L: LutinsDuVol, images: readonly ImageEnCouleurs[]): void {
+  const poses: Lutin[] = [];
+  for (const img of images) {
+    const l = lutinDe(img);
+    if (!l) return;
+    poses.push(l);
+  }
+  if (poses.length > 0) L.grande = poses;
 }
 
 // ---------- Le premier plan en images ----------
