@@ -5,9 +5,9 @@ La recette vérifie le jeu entier avant de l'offrir ([PLAN_NOEL.md](../PLAN_NOEL
 ## En bref
 
 - **Le jeu se joue de bout en bout, sans erreur** : de l'écran du studio au générique, puis le retour à l'écran titre. Sur PC et en téléphone, le jeu compilé comme le jeu publié.
-- **Le fil de Noël est juste** : la ville, les cinq étapes de la route, les étangs, la plaine, le vol, la fin. Les disquettes 2, 3 et 4. Le regard sur la chambre après les étangs et après la plaine.
+- **Le fil de Noël est juste** : la ville, puis une étape de la route avant chaque épreuve, les étangs, la plaine, le vol, et la fin. Les disquettes 2, 3 et 4. Le regard sur la chambre après les étangs et après la plaine.
 - **Les couleurs tiennent** : 246 au plus sur une ligne, effets compris (la règle : 256 pour le pixel art).
-- **L'audit de vitesse du 21 décembre 2026** (plus bas) : sur PC, tous les écrans tiennent sous 7 ms par image (la ville : 14 ms avant, 5 ms). En téléphone simulé, tout tient 60 images par seconde, sauf la ville quand on marche et la route (25 à 55 images par seconde). À essayer sur un vrai Android le 23 décembre (session N12).
+- **Les deux audits de vitesse du 21 décembre 2026** (plus bas) : sur PC, tous les écrans tiennent 60 images par seconde, à 3,3 ms de calcul au plus en moyenne. En téléphone simulé, tout tient 58 à 60, sauf la tempête de la route (52 à 57). À essayer sur un vrai Android le 23 décembre (session N12).
 
 ## Comment la refaire
 
@@ -111,7 +111,9 @@ Dans la colonne « après », la moyenne compte les images de l'écran où rien 
 | Lot 4, les petites allocations | Écarté | La route ne jette que 2 Mo par seconde (zéro à deux passages du ramasse-miettes par seconde). |
 | Lot 4, l'objectif : la route sous 15 ms en téléphone | **Pas tenu** | 14 à 33 ms selon l'étape. Le gain du lot vient d'ailleurs : `couleurs` par ligne (7,6 ms, 5,0 ms sur PC à l'étape 1). |
 
-### Ce qui reste
+### Ce qui restait
+
+Les trois premiers points ont été traités le soir même, par le deuxième audit (plus bas).
 
 1. **La ville pendant un pas, en téléphone simulé : 48 ms par image.** Tout y est refait, comme avant. Pistes : l'éclairage un pas sur deux (change l'image), ou passer le calcul de la vue (`dessinerLaVue`) en lignes, comme la lumière.
 2. **La route en téléphone simulé : 15 à 33 ms**, avec quelques images isolées à 65-107 ms (une à trois en cinq secondes, sans doute la compilation des nouvelles fonctions, elle aussi ralentie quatre fois). La passe finale coûte encore les deux tiers de l'image.
@@ -123,7 +125,6 @@ Dans la colonne « après », la moyenne compte les images de l'écran où rien 
 - Le rendu sans WebGL : le gain réel, et la netteté des pixels sur Android et sur Safari. Comparer avec `?webgl`.
 - Un écran à 90, 120 ou 144 Hz : la cadence y divise le travail par deux ou plus ; ici, seul un test le simule.
 - Le « téléphone » de ces tables est un PC ralenti quatre fois : un vrai Android récent est souvent plus rapide, un ancien plus lent.
-- Le ressenti : une image à 48 ms pendant un pas de la ville se voit-elle ?
 
 ### La recette du 21 décembre 2026, après l'audit
 
@@ -147,6 +148,101 @@ Le jeu tel qu'il sera (une étape de route à la fois, la notice avant chaque é
 | Le vol | 1,3 (2,6) | 5,1 (8,2) | 60 | 163 |
 | Un passage (la disquette) | 1,1 à 1,3 | 4,5 à 4,7 | 60 | 3 |
 | Le générique | 0,6 (1,0) | 2,3 (4,8) | 60 | 5 |
+
+## Le deuxième audit du 21 décembre 2026, le soir
+
+Mathieu a demandé un deuxième tour, « avec le talent d'un codeur des années 80 », et les moyens de 2026. Il part du jeu laissé par le premier audit (`3b652c0`), et garde la même règle : **pas un pixel ne change**, sauf une nuance sur dix mille points dans la lumière de la ville.
+
+### En bref
+
+- **En téléphone simulé, tout le jeu tient 58 à 60 images par seconde, sauf un écran** : l'étape 4 de la route, la tempête, à 52-57. Avant : 39 pour la ville, 29 à 57 pour la route, 48 pour la rivière.
+- **Sur PC, 60 partout** : la moyenne la plus lourde est à 3,3 ms par image, pour 16,7 permises.
+- **On entre dans chaque écran sans attendre.** La ville gelait le jeu 1,7 seconde ; elle s'ouvre en 0,17.
+- **La méthode** : ne jamais calculer deux fois la même chose, ne jamais toucher un pixel qui n'en a pas besoin, et travailler pendant les temps morts. Tout est décrit dans [moteur.md](moteur.md).
+
+### Ce qui a été fait, lot par lot
+
+1. **La route, deux fois plus vite** : la palette d'une ligne se garde quand la suivante a la même, les lignes d'un seul tenant vont au plus court, plus aucune mémoire jetée par image.
+2. **La ville pendant un pas** : une table dit, colonne par colonne, ce qui est déjà couvert ; ce qui est caché n'est plus calculé.
+3. **La lumière de la ville, la brume et la route par des noyaux WebAssembly** : les boucles les plus chaudes, en C, quatre nombres à la fois. `?sansnoyau` les éteint.
+4. **La rivière, les deux lettres, la fenêtre** : on ne repeint que ce qui bouge ; le givre est mis en tables.
+5. **Les entrées d'écran** : l'épreuve se prépare pendant que le joueur lit la notice, dans ce qui reste de chaque image.
+6. **La palette tourne, pas l'image** : l'eau qui coule et les lumières qui scintillent se lisent en une fois par pixel, comme sur l'Amiga. La brume aussi. La rivière de la bouteille passe de 12,4 à 8,8 ms par image en téléphone simulé.
+
+### Avant et après
+
+Dans Node, sur la même machine, une image en millisecondes, du début du tour à sa fin.
+
+| Image | Avant | Après |
+| --- | ---: | ---: |
+| La route, étapes 1 à 5 | 4,9 à 7,5 | 1,3 à 1,9 |
+| La ville, vue entièrement refaite | 10,6 | 3,5 (6,1 sans noyau) |
+| La rivière de la bouteille | 7,1 | 2,9 |
+| La main dans l'eau | 6,6 | 2,7 |
+| La lettre de la bouteille | 3,5 | 1,3 |
+| La seconde lettre | 3,5 | 1,2 |
+| La fenêtre de l'intro | 8,6 | 1,4 |
+
+Le gel à l'entrée d'un écran, en téléphone simulé, en venant de l'écran qui le précède dans le jeu, en millisecondes.
+
+| Entrée | Avant | Après |
+| --- | ---: | ---: |
+| La marche | 309 | 66 |
+| La montée | 149 | 16 |
+| La fenêtre | 470 | 53 |
+| L'écran titre | 505 | 19 |
+| **La ville** | **1 658** | **170** |
+| La route, étape 1 | 622 | 113 |
+| Les étangs | 628 | 28 |
+| La plaine | 442 | 69 |
+| Le vol | 459 | 63 |
+
+Le prix : une à trois images de la notice durent 50 à 67 ms au lieu de 17, pendant que l'épreuve se prépare. Seule la neige de la notice bouge à ce moment-là.
+
+La recette entière, jouée par `npm run recette` à la fin des deux audits. Moyenne (95 % des images) en millisecondes. Aucune erreur.
+
+| Écran | PC | Téléphone, avant | Téléphone, après | Images par seconde, téléphone |
+| --- | ---: | ---: | ---: | ---: |
+| Le studio | 1,6 (3,3) | 6,7 (14) | 7,0 (13) | 60 |
+| La marche | 1,9 (3,3) | 8,3 (14) | 7,5 (13) | 60 |
+| L'écran titre | 0,5 (0,8) | 2,7 (5,7) | 2,0 (3,6) | 60 |
+| **La bouteille, la rivière** | 2,0 (3,4) | 14 (34) | **8,4 (15)** | 48 → **60** |
+| La bouteille, la lettre | 0,8 (1,4) | 9,9 (16) | 3,2 (5,8) | 60 |
+| Une notice | 0,6 à 0,9 | 2,6 à 3,5 | 2,5 à 3,7 | 60 |
+| **La ville** | 3,2 (5,9) | 22 (52) | **12 (19)** | 39 → **58** |
+| La séquence de l'arrivée | 0,6 (1,0) | 2,7 (6,5) | 2,6 (5,4) | 60 |
+| **La route, étape 1** | 2,1 (3,6) | 23 (32) | **7,9 (14)** | 37 → **60** |
+| Les étangs | 0,4 (0,6) | 1,5 (2,4) | 1,8 (3,2) | 60 |
+| **La route, étape 4** | 3,3 (6,1) | 31 (40) | **15 (21)** | 29 → **52** |
+| La plaine | 1,2 (2,1) | 4,4 (7,5) | 4,7 (7,5) | 60 |
+| **La route, étape 5** | 1,4 (2,4) | 14 (19) | **6,2 (10)** | 57 → **60** |
+| Le vol | 1,2 (1,7) | 5,1 (8,2) | 5,1 (9,0) | 60 |
+| Un passage (la disquette) | 1,1 à 1,3 | 4,5 à 4,7 | 4,6 à 5,2 | 60 |
+| Le générique | 0,6 (0,9) | 2,3 (4,8) | 2,1 (3,5) | 60 |
+
+D'une recette à l'autre, la ville a donné 51 puis 58 images par seconde, et l'étape 4 de la route 57 puis 52 : la machine de mesure compte pour quelques images.
+
+### La preuve que rien ne change à l'image
+
+- **Dans le navigateur** : 2 143 images de tous les écrans, avancées pas à pas, avant et après les deux derniers lots. Toutes identiques, avec et sans `?dessins`.
+- **Hors du navigateur** : les empreintes de la marche, de la bouteille, de la ville, de la route, des lettres, du studio et de la fenêtre, lot après lot.
+- **La route** : 12 687 images de courses entières, par tous les temps, le noyau comparé au TypeScript. Aucun pixel faux.
+- **De la fenêtre à l'écran titre** : zéro pixel d'écart d'une image à l'autre. L'écran titre reprend la fenêtre de l'intro, et la neige continue.
+
+### Ce que 2026 propose, et qu'on n'a pas pris
+
+- **WebGPU, le dessin dans un fil à part, la mémoire partagée** : chacun oblige à réécrire la moitié du moteur, ou à perdre des appareils. Le jeu tient déjà son rythme sans eux.
+- **Une bibliothèque de plus** : aucune. Les noyaux sont rangés dans le code, sans dépendance.
+
+### Essayé, puis écarté
+
+- **Un tour de chauffe** : dessiner trente images de la ville pour personne pendant la notice, pour que le navigateur compile le code avant l'entrée. La première image de la ville tombe de 200 à 90 ms. Mais la notice saccade deux fois plus (55 images en retard au lieu de 27), et un joueur qui passe la notice attend davantage. Pas gardé.
+
+### Ce qui reste
+
+1. **L'essai sur un vrai Android** (session N12). Le « téléphone » de ces tables est un PC ralenti quatre fois. À comparer là-bas : `?webgl`, `?sansnoyau`.
+2. **La première image de la route et de la ville** coûte encore 100 à 170 ms en téléphone simulé : le navigateur y compile le code pour la première fois. Elle tombe au changement d'écran, où elle se voit peu.
+3. **L'étape 4 de la route, la tempête** : 52 à 57 images par seconde en téléphone simulé, et la ville pendant ses deux premières secondes, le temps que son code soit compilé.
 
 ## Les mesures du 20 décembre 2026 (avant l'audit)
 

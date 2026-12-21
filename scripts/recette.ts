@@ -68,7 +68,8 @@ function lancerLeServeur(): { adresse: string; serveur: ChildProcess | null } {
   if (adresse) return { adresse, serveur: null };
   if (args.includes('--publie')) return { adresse: PUBLIE, serveur: null };
   if (!existsSync('dist/index.html')) throw new Error('Pas de dist/ : lancer d’abord npm run build.');
-  const serveur = spawn('npx', ['vite', 'preview', '--port', '4173', '--strictPort'], { stdio: 'ignore' });
+  // Vite lancé directement, sans passer par npx : arrêter npx laissait le serveur ouvert, et la recette suivante était refusée.
+  const serveur = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', '4173', '--strictPort'], { stdio: 'ignore' });
   return { adresse: 'http://localhost:4173/', serveur };
 }
 
