@@ -49,8 +49,8 @@ describe('la séquence de la bouteille', () => {
     expect(plan(DEBUTS.quai + 1).nom).toBe('quai');
     expect(plan(DEBUTS.main + 1).nom).toBe('main');
     expect(plan(DEBUTS.lettre + 1).nom).toBe('lettre');
-    expect(DUREE_BOUTEILLE).toBeGreaterThan(60);
-    expect(DUREE_BOUTEILLE).toBeLessThan(120);
+    expect(DUREE_BOUTEILLE).toBeGreaterThan(45);
+    expect(DUREE_BOUTEILLE).toBeLessThan(70);
   });
 
   it('avance à chaque appui, d’un plan puis d’un arrêt de lecture à l’autre, jusqu’à la fin', () => {
@@ -203,7 +203,7 @@ describe('l’image de la séquence', () => {
   it('montre la bouteille sur l’eau, puis la lettre et son encre bleue, puis le noir', () => {
     const couleurs = (t: number) => toutesLesCouleurs(dessiner(t), W, H);
     // Des couleurs de la bouteille, que la rivière n'a pas.
-    const deLaBouteille = [...couleurs(5)].filter((c) => paletteObjets.includes(c) && !paletteRiviere.includes(c));
+    const deLaBouteille = [...couleurs(3.5)].filter((c) => paletteObjets.includes(c) && !paletteRiviere.includes(c));
     expect(deLaBouteille.length).toBeGreaterThan(8);
     expect(couleurs(DEBUTS.lettre + DEBUTS_DES_ARRETS[1] + 6).has('#26348a')).toBe(true);
     expect(couleurs(DUREE_BOUTEILLE - 0.01)).toEqual(new Set(['#000000']));

@@ -13,21 +13,24 @@ export type NomDuPlan = 'riviere' | 'quai' | 'main' | 'lettre';
 
 export const MISE_EN_PAGE: MiseEnPage = mettreEnPage();
 
-/** La lecture de la lettre, en secondes depuis le début du plan. */
+/**
+ * La lecture de la lettre, en secondes depuis le début du plan. Resserrée le 21 décembre 2026 (PLAN_NARRATION.md) :
+ * la séquence passe de 83 à 58 secondes. Le texte reste entier : le chalet et le grand-père comptent pour la fin.
+ */
 export const LECTURE = {
   /** La feuille se déroule. */
-  deroule: 2.4,
+  deroule: 1.8,
   /** La feuille glisse d'un arrêt au suivant. */
-  glisse: 1.6,
+  glisse: 1.2,
   /** Le temps passé sur chaque arrêt, glissement compris (le premier n'a pas de glissement). */
-  arrets: [6.5, 10, 9.5, 10, 13] as readonly number[],
+  arrets: [4.5, 6.5, 6.5, 6.5, 7] as readonly number[],
   /** Un dessin commence à se tracer peu après l'arrivée sur son arrêt, et met ce temps à se tracer. */
-  departDuDessin: 0.8,
-  dureeDuDessin: 4,
+  departDuDessin: 0.6,
+  dureeDuDessin: 2.6,
   /** Après le dernier arrêt : les mains baissent la lettre, la cascade apparaît, puis le noir. */
-  baisse: 2.6,
-  cascade: 4.5,
-  noir: 2,
+  baisse: 2.2,
+  cascade: 3.2,
+  noir: 1.6,
 } as const;
 
 if (LECTURE.arrets.length !== MISE_EN_PAGE.arrets.length) throw new Error('Un temps par arrêt de la lecture.');
@@ -43,9 +46,9 @@ export const TEMPS_LETTRE = {
 } as const;
 
 export const PLANS: readonly PlanDuMontage<NomDuPlan>[] = [
-  { nom: 'riviere', duree: 7 },
+  { nom: 'riviere', duree: 4.6 },
   { nom: 'quai', duree: TEMPS_QUAI.fin },
-  { nom: 'main', duree: 6 },
+  { nom: 'main', duree: 4.6 },
   { nom: 'lettre', duree: TEMPS_LETTRE.fin },
 ];
 export const DEBUTS = debutsDesPlans(PLANS);
