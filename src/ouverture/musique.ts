@@ -45,17 +45,18 @@ export const DEBUT_DU_MENU = tempsDeLaMesure(RENDEZ_VOUS.menu);
  * de l'intro entière. « REVOIR L'INTRO » la joue en entier. La même table fait la musique courte (src/music/noel.ts,
  * qui recopie ces mesures) et l'image (les écrans sautent les coupes). Chaque tranche : de la mesure `a` à la mesure `b`, comprises.
  *
- *   mesures 14 à 18   la marche, du quai au pont ; le porteur lève les yeux ;
+ *   mesures 13 à 17   la marche, du quai au pont ; le porteur lève les yeux ; l'air commence à son début ;
  *   mesures 21 et 22  la fin de la montée, la vitre vue du dehors ;
- *   mesures 28 et 29  le garçon apparaît ;
+ *   mesures 27 et 28  le garçon apparaît ; l'air reprend à son début ;
  *   mesures 33 et 34  les deux premiers coups de minuit : il sourit, il s'efface ;
  *   mesures 44 à 48   le douzième coup, le givre illuminé, le calme, le titre.
  *
  * Seize mesures : trois motifs de 64 lignes tout juste, 36 secondes. La boucle de l'écran titre suit.
- * Les accords s'enchaînent d'une tranche à l'autre : do vers fa (29 → 33), ré mineur, ré, sol, do, fa (34 → 44 → 48).
+ * Chaque tranche commence au début d'une phrase de l'air (« O Tannenbaum » aux mesures 13, 27 et 33), jamais au milieu.
+ * Les accords s'enchaînent d'une tranche à l'autre : ré mineur vers fa (28 → 33), ré mineur, ré, sol, do, fa (34 → 44 → 48).
  */
 export const MORCEAU_COURT = 'sapin-de-saarburg-court.mod';
-export const TRANCHES: readonly (readonly [number, number])[] = [[14, 18], [21, 22], [28, 29], [33, 34], [44, 48]];
+export const TRANCHES: readonly (readonly [number, number])[] = [[13, 17], [21, 22], [27, 28], [33, 34], [44, 48]];
 const MESURES_COURTES = TRANCHES.reduce((n, [a, b]) => n + b - a + 1, 0);
 /** La boucle de l'écran titre, dans le morceau court. */
 export const ORDRE_DU_MENU_COURT = (MESURES_COURTES * LIGNES_PAR_MESURE) / LIGNES_PAR_MOTIF;

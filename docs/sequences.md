@@ -84,7 +84,7 @@ Avant : 2 minutes 12 ([storyboard.md](storyboard.md)). L'intro entière reste da
 
 - **Le studio fait 18 secondes, pas 6** : ses lettres tombent sur les temps de sa fanfare. La raccourcir demande de la récrire.
 - **Comment c'est fait** : l'intro courte est un montage de l'intro entière. Une seule table, `TRANCHES` (`src/ouverture/musique.ts`), dit les mesures gardées. La musique courte les recopie (`music/sapin-de-saarburg-court.mod`) ; les écrans sautent les mêmes coupes. Seize mesures, 36 secondes.
-- **Les coupes tombent sur des débuts de mesure**, et les accords s'enchaînent. Le troisième coup est le douzième de l'intro entière : le plus fort.
+- **Chaque tranche commence au début d'une phrase de l'air** (corrigé le 21 décembre 2026, à l'oreille de Mathieu : la musique partait au milieu du thème), et les accords s'enchaînent. Le troisième coup est le douzième de l'intro entière : le plus fort.
 - **À écouter par Mathieu** : `npm run ecoute -- music/sapin-de-saarburg-court.mod 40 2.25`. Aucune mesure ne creuse ; l'oreille doit juger les coupes.
 
 ## La bouteille resserrée, avant la ville (58 secondes) : faite le 21 décembre 2026

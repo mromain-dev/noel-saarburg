@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { readMod } from '../src/audio/mod/format';
-import { DUREE_MARCHE, TEMPS_MARCHE } from '../src/marche/trajet';
+import { TEMPS_MARCHE } from '../src/marche/trajet';
 import { sapinDeSaarburg, sapinDeSaarburgCourt } from '../src/music/noel';
 import {
   DEBUTS,
@@ -65,9 +65,9 @@ describe('l’intro courte', () => {
     expect(vu(DEBUTS.marche + TEMPS_MARCHE.cloche)).toBe(false);
     expect(vu(DEBUTS.marche + TEMPS_MARCHE.arriveePont)).toBe(true);
     expect(vu(DEBUTS.marche + TEMPS_MARCHE.regardFenetre + 1)).toBe(true);
-    expect(vu(DEBUTS.marche + DUREE_MARCHE - 0.1)).toBe(true);
     // La fenêtre : le garçon paraît ; trois coups sonnent, le premier, le deuxième et le douzième.
-    expect(vu(DEBUTS.fenetre + TEMPS.garconVisible)).toBe(true);
+    expect(vu(DEBUTS.fenetre + TEMPS.garconApparait)).toBe(true);
+    expect(vu(DEBUTS.fenetre + TEMPS.garconVisible - 0.1)).toBe(true);
     const sonnes = [];
     for (let k = 1; k <= COUPS; k++) if (vu(DEBUTS.fenetre + instantDuCoup(k))) sonnes.push(k);
     expect(sonnes).toEqual([1, 2, COUPS]);
