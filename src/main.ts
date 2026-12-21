@@ -24,6 +24,7 @@ import { SequenceScene } from './scenes/SequenceScene';
 import { GeneriqueScene } from './scenes/GeneriqueScene';
 import { PauseScene } from './scenes/PauseScene';
 import { NoticeScene } from './scenes/NoticeScene';
+import { NOYAUX } from './noyaux/noyau';
 
 /**
  * This Old Dream (titre provisoire) : un jeu hommage aux jeux Amiga, pour Pierre.
@@ -37,7 +38,11 @@ for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click',
 // Le moteur calcule chaque pixel lui-même : Phaser n'a qu'une image à poser à l'écran. Le rendu « canvas » la pose
 // telle quelle ; le rendu WebGL devait d'abord l'envoyer à la carte graphique à chaque image, ce qui coûte plus cher
 // qu'il ne rapporte ici (et bien plus sur un appareil sans accélération). « ?webgl » dans l'adresse le remet, pour comparer.
-const rendu = new URLSearchParams(window.location.search).has('webgl') ? Phaser.AUTO : Phaser.CANVAS;
+const adresse = new URLSearchParams(window.location.search);
+const rendu = adresse.has('webgl') ? Phaser.AUTO : Phaser.CANVAS;
+
+// « ?sansnoyau » : tout se calcule en TypeScript, sans les noyaux WebAssembly (src/noyaux/), pour comparer sur un vrai téléphone.
+if (adresse.has('sansnoyau')) NOYAUX.actifs = false;
 
 const game = new Phaser.Game({
   type: rendu,

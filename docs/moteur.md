@@ -111,6 +111,35 @@ Trouvé par l'audit du 21 décembre 2026 ([recette.md](recette.md)), en regardan
 - **Ne pas parcourir l'écran pour dessiner un disque** : seulement le carré qui l'entoure.
 - **Lire une image par nombres**, jamais par chaînes « #rrggbb » fabriquées pour chaque pixel (`indexer`).
 
+### Ce que le deuxième audit a ajouté (21 décembre 2026, le soir)
+
+Les tours des démos Amiga marchent toujours : ne jamais calculer deux fois la même chose, et ne jamais toucher un pixel qui n'en a pas besoin.
+
+- **Un masque plutôt qu'une distance par pixel.** La ville peint ses façades de la plus proche à la plus lointaine. Une table dit, colonne par colonne, quelles lignes sont déjà couvertes : ce qui est caché n'est jamais calculé (`mesurerLesFaces`, comme les jeux de 1993).
+- **La palette de la ligne se garde.** Sur la route, le Copper change les teintes d'une ligne à l'autre. Quand la ligne suivante a les mêmes, on ne les recalcule pas.
+- **Restaurer sous les bobs.** On ne repeint pas le ciel pour deux cents étoiles et flocons : on remet le fond là où ils étaient.
+- **Une interface gardée.** On note en nombres ce qu'elle montre. Si rien n'a changé, l'image d'avant ressert.
+- **Mesurer le code du jeu, pas celui des tests.** Vitest ajoute des étapes à chaque appel et ralentit une boucle de deux fois : il fausse les comparaisons. Mesurer le code empaqueté par esbuild, dans Node, puis dans le navigateur.
+- **Une fonction qui change de forme est recompilée** : un champ qui passe d'un entier à un nombre à virgule, un tableau qui change de type, une fonction recréée à chaque image. Le navigateur jette alors son code rapide (`--trace-deopt`).
+
+## Les noyaux
+
+**Un noyau est une boucle du jeu écrite en C, compilée en WebAssembly** (le langage machine des navigateurs), qui calcule quatre nombres à la fois. C'est l'assembleur d'aujourd'hui : tout le jeu en TypeScript, et la boucle la plus chaude au plus près du processeur.
+
+Le jeu en a un : la lumière de la ville (`src/noyaux/ville.c`). Avec lui, une vue entièrement refaite passe de 6,1 à 3,5 ms, mesurée dans Node sur la même machine.
+
+Trois règles.
+
+- **Un noyau n'est qu'un raccourci.** Le même calcul reste en TypeScript : c'est la référence, et le secours si le navigateur ne sait pas (Safari avant 16.4). Rien à faire : `ouvrirLeNoyau` rend `null` et le jeu calcule autrement.
+- **Il ne change pas l'image.** Un noyau compte en 32 bits, le TypeScript en 64 : une valeur sur dix mille diffère d'une nuance ou deux. Le test `tests/noyaux.test.ts` compare les deux partout dans la ville et refuse davantage.
+- **On n'en écrit un qu'après la mesure**, quand la boucle TypeScript est déjà au plus court. Le masque, le tri et les tables ont rapporté plus que lui.
+
+`?sansnoyau` au bout de l'adresse les éteint, pour comparer sur un vrai appareil.
+
+Après une retouche du C : `npm run noyaux` (demande `clang` et `lld`, présents dans les distributions Linux). Le résultat est rangé en texte dans `src/noyaux/<nom>.wasm.ts` : aucun fichier de plus à charger, aucune dépendance. Un test vérifie que le noyau rangé vient bien de sa source.
+
+**Écartés, et pourquoi** : le dessin dans un fil à part (`Worker` et `OffscreenCanvas`), la mémoire partagée entre fils (`SharedArrayBuffer`, qui demande des en-têtes que GitHub Pages n'envoie pas), et WebGPU. Chacun oblige à réécrire la moitié du moteur ou à perdre des appareils, pour un gain que les tables donnent déjà.
+
 ## Les quatre règles que le moteur garantit
 
 Elles sont fixes et vérifiées par les tests (`tests/`) :

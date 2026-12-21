@@ -22,6 +22,7 @@
     "brouillons": "node --no-warnings scripts/brouillons.ts",
     "sons": "node scripts/preparer-sons.mjs",
     "bruitages": "node scripts/preparer-bruitages.mjs",
+    "noyaux": "node scripts/noyaux.mjs",
     "recette": "node --no-warnings scripts/recette.ts"
   },
   "dependencies": {

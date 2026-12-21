@@ -70,7 +70,7 @@ export const TEINTE_DU_BROUILLARD = '#2c3a78';
 const RELIEF_DU_SOL = 2;
 
 /** La neige qui tient sur les rebords (banc du relief) : le blanc de la neige du jeu. */
-const NEIGE_DES_REBORDS: Rgb = rgb('#eeeeff');
+const NEIGE_DES_REBORDS = enUnMot(rgb('#eeeeff'));
 
 /** La pente de chaque colonne de la vue (`penteDeColonne`), calculée une fois. */
 const PENTES = Float64Array.from({ length: VUE.largeur }, (_, x) => penteDeColonne(x));
@@ -95,6 +95,11 @@ function estDeLEau(x: number, y: number): boolean {
 /** La part de brouillard, arrondie à son palier. */
 function auPalier(part: number): number {
   return Math.min(1, Math.max(0, Math.round(part * PALIERS_DU_BROUILLARD) / PALIERS_DU_BROUILLARD));
+}
+
+/** Une teinte d'un seul mot, comme dans le tampon de la lumière : rouge, vert, bleu, le rouge en bas. */
+function enUnMot(c: Rgb): number {
+  return c[0] | (c[1] << 8) | (c[2] << 16);
 }
 
 /** La part de brouillard sur le sol : il suit le voile des façades, puis se perd tout à fait, au ras de l'horizon. */
@@ -268,8 +273,8 @@ export class RenduDeLaVille {
   /** Le lointain, tout autour : un registre par pixel (ou −1 : le ciel), au-dessus de l'horizon. */
   private readonly panorama: Int16Array;
   private readonly brouillard: Rgb = rgb(TEINTE_DU_BROUILLARD);
-  /** Le ciel et son lointain, peints une fois pour chaque direction : trois octets par pixel, comme dans le tampon. */
-  private readonly cielsPeints: Uint8Array[];
+  /** Le ciel et son lointain, peints une fois pour chaque direction : un mot par pixel, comme dans le tampon. */
+  private readonly cielsPeints: Int32Array[];
   /** Les pixels du ciel où se tient une étoile ou un flocon : à effacer avant de poser les suivants. */
   private readonly poses = new Int32Array(NOMBRE_D_ETOILES + PLANS[0].nombre);
   private combienPoses = 0;
@@ -296,13 +301,13 @@ export class RenduDeLaVille {
 
   /** La lumière de la nuit : les ombres calculées une fois, et le tampon de la vue ; null sans lumière. */
   private readonly cartes: CartesDeLumiere | null;
-  private readonly tampon = new TamponDeLumiere();
+  private readonly tampon: TamponDeLumiere;
   /** Le banc du relief (src/gfx/relief.ts) : tout éteint dans le jeu ; l'adresse « ?banc#ville » ouvre ses interrupteurs. */
   reglagesDuRelief: ReglagesDuRelief = { ...RELIEF_DU_JEU };
   /** Ce que fait chaque teinte sous la lumière : elle brille seule, elle renvoie un reflet (par jeu de teintes). */
   private readonly drapeauxDesTeintes = new Map<readonly Rgb[], Uint8Array>();
-  /** Les mêmes teintes, à la suite, en octets (`octetsDe`). */
-  private readonly octetsDesTeintes = new Map<readonly Rgb[], Uint8Array>();
+  /** Les mêmes teintes, chacune d'un mot (`motsDe`). */
+  private readonly motsDesTeintes = new Map<readonly Rgb[], Int32Array>();
   /** Les façades de la vue en cours, colonne après colonne (`mesurerLesFaces`) : la profondeur, la place sur l'image, les lignes à peindre. */
   private colZ = new Float64Array(16 * VUE.largeur);
   private colU = new Float64Array(16 * VUE.largeur);
@@ -322,7 +327,7 @@ export class RenduDeLaVille {
     demis: null as Float64Array | null,
     tombee: 0.5,
     indice: 0,
-    octets: new Uint8Array(0) as Uint8Array,
+    mots: new Int32Array(0) as Int32Array,
     faits: new Uint8Array(0) as Uint8Array,
   };
   /** La colonne de l'image sous chaque colonne de la vue, pour l'image debout en cours. */
@@ -341,12 +346,13 @@ export class RenduDeLaVille {
    * `images.icones` : les icônes lues (assets/ville/icone-*.png) ; `images.enPied` : les habitants debout (assets/ville/en-pied-*.png).
    * Celles qui manquent sont dessinées par code.
    * `options.lumiere` : la lumière de la nuit (oui, sauf avis contraire) ; les tests des couleurs du pixel art l'éteignent.
+   * `options.noyau` : la lumière calculée par le noyau (src/noyaux/, oui s'il s'ouvre) ; les essais comparent avec et sans.
    */
   constructor(
     readonly facades: Facades,
     readonly palette: readonly string[],
     images: { icones?: Partial<Record<ObjetDeLaVille, ImageIndexee>>; enPied?: Partial<Record<Habitant, ImageIndexee>>; lutins?: Partial<Record<Pose, ImageIndexee>>; habillage?: Habillage | null } = {},
-    options: { lumiere?: boolean } = {},
+    options: { lumiere?: boolean; noyau?: boolean } = {},
   ) {
     this.habillage = images.habillage ?? null;
     const lus = poses(images.lutins ?? {}, palette);
@@ -386,6 +392,7 @@ export class RenduDeLaVille {
     this.registresDuSapin = new Uint8Array(this.sapin.image.registres.length);
     this.pasDuSapin = new Float64Array(this.sapin.cycles.length);
     this.cartes = options.lumiere === false ? null : new CartesDeLumiere(facades);
+    this.tampon = new TamponDeLumiere(this.cartes !== null && options.noyau !== false);
     // Le lointain n'a pas de relief : la nuit, et la lune sur des toits qui la regardent à moitié.
     const lointain = NUIT.map((n, k) => n + 0.55 * LUNE.vers[2] * LUNE.couleur[k]);
     this.teintesDeNuit = this.teintes.map((c) => (brilleSeul(c) ? c : ([c[0] * lointain[0], c[1] * lointain[1], c[2] * lointain[2]].map(Math.round) as unknown as Rgb)));
@@ -544,15 +551,15 @@ export class RenduDeLaVille {
     return this.memoireDuCadre;
   }
 
-  /** Les teintes d'un jeu, à la suite : trois octets par registre, comme dans le tampon. */
-  private octetsDe(teintes: readonly Rgb[]): Uint8Array {
-    let o = this.octetsDesTeintes.get(teintes);
-    if (!o) {
-      o = new Uint8Array(256 * 3);
-      for (let k = 0; k < teintes.length; k++) o.set(teintes[k], k * 3);
-      this.octetsDesTeintes.set(teintes, o);
+  /** Les teintes d'un jeu, un mot par registre, comme dans le tampon (`enUnMot`). */
+  private motsDe(teintes: readonly Rgb[]): Int32Array {
+    let m = this.motsDesTeintes.get(teintes);
+    if (!m) {
+      m = new Int32Array(256);
+      for (let k = 0; k < teintes.length; k++) m[k] = enUnMot(teintes[k]);
+      this.motsDesTeintes.set(teintes, m);
     }
-    return o;
+    return m;
   }
 
   // ---------- La vue ----------
@@ -802,14 +809,14 @@ export class RenduDeLaVille {
     this.pourLaFace.demis = carteVue && R.parallaxe ? demiEnfoncements(carteVue, R.profondeur) : null;
     this.pourLaFace.tombee = tombee;
     this.pourLaFace.indice = this.cartes ? this.cartes.indiceDeLaFace(face.x, face.y, face.cote) : -1;
-    this.pourLaFace.octets = this.octetsDe(this.teintes);
+    this.pourLaFace.mots = this.motsDe(this.teintes);
     this.pourLaFace.faits = this.drapeauxDe(this.teintes);
     for (let y = premiere; y < derniere; y++) this.peindreLaLigneDeLaFace(y, debut, fin, decalage, ndx, ndy);
   }
 
   /** La ligne `y` de la face en cours (`pourLaFace`, `COL`), de la colonne `debut` à `fin` (exclue). */
   private peindreLaLigneDeLaFace(y: number, debut: number, fin: number, decalage: number, ndx: number, ndy: number): void {
-    const { image, normales, occ, seuils, demis, tombee, indice, octets, faits } = this.pourLaFace;
+    const { image, normales, occ, seuils, demis, tombee, indice, mots, faits } = this.pourLaFace;
     const { largeur, base, sorte, couche, drapeaux, z: tz, nx, ny, nz, voile, porteur, creux: creuses, ref, u: tu, v: tv } = this.tampon;
     const { colZ, colU, colDe, colA } = this;
     const { registres, largeur: L, hauteur: H } = image as ImageIndexee;
@@ -869,9 +876,7 @@ export class RenduDeLaVille {
         if (seuil <= tombee) {
           if (seuil > dessous) dessous = seuil;
           // La neige qui tient : blanche, son dessus tourné vers le ciel, et qui scintille.
-          base[i * 3] = NEIGE_DES_REBORDS[0];
-          base[i * 3 + 1] = NEIGE_DES_REBORDS[1];
-          base[i * 3 + 2] = NEIGE_DES_REBORDS[2];
+          base[i] = NEIGE_DES_REBORDS;
           nx[i] = ndx * 0.8;
           ny[i] = ndy * 0.8;
           nz[i] = 0.6;
@@ -882,9 +887,7 @@ export class RenduDeLaVille {
       }
       const tx = inx[j];
       const tn = inz[j];
-      base[i * 3] = octets[reg * 3];
-      base[i * 3 + 1] = octets[reg * 3 + 1];
-      base[i * 3 + 2] = octets[reg * 3 + 2];
+      base[i] = mots[reg];
       nx[i] = ndx * tn + ndy * tx;
       ny[i] = ndy * tn - ndx * tx;
       nz[i] = -iny[j];
@@ -905,7 +908,7 @@ export class RenduDeLaVille {
     // Les normales du sol ne changent pas : on les prend une fois, pas à chaque pixel.
     const normales = relief ? normalesDuRelief(relief, RELIEF_DU_SOL) : normalesDe(image, RELIEF_DU_SOL);
     const occ = this.cartes && R.creux && relief ? creux(relief, R.profondeur) : null;
-    const octets = this.octetsDe(this.teintes);
+    const mots = this.motsDe(this.teintes);
     const faits = this.drapeauxDe(this.teintes);
     const { registres, largeur: L, hauteur: H } = image;
     const { ex, ey, fx, fy, rx, ry } = cam;
@@ -915,11 +918,7 @@ export class RenduDeLaVille {
       couche.fill(COUCHE_FIXE, debut, debut + largeur);
       if (zSol >= Z_LOIN) {
         sorte.fill(FINI, debut, debut + largeur);
-        for (let i = debut; i < debut + largeur; i++) {
-          base[i * 3] = this.brouillard[0];
-          base[i * 3 + 1] = this.brouillard[1];
-          base[i * 3 + 2] = this.brouillard[2];
-        }
+        base.fill(enUnMot(this.brouillard), debut, debut + largeur);
         continue;
       }
       sorte.fill(SOL, debut, debut + largeur);
@@ -944,9 +943,7 @@ export class RenduDeLaVille {
         const j = (v < H ? v : H - 1) * L + (u < L ? u : L - 1);
         const reg = registres[j];
         // Le sol : u vers l'est, v vers le sud, et sa flèche regarde le ciel.
-        base[i * 3] = octets[reg * 3];
-        base[i * 3 + 1] = octets[reg * 3 + 1];
-        base[i * 3 + 2] = octets[reg * 3 + 2];
+        base[i] = mots[reg];
         nx[i] = normales.nx[j];
         ny[i] = normales.ny[j];
         nz[i] = normales.nz[j];
@@ -963,7 +960,9 @@ export class RenduDeLaVille {
    */
   private peindreLEau(cam: Camera, t: number): void {
     const { largeur, hauteur, base, couche, nx, ny, nz, drapeaux, creux: creuses } = this.tampon;
-    const { eauClaire, eau, eauSombre } = this.c;
+    const eauClaire = enUnMot(this.c.eauClaire);
+    const eau = enUnMot(this.c.eau);
+    const eauSombre = enUnMot(this.c.eauSombre);
     const { ex, ey, fx, fy, rx, ry } = cam;
     let wxAvant = Number.NaN;
     let wyAvant = Number.NaN;
@@ -991,9 +990,7 @@ export class RenduDeLaVille {
         const vague = Math.sin(wx * 9 + t * 1.7 + penche) + vagueY;
         const c = vague > 1.5 ? eauClaire : vague > 0.2 && bayer(x, y) < 0.5 ? eau : eauSombre;
         const l = Math.sqrt(penteX * penteX + penteY * penteY + 1);
-        base[i * 3] = c[0];
-        base[i * 3 + 1] = c[1];
-        base[i * 3 + 2] = c[2];
+        base[i] = c;
         nx[i] = penteX / l;
         ny[i] = penteY / l;
         nz[i] = 1 / l;
@@ -1010,9 +1007,7 @@ export class RenduDeLaVille {
     for (let k = 0; k < this.combienPoses; k++) {
       const i = this.poses[k];
       if (couche[i] !== COUCHE_CIEL) continue;
-      base[i * 3] = ciel[i * 3];
-      base[i * 3 + 1] = ciel[i * 3 + 1];
-      base[i * 3 + 2] = ciel[i * 3 + 2];
+      base[i] = ciel[i];
     }
     this.combienPoses = 0;
   }
@@ -1026,35 +1021,33 @@ export class RenduDeLaVille {
     const decalage = DIRECTIONS.indexOf(direction) * largeur;
     for (const e of this.etoiles) {
       const x = (((e.x - decalage) % TOUR_DU_CIEL) + TOUR_DU_CIEL) % TOUR_DU_CIEL;
-      if (x < largeur && this.panorama[e.y * TOUR_DU_CIEL + x + decalage] === -1) this.poserAuCiel(e.y * largeur + x, this.teintesEtoiles[(e.teinte + Math.floor(t * 2 + e.x)) % 3]);
+      if (x < largeur && this.panorama[e.y * TOUR_DU_CIEL + x + decalage] === -1) this.poserAuCiel(e.y * largeur + x, enUnMot(this.teintesEtoiles[(e.teinte + Math.floor(t * 2 + e.x)) % 3]));
     }
     const [loin, pale] = this.teintesDeLaNeige;
     const n = this.neige.placer(cam, t, 0);
     for (let k = 0; k < n; k++) {
       const x = this.neige.x[k];
       const y = this.neige.y[k];
-      if (y < HORIZON) this.poserAuCiel(y * largeur + x, (x + y) & 1 ? loin : pale);
+      if (y < HORIZON) this.poserAuCiel(y * largeur + x, enUnMot((x + y) & 1 ? loin : pale));
     }
   }
 
-  private poserAuCiel(i: number, c: Rgb): void {
+  private poserAuCiel(i: number, c: number): void {
     const { base, couche } = this.tampon;
     if (couche[i] !== COUCHE_CIEL) return;
-    base[i * 3] = c[0];
-    base[i * 3 + 1] = c[1];
-    base[i * 3 + 2] = c[2];
+    base[i] = c;
     this.poses[this.combienPoses++] = i;
   }
 
   /** Le ciel des quatre directions, une teinte par ligne, et son lointain : peint une fois. `teintes` : celles du lointain. */
-  private peindreLesCiels(teintes: readonly Rgb[]): Uint8Array[] {
+  private peindreLesCiels(teintes: readonly Rgb[]): Int32Array[] {
     return DIRECTIONS.map((_, d) => {
-      const f = new Uint8Array(VUE.largeur * HORIZON * 3);
+      const f = new Int32Array(VUE.largeur * HORIZON);
       for (let y = 0; y < HORIZON; y++)
         for (let x = 0; x < VUE.largeur; x++) {
           const reg = this.panorama[y * TOUR_DU_CIEL + x + d * VUE.largeur];
           const palier = Math.floor(reg / 1000);
-          f.set(reg === -1 ? this.ciel[y] : palier <= 0 ? teintes[reg] : melanger(teintes[reg % 1000], this.brouillard, palier / PALIERS_DU_BROUILLARD), (y * VUE.largeur + x) * 3);
+          f[y * VUE.largeur + x] = enUnMot(reg === -1 ? this.ciel[y] : palier <= 0 ? teintes[reg] : melanger(teintes[reg % 1000], this.brouillard, palier / PALIERS_DU_BROUILLARD));
         }
       return f;
     });
@@ -1066,7 +1059,7 @@ export class RenduDeLaVille {
     const poser = this.poseurDe(sortie);
     for (let y = 0, i = 0; y < hauteur; y++)
       for (let x = 0; x < largeur; x++, i++) {
-        const c: Rgb = [base[i * 3], base[i * 3 + 1], base[i * 3 + 2]];
+        const c: Rgb = [base[i] & 255, (base[i] >> 8) & 255, (base[i] >> 16) & 255];
         poser(VUE.x + x, VUE.y + y, sorte[i] === FINI || voile[i] <= 0 ? c : melanger(c, this.brouillard, voile[i]));
       }
   }
@@ -1284,7 +1277,7 @@ export class RenduDeLaVille {
     const ref = this.cartes ? tampon.debout(this.cartes, wx, wy, basEnCases, basEnCases + hautEnCases) : -1;
     if (porteur >= 0) tampon.avecPorteur = true;
     const normales = normalesDe(image);
-    const octets = this.octetsDe(teintes);
+    const mots = this.motsDe(teintes);
     const faits = this.drapeauxDe(teintes);
     const brume = auPalier(PLEIN_BROUILLARD * lointain(z));
     const { fx, fy, rx, ry } = cam;
@@ -1304,9 +1297,7 @@ export class RenduDeLaVille {
         const tn = normales.nz[j];
         sorte[i] = DEBOUT;
         couche[i] = COUCHE_FIXE;
-        base[i * 3] = octets[reg * 3];
-        base[i * 3 + 1] = octets[reg * 3 + 1];
-        base[i * 3 + 2] = octets[reg * 3 + 2];
+        base[i] = mots[reg];
         tz[i] = z;
         nx[i] = -fx * tn + rx * tx;
         ny[i] = -fy * tn + ry * tx;

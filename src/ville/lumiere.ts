@@ -16,9 +16,11 @@
 import { vue32 } from '../gfx/tampon';
 import type { Rgb } from '../gfx/copper';
 import { bruit } from '../gfx/effets';
-import { CHOIX_DE_LA_LUMIERE, HALO, LUMIERE_MAX, PALIERS, adoucir, affaiblissement, eclat } from '../gfx/lumiere';
+import { CHOIX_DE_LA_LUMIERE, GENOU, HALO, LUMIERE_MAX, PALIERS, adoucir, affaiblissement, eclat } from '../gfx/lumiere';
 import { bayer } from '../gfx/palette';
 import { RELIEF_ETEINT, type ReglagesDuRelief } from '../gfx/relief';
+import { Memoire, type Noyau, ouvrirLeNoyau } from '../noyaux/noyau';
+import { NOYAU_VILLE } from '../noyaux/ville.wasm';
 import { DIRECTIONS, type Direction, HAUTEUR, type Habitant, LARGEUR, PAS_DE, PLACES_DES_HABITANTS, caseEn } from './carte';
 import type { Facades } from './facades';
 import { VUE } from './interface';
@@ -151,7 +153,7 @@ export const POINTS_PAR_CASE = 16;
 /** Un point d'une face est pris un rien devant elle : sinon, son propre mur le cacherait. */
 const DEVANT_LA_FACE = 0.02;
 
-interface GrilleDeFace {
+export interface GrilleDeFace {
   readonly nu: number;
   readonly nv: number;
   /** Par lumière, puis ligne par ligne : ce qu'elle voit de chaque point. */
@@ -159,6 +161,16 @@ interface GrilleDeFace {
   /** Pour la lune seule, les mailles unies (`mailles`). */
   readonly lune: Uint8Array;
 }
+
+/** La mémoire du noyau de la ville (src/noyaux/ville.c), en octets : le tampon, ses tables, les ombres de la ville. */
+const MEMOIRE_DU_NOYAU = 5 * 1024 * 1024;
+/** Des places dans les adresses du noyau (`Adresses`, src/noyaux/ville.c) : après le tampon, les tables, la sortie et le halo. */
+const A_SOL = 22;
+const A_DEBOUTS = 27;
+const A_LAMPES = 28;
+const A_RECTS = 29;
+const A_N_RECTS = 30;
+const A_AVEC_PORTEUR = 31;
 
 /** Ce que la lune voit d'une maille entre quatre points : rien, tout, ou une ombre qui la traverse (il faut alors lisser). */
 const MAILLE_NOIRE = 0;
@@ -188,11 +200,11 @@ function mailles(valeurs: Float32Array, L: number, H: number): Uint8Array {
 export class CartesDeLumiere {
   readonly murs: Float32Array;
   readonly hautMax: number;
-  private readonly sol: Float32Array;
+  readonly sol: Float32Array;
   /** Les mailles du sol sous la lune (`mailles`), et celles de chaque face. */
-  private readonly solSousLaLune: Uint8Array;
+  readonly solSousLaLune: Uint8Array;
   private readonly indices = new Map<string, number>();
-  private readonly grilles: GrilleDeFace[] = [];
+  readonly grilles: GrilleDeFace[] = [];
 
   constructor(facades: Facades) {
     this.murs = hauteursDesMurs(facades);
@@ -322,13 +334,9 @@ export const COUCHE_EAU = 2;
 export const BRILLE = 1;
 export const REFLET = 2;
 
-/** Une image debout de l'image en cours (un habitant, un tas de neige, le sapin…) : ce que chaque lumière voit de son pied et de sa tête. */
-interface Debout {
-  readonly bas: number;
-  readonly haut: number;
-  readonly vuesDuBas: Float32Array;
-  readonly vuesDuHaut: Float32Array;
-}
+/** Les images debout d'une vue (un habitant, un tas de neige, le sapin…) : combien au plus, et leur place dans `TamponDeLumiere.debouts`. */
+const DEBOUTS_MAX = 64;
+const TAILLE_D_UN_DEBOUT = 2 + 2 * LUMIERES;
 
 /**
  * Ce que la lumière garde de chaque pixel d'une image à l'autre, tant que la vue est gardée : la nuit et la lune reçues
@@ -369,28 +377,31 @@ export class LumieresFixes {
 export class TamponDeLumiere {
   readonly largeur = VUE.largeur;
   readonly hauteur = VUE.hauteur;
-  readonly base = new Uint8Array(VUE.largeur * VUE.hauteur * 3);
-  readonly sorte = new Uint8Array(VUE.largeur * VUE.hauteur);
-  readonly drapeaux = new Uint8Array(VUE.largeur * VUE.hauteur);
-  readonly z = new Float32Array(VUE.largeur * VUE.hauteur);
-  readonly nx = new Float32Array(VUE.largeur * VUE.hauteur);
-  readonly ny = new Float32Array(VUE.largeur * VUE.hauteur);
-  readonly nz = new Float32Array(VUE.largeur * VUE.hauteur);
-  readonly voile = new Float32Array(VUE.largeur * VUE.hauteur);
+  /** Le noyau de la ville (src/noyaux/ville.c), s'il s'ouvre : le tampon est alors rangé dans sa mémoire, il le lit sur place. */
+  readonly noyau: NoyauDeLaVille | null;
+  /** La couleur du pixel art, d'un mot : rouge, vert, bleu, un octet chacun, le rouge en bas (`emballer`, src/gfx/tampon.ts, sans l'opacité). */
+  readonly base: Int32Array;
+  readonly sorte: Uint8Array;
+  readonly drapeaux: Uint8Array;
+  readonly z: Float32Array;
+  readonly nx: Float32Array;
+  readonly ny: Float32Array;
+  readonly nz: Float32Array;
+  readonly voile: Float32Array;
   /** Le numéro de la face (`CartesDeLumiere.indiceDeLaFace`) ou de l'image debout. */
-  readonly ref = new Int16Array(VUE.largeur * VUE.hauteur);
+  readonly ref: Int16Array;
   /** La place du pixel sur l'image de sa face (0 à 1). */
-  readonly u = new Float32Array(VUE.largeur * VUE.hauteur);
-  readonly v = new Float32Array(VUE.largeur * VUE.hauteur);
+  readonly u: Float32Array;
+  readonly v: Float32Array;
   /** La lampe fixe tenue par l'habitant de ce pixel (son numéro), ou −1. */
-  readonly porteur = new Int8Array(VUE.largeur * VUE.hauteur);
+  readonly porteur: Int8Array;
   /** Un habitant de la vue tient une lampe (son pixel est noté dans `porteur`). */
   avecPorteur = false;
   /** Le halo de ce qui brille seul (sa part, de 0 à 1, par pixel), et le tampon d'une passe du flou. */
-  readonly halo = new Float32Array(VUE.largeur * VUE.hauteur);
-  readonly passe = new Float32Array(VUE.largeur * VUE.hauteur);
+  readonly halo: Float32Array;
+  readonly passe: Float32Array;
   /** Le banc du relief (src/gfx/relief.ts) : la part de ciel cachée au pixel par les creux de son image, de 0 à 1. */
-  readonly creux = new Float32Array(VUE.largeur * VUE.hauteur);
+  readonly creux: Float32Array;
   /**
    * Ce qui change d'une image à l'autre même quand l'œil ne bouge pas : le ciel (les étoiles, la neige du fond) et l'eau.
    * Le rendu le note pour chaque pixel ; tout ce qui pose un pixel remet 0 (`COUCHE_FIXE`). De quoi ne refaire que ces pixels-là
@@ -400,13 +411,38 @@ export class TamponDeLumiere {
   /** Le rectangle du halo de l'image d'avant (`faireLeHalo`), gardé tant que le tampon n'est pas recommencé. */
   cadreDuHalo: [number, number, number, number] | null = null;
   haloFait = false;
-  /** Ce que la lumière garde de chaque pixel tant que la vue est gardée (fait au premier éclairage). */
+  /** Ce que la lumière garde de chaque pixel tant que la vue est gardée (fait au premier éclairage). Sans noyau seulement. */
   fixes: LumieresFixes | null = null;
-  private debouts: Debout[] = [];
+  /** Les images debout de la vue, `TAILLE_D_UN_DEBOUT` nombres chacune : du sol à la tête (en cases), et ce que chaque lumière voit de l'un et de l'autre. */
+  readonly debouts: Float32Array;
+  nDebouts = 0;
+
+  constructor(avecNoyau = true) {
+    this.noyau = avecNoyau ? NoyauDeLaVille.ouvrir() : null;
+    const m = this.noyau ? this.noyau.memoire : new Memoire();
+    const n = VUE.largeur * VUE.hauteur;
+    this.base = m.entiers(n);
+    this.sorte = m.octets(n);
+    this.drapeaux = m.octets(n);
+    this.porteur = m.signes(n);
+    this.z = m.virgules(n);
+    this.nx = m.virgules(n);
+    this.ny = m.virgules(n);
+    this.nz = m.virgules(n);
+    this.voile = m.virgules(n);
+    this.creux = m.virgules(n);
+    this.ref = m.courts(n);
+    this.u = m.virgules(n);
+    this.v = m.virgules(n);
+    this.halo = m.virgules(n);
+    this.passe = m.virgules(n);
+    this.debouts = m.virgules(DEBOUTS_MAX * TAILLE_D_UN_DEBOUT);
+    this.noyau?.brancher(this);
+  }
 
   /** Un nouvel écran : les images debout de l'écran d'avant sont oubliées, le halo est à refaire. */
   commencer(): void {
-    this.debouts = [];
+    this.nDebouts = 0;
     this.avecPorteur = false;
     this.haloFait = false;
     if (this.fixes) this.fixes.valide = false;
@@ -417,9 +453,7 @@ export class TamponDeLumiere {
     const i = y * this.largeur + x;
     this.sorte[i] = sorte;
     this.couche[i] = COUCHE_FIXE;
-    this.base[i * 3] = c[0];
-    this.base[i * 3 + 1] = c[1];
-    this.base[i * 3 + 2] = c[2];
+    this.base[i] = c[0] | (c[1] << 8) | (c[2] << 16);
     this.z[i] = z;
     this.nx[i] = nx;
     this.ny[i] = ny;
@@ -431,16 +465,18 @@ export class TamponDeLumiere {
     return i;
   }
 
-  /** Inscrit une image debout au point (wx, wy), du sol `bas` à `haut` (en cases) ; rend son numéro. */
+  /** Inscrit une image debout au point (wx, wy), du sol `bas` à `haut` (en cases) ; rend son numéro (−1 : plus de place, elle est en pleine lumière). */
   debout(cartes: CartesDeLumiere, wx: number, wy: number, bas: number, haut: number): number {
-    const vuesDuBas = new Float32Array(LUMIERES);
-    const vuesDuHaut = new Float32Array(LUMIERES);
+    if (this.nDebouts >= DEBOUTS_MAX) return -1;
+    const { debouts } = this;
+    const o = this.nDebouts * TAILLE_D_UN_DEBOUT;
+    debouts[o] = bas;
+    debouts[o + 1] = haut;
     for (let k = 0; k < LUMIERES; k++) {
-      vuesDuBas[k] = cartes.enUnPoint(k, wx, wy, bas + 0.02);
-      vuesDuHaut[k] = cartes.enUnPoint(k, wx, wy, haut);
+      debouts[o + 2 + k] = cartes.enUnPoint(k, wx, wy, bas + 0.02);
+      debouts[o + 2 + LUMIERES + k] = cartes.enUnPoint(k, wx, wy, haut);
     }
-    this.debouts.push({ bas, haut, vuesDuBas, vuesDuHaut });
-    return this.debouts.length - 1;
+    return this.nDebouts++;
   }
 
   /** Ce que la lumière k voit du pixel i, qui est au point (wx, wy, h). */
@@ -448,10 +484,14 @@ export class TamponDeLumiere {
     const sorte = this.sorte[i];
     if (sorte === SOL) return cartes.surLeSol(k, wx, wy);
     if (sorte === FACE) return cartes.surLaFace(k, this.ref[i], this.u[i], this.v[i]);
-    const d = this.debouts[this.ref[i]];
-    if (!d) return 1;
-    const f = d.haut > d.bas ? Math.min(1, Math.max(0, (h - d.bas) / (d.haut - d.bas))) : 0;
-    return d.vuesDuBas[k] + (d.vuesDuHaut[k] - d.vuesDuBas[k]) * f;
+    if (this.ref[i] < 0) return 1;
+    const { debouts } = this;
+    const o = this.ref[i] * TAILLE_D_UN_DEBOUT;
+    const bas = debouts[o];
+    const haut = debouts[o + 1];
+    const f = haut > bas ? Math.min(1, Math.max(0, (h - bas) / (haut - bas))) : 0;
+    const auPied = debouts[o + 2 + k];
+    return auPied + (debouts[o + 2 + LUMIERES + k] - auPied) * f;
   }
 }
 
@@ -722,11 +762,12 @@ function eclairerLaLigne(y: number): void {
   let i = y * largeur;
   let o = ((E.oy + y) * E.largeurDeSortie + E.ox) * 4;
   for (let x = 0; x < largeur; x++, i++, o += 4) {
-    const br = base[i * 3];
-    const bg = base[i * 3 + 1];
-    const bb = base[i * 3 + 2];
+    const teinte = base[i];
+    const br = teinte & 255;
+    const bg = (teinte >> 8) & 255;
+    const bb = (teinte >> 16) & 255;
     if (sorte[i] === FINI) {
-      if (s32) s32[o >> 2] = (255 << 24) | (bb << 16) | (bg << 8) | br;
+      if (s32) s32[o >> 2] = (255 << 24) | teinte;
       else {
         sortie[o] = br;
         sortie[o + 1] = bg;
@@ -988,7 +1029,7 @@ export function eclairer(
   relief: Readonly<ReglagesDuRelief> = RELIEF_ETEINT,
   vueGardee = false,
 ): void {
-  const { largeur, hauteur } = tampon;
+  const { largeur, hauteur, noyau } = tampon;
   const lp = lanterneDePeter(cam, t);
   const LP = LANTERNE_DE_PETER;
   for (let j = 0; j < LAMPES_FIXES.length; j++) E.vacilles[j] = vacillement(LAMPES_FIXES[j], t) * CHOIX_DE_LA_LUMIERE.force;
@@ -1007,6 +1048,14 @@ export function eclairer(
       nRects += 5;
     }
   E.nRects = nRects;
+  E.forceDePeter = LP.force * (0.94 + 0.06 * bruit(t * 6, 17));
+  // Le noyau, s'il s'est ouvert : la même image, quatre pixels à la fois. Il refait tout à chaque fois, c'est moins cher que de relire.
+  // Une lumière éteinte (les essais) : le calcul d'ici.
+  if (noyau && allumees === TOUT_ALLUME) {
+    noyau.eclairer(tampon, cartes, cam, lp, E.forceDePeter, E.vacilles, E.rects, nRects, brouillard, relief.creux ? relief.forceDesCreux : 0);
+    noyau.poser(sortie, largeurDeSortie, ox, oy);
+    return;
+  }
   // Ce que chaque pixel garde d'une image à l'autre tant que la vue est gardée (`TamponDeLumiere.fixes`) : sa place dans la ville,
   // le regard vers l'œil, la nuit et la lune, et ce que chaque lampe fixe lui donne avant de vaciller. Seuls le balancement de la
   // lanterne et le vacillement des lampes changent alors : le reste se relit au lieu de se recalculer, au nombre près.
@@ -1031,7 +1080,6 @@ export function eclairer(
   E.lpx = lp.x;
   E.lpy = lp.y;
   E.lph = lp.h;
-  E.forceDePeter = LP.force * (0.94 + 0.06 * bruit(t * 6, 17));
   E.f0 = brouillard[0];
   E.f1 = brouillard[1];
   E.f2 = brouillard[2];
@@ -1084,6 +1132,148 @@ function ajouterLeHalo(tampon: TamponDeLumiere, sortie: Uint8Array | Uint8Clampe
       sortie[o] = r > 255 ? 255 : (r + 0.5) | 0;
       sortie[o + 1] = g > 255 ? 255 : (g + 0.5) | 0;
       sortie[o + 2] = b > 255 ? 255 : (b + 0.5) | 0;
+    }
+  }
+}
+
+/**
+ * Le noyau de la ville, branché sur un tampon : `eclairerLaLigne`, `faireLeHalo` et `ajouterLeHalo` en WebAssembly SIMD
+ * (src/noyaux/ville.c). Il lit le tampon là où le rendu l'écrit ; les ombres de la ville lui sont recopiées une fois.
+ */
+export class NoyauDeLaVille {
+  private readonly adresses: Int32Array;
+  private readonly reglages: Float32Array;
+  private readonly lampes: Float32Array;
+  private readonly rects: Int32Array;
+  private readonly tables: readonly { byteOffset: number }[];
+  private readonly sortie: Int32Array;
+  private readonly octetsDeSortie: Uint8Array;
+  /** Chaque ligne de la sortie : de quoi la recopier d'un coup, sans rien créer. */
+  private readonly lignes: readonly Int32Array[];
+  private cartes: CartesDeLumiere | null = null;
+  /** La place des ombres de la ville dans la mémoire du noyau, prise au premier éclairage. */
+  private ombres: { sol: Float32Array; lune: Uint8Array; grilles: Int32Array } | null = null;
+
+  /** Ouvre le noyau ; null si le navigateur ne sait pas. */
+  static ouvrir(): NoyauDeLaVille | null {
+    const n = ouvrirLeNoyau(NOYAU_VILLE, MEMOIRE_DU_NOYAU);
+    return n ? new NoyauDeLaVille(n) : null;
+  }
+
+  private constructor(private readonly noyau: Noyau) {
+    const { memoire, tampon, appeler } = noyau;
+    this.adresses = new Int32Array(tampon, appeler.adresses(), 40);
+    this.reglages = new Float32Array(tampon, appeler.reglages(), 48);
+    const penteX = memoire.virgules(VUE.largeur);
+    const penteY = memoire.virgules(VUE.hauteur);
+    const regard = memoire.virgules(VUE.largeur * VUE.hauteur);
+    const trame = memoire.virgules(16);
+    penteX.set(PENTE_X);
+    penteY.set(PENTE_Y);
+    regard.set(REGARD);
+    trame.set(TRAME);
+    this.tables = [penteX, penteY, regard, trame];
+    this.lampes = memoire.virgules(8 * LAMPES_FIXES.length);
+    this.rects = memoire.entiers(5 * LAMPES_FIXES.length);
+    LAMPES_FIXES.forEach((l, j) => this.lampes.set([l.x, l.y, l.h, l.rayon, ...l.couleur], j * 8));
+    this.sortie = memoire.entiers(VUE.largeur * VUE.hauteur);
+    this.octetsDeSortie = new Uint8Array(tampon, this.sortie.byteOffset, this.sortie.byteLength);
+    this.lignes = Array.from({ length: VUE.hauteur }, (_, y) => this.sortie.subarray(y * VUE.largeur, (y + 1) * VUE.largeur));
+  }
+
+  get memoire(): Memoire {
+    return this.noyau.memoire;
+  }
+
+  /** Donne au noyau l'adresse de chaque tableau du tampon, une fois pour toutes. L'ordre est celui d'`Adresses` (src/noyaux/ville.c). */
+  brancher(t: TamponDeLumiere): void {
+    const tableaux = [t.base, t.sorte, t.drapeaux, t.porteur, t.z, t.nx, t.ny, t.nz, t.voile, t.creux, t.ref, t.u, t.v, ...this.tables, this.sortie, t.halo, t.passe];
+    this.adresses.set([VUE.largeur, VUE.hauteur, ...tableaux.map((a) => a.byteOffset)]);
+    this.adresses[A_DEBOUTS] = t.debouts.byteOffset;
+    this.adresses[A_LAMPES] = this.lampes.byteOffset;
+    this.adresses[A_RECTS] = this.rects.byteOffset;
+  }
+
+  /** Recopie les ombres de la ville (la lune et les lampes, sur le sol et sur chaque face) : une seule fois par ville. */
+  private recevoirLesOmbres(cartes: CartesDeLumiere): void {
+    const { memoire } = this;
+    this.cartes = cartes;
+    if (!this.ombres) {
+      const sol = memoire.virgules(cartes.sol.length);
+      const lune = memoire.octets(cartes.solSousLaLune.length);
+      const grilles = memoire.entiers(4 * cartes.grilles.length);
+      this.ombres = { sol, lune, grilles };
+      cartes.grilles.forEach((g, k) => grilles.set([g.nu, g.nv, memoire.virgules(g.vues.length).byteOffset, memoire.octets(g.lune.length).byteOffset], 4 * k));
+      this.adresses.set([LARGEUR * POINTS_PAR_CASE, HAUTEUR * POINTS_PAR_CASE, sol.byteOffset, lune.byteOffset, grilles.byteOffset], A_SOL);
+    }
+    const { sol, lune, grilles } = this.ombres;
+    sol.set(cartes.sol);
+    lune.set(cartes.solSousLaLune);
+    cartes.grilles.forEach((g, k) => {
+      new Float32Array(this.noyau.tampon, grilles[4 * k + 2], g.vues.length).set(g.vues);
+      new Uint8Array(this.noyau.tampon, grilles[4 * k + 3], g.lune.length).set(g.lune);
+    });
+  }
+
+  /** Éclaire le tampon, halo compris, dans la mémoire du noyau. `creux` : la force des creux, 0 s'ils sont éteints. */
+  eclairer(
+    tampon: TamponDeLumiere,
+    cartes: CartesDeLumiere,
+    cam: Camera,
+    lanterne: { readonly x: number; readonly y: number; readonly h: number },
+    forceDePeter: number,
+    vacilles: Float64Array,
+    rects: Int32Array,
+    nRects: number,
+    brouillard: Rgb,
+    creux: number,
+  ): void {
+    if (this.cartes !== cartes) this.recevoirLesOmbres(cartes);
+    const { adresses, reglages: r, lampes, noyau } = this;
+    this.rects.set(rects);
+    adresses[A_N_RECTS] = nRects;
+    adresses[A_AVEC_PORTEUR] = tampon.avecPorteur ? 1 : 0;
+    for (let j = 0; j < LAMPES_FIXES.length; j++) lampes[8 * j + 7] = vacilles[j];
+    // L'ordre est celui de `Reglages` (src/noyaux/ville.c).
+    const LP = LANTERNE_DE_PETER;
+    let k = 0;
+    r[k++] = POINTS_PAR_CASE;
+    r[k++] = cam.ex;
+    r[k++] = cam.ey;
+    r[k++] = cam.fx;
+    r[k++] = cam.fy;
+    r[k++] = cam.rx;
+    r[k++] = cam.ry;
+    r[k++] = HAUTEUR_OEIL;
+    r[k++] = lanterne.x;
+    r[k++] = lanterne.y;
+    r[k++] = lanterne.h;
+    r[k++] = forceDePeter;
+    for (let c = 0; c < 3; c++) r[k++] = LP.couleur[c];
+    r[k++] = LP.rayon * LP.rayon;
+    for (let c = 0; c < 3; c++) r[k++] = LUNE.vers[c];
+    for (let c = 0; c < 3; c++) r[k++] = LUNE.couleur[c];
+    r[k++] = LUNE.reflet;
+    for (let c = 0; c < 3; c++) r[k++] = NUIT[c];
+    r[k++] = creux;
+    for (let c = 0; c < 3; c++) r[k++] = brouillard[c];
+    r[k++] = PALIERS;
+    r[k++] = LUMIERE_MAX;
+    r[k++] = GENOU;
+    for (let c = 0; c < 3; c++) r[k++] = HALO.couleur[c];
+    r[k++] = HALO.force;
+    noyau.appeler.eclairer();
+    noyau.appeler.halo(tampon.haloFait ? 0 : 1);
+    tampon.haloFait = true;
+  }
+
+  /** Recopie l'image éclairée dans `sortie`, la vue en (ox, oy). */
+  poser(sortie: Uint8Array | Uint8ClampedArray, largeurDeSortie: number, ox: number, oy: number): void {
+    const s32 = vue32(sortie);
+    for (let y = 0; y < VUE.hauteur; y++) {
+      const o = (oy + y) * largeurDeSortie + ox;
+      if (s32) s32.set(this.lignes[y], o);
+      else sortie.set(this.octetsDeSortie.subarray(4 * y * VUE.largeur, 4 * (y + 1) * VUE.largeur), 4 * o);
     }
   }
 }
