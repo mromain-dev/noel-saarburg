@@ -64,7 +64,7 @@ La ligne de la voix, avant la disquette 5 : « J'ai sommeil. Tu restes là, dis 
 | Le départ | 20 s | Rien. Le dinosaure se lève, on apprend à marcher et à lancer sur un bonhomme de neige. | nuit bleu roi, il neige |
 | Première veille | 50 s | Des marcheurs, d'un seul côté à la fois. | nuit |
 | Le calme | 20 s | La neige cesse. Des ruines au loin. | la lune sort |
-| Deuxième veille | 60 s | Marcheurs et corbeaux, des deux côtés. | nuit claire |
+| Deuxième veille | 60 s | Marcheurs et corbeaux, des deux côtés, et un premier grand par l'arrière, au milieu. | nuit claire |
 | Le calme | 20 s | Une forêt de sapins au loin. | la nuit pâlit à l'est |
 | Troisième veille | 60 s | Tout, et un grand par l'arrière. | violet, puis rose |
 | L'aube | 30 s | Les ombres qui restent se défont toutes seules dans la lumière. Le chalet. | rose, orange |
@@ -173,6 +173,7 @@ Ce qui est réglé, et qu'on pourra changer après l'essai de B2 :
 - **La défaite** : au troisième frémissement, l'enfant se réveille une seconde (les ombres se défont toutes), puis l'événement `defaite`. `reprendre` ramène au début de la veille en cours : six boules, l'enfant rendormi, le dinosaure là où il était.
 - **L'aube** : la lumière défait les ombres qui restent ; le dinosaure marche encore dix secondes, bâille, s'assoit, se couche en rond ; un petit ronflement toutes les trois secondes et demie ; puis `fini`.
 - **Les veilles** : sept ombres environ à la première, dix à la deuxième, douze à la troisième (dont un grand). Un joueur de test qui réagit avec un peu de retard fait frémir la bulle quelques fois, sans jamais réveiller l'enfant.
+- **Plus de défi** (21 décembre 2026, Mathieu, après avoir joué le jeu entier : « deux ou trois ennemis en plus ») : neuf ombres à la première veille (six ou sept avant), treize ou quatorze à la deuxième (dix avant), quinze à la troisième (douze avant), grands compris. Les venues se resserrent (`MOMENTS`, `veilles.ts`) : une ombre toutes les 4 à 5,6 s à la première veille (6 à 8 avant), toutes les 3,4 à 5,4 s à la deuxième (4,4 à 6,8), toutes les 3 à 4,8 s à la troisième (3,8 à 6). Jamais moins de trois secondes entre deux. **Un grand vient aussi à la deuxième veille**, par l'arrière, au milieu (à 30 s) : on le connaît avant la troisième, où il vient plus tôt (à 20 s). Trois ombres à la fois au plus, comme avant. La mesure : le joueur de test finit sans un frémissement ; le même, avec 0,2 à 0,4 s de retard, fait frémir la bulle une ou deux fois sans réveiller l'enfant ; avec 0,6 s de retard, il le réveille une ou deux fois sur une graine sur trois (jamais avant ce changement). Si c'est trop : desserrer la troisième veille d'abord.
 - **La mémoire** : un pas ne crée aucun objet. Les événements sont une liste fixe (`Evenements`) : vider un tableau par `length = 0` le fait recréer au pas suivant. Aucune petite fonction ne rend un nombre à virgule dans les boucles (le moteur l'emballerait à chaque appel). Mesuré : environ 2 octets par pas, reprises comprises. La mesure se refait avec `NODE_OPTIONS=--expose-gc npm test`.
 
 **Étape 2, l'écran dessiné par code : faite** (session B2, 10 décembre 2026). L'adresse : `#plaine` (Échap, P ou Start ouvrent la pause : CONTINUER ou ÉCRAN TITRE ; `?graine=42` donne une autre nuit).
