@@ -1446,201 +1446,238 @@ export class RenduDeLaRoute {
    * la lumière pliée (jamais plus que la couleur du dessin), puis le brouillard par paliers.
    */
   private couleurs(sortie: Uint32Array, e: EtatDeLaRoute, t: Trace, heure: number, voitureAuTunnel: boolean, decVisuel: number): void {
-    const { ib, palier, genre, prof, cote, pente, ciel, remap, estBrille, teintes, teintesDuTunnel, palette, lampes, premiereLampe } = this;
     const reg = this.reglages;
     const n = nuit(heure);
-    const amb = ambiance(heure);
     const astre = soleil(heure);
-    const [vx, vy, vz] = astre.vers;
-    const sc = astre.couleur;
-    const sf = astre.force * SOLEIL.force;
     const tunnel = tunnelDe(t);
-    const tDebut = tunnel ? tunnel.debut : Number.POSITIVE_INFINITY;
-    const tFin = tunnel ? tunnel.fin : Number.NEGATIVE_INFINITY;
-    const camZ = this.camera.z;
     const allumerPhares = reg.phares && (n > 0.25 || voitureAuTunnel);
     const pc = couleurDesPhares(e.annee);
-    const lt = LAMPE_DU_TUNNEL;
-    const ll = LAMPADAIRE;
-    const gy = GYROPHARE;
     this.poserLesLampes(t, n);
-    const nbLampes = lampes.length;
-    const brume = this.brume;
-    const force = reg.brouillard ? this.effets.voile : 0;
-    const forceNuit = voitureAuTunnel ? 1 : n <= 0.25 ? 0 : Math.min(1, (n - 0.25) / 0.75);
-    const intensiteDeLaNuit = Math.min(1, (n - 0.25) / 0.75);
     void decVisuel;
-    for (let y = 0; y < VUE_H; y++) {
-      const o = y * W;
-      const cy = (y + 0.5 - HORIZON) / FOCALE;
-      for (let x = 0; x < W; x++) {
-        const j = o + x;
-        const g = genre[j];
-        if (g === GENRE.ciel) {
-          sortie[j] = ciel[y];
-          continue;
-        }
-        // Un éclat de verglas ne brille que s'il renvoie une lumière : le jour, ou dans les phares ; sinon, c'est la plaque.
-        const eclat = ib[j] === C.glace;
-        const i = eclat ? C.verglas : remap[ib[j]];
-        const p = palier[j];
-        if (estBrille[i]) {
-          sortie[j] = teintes[p][i];
-          continue;
-        }
-        let reflet = eclat && reg.soleil ? 1 - n : 0;
-        const d = prof[j];
-        const zAbs = camZ + d;
-        const dansLeTunnel = (g >= GENRE.paroiGauche && g <= GENRE.voute) || (zAbs >= tDebut && zAbs < tFin);
-        // La normale du pixel (voir `normale` dans src/route/lumiere.ts).
-        let nx = 0;
-        let ny = 0;
-        let nz = -1;
-        if (g === GENRE.sol) {
-          ny = 1;
-          nz = 0;
-        } else if (g === GENRE.rond) {
-          nx = cote[j] / 127;
-          ny = pente[j] / 127;
-          nz = -Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
-        } else if (g === GENRE.paroiGauche) {
-          nx = 1;
-          nz = 0;
-        } else if (g === GENRE.paroiDroite) {
-          nx = -1;
-          nz = 0;
-        } else if (g === GENRE.voute) {
-          ny = -1;
-          nz = 0;
-        }
-        let lr = 0;
-        let lg = 0;
-        let lb = 0;
-        let ombre = 1;
-        // Le soleil, ou la lune, sur ce qui est debout : le côté tourné vers lui s'éclaire de sa couleur, l'autre passe à l'ombre.
-        if (reg.soleil && !dansLeTunnel && (g === GENRE.rond || g === GENRE.plat)) {
-          const terme = sf * (nx * vx + ny * vy + nz * vz - SOLEIL.seuil);
-          if (terme > 0) {
-            lr += sc[0] * terme;
-            lg += sc[1] * terme;
-            lb += sc[2] * terme;
-          } else ombre = Math.max(SOLEIL.ombre, 1 + terme);
-        }
-        // Éclairage par segments (Distance Falloff / Night Fog) façon Lotus Turbo Challenge :
-        // les segments proches gardent leur clarté devant le véhicule, puis s'assombrissent vers la nuit à l'horizon.
-        if (allumerPhares) {
-          if (g === GENRE.sol && d < FALLOFF_NUIT.fin) {
-            // `eclairageDistanceNuit` (src/route/lumiere.ts), écrite ici comme les autres calculs de ce pixel : appelée pour
-            // chaque pixel, une fonction que le moteur ne recopie pas dans `couleurs` emballerait ses nombres, donc les jetterait.
-            let devant = 1;
-            if (d > FALLOFF_NUIT.debut) {
-              const u = (d - FALLOFF_NUIT.debut) / (FALLOFF_NUIT.fin - FALLOFF_NUIT.debut);
-              const q = (d - FALLOFF_NUIT.debut) / FALLOFF_NUIT.portee;
-              devant = (1 - u * u * (3 - 2 * u)) / (1 + q * q);
-            }
-            const proche = devant * FALLOFF_NUIT.chaleur * forceNuit;
-            if (proche > 0) {
-              lr += pc[0] * proche;
-              lg += pc[1] * proche;
-              lb += pc[2] * proche;
-              if (eclat) reflet = Math.max(reflet, proche);
-            }
-          }
-          // `assombrissementDistanceNuit` (src/route/lumiere.ts), écrite ici.
-          if (!dansLeTunnel && d > 16 && n > 0.25) {
-            const u = Math.min(1, (d - 16) / 95);
-            ombre *= 1 - FALLOFF_NUIT.ombreLoin * intensiteDeLaNuit * u * u * (3 - 2 * u);
-          }
-        }
-        if (d < PORTEE_DES_LUMIERES) {
-          const X = ((x + 0.5 - W / 2) * d) / FOCALE;
-          const Y = CAMERA_H - cy * d;
-          if (nbLampes > 0) {
-            let vt = 0;
-            let vl = 0;
-            let vg = 0;
-            const fin = d + RAYON_MAX;
-            for (let k = premiereLampe[Math.floor(d) + RAYON_MAX]; k < nbLampes && lampes[k].Z < fin; k++) {
-              const l = lampes[k];
-              const dx = l.X - X;
-              const dy = l.Y - Y;
-              const dz = l.Z - d;
-              const d2 = dx * dx + dy * dy + dz * dz;
-              const rayon = l.sorte === 0 ? lt.rayon : l.sorte === 1 ? ll.rayon : gy.rayon;
-              if (d2 >= rayon * rayon) continue;
-              const a = 1 - d2 / (rayon * rayon);
-              const cos = (dx * nx + dy * ny + dz * nz) / (Math.sqrt(d2) || 1);
-              if (cos <= 0) continue;
-              if (l.sorte === 0) vt += lt.force * a * a * cos;
-              else if (l.sorte === 1) vl += ll.force * a * a * cos;
-              else vg += gy.force * a * a * cos;
-            }
-            // Le gyrophare, les lampes du tunnel, les lampadaires, dans cet ordre, chacun ramené à ses paliers : le calcul
-            // d'`enPaliers` (src/gfx/lumiere.ts), écrit ici. Appelée pour chaque pixel, la fonction emballerait ses nombres.
-            const recu = this.recuDesLampes;
-            recu[0] = vg;
-            recu[1] = vt;
-            recu[2] = vl;
-            for (let s = 0; s < 3; s++) {
-              if (recu[s] <= 0) continue;
-              const v = Math.min(1, Math.max(0, recu[s] / LUMIERE_MAX)) * PALIERS_DE_LUMIERE;
-              const bas = Math.floor(v);
-              const reste = v - bas;
-              const haut = reste > 0.62 ? 1 : reste < 0.38 ? 0 : reste > SEUILS_DE_BAYER[((y & 3) << 2) | (x & 3)] ? 1 : 0;
-              const q = (Math.min(PALIERS_DE_LUMIERE, bas + haut) / PALIERS_DE_LUMIERE) * LUMIERE_MAX;
-              const c = COULEURS_DES_LAMPES[s];
-              lr += c[0] * q;
-              lg += c[1] * q;
-              lb += c[2] * q;
-            }
-          }
-        }
-        // L'ombre sous la voiture assombrit tout ce qui tombe dessous, la lumière des phares comprise.
-        const om = this.ombrage[j];
-        if (om > 0) {
-          const f = 1 - (OMBRE_DE_LA_VOITURE.force * om) / 255;
-          ombre *= f;
-          lr *= f;
-          lg *= f;
-          lb *= f;
-          reflet = 0;
-        }
-        if (reflet > 0.35) {
-          sortie[j] = teintes[p][C.glace] | 0;
-          continue;
-        }
-        if (lr === 0 && lg === 0 && lb === 0 && ombre === 1) {
-          sortie[j] = (dansLeTunnel ? teintesDuTunnel : teintes)[p][i];
-          continue;
-        }
-        // La lumière reçue, pliée (`plier`, src/route/ciel.ts), voilée de brume, puis la couleur arrondie et emballée
-        // (`emballer3`) : écrits ici, une composante après l'autre, pour ne rien emballer ni jeter à chaque pixel.
-        const base = dansLeTunnel ? AMBIANCE_DU_TUNNEL : amb;
-        const c = palette[i];
-        const recue = this.lumiereDuPixel;
-        recue[0] = base[0] * ombre + lr;
-        recue[1] = base[1] * ombre + lg;
-        recue[2] = base[2] * ombre + lb;
-        const kb = p > 0 && force > 0 ? (force * p) / (PALIERS - 1) : 0;
-        let couleur = 255 << 24;
-        for (let q = 0; q < 3; q++) {
-          const l = recue[q];
-          let pliee: number;
-          if (l <= 0.8) pliee = Math.max(0, l);
-          else {
-            const u = Math.min(1, (l - 0.8) / 0.6);
-            pliee = 0.8 + 0.2 * (1 - (1 - u) * (1 - u));
-          }
-          let v = c[q] * pliee;
-          if (kb > 0) v += (brume[q] - v) * kb;
-          couleur |= Math.min(255, Math.max(0, Math.round(v))) << (8 * q);
-        }
-        sortie[j] = couleur;
-      }
-    }
+    // Ce que l'image donne à chacune de ses lignes : la passe se fait ligne par ligne, par une fonction appelée une fois par
+    // ligne. Appelée une seule fois par image avec ses deux boucles, elle n'était jamais tout à fait compilée par le navigateur
+    // (il la reprenait en cours de boucle, puis la quittait, deux fois par image).
+    const L = this.pourLesLignes;
+    L.sortie = sortie;
+    L.n = n;
+    L.amb = ambiance(heure);
+    L.vx = astre.vers[0];
+    L.vy = astre.vers[1];
+    L.vz = astre.vers[2];
+    L.sc = astre.couleur;
+    L.sf = astre.force * SOLEIL.force;
+    L.tDebut = tunnel ? tunnel.debut : Number.POSITIVE_INFINITY;
+    L.tFin = tunnel ? tunnel.fin : Number.NEGATIVE_INFINITY;
+    L.camZ = this.camera.z;
+    L.allumerPhares = allumerPhares;
+    L.pc = pc;
+    L.force = reg.brouillard ? this.effets.voile : 0;
+    L.forceNuit = voitureAuTunnel ? 1 : n <= 0.25 ? 0 : Math.min(1, (n - 0.25) / 0.75);
+    L.intensiteDeLaNuit = Math.min(1, (n - 0.25) / 0.75);
+    for (let y = 0; y < VUE_H; y++) this.couleursDeLaLigne(y);
+    L.sortie = null;
     // Dans le brouillard et la grosse neige, les faisceaux se voient dans l'air.
     const ef = this.effets;
     if (allumerPhares && reg.meteo && reg.brouillard && ef.voile > VOILE_DES_FAISCEAUX) this.faisceauxDansLAir(sortie, pc, (ef.voile - VOILE_DES_FAISCEAUX) / (1 - VOILE_DES_FAISCEAUX));
+  }
+
+  /** Ce que la passe finale d'une image donne à chacune de ses lignes (`couleursDeLaLigne`). */
+  private readonly pourLesLignes = {
+    sortie: null as Uint32Array | null,
+    n: 0,
+    amb: [0, 0, 0] as readonly number[],
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    sc: [0, 0, 0] as readonly number[],
+    sf: 0,
+    tDebut: 0,
+    tFin: 0,
+    camZ: 0,
+    allumerPhares: false,
+    pc: [0, 0, 0] as readonly number[],
+    force: 0,
+    forceNuit: 0,
+    intensiteDeLaNuit: 0,
+  };
+
+  /** La passe finale sur la ligne `y` (voir `couleurs`). */
+  private couleursDeLaLigne(y: number): void {
+    const { ib, palier, genre, prof, cote, pente, ciel, remap, estBrille, teintes, teintesDuTunnel, palette, lampes, premiereLampe } = this;
+    const reg = this.reglages;
+    const { n, amb, vx, vy, vz, sc, sf, tDebut, tFin, camZ, allumerPhares, pc, force, forceNuit, intensiteDeLaNuit } = this.pourLesLignes;
+    const sortie = this.pourLesLignes.sortie as Uint32Array;
+    const lt = LAMPE_DU_TUNNEL;
+    const ll = LAMPADAIRE;
+    const gy = GYROPHARE;
+    const nbLampes = lampes.length;
+    const brume = this.brume;
+    const o = y * W;
+    const cy = (y + 0.5 - HORIZON) / FOCALE;
+    for (let x = 0; x < W; x++) {
+      const j = o + x;
+      const g = genre[j];
+      if (g === GENRE.ciel) {
+        sortie[j] = ciel[y];
+        continue;
+      }
+      // Un éclat de verglas ne brille que s'il renvoie une lumière : le jour, ou dans les phares ; sinon, c'est la plaque.
+      const eclat = ib[j] === C.glace;
+      const i = eclat ? C.verglas : remap[ib[j]];
+      const p = palier[j];
+      if (estBrille[i]) {
+        sortie[j] = teintes[p][i];
+        continue;
+      }
+      let reflet = eclat && reg.soleil ? 1 - n : 0;
+      const d = prof[j];
+      const zAbs = camZ + d;
+      const dansLeTunnel = (g >= GENRE.paroiGauche && g <= GENRE.voute) || (zAbs >= tDebut && zAbs < tFin);
+      // La normale du pixel (voir `normale` dans src/route/lumiere.ts).
+      let nx = 0;
+      let ny = 0;
+      let nz = -1;
+      if (g === GENRE.sol) {
+        ny = 1;
+        nz = 0;
+      } else if (g === GENRE.rond) {
+        nx = cote[j] / 127;
+        ny = pente[j] / 127;
+        nz = -Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+      } else if (g === GENRE.paroiGauche) {
+        nx = 1;
+        nz = 0;
+      } else if (g === GENRE.paroiDroite) {
+        nx = -1;
+        nz = 0;
+      } else if (g === GENRE.voute) {
+        ny = -1;
+        nz = 0;
+      }
+      let lr = 0;
+      let lg = 0;
+      let lb = 0;
+      let ombre = 1;
+      // Le soleil, ou la lune, sur ce qui est debout : le côté tourné vers lui s'éclaire de sa couleur, l'autre passe à l'ombre.
+      if (reg.soleil && !dansLeTunnel && (g === GENRE.rond || g === GENRE.plat)) {
+        const terme = sf * (nx * vx + ny * vy + nz * vz - SOLEIL.seuil);
+        if (terme > 0) {
+          lr += sc[0] * terme;
+          lg += sc[1] * terme;
+          lb += sc[2] * terme;
+        } else ombre = Math.max(SOLEIL.ombre, 1 + terme);
+      }
+      // Éclairage par segments (Distance Falloff / Night Fog) façon Lotus Turbo Challenge :
+      // les segments proches gardent leur clarté devant le véhicule, puis s'assombrissent vers la nuit à l'horizon.
+      if (allumerPhares) {
+        if (g === GENRE.sol && d < FALLOFF_NUIT.fin) {
+          // `eclairageDistanceNuit` (src/route/lumiere.ts), écrite ici comme les autres calculs de ce pixel : appelée pour
+          // chaque pixel, une fonction que le moteur ne recopie pas dans `couleurs` emballerait ses nombres, donc les jetterait.
+          let devant = 1;
+          if (d > FALLOFF_NUIT.debut) {
+            const u = (d - FALLOFF_NUIT.debut) / (FALLOFF_NUIT.fin - FALLOFF_NUIT.debut);
+            const q = (d - FALLOFF_NUIT.debut) / FALLOFF_NUIT.portee;
+            devant = (1 - u * u * (3 - 2 * u)) / (1 + q * q);
+          }
+          const proche = devant * FALLOFF_NUIT.chaleur * forceNuit;
+          if (proche > 0) {
+            lr += pc[0] * proche;
+            lg += pc[1] * proche;
+            lb += pc[2] * proche;
+            if (eclat) reflet = Math.max(reflet, proche);
+          }
+        }
+        // `assombrissementDistanceNuit` (src/route/lumiere.ts), écrite ici.
+        if (!dansLeTunnel && d > 16 && n > 0.25) {
+          const u = Math.min(1, (d - 16) / 95);
+          ombre *= 1 - FALLOFF_NUIT.ombreLoin * intensiteDeLaNuit * u * u * (3 - 2 * u);
+        }
+      }
+      if (d < PORTEE_DES_LUMIERES) {
+        const X = ((x + 0.5 - W / 2) * d) / FOCALE;
+        const Y = CAMERA_H - cy * d;
+        if (nbLampes > 0) {
+          let vt = 0;
+          let vl = 0;
+          let vg = 0;
+          const fin = d + RAYON_MAX;
+          for (let k = premiereLampe[Math.floor(d) + RAYON_MAX]; k < nbLampes && lampes[k].Z < fin; k++) {
+            const l = lampes[k];
+            const dx = l.X - X;
+            const dy = l.Y - Y;
+            const dz = l.Z - d;
+            const d2 = dx * dx + dy * dy + dz * dz;
+            const rayon = l.sorte === 0 ? lt.rayon : l.sorte === 1 ? ll.rayon : gy.rayon;
+            if (d2 >= rayon * rayon) continue;
+            const a = 1 - d2 / (rayon * rayon);
+            const cos = (dx * nx + dy * ny + dz * nz) / (Math.sqrt(d2) || 1);
+            if (cos <= 0) continue;
+            if (l.sorte === 0) vt += lt.force * a * a * cos;
+            else if (l.sorte === 1) vl += ll.force * a * a * cos;
+            else vg += gy.force * a * a * cos;
+          }
+          // Le gyrophare, les lampes du tunnel, les lampadaires, dans cet ordre, chacun ramené à ses paliers : le calcul
+          // d'`enPaliers` (src/gfx/lumiere.ts), écrit ici. Appelée pour chaque pixel, la fonction emballerait ses nombres.
+          const recu = this.recuDesLampes;
+          recu[0] = vg;
+          recu[1] = vt;
+          recu[2] = vl;
+          for (let s = 0; s < 3; s++) {
+            if (recu[s] <= 0) continue;
+            const v = Math.min(1, Math.max(0, recu[s] / LUMIERE_MAX)) * PALIERS_DE_LUMIERE;
+            const bas = Math.floor(v);
+            const reste = v - bas;
+            const haut = reste > 0.62 ? 1 : reste < 0.38 ? 0 : reste > SEUILS_DE_BAYER[((y & 3) << 2) | (x & 3)] ? 1 : 0;
+            const q = (Math.min(PALIERS_DE_LUMIERE, bas + haut) / PALIERS_DE_LUMIERE) * LUMIERE_MAX;
+            const c = COULEURS_DES_LAMPES[s];
+            lr += c[0] * q;
+            lg += c[1] * q;
+            lb += c[2] * q;
+          }
+        }
+      }
+      // L'ombre sous la voiture assombrit tout ce qui tombe dessous, la lumière des phares comprise.
+      const om = this.ombrage[j];
+      if (om > 0) {
+        const f = 1 - (OMBRE_DE_LA_VOITURE.force * om) / 255;
+        ombre *= f;
+        lr *= f;
+        lg *= f;
+        lb *= f;
+        reflet = 0;
+      }
+      if (reflet > 0.35) {
+        sortie[j] = teintes[p][C.glace] | 0;
+        continue;
+      }
+      if (lr === 0 && lg === 0 && lb === 0 && ombre === 1) {
+        sortie[j] = (dansLeTunnel ? teintesDuTunnel : teintes)[p][i];
+        continue;
+      }
+      // La lumière reçue, pliée (`plier`, src/route/ciel.ts), voilée de brume, puis la couleur arrondie et emballée
+      // (`emballer3`) : écrits ici, une composante après l'autre, pour ne rien emballer ni jeter à chaque pixel.
+      const base = dansLeTunnel ? AMBIANCE_DU_TUNNEL : amb;
+      const c = palette[i];
+      const recue = this.lumiereDuPixel;
+      recue[0] = base[0] * ombre + lr;
+      recue[1] = base[1] * ombre + lg;
+      recue[2] = base[2] * ombre + lb;
+      const kb = p > 0 && force > 0 ? (force * p) / (PALIERS - 1) : 0;
+      let couleur = 255 << 24;
+      for (let q = 0; q < 3; q++) {
+        const l = recue[q];
+        let pliee: number;
+        if (l <= 0.8) pliee = Math.max(0, l);
+        else {
+          const u = Math.min(1, (l - 0.8) / 0.6);
+          pliee = 0.8 + 0.2 * (1 - (1 - u) * (1 - u));
+        }
+        let v = c[q] * pliee;
+        if (kb > 0) v += (brume[q] - v) * kb;
+        couleur |= Math.min(255, Math.max(0, Math.round(v))) << (8 * q);
+      }
+      sortie[j] = couleur;
+    }
   }
 
   /**
