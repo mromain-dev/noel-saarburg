@@ -1,0 +1,32 @@
+{
+  "palette": "assets/sequences/chat/chat.palette.json",
+  "tailles": "assets/sequences/chat/tailles.json",
+  "total": 36,
+  "chaudes": 10,
+  "fixes": ["#eeeeff", "#ffcc22", "#ffe066", "#e29e19", "#fff4b0"],
+  "fondLarge": true,
+  "vote": false,
+  "planches": [
+    {
+      "source": "assets/sources/sequences/chat-planche-gemini.jpg",
+      "rangees": [
+        {
+          "noms": ["assis-face", "assis-fermes", "tete-gauche", "tete-droite"],
+          "hauteur": 48
+        },
+        {
+          "noms": ["trois-quarts", "dos", "couche", "oeil-ouvert"],
+          "hauteur": 48,
+          "hauteurs": {
+            "couche": 30
+          }
+        },
+        {
+          "noms": ["queue-gauche", "queue-droite", "coeur-demi", "coeur-plein"],
+          "hauteur": 48
+        }
+      ]
+    }
+  ],
+  "couches": []
+}

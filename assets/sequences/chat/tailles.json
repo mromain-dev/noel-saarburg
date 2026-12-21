@@ -1,0 +1,50 @@
+{
+  "assis-face": [
+    33,
+    48
+  ],
+  "assis-fermes": [
+    33,
+    48
+  ],
+  "tete-gauche": [
+    33,
+    47
+  ],
+  "tete-droite": [
+    34,
+    47
+  ],
+  "trois-quarts": [
+    36,
+    46
+  ],
+  "dos": [
+    26,
+    46
+  ],
+  "couche": [
+    44,
+    30
+  ],
+  "oeil-ouvert": [
+    33,
+    48
+  ],
+  "queue-gauche": [
+    35,
+    47
+  ],
+  "queue-droite": [
+    36,
+    47
+  ],
+  "coeur-demi": [
+    33,
+    47
+  ],
+  "coeur-plein": [
+    33,
+    47
+  ]
+}

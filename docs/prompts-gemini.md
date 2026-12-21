@@ -2113,3 +2113,52 @@ Pixel art 16 bits. Gros pixels carrés bien nets, contours francs, aucun lissage
 - **AA1** (`ecran-titre-gemini.jpg`) : premier essai retenu parmi trois (les essais 2 et 3 avaient une plaque trop basse, 18 px au lieu de 26 px). Converti par `npm run images -- assets/sources/ecran-titre-gemini.jpg assets/ecran-titre/ecran --largeur 456 --vote 1` : la réduction par vote est nettement plus nette que la moyenne à la taille du jeu (200 couleurs dont 70 chaudes). Le logo se pose en haut du cadre (`y = 0`), laissant le sapin suspendu et le château dégagés.
 - **AA2** (`ecran-titre-logo-gemini.jpg`) : deuxième essai retenu (lettres plus nettes et lisibles, orthographe exacte, houx sur le O). Les contours sombres de lettres voisines se frôlaient ; `scripts/lettres.mjs` a été étendu pour gérer les logos sur une seule ligne et séparer les contours à partir des cœurs dorés des 12 lettres. Converti en `assets/ecran-titre/lettre-00.png` à `lettre-11.png` (260 × 48, 40 couleurs).
 
+## AB. Les séquences de la narration (21 décembre 2026)
+
+Demandé par Mathieu le 21 décembre 2026 ([PLAN_NARRATION.md](../PLAN_NARRATION.md), [docs/sequences.md](sequences.md)). Des grandes images peintes, dans l'esprit des intros de l'Amiga (Wolfchild, Premiere, Lionheart : jamais leurs images ni leurs noms), posées dans une bande cinémascope de 168 pixels de haut. Couleurs éclatantes, cadrage cinéma. La chambre, le chat et le poste gardent le dessin de `assets/chambre/`, `assets/ville/` et `assets/sources/hub-poste-gemini.jpg`. Le poste a partout le même dessin. Le chat ne fait jamais peur.
+
+| Ordre | Lot | Fichier source (`assets/sources/sequences/`) | Sortie (`assets/sequences/`) | Format | Taille | État |
+| --- | --- | --- | --- | --- | --- | --- |
+| AB1 | G1 | `chat-planche-gemini.jpg` | `chat/` (12 poses + `planche.png`) | 4:3 | ≤ 48 × 48 par pose | reçue (21 déc. 2026) |
+| AB2 | G2 | `arrivee-oeil-gemini.jpg` | `arrivee/oeil.png` | 16:9 | 456 × 168 | à faire |
+| AB3 | G2 | `arrivee-chambre-gemini.jpg` | `arrivee/chambre.png` | 16:9 | 600 × 168 | à faire |
+| AB4 | G2 | `arrivee-poste-gemini.jpg` | `arrivee/poste.png` | 16:9 | 456 × 168 | à faire |
+| AB5 | G3 | `retours-etangs-gemini.jpg` | `retours/etangs.png` | 16:9 | 456 × 168 | à faire |
+| AB6 | G3 | `retours-plaine-gemini.jpg` | `retours/plaine.png` | 16:9 | 456 × 168 | à faire |
+| AB7 | G3 | `retours-evasion-gemini.jpg` | `retours/evasion.png` | 16:9 | 456 × 168 | à faire |
+| AB8 | G4 | `fin-coeur-gemini.jpg` | `fin/coeur.png` | 16:9 | 456 × 168 | à faire |
+| AB9 | G4 | `fin-chambre-lumiere-gemini.jpg` | `fin/chambre-lumiere.png` | 16:9 | 600 × 168 | à faire |
+| AB10 | G4 | `fin-mains-gemini.jpg` | `fin/mains.png` | 16:9 | 456 × 168 | à faire |
+| AB11 | G4 | `fin-saarburg-gemini.jpg` | `fin/saarburg.png` | 16:9 | 456 × 168 | à faire |
+
+### AB1. La planche du chat (`chat/planche`, lot G1)
+
+Références jointes : `assets/sources/ville-chat-gemini.jpg`, `assets/sources/chat-peluche.jpg`.
+
+```text
+Une planche de douze lutins en pixel art 16 bits, style jeu d'aventure Amiga 1200 de 1993, représentant exactement le même vieux chat en peluche gris anthracite des deux images jointes : pelage gris anthracite un peu usé, une oreille légèrement recousue, museau et bande frontale gris clair, plastron blanc avec une petite couture en forme de cœur au milieu de la poitrine, pattes blanches, grands yeux jaunes doux et bienveillants (jamais effrayants), queue touffue gris anthracite. Contour noir net d'un pixel autour de chaque chat, couleurs vives et franches, ombrage simple en trois paliers, aucun flou, aucun lissage.
+
+Disposition stricte : douze petits chats bien séparés et espacés les uns des autres, alignés en exactement 3 rangées horizontales de 4 poses, avec de larges marges vides magenta entre chaque chat (aucun chat ne touche son voisin, aucun cadre, aucune grille, aucune ligne de sol, aucune ombre portée, aucun texte, aucune lettre, aucun chiffre, aucune étiquette).
+
+Rangée 1 (en haut, de gauche à droite) :
+1. Assis de face, les deux yeux jaunes doux ouverts, petite couture sombre en forme de cœur vide sur le plastron blanc, queue droite dressée derrière à droite.
+2. Assis de face, les deux yeux fermés doucement en arc apaisé, cœur vide sombre sur la poitrine, queue droite.
+3. Assis de face, corps droit, tête tournée doucement vers la gauche, yeux ouverts regardant à gauche, cœur vide sombre.
+4. Assis de face, corps droit, tête tournée doucement vers la droite, yeux ouverts regardant à droite, cœur vide sombre.
+
+Rangée 2 (au milieu, de gauche à droite) :
+5. Assis de trois quarts tourné vers la droite, regard doux, cœur vide sombre partiellement visible, queue dressée.
+6. Assis vu de dos, oreilles et nuque grises visibles, queue dressée bien centrée derrière.
+7. Couché en rond paisiblement en boule, yeux fermés doucement, queue enroulée contre le flanc.
+8. Assis de face, un seul œil doucement ouvert et l'autre œil fermé, cœur vide sombre, expression tendre.
+
+Rangée 3 (en bas, de gauche à droite) :
+9. Assis de face, yeux doux ouverts, cœur vide sombre, queue penchée vers la gauche.
+10. Assis de face, yeux doux ouverts, cœur vide sombre, queue courbée en crochet vers la droite.
+11. Assis de face, yeux doux ouverts, la couture en forme de cœur sur le plastron brille à demi d'une douce lueur dorée (#ffcc22).
+12. Assis de face, regard très doux et apaisé, la couture en forme de cœur sur le plastron rayonne pleinement d'or chaud et lumineux (#ffcc22, #ffe066, #fff4b0) avec un léger éclat doré autour du cœur.
+
+Fond : un aplat magenta pur #ff00ff parfaitement uni et uniforme partout entre et autour des douze poses, sans aucun dégradé, sans ombre sous les pattes, sans damier. Format paysage 4:3.
+```
+
+
