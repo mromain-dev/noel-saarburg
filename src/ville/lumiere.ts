@@ -13,9 +13,11 @@
  * la couleur du pixel art, la profondeur, la normale, la part de brouillard), puis `eclairer` éclaire chaque pixel une seule fois.
  */
 
+import { vue32 } from '../gfx/tampon';
 import type { Rgb } from '../gfx/copper';
 import { bruit } from '../gfx/effets';
-import { CHOIX_DE_LA_LUMIERE, HALO, adoucir, affaiblissement, eclat, enPaliers } from '../gfx/lumiere';
+import { CHOIX_DE_LA_LUMIERE, HALO, LUMIERE_MAX, PALIERS, adoucir, affaiblissement, eclat } from '../gfx/lumiere';
+import { bayer } from '../gfx/palette';
 import { RELIEF_ETEINT, type ReglagesDuRelief } from '../gfx/relief';
 import { DIRECTIONS, type Direction, HAUTEUR, type Habitant, LARGEUR, PAS_DE, PLACES_DES_HABITANTS, caseEn } from './carte';
 import type { Facades } from './facades';
@@ -262,6 +264,10 @@ export const FINI = 0;
 export const SOL = 1;
 export const FACE = 2;
 export const DEBOUT = 3;
+/** La couche d'un pixel (`TamponDeLumiere.couche`) : fixe tant que l'œil ne bouge pas ; du ciel ; de l'eau. */
+export const COUCHE_FIXE = 0;
+export const COUCHE_CIEL = 1;
+export const COUCHE_EAU = 2;
 /** Drapeaux d'un pixel : il brille seul (garde sa couleur) ; il renvoie un reflet (la neige, l'eau). */
 export const BRILLE = 1;
 export const REFLET = 2;
@@ -272,6 +278,49 @@ interface Debout {
   readonly haut: number;
   readonly vuesDuBas: Float32Array;
   readonly vuesDuHaut: Float32Array;
+}
+
+/**
+ * Ce que la lumière garde de chaque pixel d'une image à l'autre, tant que la vue est gardée : la place du pixel dans la ville
+ * (wx, wy, wh), le regard vers l'œil (vx, vy, vz), la nuit et la lune reçues (lr, lg, lb), le reflet de la lune, et pour chaque
+ * lampe fixe ce qu'elle donne avant de vaciller (`s`, 0 : rien), son reflet et ce que les murs en laissent passer.
+ * En nombres à virgule de 64 bits : relus, ils donnent le même calcul qu'au premier passage, au bit près.
+ */
+export class LumieresFixes {
+  valide = false;
+  lune = false;
+  lampes = false;
+  reflets = false;
+  cartes: CartesDeLumiere | null = null;
+  readonly wx: Float64Array;
+  readonly wy: Float64Array;
+  readonly wh: Float64Array;
+  readonly vx: Float64Array;
+  readonly vy: Float64Array;
+  readonly vz: Float64Array;
+  readonly lr: Float64Array;
+  readonly lg: Float64Array;
+  readonly lb: Float64Array;
+  readonly refletLune: Float64Array;
+  readonly s: Float64Array[];
+  readonly reflet: Float64Array[];
+  readonly vue: Float64Array[];
+
+  constructor(n: number) {
+    this.wx = new Float64Array(n);
+    this.wy = new Float64Array(n);
+    this.wh = new Float64Array(n);
+    this.vx = new Float64Array(n);
+    this.vy = new Float64Array(n);
+    this.vz = new Float64Array(n);
+    this.lr = new Float64Array(n);
+    this.lg = new Float64Array(n);
+    this.lb = new Float64Array(n);
+    this.refletLune = new Float64Array(n);
+    this.s = LAMPES_FIXES.map(() => new Float64Array(n));
+    this.reflet = LAMPES_FIXES.map(() => new Float64Array(n));
+    this.vue = LAMPES_FIXES.map(() => new Float64Array(n));
+  }
 }
 
 /**
@@ -302,17 +351,31 @@ export class TamponDeLumiere {
   readonly passe = new Float32Array(VUE.largeur * VUE.hauteur);
   /** Le banc du relief (src/gfx/relief.ts) : la part de ciel cachée au pixel par les creux de son image, de 0 à 1. */
   readonly creux = new Float32Array(VUE.largeur * VUE.hauteur);
+  /**
+   * Ce qui change d'une image à l'autre même quand l'œil ne bouge pas : le ciel (les étoiles, la neige du fond) et l'eau.
+   * Le rendu le note pour chaque pixel ; tout ce qui pose un pixel remet 0 (`COUCHE_FIXE`). De quoi ne refaire que ces pixels-là
+   * quand la vue est la même qu'à l'image d'avant (`RenduDeLaVille`, « la vue gardée »).
+   */
+  readonly couche = new Uint8Array(VUE.largeur * VUE.hauteur);
+  /** Le rectangle du halo de l'image d'avant (`faireLeHalo`), gardé tant que le tampon n'est pas recommencé. */
+  cadreDuHalo: [number, number, number, number] | null = null;
+  haloFait = false;
+  /** Ce que la lumière garde de chaque pixel tant que la vue est gardée (fait au premier éclairage). */
+  fixes: LumieresFixes | null = null;
   private debouts: Debout[] = [];
 
-  /** Un nouvel écran : les images debout de l'écran d'avant sont oubliées. */
+  /** Un nouvel écran : les images debout de l'écran d'avant sont oubliées, le halo est à refaire. */
   commencer(): void {
     this.debouts = [];
+    this.haloFait = false;
+    if (this.fixes) this.fixes.valide = false;
   }
 
   /** Un pixel fini : il garde cette couleur. */
   fini(x: number, y: number, c: Rgb): void {
     const i = y * this.largeur + x;
     this.sorte[i] = FINI;
+    this.couche[i] = COUCHE_FIXE;
     this.base[i * 3] = c[0];
     this.base[i * 3 + 1] = c[1];
     this.base[i * 3 + 2] = c[2];
@@ -322,6 +385,7 @@ export class TamponDeLumiere {
   surface(x: number, y: number, sorte: number, c: Rgb, z: number, nx: number, ny: number, nz: number, voile: number, drapeaux: number): number {
     const i = y * this.largeur + x;
     this.sorte[i] = sorte;
+    this.couche[i] = COUCHE_FIXE;
     this.base[i * 3] = c[0];
     this.base[i * 3 + 1] = c[1];
     this.base[i * 3 + 2] = c[2];
@@ -394,9 +458,12 @@ export function vacillement(lampe: Lampe, t: number): number {
   return 0.8 + 0.4 * bruit(t * lampe.vitesse, lampe.graine);
 }
 
-/** Ce qu'une lampe donne au pixel : la lumière reçue (Lambert, écrite dans `recu.s`) et son reflet (Blinn-Phong, `recu.reflet`). */
-const recu = { s: 0, reflet: 0 };
-function recevoir(nx: number, ny: number, nz: number, dx: number, dy: number, dz: number, rayon: number, vx: number, vy: number, vz: number, brillance: number, reflets: boolean): void {
+/**
+ * Ce qu'une lampe donne au pixel : la lumière reçue (Lambert, écrite dans `recu.s`) et son reflet (Blinn-Phong, `recu.reflet`).
+ * La référence du calcul : `eclairer` l'écrit sur place, pour chaque pixel, sans appel (un appel emballait ses onze nombres).
+ */
+export const recu = { s: 0, reflet: 0 };
+export function recevoir(nx: number, ny: number, nz: number, dx: number, dy: number, dz: number, rayon: number, vx: number, vy: number, vz: number, brillance: number, reflets: boolean): void {
   recu.s = 0;
   recu.reflet = 0;
   const d2 = dx * dx + dy * dy + dz * dz;
@@ -514,93 +581,144 @@ const TAILLE_DE_LA_TABLE = 8 * PAS_DE_LA_TABLE;
 const PLIEE = new Float32Array(TAILLE_DE_LA_TABLE);
 for (let q = 0; q < TAILLE_DE_LA_TABLE; q++) PLIEE[q] = adoucir((q + 0.5) / PAS_DE_LA_TABLE);
 
+/** Les seize seuils de la trame de Bayer (`bayer`, src/gfx/palette.ts), à plat : lus pour chaque pixel éclairé. */
+const TRAME = Float64Array.from({ length: 16 }, (_, k) => bayer(k & 3, k >> 2));
+
 /** Le pas en arrière d'une lampe devant son porteur : elle l'éclaire de face, quel que soit le côté d'où on le regarde. */
 const DEVANT_LE_PORTEUR = 0.3;
 
 /**
- * Éclaire le tampon et écrit chaque pixel de la vue dans `sortie` (RGBA, `largeurDeSortie` pixels par ligne, la vue en (ox, oy)) :
- * la nuit, la lune, la lanterne de Peter, les lampes fixes, leurs reflets, la lumière pliée ; puis le brouillard du lointain, et le halo de ce qui brille seul.
- * `t` : le temps, en secondes (le vacillement, le balancement de la lanterne). Écrit directement : c'est la boucle la plus chaude du jeu.
+ * Ce que l'éclairage d'une image donne à chacune de ses lignes (`eclairerLaLigne`) : rempli une fois par image, relu par ligne.
+ * La lumière se calcule ligne par ligne, par une fonction appelée 152 fois par image : appelée une seule fois par image avec
+ * ses deux boucles, elle n'était jamais tout à fait compilée par le navigateur (il la reprenait en cours de boucle, puis la
+ * quittait), et jetait 180 Mo de nombres par seconde.
  */
-export function eclairer(
-  tampon: TamponDeLumiere,
-  cartes: CartesDeLumiere,
-  cam: Camera,
-  t: number,
-  brouillard: Rgb,
-  sortie: Uint8Array | Uint8ClampedArray,
-  largeurDeSortie: number,
-  ox: number,
-  oy: number,
-  allumees: Readonly<Allumees> = TOUT_ALLUME,
-  relief: Readonly<ReglagesDuRelief> = RELIEF_ETEINT,
-): void {
-  const { largeur, hauteur, base, sorte, drapeaux, z: tz, nx: tnx, ny: tny, nz: tnz, voile: tvoile, porteur } = tampon;
-  // Le relief au-delà de la lumière : les creux (src/gfx/relief.ts).
-  const tcreux = tampon.creux;
-  const avecCreux = relief.creux;
-  const forceDesCreux = relief.forceDesCreux;
-  const lp = lanterneDePeter(cam, t);
+const E = {
+  tampon: null as TamponDeLumiere | null,
+  cartes: null as CartesDeLumiere | null,
+  sortie: null as Uint8Array | Uint8ClampedArray | null,
+  s32: null as Uint32Array | null,
+  largeurDeSortie: 0,
+  ox: 0,
+  oy: 0,
+  avecCreux: false,
+  forceDesCreux: 0,
+  lpx: 0,
+  lpy: 0,
+  lph: 0,
+  forceDePeter: 0,
+  vacilles: new Float64Array(LAMPES_FIXES.length),
+  f0: 0,
+  f1: 0,
+  f2: 0,
+  ex: 0,
+  ey: 0,
+  fx: 0,
+  fy: 0,
+  rx: 0,
+  ry: 0,
+  lune: false,
+  lanterne: false,
+  lampes: false,
+  reflets: false,
+  paliers: false,
+  relire: false,
+  /** Les lampes fixes qui peuvent toucher la vue, et leur rectangle : x0, x1, y0, y1, puis le numéro de la lampe. */
+  rects: new Int32Array(5 * LAMPES_FIXES.length),
+  nRects: 0,
+};
+
+/** Éclaire la ligne `y` du tampon de l'image en cours (`E`), et l'écrit. */
+function eclairerLaLigne(y: number): void {
+  const tampon = E.tampon as TamponDeLumiere;
+  const cartes = E.cartes as CartesDeLumiere;
+  const sortie = E.sortie as Uint8Array | Uint8ClampedArray;
+  const s32 = E.s32;
+  const { largeur, base, sorte, drapeaux, z: tz, nx: tnx, ny: tny, nz: tnz, voile: tvoile, porteur, couche, creux: tcreux } = tampon;
+  const { avecCreux, forceDesCreux, lpx, lpy, lph, forceDePeter, vacilles, f0, f1, f2, ex, ey, fx, fy, rx, ry, lune, lanterne, lampes, reflets, paliers, relire, rects, nRects } = E;
   const LP = LANTERNE_DE_PETER;
-  const [pr, pg, pb] = LP.couleur;
+  const pr = LP.couleur[0];
+  const pg = LP.couleur[1];
+  const pb = LP.couleur[2];
   const rayonDePeter2 = LP.rayon * LP.rayon;
-  const forceDePeter = LP.force * (0.94 + 0.06 * bruit(t * 6, 17));
-  const vacilles = LAMPES_FIXES.map((l) => vacillement(l, t) * CHOIX_DE_LA_LUMIERE.force);
-  const [lnx, lny, lnz] = LUNE.vers;
-  const [lr0, lg0, lb0] = LUNE.couleur;
-  const [n0, n1, n2] = NUIT;
-  const [f0, f1, f2] = brouillard;
-  const { ex, ey, fx, fy, rx, ry } = cam;
-  const { lune, lanterne, lampes, reflets, paliers } = allumees;
-  // Les lampes fixes qui peuvent toucher la vue, et leur rectangle : x0, x1, y0, y1, puis le numéro de la lampe.
-  const rects: number[] = [];
-  if (lampes)
-    LAMPES_FIXES.forEach((l, j) => {
-      const r = rectangleDeLaLampe(cam, l, cartes.hautMax);
-      if (r) rects.push(r.x0, r.x1, r.y0, r.y1, j);
-    });
-  const nRects = rects.length;
-  for (let y = 0, i = 0; y < hauteur; y++) {
-    let o = ((oy + y) * largeurDeSortie + ox) * 4;
-    for (let x = 0; x < largeur; x++, i++, o += 4) {
-      const br = base[i * 3];
-      const bg = base[i * 3 + 1];
-      const bb = base[i * 3 + 2];
-      sortie[o + 3] = 255;
-      if (sorte[i] === FINI) {
+  const lnx = LUNE.vers[0];
+  const lny = LUNE.vers[1];
+  const lnz = LUNE.vers[2];
+  const lr0 = LUNE.couleur[0];
+  const lg0 = LUNE.couleur[1];
+  const lb0 = LUNE.couleur[2];
+  const n0 = NUIT[0];
+  const n1 = NUIT[1];
+  const n2 = NUIT[2];
+  const F = tampon.fixes as LumieresFixes;
+  const { wx: fwx, wy: fwy, wh: fwh, vx: fvx, vy: fvy, vz: fvz, lr: flr, lg: flg, lb: flb, refletLune: fRefletLune, s: fs, reflet: fReflet, vue: fVue } = F;
+  const nLampes = LAMPES_FIXES.length;
+  let i = y * largeur;
+  let o = ((E.oy + y) * E.largeurDeSortie + E.ox) * 4;
+  for (let x = 0; x < largeur; x++, i++, o += 4) {
+    const br = base[i * 3];
+    const bg = base[i * 3 + 1];
+    const bb = base[i * 3 + 2];
+    if (sorte[i] === FINI) {
+      if (s32) s32[o >> 2] = (255 << 24) | (bb << 16) | (bg << 8) | br;
+      else {
         sortie[o] = br;
         sortie[o + 1] = bg;
         sortie[o + 2] = bb;
-        continue;
+        sortie[o + 3] = 255;
       }
-      let r = br;
-      let g = bg;
-      let b = bb;
-      if (!(drapeaux[i] & BRILLE)) {
+      continue;
+    }
+    let r = br;
+    let g = bg;
+    let b = bb;
+    if (!(drapeaux[i] & BRILLE)) {
+      const nx = tnx[i];
+      const ny = tny[i];
+      const nz = tnz[i];
+      const brillance = drapeaux[i] & REFLET ? 1 : 0.12;
+      const tenue = porteur[i];
+      let wx: number;
+      let wy: number;
+      let wh: number;
+      let vx: number;
+      let vy: number;
+      let vz: number;
+      let lr: number;
+      let lg: number;
+      let lb: number;
+      let refletLune: number;
+      if (relire && couche[i] === COUCHE_FIXE) {
+        wx = fwx[i];
+        wy = fwy[i];
+        wh = fwh[i];
+        vx = fvx[i];
+        vy = fvy[i];
+        vz = fvz[i];
+        lr = flr[i];
+        lg = flg[i];
+        lb = flb[i];
+        refletLune = fRefletLune[i];
+      } else {
         const z = tz[i];
         const k = (x + 0.5 - CENTRE_X) / FOCALE;
-        const wx = ex + z * (fx + k * rx);
-        const wy = ey + z * (fy + k * ry);
-        const wh = HAUTEUR_OEIL - ((y + 0.5 - HORIZON) * z) / FOCALE;
-        const nx = tnx[i];
-        const ny = tny[i];
-        const nz = tnz[i];
-        const brillance = drapeaux[i] & REFLET ? 1 : 0.12;
+        wx = ex + z * (fx + k * rx);
+        wy = ey + z * (fy + k * ry);
+        wh = HAUTEUR_OEIL - ((y + 0.5 - HORIZON) * z) / FOCALE;
         // Vers l'œil, pour les reflets.
-        let vx = ex - wx;
-        let vy = ey - wy;
-        let vz = HAUTEUR_OEIL - wh;
+        vx = ex - wx;
+        vy = ey - wy;
+        vz = HAUTEUR_OEIL - wh;
         if (reflets) {
           const vl = Math.sqrt(vx * vx + vy * vy + vz * vz) || 1;
           vx /= vl;
           vy /= vl;
           vz /= vl;
         }
-        let lr = n0;
-        let lg = n1;
-        let lb = n2;
-        let reflet = 0;
-        let refletLune = 0;
+        lr = n0;
+        lg = n1;
+        lb = n2;
+        refletLune = 0;
         // La lune : elle n'éclaire que ce qui la regarde et qu'aucune maison ne cache.
         if (lune) {
           const m = nx * lnx + ny * lny + nz * lnz;
@@ -620,27 +738,10 @@ export function eclairer(
             }
           }
         }
-        // La lanterne de Peter : près de l'œil, elle ne laisse pas d'ombre visible.
-        if (lanterne) {
-          const dx = lp.x - wx;
-          const dy = lp.y - wy;
-          const dz = lp.h - wh;
-          if (dx * dx + dy * dy + dz * dz < rayonDePeter2) {
-            recevoir(nx, ny, nz, dx, dy, dz, LP.rayon, vx, vy, vz, brillance, reflets);
-            if (recu.s > 0) {
-              let s = recu.s * forceDePeter;
-              if (paliers) s = enPaliers(s, x, y);
-              lr += s * pr;
-              lg += s * pg;
-              lb += s * pb;
-              reflet += recu.reflet;
-            }
-          }
-        }
-        // Les lampes fixes : celle que tient l'habitant de ce pixel l'éclaire de face ; les autres, si elles sont assez près,
-        // avec ce que les murs en laissent passer.
+        // Les lampes fixes, avant leur vacillement : celle que tient l'habitant de ce pixel l'éclaire de face ; les autres,
+        // si elles sont assez près, avec ce que les murs en laissent passer. Ce que chacune donne (0 : rien) se garde.
+        for (let j = 0; j < nLampes; j++) fs[j][i] = 0;
         if (lampes) {
-          const tenue = porteur[i];
           // q = −5 : la lampe tenue ; puis chaque rectangle.
           for (let q = -5; q < nRects; q += 5) {
             let j: number;
@@ -662,47 +763,277 @@ export function eclairer(
             } else if ((lx - wx) * (lx - wx) + (ly - wy) * (ly - wy) >= lampe.rayon * lampe.rayon) continue;
             else vue = tampon.vue(cartes, i, j + 1, wx, wy, wh);
             if (vue <= 0) continue;
-            recevoir(nx, ny, nz, lx - wx, ly - wy, lampe.h - wh, lampe.rayon, vx, vy, vz, brillance, reflets);
-            if (recu.s <= 0) continue;
-            let s = recu.s * vacilles[j] * vue;
-            if (paliers) s = enPaliers(s, x, y);
-            lr += s * lampe.couleur[0];
-            lg += s * lampe.couleur[1];
-            lb += s * lampe.couleur[2];
-            reflet += recu.reflet * vue * 0.7;
+            // `recevoir`, écrit ici : appelée pour chaque pixel, la fonction emballait ses onze nombres, donc les jetait.
+            let lampeS = 0;
+            let lampeReflet = 0;
+            {
+              const rdx = lx - wx;
+              const rdy = ly - wy;
+              const rdz = lampe.h - wh;
+              const rr = lampe.rayon;
+              const d2 = rdx * rdx + rdy * rdy + rdz * rdz;
+              const r2 = rr * rr;
+              let att = 0;
+              if (!(d2 >= r2)) {
+                const a = 1 - d2 / r2;
+                att = a * a;
+              }
+              if (!(att <= 0 || d2 < 1e-12)) {
+                const inv = 1 / Math.sqrt(d2);
+                const llx = rdx * inv;
+                const lly = rdy * inv;
+                const llz = rdz * inv;
+                const face = nx * llx + ny * lly + nz * llz;
+                if (!(face <= 0)) {
+                  lampeS = face * att;
+                  if (reflets) {
+                    const hx = llx + vx;
+                    const hy = lly + vy;
+                    const hz = llz + vz;
+                    const hl = Math.sqrt(hx * hx + hy * hy + hz * hz);
+                    if (hl > 1e-9) {
+                      const c = (nx * hx + ny * hy + nz * hz) / hl;
+                      let e24 = 0;
+                      if (!(c <= 0)) {
+                        const c2 = c * c;
+                        const c4 = c2 * c2;
+                        const c8 = c4 * c4;
+                        e24 = c8 * c8 * c8;
+                      }
+                      lampeReflet = e24 * att * brillance;
+                    }
+                  }
+                }
+              }
+            }
+            if (lampeS <= 0) continue;
+            fs[j][i] = lampeS;
+            fReflet[j][i] = lampeReflet;
+            fVue[j][i] = vue;
           }
         }
-        // Les creux : le fond d'un joint ou d'une fenêtre reçoit moins de toutes les lumières.
-        if (avecCreux) {
-          const c = 1 - forceDesCreux * tcreux[i];
-          lr *= c;
-          lg *= c;
-          lb *= c;
+        fwx[i] = wx;
+        fwy[i] = wy;
+        fwh[i] = wh;
+        fvx[i] = vx;
+        fvy[i] = vy;
+        fvz[i] = vz;
+        flr[i] = lr;
+        flg[i] = lg;
+        flb[i] = lb;
+        fRefletLune[i] = refletLune;
+      }
+      let reflet = 0;
+      // La lanterne de Peter : près de l'œil, elle ne laisse pas d'ombre visible.
+      if (lanterne) {
+        const dx = lpx - wx;
+        const dy = lpy - wy;
+        const dz = lph - wh;
+        if (dx * dx + dy * dy + dz * dz < rayonDePeter2) {
+          // `recevoir`, écrit ici : appelée pour chaque pixel, la fonction emballait ses onze nombres, donc les jetait.
+          let peterS = 0;
+          let peterReflet = 0;
+          {
+            const rdx = dx;
+            const rdy = dy;
+            const rdz = dz;
+            const rr = LP.rayon;
+            const d2 = rdx * rdx + rdy * rdy + rdz * rdz;
+            const r2 = rr * rr;
+            let att = 0;
+            if (!(d2 >= r2)) {
+              const a = 1 - d2 / r2;
+              att = a * a;
+            }
+            if (!(att <= 0 || d2 < 1e-12)) {
+              const inv = 1 / Math.sqrt(d2);
+              const llx = rdx * inv;
+              const lly = rdy * inv;
+              const llz = rdz * inv;
+              const face = nx * llx + ny * lly + nz * llz;
+              if (!(face <= 0)) {
+                peterS = face * att;
+                if (reflets) {
+                  const hx = llx + vx;
+                  const hy = lly + vy;
+                  const hz = llz + vz;
+                  const hl = Math.sqrt(hx * hx + hy * hy + hz * hz);
+                  if (hl > 1e-9) {
+                    const c = (nx * hx + ny * hy + nz * hz) / hl;
+                    let e24 = 0;
+                    if (!(c <= 0)) {
+                      const c2 = c * c;
+                      const c4 = c2 * c2;
+                      const c8 = c4 * c4;
+                      e24 = c8 * c8 * c8;
+                    }
+                    peterReflet = e24 * att * brillance;
+                  }
+                }
+              }
+            }
+          }
+          if (peterS > 0) {
+            let s = peterS * forceDePeter;
+            if (paliers) {
+              // `enPaliers`, écrit ici (le nombre rendu par la fonction était emballé).
+              const pv = Math.min(1, Math.max(0, s / LUMIERE_MAX)) * PALIERS;
+              const bas = Math.floor(pv);
+              const reste = pv - bas;
+              const haut = reste > 0.62 ? 1 : reste < 0.38 ? 0 : reste > 0.38 + TRAME[((y & 3) << 2) | (x & 3)] * 0.24 ? 1 : 0;
+              s = (Math.min(PALIERS, bas + haut) / PALIERS) * LUMIERE_MAX;
+            }
+            lr += s * pr;
+            lg += s * pg;
+            lb += s * pb;
+            reflet += peterReflet;
+          }
         }
-        // La lumière pliée : jamais plus claire que le dessin (`adoucir`, src/gfx/lumiere.ts, écrit ici en ligne : c'est chaque pixel).
-        // Lue dans une table : trois divisions par pixel coûtaient une milliseconde par image.
-        let q = (lr * PAS_DE_LA_TABLE) | 0;
-        lr = PLIEE[q < TAILLE_DE_LA_TABLE ? q : TAILLE_DE_LA_TABLE - 1];
-        q = (lg * PAS_DE_LA_TABLE) | 0;
-        lg = PLIEE[q < TAILLE_DE_LA_TABLE ? q : TAILLE_DE_LA_TABLE - 1];
-        q = (lb * PAS_DE_LA_TABLE) | 0;
-        lb = PLIEE[q < TAILLE_DE_LA_TABLE ? q : TAILLE_DE_LA_TABLE - 1];
-        r = br * lr + reflet * 255 + refletLune * 190;
-        g = bg * lg + reflet * 235 + refletLune * 210;
-        b = bb * lb + reflet * 205 + refletLune * 255;
       }
-      // Le brouillard du lointain, par-dessus la lumière.
-      const voile = tvoile[i];
-      if (voile > 0) {
-        r += (f0 - r) * voile;
-        g += (f1 - g) * voile;
-        b += (f2 - b) * voile;
+      // Les lampes fixes vacillent : la lampe tenue d'abord, puis les autres dans leur ordre, comme elles ont été mesurées.
+      if (lampes) {
+        for (let q = -1; q < nLampes; q++) {
+          const j = q < 0 ? tenue : q;
+          if (j < 0 || (q >= 0 && j === tenue)) continue;
+          const recue = fs[j][i];
+          if (recue <= 0) continue;
+          const vue = fVue[j][i];
+          const lampe = LAMPES_FIXES[j];
+          let s = recue * vacilles[j] * vue;
+          if (paliers) {
+            // `enPaliers`, écrit ici (le nombre rendu par la fonction était emballé).
+            const pv = Math.min(1, Math.max(0, s / LUMIERE_MAX)) * PALIERS;
+            const bas = Math.floor(pv);
+            const reste = pv - bas;
+            const haut = reste > 0.62 ? 1 : reste < 0.38 ? 0 : reste > 0.38 + TRAME[((y & 3) << 2) | (x & 3)] * 0.24 ? 1 : 0;
+            s = (Math.min(PALIERS, bas + haut) / PALIERS) * LUMIERE_MAX;
+          }
+          lr += s * lampe.couleur[0];
+          lg += s * lampe.couleur[1];
+          lb += s * lampe.couleur[2];
+          reflet += fReflet[j][i] * vue * 0.7;
+        }
       }
-      sortie[o] = r > 255 ? 255 : r < 0 ? 0 : (r + 0.5) | 0;
-      sortie[o + 1] = g > 255 ? 255 : g < 0 ? 0 : (g + 0.5) | 0;
-      sortie[o + 2] = b > 255 ? 255 : b < 0 ? 0 : (b + 0.5) | 0;
+      // Les creux : le fond d'un joint ou d'une fenêtre reçoit moins de toutes les lumières.
+      if (avecCreux) {
+        const c = 1 - forceDesCreux * tcreux[i];
+        lr *= c;
+        lg *= c;
+        lb *= c;
+      }
+      // La lumière pliée : jamais plus claire que le dessin (`adoucir`, src/gfx/lumiere.ts, écrit ici en ligne : c'est chaque pixel).
+      // Lue dans une table : trois divisions par pixel coûtaient une milliseconde par image.
+      let q = (lr * PAS_DE_LA_TABLE) | 0;
+      lr = PLIEE[q < TAILLE_DE_LA_TABLE ? q : TAILLE_DE_LA_TABLE - 1];
+      q = (lg * PAS_DE_LA_TABLE) | 0;
+      lg = PLIEE[q < TAILLE_DE_LA_TABLE ? q : TAILLE_DE_LA_TABLE - 1];
+      q = (lb * PAS_DE_LA_TABLE) | 0;
+      lb = PLIEE[q < TAILLE_DE_LA_TABLE ? q : TAILLE_DE_LA_TABLE - 1];
+      r = br * lr + reflet * 255 + refletLune * 190;
+      g = bg * lg + reflet * 235 + refletLune * 210;
+      b = bb * lb + reflet * 205 + refletLune * 255;
+    }
+    // Le brouillard du lointain, par-dessus la lumière.
+    const voile = tvoile[i];
+    if (voile > 0) {
+      r += (f0 - r) * voile;
+      g += (f1 - g) * voile;
+      b += (f2 - b) * voile;
+    }
+    const r8 = r > 255 ? 255 : r < 0 ? 0 : (r + 0.5) | 0;
+    const g8 = g > 255 ? 255 : g < 0 ? 0 : (g + 0.5) | 0;
+    const b8 = b > 255 ? 255 : b < 0 ? 0 : (b + 0.5) | 0;
+    if (s32) s32[o >> 2] = (255 << 24) | (b8 << 16) | (g8 << 8) | r8;
+    else {
+      sortie[o] = r8;
+      sortie[o + 1] = g8;
+      sortie[o + 2] = b8;
+      sortie[o + 3] = 255;
     }
   }
+}
+
+/**
+ * Éclaire le tampon et écrit chaque pixel de la vue dans `sortie` (RGBA, `largeurDeSortie` pixels par ligne, la vue en (ox, oy)) :
+ * la nuit, la lune, la lanterne de Peter, les lampes fixes, leurs reflets, la lumière pliée ; puis le brouillard du lointain, et le halo de ce qui brille seul.
+ * `t` : le temps, en secondes (le vacillement, le balancement de la lanterne). Écrit directement : c'est la boucle la plus chaude du jeu.
+ */
+export function eclairer(
+  tampon: TamponDeLumiere,
+  cartes: CartesDeLumiere,
+  cam: Camera,
+  t: number,
+  brouillard: Rgb,
+  sortie: Uint8Array | Uint8ClampedArray,
+  largeurDeSortie: number,
+  ox: number,
+  oy: number,
+  allumees: Readonly<Allumees> = TOUT_ALLUME,
+  relief: Readonly<ReglagesDuRelief> = RELIEF_ETEINT,
+  vueGardee = false,
+): void {
+  const { largeur, hauteur } = tampon;
+  const lp = lanterneDePeter(cam, t);
+  const LP = LANTERNE_DE_PETER;
+  for (let j = 0; j < LAMPES_FIXES.length; j++) E.vacilles[j] = vacillement(LAMPES_FIXES[j], t) * CHOIX_DE_LA_LUMIERE.force;
+  const { lune, lanterne, lampes, reflets, paliers } = allumees;
+  // Les lampes fixes qui peuvent toucher la vue, et leur rectangle : x0, x1, y0, y1, puis le numéro de la lampe.
+  let nRects = 0;
+  if (lampes)
+    for (let j = 0; j < LAMPES_FIXES.length; j++) {
+      const r = rectangleDeLaLampe(cam, LAMPES_FIXES[j], cartes.hautMax);
+      if (!r) continue;
+      E.rects[nRects] = r.x0;
+      E.rects[nRects + 1] = r.x1;
+      E.rects[nRects + 2] = r.y0;
+      E.rects[nRects + 3] = r.y1;
+      E.rects[nRects + 4] = j;
+      nRects += 5;
+    }
+  E.nRects = nRects;
+  // Ce que chaque pixel garde d'une image à l'autre tant que la vue est gardée (`TamponDeLumiere.fixes`) : sa place dans la ville,
+  // le regard vers l'œil, la nuit et la lune, et ce que chaque lampe fixe lui donne avant de vaciller. Seuls le balancement de la
+  // lanterne et le vacillement des lampes changent alors : le reste se relit au lieu de se recalculer, au nombre près.
+  const F = (tampon.fixes ??= new LumieresFixes(largeur * hauteur));
+  E.relire = vueGardee && F.valide && F.lune === lune && F.lampes === lampes && F.reflets === reflets && F.cartes === cartes;
+  F.valide = true;
+  F.lune = lune;
+  F.lampes = lampes;
+  F.reflets = reflets;
+  F.cartes = cartes;
+  E.tampon = tampon;
+  E.cartes = cartes;
+  E.sortie = sortie;
+  // Un pixel écrit d'un coup (32 bits) quand l'image s'y prête : les mêmes octets, quatre fois moins d'écritures.
+  E.s32 = vue32(sortie);
+  E.largeurDeSortie = largeurDeSortie;
+  E.ox = ox;
+  E.oy = oy;
+  E.avecCreux = relief.creux;
+  E.forceDesCreux = relief.forceDesCreux;
+  E.lpx = lp.x;
+  E.lpy = lp.y;
+  E.lph = lp.h;
+  E.forceDePeter = LP.force * (0.94 + 0.06 * bruit(t * 6, 17));
+  E.f0 = brouillard[0];
+  E.f1 = brouillard[1];
+  E.f2 = brouillard[2];
+  E.ex = cam.ex;
+  E.ey = cam.ey;
+  E.fx = cam.fx;
+  E.fy = cam.fy;
+  E.rx = cam.rx;
+  E.ry = cam.ry;
+  E.lune = lune;
+  E.lanterne = lanterne;
+  E.lampes = lampes;
+  E.reflets = reflets;
+  E.paliers = paliers;
+  for (let y = 0; y < hauteur; y++) eclairerLaLigne(y);
+  E.tampon = null;
+  E.cartes = null;
+  E.sortie = null;
+  E.s32 = null;
   if (allumees.halo) ajouterLeHalo(tampon, sortie, largeurDeSortie, ox, oy);
 }
 
@@ -712,7 +1043,12 @@ export function eclairer(
  * et ne laisse qu'un anneau autour d'elle, le plus fort à un ou deux pixels du bord.
  */
 function ajouterLeHalo(tampon: TamponDeLumiere, sortie: Uint8Array | Uint8ClampedArray, largeurDeSortie: number, ox: number, oy: number): void {
-  const cadre = faireLeHalo(tampon);
+  // Ce qui brille seul ne change pas tant que le tampon n'est pas recommencé (la vue gardée) : son halo flouté non plus.
+  if (!tampon.haloFait) {
+    tampon.cadreDuHalo = faireLeHalo(tampon);
+    tampon.haloFait = true;
+  }
+  const cadre = tampon.cadreDuHalo;
   if (!cadre) return;
   const [x0, x1, y0, y1] = cadre;
   const { largeur, sorte, drapeaux, halo } = tampon;
