@@ -2305,11 +2305,11 @@ Gros plan cinéma chaleureux et paisible : les deux mains nues d'un homme adulte
 En arrière-plan, hors de la mise au point en gros pixels doux et tramés, la chambre d'enfant chaude baignée de la lumière dorée du matin de Noël. Pixel art 16 bits peint richement, tramage ordonné Amiga 1200, lumière rassurante et douce, aucun texte, aucune lettre, aucun chiffre, aucune signature. Format paysage 16:9.
 ```
 
-### AB11. Le quai de Saarburg au matin (`fin/saarburg`, lot G4 — en attente, quota bloqué)
+### AB11. Le quai de Saarburg au matin (`fin/saarburg`, lot G4)
 
 Références jointes : `assets/sources/marche-sarre-gemini.jpg`, `assets/sources/marche-pont-gemini.jpg`, `assets/sources/peter-poses-canva.png`.
-Fichier source attendu : `assets/sources/sequences/fin-saarburg-gemini.jpg`.
-Conversion prévue : `npm run images -- assets/sources/sequences/fin-saarburg-gemini.jpg assets/sequences/fin/saarburg --largeur 456 --hauteur 168 --cadre "0,<y0>,1344" --total 200 --chaudes 60 --fixes "#eeeeff,#ffcc22,#ffe066,#e29e19" --vote 0`.
+Fichier source : `assets/sources/sequences/fin-saarburg-gemini.jpg`.
+Conversion : `npm run images -- assets/sources/sequences/fin-saarburg-gemini.jpg assets/sequences/fin/saarburg --largeur 456 --hauteur 168 --cadre "0,340,2000" --total 200 --chaudes 60 --fixes "#eeeeff,#ffcc22,#ffe066,#e29e19" --vote 0`.
 
 ```text
 Une grande image peinte en pixel art 16 bits, dans le style des cinématiques d'introduction de l'Amiga 1200 de 1993. Cadrage cinémascope très large : tout l'essentiel (Peter avec son sapin sur le quai, la rivière, la grande maison et sa fenêtre ouverte avec le chat) tient dans la bande horizontale médiane de l'image, car le haut et le bas seront coupés pour former une bande 2,7:1.

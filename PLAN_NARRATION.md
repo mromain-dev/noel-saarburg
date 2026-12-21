@@ -116,7 +116,7 @@ Les lots d'une même ligne avancent en même temps.
 | 1 | **E1** (fait, 21 déc.) : ce plan, l'histoire, le storyboard, les lignes du chat, le brouillon de la seconde lettre. | **G1** (fait, 21 déc.) : le chat. Une planche de 12 poses (`assets/sequences/chat/`, 36 couleurs, ≤ 48 × 48). | **P1** : le moteur. Les plans, les couches, les fondus de palette, le texte, les dessins de remplacement. `SequenceScene`, `#sequence`. Tests. |
 | 2 | **E2** (fait, 21 déc.) : les deux intros courtes. Le minutage de `src/ouverture/musique.ts`, la musique (`src/music/noel.ts`), la bouteille (`src/bouteille/sequence.ts`). | **G2** (fait, 21 déc.) : S1, l'arrivée (`assets/sequences/arrivee/` : `oeil`, `chambre`, `poste`). | **P2** : S1 jouée par le moteur. `SCENES.chambre` la lance. Après elle : la route. |
 | 3 | **E3** (fait, 21 déc.) : les deux lignes du poste retouchées. La lueur au bout des étapes. | **G3** (fait, 21 déc.) : les retours S4, S5, S6 (`assets/sequences/retours/` : `etangs`, `plaine`, `evasion`, sans le chat). | **P3** : les retours. Le passage lance la séquence à la place du regard ; le fondu des couleurs de `regard.ts` y entre comme un effet. |
-| 4 | **E4** (fait, 21 déc. : `src/fin/`, `LettreScene`, `#lettre` ; elle joue déjà la fin, avant le générique) : la seconde lettre (le texte de Mathieu est dans [docs/sequences.md](docs/sequences.md)), dans le moteur vectoriel (`src/bouteille/lettre.ts` sert de modèle). | **G4** (en partie, 21 déc. : `coeur`, `chambre-lumiere` et `mains` faits ; manque `fin/saarburg`, voir partie 11) : la fin, S8 (quatre images). | **P4** : la fin. `SCENES.fin` joue S8, puis le générique. Le dernier fragment dans la dernière image de chaque épreuve. |
+| 4 | **E4** (fait, 21 déc. : `src/fin/`, `LettreScene`, `#lettre` ; elle joue déjà la fin, avant le générique) : la seconde lettre (le texte de Mathieu est dans [docs/sequences.md](docs/sequences.md)), dans le moteur vectoriel (`src/bouteille/lettre.ts` sert de modèle). | **G4** (fait, 21 déc.) : la fin, S8 (`assets/sequences/fin/` : `coeur`, `chambre-lumiere`, `mains`, `saarburg`). | **P4** : la fin. `SCENES.fin` joue S8, puis le générique. Le dernier fragment dans la dernière image de chaque épreuve. |
 | 5 | **E5** : la recette de la narration. Jouer tout le fil, lire chaque ligne, les deux questions de la règle la plus importante. | **G5** : les retours S2, S3, S7 (après Noël, avec leurs épreuves). | **P5** : les retouches après la recette. |
 
 **La musique** : les séquences reprennent des airs qui existent. S1 : la boîte à musique de l'intro. Les retours : l'air de l'épreuve, qui s'éteint. S8 : « O Tannenbaum », puis le générique. Un air neuf pour S8 se décide après la recette.
@@ -170,30 +170,3 @@ Répondu le 21 décembre 2026 : les sept lignes du chat, les deux retouches du p
 
 - **Le « Depuis » de la seconde lettre** : gardé tel quel, sauf avis contraire. « Aujourd'hui » et « Depuis » ne sont pas du même jour.
 - **Le sapin** : pour qui Peter le porte-t-il ? Une piste : pour personne au début ; à la fin, il sait où le poser.
-
-## 11. Image manquante de G4 (quota bloqué le 21 décembre 2026)
-
-Le quota de génération d'images (`gemini-nano-banana-3`) a été dépassé après 8 images réussies sur 11 (délai annoncé : environ 2 h 27). `fin/chambre-lumiere` (AB9) et `fin/mains` (AB10) ont ensuite été reçues et converties le 21 décembre 2026. Sont déjà dans `main` : G1 (`chat/`), G2 (`arrivee/`), G3 (`retours/`), ainsi que `fin/coeur`, `fin/chambre-lumiere` et `fin/mains` de G4.
-
-Il reste **1 seule image** à générer pour terminer G4 (et pouvoir ensuite lancer le Temps 2, piste P). Son prompt est aussi reporté dans [docs/prompts-gemini.md](docs/prompts-gemini.md) (section AB11). **Note** : E4 (`src/fin/`, `LettreScene`, `#lettre`) ayant déjà été livré dans `main`, la piste P pourra réutiliser `src/fin/` au lieu de réécrire la seconde lettre.
-
-### `fin-saarburg-gemini.jpg` → `assets/sequences/fin/saarburg.png` (456 × 168)
-
-- Format : `16:9`
-- Images de référence à joindre : `assets/sources/marche-sarre-gemini.jpg`, `assets/sources/marche-pont-gemini.jpg`, `assets/sources/peter-poses-canva.png`
-- Conversion (ajuster `<y0>` selon le cadrage vertical de la source) :
-  ```sh
-  npm run images -- assets/sources/sequences/fin-saarburg-gemini.jpg assets/sequences/fin/saarburg --largeur 456 --hauteur 168 --cadre "0,<y0>,2000" --total 200 --chaudes 60 --fixes "#eeeeff,#ffcc22,#ffe066,#e29e19" --vote 0
-  ```
-- Prompt prêt à copier :
-  ```text
-  Une grande image peinte en pixel art 16 bits, dans le style des cinématiques d'introduction de l'Amiga 1200 de 1993. Cadrage cinémascope très large : tout l'essentiel (Peter avec son sapin sur le quai, la rivière, la grande maison et sa fenêtre ouverte avec le chat) tient dans la bande horizontale médiane de l'image, car le haut et le bas seront coupés pour former une bande 2,7:1.
-
-  Plan large cinéma lumineux et apaisant sur le quai enneigé de Saarburg (repris des deux premières images jointes : maisons à colombages d'Allemagne, muret de pierre, rivière Sarre qui coule au premier plan bas, pont de pierre et cascade étincelante au fond) AU MATIN CLAIR DE NOËL : ciel bleu pâle et or rose d'hiver, soleil bas doux qui fait scintiller la neige fraîche blanche (#eeeeff) sur les toits et le quai.
-
-  - Au premier plan à gauche sur le quai enneigé, Peter (exactement comme la troisième image jointe : manteau bleu nuit, bonnet bordeaux, écharpe verte, pantalon gris, bottes brunes) se relève et reprend son petit sapin de Noël saupoudré de neige sur l'épaule, de profil vers la droite, l'air serein.
-  - Sur la droite, bien visible dans la bande médiane, la grande maison à colombages en bois brun et crème : les volets de bois d'une grande fenêtre à l'étage sont GRANDS OUVERTS sur la lumière chaude intérieure, et un petit chat gris anthracite (pelage gris, plastron blanc, regard doux) est assis calmement sur le rebord enneigé de la fenêtre, tourné vers la rue.
-
-  Pixel art 16 bits peint richement, tramage ordonné Amiga 1200, couleurs éclatantes et fraîches du matin de Noël, aucun flou, aucun lissage, aucun texte, aucune lettre, aucun chiffre, aucune signature. Format paysage 16:9.
-  ```
-
