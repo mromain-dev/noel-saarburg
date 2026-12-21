@@ -1,4 +1,6 @@
-import { W } from '../config';
+import { H, W } from '../config';
+import { rgb } from '../gfx/palette';
+import { emballer } from '../gfx/tampon';
 import { CARREAUX, type Carreau, carreauxDesCotes, dansRect } from './carreaux';
 import { bruit } from './givre';
 
@@ -34,7 +36,8 @@ const TOUS: readonly Carreau[] = [...CARREAUX, ...carreauxDesCotes(W).map((c) =>
  */
 export function couleurDeLaVitreDuDehors(x: number, y: number): string {
   const xm = LARGEUR_DE_LA_FENETRE - 1 - x;
-  const c = TOUS.find((k) => dansRect(k, xm, y));
+  let c: Carreau | null = null;
+  for (let k = 0; k < TOUS.length && !c; k++) if (dansRect(TOUS[k], xm, y)) c = TOUS[k];
   if (!c) {
     // Le bois : un fil plus clair sur le bord des montants, pour le relief.
     const bord = TOUS.some((k) => dansRect({ x: k.x - 1, y: k.y - 1, w: k.w + 2, h: k.h + 2 }, xm, y));
@@ -47,4 +50,17 @@ export function couleurDeLaVitreDuDehors(x: number, y: number): string {
   const milieu = 1 - Math.min(1, marge / (Math.min(c.w, c.h) / 2));
   if (v < 0.5 + 0.25 * milieu) return C.givre;
   return v < 0.88 ? C.lueur : C.lueurVive;
+}
+
+let vitre: Int32Array | null = null;
+
+/** La fenêtre vue du dehors sur tout l'écran (W × H), un pixel de 32 bits chacun : elle ne bouge pas, calculée une fois pour la montée et la fenêtre. */
+export function vitreDuDehors(): Int32Array {
+  if (vitre) return vitre;
+  const mots = new Map<string, number>();
+  const octets = new Uint8Array(0);
+  for (const hex of Object.values(C)) mots.set(hex, emballer(rgb(hex), octets));
+  vitre = new Int32Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) vitre[y * W + x] = mots.get(couleurDeLaVitreDuDehors(x - DECALAGE_DE_LA_FENETRE, y)) ?? 0;
+  return vitre;
 }

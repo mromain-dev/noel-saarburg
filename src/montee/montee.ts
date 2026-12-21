@@ -4,7 +4,7 @@ import type { EcranAnime } from '../gfx/cycle';
 import { bayer, rgb } from '../gfx/palette';
 import { couleurDuCiel, ETOILES } from '../marche/decor';
 import { bruit } from '../ouverture/givre';
-import { DECALAGE_DE_LA_FENETRE, couleurDeLaVitreDuDehors } from '../ouverture/vitreDehors';
+import { vitreDuDehors } from '../ouverture/vitreDehors';
 
 /**
  * La caméra monte (storyboard, plan 3) : le porteur a levé les yeux ; la caméra monte le long d'une haute façade
@@ -47,13 +47,10 @@ const FLOCONS = Array.from({ length: 40 }, (_, i) => ({ x: Math.floor(bruit(i, 5
 export class RenduDeLaMontee {
   private readonly neige = rgb('#eeeeff');
   private readonly etoile = rgb('#ccccff');
-  private readonly vitre: [number, number, number][];
+  /** La fenêtre vue du dehors ne bouge pas : calculée une fois, un pixel de 32 bits chacun. */
+  private readonly vitre = vitreDuDehors();
 
-  constructor(readonly facade: EcranAnime) {
-    // La fenêtre vue du dehors ne bouge pas : calculée une fois.
-    this.vitre = [];
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) this.vitre.push(rgb(couleurDeLaVitreDuDehors(x - DECALAGE_DE_LA_FENETRE, y)));
-  }
+  constructor(readonly facade: EcranAnime) {}
 
   dessiner(t: number, sortie: Uint8ClampedArray | Uint8Array): void {
     const poser = (x: number, y: number, c: readonly number[]) => {
@@ -90,6 +87,13 @@ export class RenduDeLaMontee {
     // Puis la fenêtre vue du dehors emplit l'écran, en tramage.
     const part = fonduVersLaVitre(t);
     if (part <= 0) return;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (bayer(x, y) < part) poser(x, y, this.vitre[y * W + x]);
+    const { vitre } = this;
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        if (bayer(x, y) >= part) continue;
+        const v = vitre[y * W + x];
+        if (s32) s32[y * W + x] = v;
+        else poser(x, y, [v & 255, (v >> 8) & 255, (v >> 16) & 255]);
+      }
   }
 }

@@ -7,6 +7,7 @@ import { estCouleurAmiga } from '../src/gfx/palette';
 import { EcranAnime, indexer } from '../src/gfx/cycle';
 import { CARREAUX, CARREAU_CENTRAL, dansRect } from '../src/ouverture/carreaux';
 import { CIEL_COPPER, ZONE_CASCADE, ZONE_SAPIN, copperDeLaFenetre, cyclesDeLaFenetre } from '../src/ouverture/cycles';
+import { GivreDuCarreau } from '../src/ouverture/givreDuCarreau';
 import { BORD, GIVRE, GIVRE_BLANC, GIVRE_BLEU, GIVRE_CLAIR, SANS, distanceAuCoin, etatGivre, niveauGivre } from '../src/ouverture/givre';
 import { Neige, pixelLibre } from '../src/ouverture/neige';
 import { HAUTEUR_PORTEUR, LARGEUR_PORTEUR, TRAJET, etatDuPorteur, pixelsDuPorteur } from '../src/ouverture/porteur';
@@ -99,6 +100,31 @@ describe('le givre', () => {
     expect(distanceAuCoin(c, centre.x, centre.y)).toBeGreaterThan(0.95);
     expect(etatGivre(c, centre.x, centre.y, 0.5)).toBe(SANS);
     expect([GIVRE, BORD]).toContain(etatGivre(c, c.x + 1, c.y + 1, 0.5));
+  });
+
+  it('se pose d’après ses tables, à la règle : rien sur le verre dégagé, une frange toujours pleine, un givre qui laisse voir', () => {
+    for (const c of [CARREAUX[0], CARREAUX[8]]) {
+      const givre = new GivreDuCarreau(c);
+      for (const niveau of [0, 0.2, 0.5, 0.85, 1]) {
+        const image = new Int32Array(320 * H);
+        givre.poser(image, 320, niveau, { t: 3, force: 0 }, null);
+        let translucides = 0;
+        let givres = 0;
+        for (let y = 0; y < H; y++)
+          for (let x = 0; x < 320; x++) {
+            const pose = image[y * 320 + x] !== 0;
+            const etat = dansRect(c, x, y) ? etatGivre(c, x, y, niveau) : SANS;
+            if (etat === SANS) expect(pose).toBe(false);
+            else if (etat === BORD) expect(pose).toBe(true);
+            else {
+              givres++;
+              if (!pose) translucides++;
+            }
+          }
+        if (niveau >= 0.5) expect(givres).toBeGreaterThan(200);
+        if (niveau === 0.5) expect(translucides / givres).toBeGreaterThan(0.1);
+      }
+    }
   });
 
   it('quitte les carreaux dans leur ordre', () => {

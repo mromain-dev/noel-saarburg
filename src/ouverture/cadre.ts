@@ -1,5 +1,5 @@
 import { H } from '../config';
-import { CARREAUX, type Carreau, carreauxDesCotes, dansRect } from './carreaux';
+import { CARREAUX, type Carreau, carreauxDesCotes } from './carreaux';
 import { bruit } from './givre';
 
 /**
@@ -20,23 +20,13 @@ export const COULEURS_CADRE = {
 
 const C = COULEURS_CADRE;
 
-/** Distance (en pixels, jusqu'à 3) au carreau le plus proche dans une direction donnée, ou 0 si aucun. */
-function carreauA(carreaux: readonly Carreau[], x: number, y: number, dx: number, dy: number): number {
-  for (let k = 1; k <= 3; k++) if (carreaux.some((c) => dansRect(c, x + dx * k, y + dy * k))) return k;
-  return 0;
-}
-
-/** La couleur du bois au pixel (x, y), ou null sur un carreau (là, on voit la vue). */
-export function couleurDuCadre(x: number, y: number, carreaux: readonly Carreau[] = CARREAUX): string | null {
-  if (carreaux.some((c) => dansRect(c, x, y))) return null;
+/** La couleur du bois au pixel (x, y), ou null sur un carreau (là, on voit la vue). `verre` : ce pixel est-il sur un carreau ? */
+function couleurDuCadre(x: number, y: number, verre: (x: number, y: number) => boolean): string | null {
+  if (verre(x, y)) return null;
   // Le bord qui touche un carreau : la lumière de la pièce prend le haut et la gauche du verre, l'ombre le bas et la droite.
-  const dessous = carreauA(carreaux, x, y, 0, 1);
-  const droite = carreauA(carreaux, x, y, 1, 0);
-  const dessus = carreauA(carreaux, x, y, 0, -1);
-  const gauche = carreauA(carreaux, x, y, -1, 0);
-  if (dessous === 1 || droite === 1) return C.ombre;
-  if (dessus === 1 || gauche === 1) return C.eclat;
-  if (dessus === 2 || gauche === 2) return C.boisClair;
+  if (verre(x, y + 1) || verre(x + 1, y)) return C.ombre;
+  if (verre(x, y - 1) || verre(x - 1, y)) return C.eclat;
+  if (verre(x, y - 2) || verre(x - 2, y)) return C.boisClair;
   // Le fil du bois, vertical, avec quelques nœuds.
   const fil = bruit(x, Math.floor(y / 6)) + bruit(x >> 1, Math.floor(y / 17)) * 0.6;
   if (fil > 1.25) return C.boisClair;
@@ -52,7 +42,11 @@ export function cadreDeLaFenetre(largeur = 320): (string | null)[] {
     ox === 0
       ? CARREAUX
       : [...carreauxDesCotes(largeur), ...CARREAUX.map((c) => ({ ...c, x: c.x + ox }))];
+  // Le verre d'abord, carreau par carreau : chaque pixel de bois n'a plus qu'à regarder ses voisins.
+  const masque = new Uint8Array(largeur * H);
+  for (const c of carreaux) for (let y = c.y; y < c.y + c.h; y++) masque.fill(1, y * largeur + c.x, y * largeur + c.x + c.w);
+  const verre = (x: number, y: number) => x >= 0 && x < largeur && y >= 0 && y < H && masque[y * largeur + x] === 1;
   const out: (string | null)[] = [];
-  for (let y = 0; y < H; y++) for (let x = 0; x < largeur; x++) out.push(couleurDuCadre(x, y, carreaux));
+  for (let y = 0; y < H; y++) for (let x = 0; x < largeur; x++) out.push(couleurDuCadre(x, y, verre));
   return out;
 }
