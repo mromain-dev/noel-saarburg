@@ -115,7 +115,7 @@ Les lots d'une même ligne avancent en même temps.
 | 1 | **E1** (fait, 21 déc.) : ce plan, l'histoire, le storyboard, les lignes du chat, le brouillon de la seconde lettre. | **G1** : le chat. Une planche de poses (assis, œil ouvert, tête tournée, queue, cœur vide, cœur plein), sur magenta, palette de la chambre. | **P1** : le moteur. Les plans, les couches, les fondus de palette, le texte, les dessins de remplacement. `SequenceScene`, `#sequence`. Tests. |
 | 2 | **E2** : les deux intros courtes. Le minutage de `src/ouverture/musique.ts`, la musique (`src/music/noel.ts`), la bouteille (`src/bouteille/sequence.ts`). | **G2** : S1, l'arrivée (trois images). | **P2** : S1 jouée par le moteur. `SCENES.chambre` la lance. Après elle : la route. |
 | 3 | **E3** : les lignes du poste retouchées, si Mathieu le demande. La lueur au bout des étapes. | **G3** : les retours S4, S5, S6 (une image chacun, le chat devant le jouet). | **P3** : les retours. Le passage lance la séquence à la place du regard ; le fondu des couleurs de `regard.ts` y entre comme un effet. |
-| 4 | **E4** : la seconde lettre, avec le texte de Mathieu, dans le moteur vectoriel (`src/bouteille/lettre.ts` sert de modèle). | **G4** : la fin, S8 (quatre images). | **P4** : la fin. `SCENES.fin` joue S8, puis le générique. Le dernier fragment dans la dernière image de chaque épreuve. |
+| 4 | **E4** : la seconde lettre (le texte de Mathieu est dans [docs/sequences.md](docs/sequences.md)), dans le moteur vectoriel (`src/bouteille/lettre.ts` sert de modèle). | **G4** : la fin, S8 (quatre images). | **P4** : la fin. `SCENES.fin` joue S8, puis le générique. Le dernier fragment dans la dernière image de chaque épreuve. |
 | 5 | **E5** : la recette de la narration. Jouer tout le fil, lire chaque ligne, les deux questions de la règle la plus importante. | **G5** : les retours S2, S3, S7 (après Noël, avec leurs épreuves). | **P5** : les retouches après la recette. |
 
 **La musique** : les séquences reprennent des airs qui existent. S1 : la boîte à musique de l'intro. Les retours : l'air de l'épreuve, qui s'éteint. S8 : « O Tannenbaum », puis le générique. Un air neuf pour S8 se décide après la recette.
@@ -162,7 +162,6 @@ Un lot qui déborde le 24 passe en janvier, sans rien casser.
 
 ## 10. Questions pour Mathieu
 
-- **La seconde lettre** : le brouillon est dans [docs/sequences.md](docs/sequences.md). Le texte final est le tien.
 - **Les lignes du chat** : sept sont proposées. Lesquelles gardes-tu ?
 - **L'intro courte** : trois coups de minuit au lieu de douze, d'accord ?
 - **Peter, à la fin** : reprend-il son sapin à Saarburg, après la lettre ? Le storyboard le propose en dernier plan.

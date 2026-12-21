@@ -127,22 +127,25 @@ Pour Noël : S4, S5, S6.
 
 Puis le générique.
 
-### La seconde lettre (brouillon, à écrire par Mathieu)
+### La seconde lettre (texte de Mathieu, 21 décembre 2026)
 
-La même feuille, la même date, la même main d'enfant. La signature a coulé, comme la première fois : le nom ne se lit pas.
+La même feuille, la même date, la même main d'enfant. Elle est adressée à son chat. La signature a coulé, comme la première fois : le nom ne se lit pas.
 
 > Jeudi 25 décembre 1986
 >
-> À qui trouvera cette bouteille,
+> Coucou Minou,
 >
-> Aujourd'hui, papa et maman sont venus dans ma chambre.
-> Ils m'ont demandé pardon de m'avoir grondé si fort. Ils étaient tout désolés.
+> Aujourd'hui j'ai eu très peur. Papa et maman ont crié très fort.
+> Après ils sont revenus et ils se sont excusés.
 > *(dessin : trois bonshommes qui se tiennent par la main)*
-> Papa a dit : « On va manger une glace en ville ? »
+> Ça m'a fait plaisir, ils m'ont même emmené manger une glace, c'était chouette.
 > *(dessin : une glace à trois boules, et le chat)*
-> J'ai dit oui. J'emmène mon chat.
+> Depuis ils ont l'air plus gentils ensemble, je crois que ça va aller mieux maintenant.
 
-C'est la seule page du jeu qui dit les choses. Elle ne les explique pas : elle les raconte, avec les mots d'un enfant.
+- Le texte ne se retouche pas sans Mathieu. Les deux dessins et leur place sont proposés.
+- « Minou » est le seul nom que le jeu donne au chat, et seulement ici. Dans les séquences, il n'a pas de nom.
+- C'est la seule page du jeu qui dit les choses. Elle ne les explique pas : elle les raconte, avec les mots d'un enfant.
+- Dans le plan 3 de S8, les vieux mots s'effacent d'abord : « À qui trouvera cette bouteille » devient « Coucou Minou ».
 
 ## Les images à faire
 
