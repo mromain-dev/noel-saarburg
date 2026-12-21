@@ -8,7 +8,7 @@ Cette page sert à tout agent qui travaille sur le jeu (Claude, Antigravity, Gem
 
 ## En bref
 
-- **Phaser** (4.2.1) charge les images, met l'image finale à l'écran, écoute le clavier et le doigt, et passe d'un écran à l'autre. C'est tout.
+- **Phaser** (4.2.1) charge les images, met l'image finale à l'écran, écoute le clavier et le doigt, et passe d'un écran à l'autre. C'est tout. Depuis le 21 décembre 2026, il pose l'image avec son rendu « canvas », sans WebGL (voir « La plomberie », plus bas).
 - **Notre moteur** calcule chaque pixel de l'image, fait avancer la logique, joue la musique et lit les commandes.
 - **Tout est testé sans Phaser.** Les tests dessinent les images et rejouent les parties dans Node.
 
@@ -18,7 +18,7 @@ Chaque écran suit le même patron. Exemple le plus simple : `src/scenes/GuruSce
 
 1. **La logique vit à part**, sans Phaser, dans son dossier (`src/guru/`, `src/ville/`, `src/route/`…). Elle tient en deux choses : un état (des données simples) et une fonction qui le fait avancer d'un pas.
 2. **L'écran Phaser** (`src/scenes/`) crée un canvas de 456 × 256 et le donne à Phaser comme texture (`textures.addCanvas`). Il n'y a qu'une seule image à l'écran.
-3. **À chaque image de l'écran**, l'horloge `PasFixe` fait avancer la logique par pas de 1/50 de seconde. Puis le rendu écrit les pixels dans le canvas.
+3. **À chaque image de l'écran**, l'horloge `PasFixe` fait avancer la logique par pas de 1/50 de seconde. Puis le rendu écrit les pixels dans le canvas, **seulement si l'image a changé** : la cadence (`Cadence`, `src/core/cadence.ts`) le décide.
 4. **Les commandes** (clavier, manette, doigt) sont lues à chaque pas et ramenées à une liste d'actions. La logique ne voit que ces actions.
 
 La conséquence est importante : **les mêmes entrées donnent toujours la même partie**. Une partie se rejoue dans un test, image par image.
@@ -31,6 +31,7 @@ La conséquence est importante : **les mêmes entrées donnent toujours la même
 |---|---|---|
 | Taille et rythme | `src/config.ts` | `W` × `H` = 456 × 256 (le 320 × 256 de l'Amiga élargi au 16/9), le pas `PAS` de 1/50 s, `COULEURS_MAX` (256 par ligne), `COULEURS_DECOR` (200). |
 | Horloge | `src/core/pasFixe.ts` | Fait avancer la logique par pas fixes, quelle que soit la fréquence de l'écran (60, 120, 144 Hz). |
+| Cadence | `src/core/cadence.ts` | Décide s'il faut redessiner. Un écran ne se redessine que si un pas a été joué : sur un écran à 120 Hz, plus d'une image sur deux aurait été la même. Un écran qui glisse entre deux pas (`new Cadence(true)` : la ville, la route, les étangs, la plaine, le vol) se redessine aussi entre deux pas, s'il en a le temps. |
 | Hasard | `src/core/hasard.ts` | Un générateur à graine (xorshift 32 bits). La même graine rend la même suite. Jamais `Math.random` dans la logique. |
 | Agrandissement | `src/core/cadrage.ts`, `src/core/cadre.ts` | Agrandit l'image par un nombre entier : des pixels nets, tous de la même taille. Quand la manette à l'écran est montrée, la pose dans les bandes de chaque côté de l'image si elles font 100 pixels au moins, sinon dessous (téléphone debout, tablette), sinon par-dessus le jeu ; l'image ne rapetisse jamais, écran couché. Les calculs sont dans `cadre.ts`, testés. |
 | Premier écran | `src/core/depart.ts` | Lit la fin de l'adresse (`#ville`, `#route`, `#guru`…) pour ouvrir un écran directement. |
@@ -42,6 +43,7 @@ La conséquence est importante : **les mêmes entrées donnent toujours la même
 | Palette | `palette.ts` | Couleurs de l'Amiga 1200 (AGA) : 16 millions de teintes, 256 au plus par ligne pour le pixel art. |
 | Copper | `copper.ts` | Change une couleur d'une ligne à l'autre : ciels en dégradé, eau. |
 | Cycle de couleurs | `cycle.ts` | Fait tourner quelques couleurs : l'eau coule, les lumières clignotent, sans redessiner l'image. |
+| Écrire vite | `tampon.ts` | Un pixel écrit d'un coup (32 bits) au lieu de quatre octets, à l'image près : la vue de l'image par mots (`vue32`), une palette emballée (`emballerLesTeintes`), une teinte emballée (`emballer`). |
 | Lutins | `lutin.ts` | Les images qui bougent (personnages, objets), posées par leurs points nommés (les pieds, la main, le goulot). |
 | Police | `font.ts`, `glyphs.ts` | Une police en pixels 5 × 7, avec les accents du français. |
 | Contrat des effets | `effets.ts` | Tout effet calculé se dessine en deux couches (derrière et devant les personnages), avec un hasard à graine. |
@@ -91,6 +93,23 @@ Les partitions sont dans `src/music/`. `npm run musique` les écrit en `.mod` da
 ### La chaîne d'images (`scripts/`)
 
 Les images de départ (Gemini, Canva) passent par nos scripts. Ils les réduisent en 320 × 256 ou 456 × 256, choisissent la palette, avivent les couleurs, détourent le fond magenta, relèvent les points des lutins et calent les cartes de relief. Les commandes sont listées dans [CLAUDE.md](../CLAUDE.md).
+
+## La plomberie : de nos pixels à l'écran
+
+Chaque écran calcule son image dans un tableau de pixels (`ImageData`, 456 × 256), la pose dans son canvas (`putImageData`), et Phaser pose ce canvas à l'écran. Le navigateur l'agrandit, sans lissage.
+
+- **Sans WebGL** (`type: Phaser.CANVAS`, `src/main.ts`, depuis le 21 décembre 2026). Avec WebGL, l'image était envoyée à la carte graphique à chaque fois (`texImage2D`), et les 547 images du jeu au chargement. Dans le navigateur de mesure, cela coûtait 4 ms par image sur PC ; sans WebGL, 0,8 ms, et le chargement est deux fois plus court. L'image montrée est, pixel pour pixel, celle que le moteur calcule. `?webgl` dans l'adresse remet l'ancien rendu, pour comparer sur un vrai appareil.
+- **Une image par pas, pas par image de l'écran** : la cadence (plus haut).
+
+## Écrire une boucle qui va vite
+
+Trouvé par l'audit du 21 décembre 2026 ([recette.md](recette.md)), en regardant ce que le navigateur fait de notre code (`--js-flags=--trace-opt --trace-deopt`).
+
+- **Une grande boucle se découpe en une fonction par ligne.** Une fonction appelée une seule fois par image, avec deux boucles l'une dans l'autre sur tous les pixels, n'est jamais tout à fait compilée par le navigateur : il la reprend en cours de boucle, puis la quitte à la fin de la boucle, des centaines de fois. Entre-temps, elle tourne sans optimisation et emballe chaque nombre à virgule : la lumière de la ville jetait ainsi 180 Mo par seconde. La même boucle dans une fonction appelée une fois par ligne (`eclairerLaLigne`, `couleursDeLaLigne`) est compilée vite, pour de bon.
+- **Lire un pixel de 32 bits avec signe** (`Int32Array`, pas `Uint32Array`) : un pixel opaque lu sans signe dépasse deux milliards, et le navigateur l'emballe tant que la fonction n'est pas tout à fait compilée.
+- **Garder ce qui ne change pas.** La ville garde sa vue tant que l'œil ne bouge pas (`RenduDeLaVille`, « la vue gardée ») ; un test compare l'image gardée à l'image refaite, octet pour octet (`tests/ville-vue-gardee.test.ts`).
+- **Ne pas parcourir l'écran pour dessiner un disque** : seulement le carré qui l'entoure.
+- **Lire une image par nombres**, jamais par chaînes « #rrggbb » fabriquées pour chaque pixel (`indexer`).
 
 ## Les quatre règles que le moteur garantit
 

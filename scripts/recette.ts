@@ -150,8 +150,9 @@ function couleursParLigne(png: PNG): number {
   return plus;
 }
 
-async function mesurer(page: Page, ecran: string, appareil: string): Promise<void> {
-  const nom = `${appareil}-${String(mesures.filter((x) => x.appareil === appareil).length + 1).padStart(2, '0')}-${ecran.replace(/[^a-z0-9-]+/gi, '_')}.png`;
+/** `titre` : le nom de la mesure, quand elle ne porte que sur un moment de l'écran (la lettre, dans la bouteille). */
+async function mesurer(page: Page, ecran: string, appareil: string, titre = ecran): Promise<void> {
+  const nom = `${appareil}-${String(mesures.filter((x) => x.appareil === appareil).length + 1).padStart(2, '0')}-${titre.replace(/[^a-z0-9-]+/gi, '_')}.png`;
   const image = await page.locator('canvas').first().screenshot({ path: `${SORTIE}/${nom}` });
   await page.evaluate(() => {
     const m = (window as unknown as Record<string, any>).__recette;
@@ -171,7 +172,7 @@ async function mesurer(page: Page, ecran: string, appareil: string): Promise<voi
   });
   const tries = [...calculs].sort((a, b) => a - b);
   const mesure: Mesure = {
-    ecran,
+    ecran: titre,
     appareil,
     moyenne: tries.reduce((a, b) => a + b, 0) / Math.max(1, tries.length),
     p95: tries[Math.floor(tries.length * 0.95)] ?? 0,
@@ -182,7 +183,7 @@ async function mesurer(page: Page, ecran: string, appareil: string): Promise<voi
   };
   mesures.push(mesure);
   console.log(
-    `  ${ecran.padEnd(28)} ${mesure.moyenne.toFixed(1).padStart(5)} ms  (95 % : ${mesure.p95.toFixed(1)}, pire : ${mesure.pire.toFixed(1)})  ${ips.toFixed(0)} images/s  ${mesure.couleurs} couleurs`,
+    `  ${titre.padEnd(28)} ${mesure.moyenne.toFixed(1).padStart(5)} ms  (95 % : ${mesure.p95.toFixed(1)}, pire : ${mesure.pire.toFixed(1)})  ${ips.toFixed(0)} images/s  ${mesure.couleurs} couleurs`,
   );
 }
 
@@ -230,6 +231,14 @@ async function jouer(adresse: string, appareil: string): Promise<void> {
     await page.waitForTimeout(ecran.startsWith('passage') && ecran.includes('→ route') ? 2200 : 1500);
     if ((await page.evaluate(ecranEnCours)) !== ecran) continue;
     await mesurer(page, ecran, appareil);
+    // La bouteille : sa lettre, trois plans plus loin, est le moment le plus long de l'intro (et fut le plus lent du jeu).
+    if (ecran === 'bouteille') {
+      for (let k = 0; k < 3; k++) {
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(700);
+      }
+      if ((await page.evaluate(ecranEnCours)) === ecran) await mesurer(page, ecran, appareil, 'bouteille, la lettre');
+    }
     if (ecran === 'menu' && vus.has('generique')) break;
     // Le finir : un appui par seconde, ou l'état de l'épreuve posé à la fin.
     const debut = Date.now();
@@ -275,6 +284,8 @@ const { adresse, serveur } = lancerLeServeur();
 mkdirSync(SORTIE, { recursive: true });
 try {
   if (serveur) await new Promise((r) => setTimeout(r, 3000));
+  // Le port déjà pris, le serveur ne part pas : la recette mesurerait alors, sans le dire, le jeu d'un autre dossier.
+  if (serveur && serveur.exitCode !== null) throw new Error('Le port 4173 est pris : un autre serveur y tourne. L’arrêter, ou donner une adresse (--adresse).');
   for (const appareil of appareils) await jouer(adresse, appareil);
 } finally {
   serveur?.kill();
