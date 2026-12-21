@@ -9,6 +9,7 @@ Pour composer : [docs/composer.md](../docs/composer.md) (méthode, sons déjà j
 | Fichier | Morceau | Où | Tempo |
 | --- | --- | --- | --- |
 | `sapin-de-saarburg.mod` | Sapin de Saarburg : « O Tannenbaum » (air traditionnel, domaine public), en fa majeur, 3/4 : l'intro plan par plan (1 min 48), puis la boucle de l'écran titre (36 s) | Intro (marche, montée, fenêtre), écran titre, séquence de la bouteille | 80 BPM |
+| `sapin-de-saarburg-court.mod` | L'intro courte du premier lancement : seize mesures de « Sapin de Saarburg » recopiées bout à bout (36 s, `TRANCHES` dans `src/ouverture/musique.ts`), puis la même boucle de l'écran titre | Intro courte, écran titre | 80 BPM |
 | `infinite-mega-stars.mod` | Le thème du studio Infinite Mega Stars, en fa lydien : le jingle du logo, puis la version longue en boucle (environ 2 min 10) | Séquence titre du studio (`titre.html`) | 105 BPM |
 | `infinite-mega-stars-jingle.mod` | Le jingle seul (18 s), puis le silence | Logo du studio au début des futurs jeux | 105 BPM |
 | `infinite-mega-stars-noel.mod` | Le jingle arrangé pour This Old Dream (24 s) : la fanfare, puis le début de « O Tannenbaum » à la flûte de Pan, puis le silence | Logo du studio au début de This Old Dream | 105 BPM |

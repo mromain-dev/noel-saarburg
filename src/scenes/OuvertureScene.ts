@@ -6,7 +6,7 @@ import { PasFixe } from '../core/pasFixe';
 import { partir } from './partir';
 import { pollPads } from '../input/gamepad';
 import type { RenduDeLaFenetre } from '../ouverture/rendu';
-import { CLOCHES, DEBUTS, MORCEAU_DE_L_INTRO, tempsRecale } from '../ouverture/musique';
+import { CLOCHES, COUPS_COURTS, DEBUTS, MESURE, MORCEAU_COURT, MORCEAU_DE_L_INTRO, tempsDeLIntro } from '../ouverture/musique';
 import { COUPS, FIN_INTRO, coupsSonnes, ecritureDuTitre, instantDuCoup } from '../ouverture/sequence';
 import { debutsDesLettres } from '../ouverture/titre';
 import { construireLaFenetre } from './fenetre';
@@ -28,6 +28,8 @@ export class OuvertureScene extends Phaser.Scene {
   t = 0;
   private coups = 0;
   private lettres = 0;
+  /** L'intro courte du premier lancement : trois coups de minuit, les deux premiers et le douzième. */
+  private courte = true;
   private padAvant = true;
   private rendu!: RenduDeLaFenetre;
   private surcouche!: Phaser.Textures.CanvasTexture;
@@ -40,6 +42,7 @@ export class OuvertureScene extends Phaser.Scene {
 
   create(): void {
     this.horloge = new PasFixe(PAS);
+    this.courte = this.registry.get('introEntiere') !== true;
     this.t = 0;
     this.coups = 0;
     this.lettres = 0;
@@ -75,7 +78,7 @@ export class OuvertureScene extends Phaser.Scene {
   }
 
   private pas(): void {
-    this.t = tempsRecale(this.t + PAS, musique.positionDe(MORCEAU_DE_L_INTRO), DEBUTS.fenetre);
+    this.t = tempsDeLIntro(this.t + PAS, musique.positionDe(this.courte ? MORCEAU_COURT : MORCEAU_DE_L_INTRO), DEBUTS.fenetre, this.courte);
     this.rendu.pas();
     const pad = pollPads();
     const appui = pad.south || pad.east || pad.start;
@@ -88,7 +91,7 @@ export class OuvertureScene extends Phaser.Scene {
     while (this.coups < coupsSonnes(this.t)) {
       this.coups++;
       if (this.t - instantDuCoup(this.coups) > 0.5) continue;
-      if (this.coups === 1) musique.attenuer(c.attenuation, c.duree);
+      if (this.coups === 1) musique.attenuer(c.attenuation, this.courte ? COUPS_COURTS * MESURE + 1.5 : c.duree);
       audio.son('cloche', c.vitesse, this.coups === COUPS ? c.dernier : c.volume);
     }
     // Un petit crissement de doigt sur la vitre à chaque lettre du titre.

@@ -41,6 +41,49 @@ export const ORDRE_DU_MENU = ((RENDEZ_VOUS.menu - 1) * LIGNES_PAR_MESURE) / LIGN
 export const DEBUT_DU_MENU = tempsDeLaMesure(RENDEZ_VOUS.menu);
 
 /**
+ * L'intro courte (PLAN_NARRATION.md, docs/sequences.md) : au premier lancement, l'intro ne garde que quelques tranches
+ * de l'intro entière. « REVOIR L'INTRO » la joue en entier. La même table fait la musique courte (src/music/noel.ts,
+ * qui recopie ces mesures) et l'image (les écrans sautent les coupes). Chaque tranche : de la mesure `a` à la mesure `b`, comprises.
+ *
+ *   mesures 14 à 18   la marche, du quai au pont ; le porteur lève les yeux ;
+ *   mesures 21 et 22  la fin de la montée, la vitre vue du dehors ;
+ *   mesures 28 et 29  le garçon apparaît ;
+ *   mesures 33 et 34  les deux premiers coups de minuit : il sourit, il s'efface ;
+ *   mesures 44 à 48   le douzième coup, le givre illuminé, le calme, le titre.
+ *
+ * Seize mesures : trois motifs de 64 lignes tout juste, 36 secondes. La boucle de l'écran titre suit.
+ * Les accords s'enchaînent d'une tranche à l'autre : do vers fa (29 → 33), ré mineur, ré, sol, do, fa (34 → 44 → 48).
+ */
+export const MORCEAU_COURT = 'sapin-de-saarburg-court.mod';
+export const TRANCHES: readonly (readonly [number, number])[] = [[14, 18], [21, 22], [28, 29], [33, 34], [44, 48]];
+const MESURES_COURTES = TRANCHES.reduce((n, [a, b]) => n + b - a + 1, 0);
+/** La boucle de l'écran titre, dans le morceau court. */
+export const ORDRE_DU_MENU_COURT = (MESURES_COURTES * LIGNES_PAR_MESURE) / LIGNES_PAR_MOTIF;
+export const DEBUT_DU_MENU_COURT = MESURES_COURTES * MESURE;
+/** Les coups de minuit de l'intro courte : la musique ne baisse que le temps de trois mesures. */
+export const COUPS_COURTS = 3;
+
+/** Un temps du morceau court, en secondes, rendu dans le temps de l'intro entière. Après les tranches : l'écran titre. */
+export function versLEntiere(court: number): number {
+  let debut = 0;
+  for (const [a, b] of TRANCHES) {
+    const duree = (b - a + 1) * MESURE;
+    if (court < debut + duree) return tempsDeLaMesure(a) + Math.max(0, court - debut);
+    debut += duree;
+  }
+  return DEBUT_DU_MENU + (court - debut);
+}
+
+/** Un temps de l'intro entière, poussé hors des coupes : lui-même s'il est gardé, sinon le début de la tranche suivante. */
+export function sauterLesCoupes(t: number): number {
+  for (const [a, b] of TRANCHES) {
+    if (t < tempsDeLaMesure(a)) return tempsDeLaMesure(a);
+    if (t < tempsDeLaMesure(b + 1)) return t;
+  }
+  return Math.max(t, DEBUT_DU_MENU);
+}
+
+/**
  * Les cloches de l'intro : l'enregistrement d'une cloche d'église (ré 3), lu à la vitesse `vitesse` (la hauteur).
  * Pendant qu'elles sonnent, la musique baisse à `attenuation` (0 à 1) pendant `duree` secondes.
  * La cloche de la fonderie sonne si bémol (quatre demi-tons sous ré) : l'accord de la musique à ce moment-là.
@@ -60,4 +103,15 @@ export function tempsRecale(t: number, position: number | null, debut: number): 
   if (position === null) return t;
   const cible = position - debut;
   return Math.abs(cible - t) > 0.06 ? cible : t;
+}
+
+/**
+ * Le temps d'un écran de l'intro, entière ou courte. `t` : le temps de l'écran, déjà avancé d'un pas.
+ * Entière : recalé sur la musique. Courte : la musique courte mène, traduite dans le temps de l'intro entière ;
+ * sans musique, l'écran saute lui-même les coupes.
+ */
+export function tempsDeLIntro(t: number, position: number | null, debut: number, courte: boolean): number {
+  if (!courte) return tempsRecale(t, position, debut);
+  if (position !== null) return tempsRecale(t, versLEntiere(position), debut);
+  return sauterLesCoupes(debut + t) - debut;
 }

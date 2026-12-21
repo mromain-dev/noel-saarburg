@@ -68,31 +68,32 @@ Deux retouches, acceptées par Mathieu le 21 décembre 2026, pour que le poste p
 | L'arrivée de chaque étape (neuve) | rien | « Là-bas ! Ça brille ! » |
 | Avant l'évasion | « C'est toi, en bas ? Je vois tes phares. Monte ! » | inchangée : les phares sont déjà une lumière qui vient. |
 
-Elles restent à écrire dans le code (lot E3).
+Écrites dans le code le 21 décembre 2026 (`src/route/voix.ts`). « Là-bas ! Ça brille ! » se dit à 300 mètres du bout des étapes 1 à 4 ; à la cinquième, c'est la grande maison. Le mot « chat » ne se hache jamais.
 
-## L'intro courte, avant le menu (45 secondes)
+## L'intro courte, avant le menu (55 secondes) : faite le 21 décembre 2026
 
-Aujourd'hui : deux minutes ([storyboard.md](storyboard.md)). L'intro entière reste dans « REVOIR L'INTRO ». Aucune image neuve.
-
-| Plan | Durée | Contenu | Ce qui est coupé |
-| --- | --- | --- | --- |
-| 1. Le studio | 6 s | Le logo, la fanfare. | Le rappel de « O Tannenbaum ». |
-| 2. La marche | 15 s | Du quai au pont. Peter lève les yeux. | L'arrêt devant la fonderie, le début de la rue. |
-| 3. La fenêtre | 14 s | La fin de la montée, l'enfant, sa main dans le givre. | L'étoile filante, les fumées. |
-| 4. Minuit | 10 s | Trois coups (choisi par Mathieu le 21 décembre 2026), le givre s'illumine, le titre. | Neuf coups. |
-
-La musique de l'intro suit l'image plan par plan (`src/ouverture/musique.ts`) : il lui faut une version courte, faite des mêmes phrases.
-
-## La bouteille courte, avant la ville (30 secondes)
-
-Aujourd'hui : quatre plans et la lettre entière ([bouteille.md](bouteille.md)). Aucune image neuve.
+Avant : 2 minutes 12 ([storyboard.md](storyboard.md)). L'intro entière reste dans « REVOIR L'INTRO », et repasse quand personne ne touche à rien. Aucune image neuve.
 
 | Plan | Durée | Contenu | Ce qui est coupé |
 | --- | --- | --- | --- |
-| 1. La bouteille | 8 s | Elle flotte sous le quai ; Peter la tient. | Le sapin posé, la descente au bord de l'eau. |
-| 2. La lettre | 22 s | La date. « Au secours ! Des ombres méchantes m'ont enlevé. » Le dessin des ombres. « Par ma fenêtre, je vois une cascade. » Le dessin de la fenêtre. « Venez me chercher, s'il vous plaît ! » | Le chalet, la bouteille : ils se relisent dans l'inventaire. |
+| 1. Le studio | 18 s | Le logo, lettre à lettre, et la fanfare. | Le rappel de « O Tannenbaum » (6 s). |
+| 2. La marche | 11 s | Du quai au pont. Peter lève les yeux. | Le début de la rue, l'arrêt devant la fonderie et sa cloche. |
+| 3. La montée | 5 s | La fin de la montée, la vitre vue du dehors. | Le bas de la façade. |
+| 4. La fenêtre | 5 s | Le garçon apparaît. | Le givre qui fond, le porteur sur le pont, l'étoile filante. |
+| 5. Minuit | 16 s | Deux coups : il sourit et s'efface. Le troisième : le givre illuminé. Le calme, le titre. | Neuf coups. |
 
-Un appui fait défiler plus vite, comme aujourd'hui.
+- **Le studio fait 18 secondes, pas 6** : ses lettres tombent sur les temps de sa fanfare. La raccourcir demande de la récrire.
+- **Comment c'est fait** : l'intro courte est un montage de l'intro entière. Une seule table, `TRANCHES` (`src/ouverture/musique.ts`), dit les mesures gardées. La musique courte les recopie (`music/sapin-de-saarburg-court.mod`) ; les écrans sautent les mêmes coupes. Seize mesures, 36 secondes.
+- **Les coupes tombent sur des débuts de mesure**, et les accords s'enchaînent. Le troisième coup est le douzième de l'intro entière : le plus fort.
+- **À écouter par Mathieu** : `npm run ecoute -- music/sapin-de-saarburg-court.mod 40 2.25`. Aucune mesure ne creuse ; l'oreille doit juger les coupes.
+
+## La bouteille resserrée, avant la ville (58 secondes) : faite le 21 décembre 2026
+
+Avant : 83 secondes ([bouteille.md](bouteille.md)). Aucune image neuve.
+
+- **Les quatre plans restent**, plus serrés : la bouteille arrive en 4 secondes, la main la prend, la lettre se lit plus vite.
+- **Le texte de la lettre reste entier.** Le chalet et le grand-père comptent pour la fin : l'enfant s'imaginait avec lui. Trente secondes auraient demandé de les couper.
+- Un appui passe au plan ou au paragraphe suivant, comme avant.
 
 ## S1. L'arrivée (après la ville, 25 secondes)
 

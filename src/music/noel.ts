@@ -4,7 +4,7 @@ import { disquette } from '../audio/mod/disquettes.ts';
 import { echantillon } from '../audio/mod/echantillons.ts';
 import { souffle, variant } from '../audio/mod/instruments.ts';
 import { sotb } from '../audio/mod/sotb.ts';
-import { LIGNES_PAR_MESURE, LIGNES_PAR_MOTIF, ORDRE_DU_MENU, RENDEZ_VOUS, TEMPO } from '../ouverture/musique.ts';
+import { LIGNES_PAR_MESURE, LIGNES_PAR_MOTIF, ORDRE_DU_MENU, ORDRE_DU_MENU_COURT, RENDEZ_VOUS, TEMPO, TRANCHES } from '../ouverture/musique.ts';
 
 /**
  * « Sapin de Saarburg » : l'air traditionnel « O Tannenbaum » (domaine public), arrangé pour l'intro
@@ -116,7 +116,11 @@ const VOLUMES = { flute: 40, harpe: 56, boite: 44, cloche: 20, choeur: 48, corde
 /** Les timbales sonnent do dièse sur C-2 : on écrit le demi-ton du dessous (do : B-1, sol : F#2). */
 const TIMBALE = { do: 'B-1', sol: 'F#2' };
 
-export function sapinDeSaarburg(): ModSong {
+/**
+ * `tranches` : pour l'intro courte, les mesures gardées (src/ouverture/musique.ts, `TRANCHES`). La partition s'écrit
+ * en entier, puis ces mesures sont recopiées bout à bout, et la boucle de l'écran titre à leur suite.
+ */
+export function sapinDeSaarburg(tranches?: readonly (readonly [number, number])[]): ModSong {
   const s = new SongBuilder(TITRE);
   const ins = {
     // Sa boucle se prend avant le vibrato enregistré : la partition décide seule du vibrato.
@@ -413,10 +417,31 @@ export function sapinDeSaarburg(): ModSong {
   commande(L(T), 0xe, 0x01);
   commande(L(T), 0xf, TEMPO);
 
+  if (tranches) {
+    const lignes = motifs.flatMap((p) => p.cells);
+    const copie = (de: number, a: number) => lignes.slice(de, a).map((l) => l.map((c) => ({ ...c })));
+    const courtes: typeof lignes = [];
+    tranches.forEach(([a, b], i) => {
+      const bloc = copie(L(a), L(b + 1));
+      // À une coupe, une voie sans note nouvelle se tait : la note d'avant la coupe ne traîne pas sur un autre accord.
+      if (i > 0) for (const c of bloc[0]) if (!c.period) Object.assign(c, { effect: 0xc, param: 0 });
+      courtes.push(...bloc);
+    });
+    if (courtes.length !== ORDRE_DU_MENU_COURT * LIGNES_PAR_MOTIF) throw new Error(`L'intro courte fait ${courtes.length} lignes : pas un nombre entier de motifs.`);
+    // Le filtre de l'Amiga, éteint dès que possible (la première ligne garde une voie libre pour le tempo).
+    const libre = courtes.slice(1, LIGNES_PAR_MESURE).flat().find((c) => !c.effect && !c.param);
+    if (libre) Object.assign(libre, { effect: 0xe, param: 0x01 });
+    courtes.push(...copie(L(T), lignes.length));
+    for (let l = 0; l < courtes.length; l += LIGNES_PAR_MOTIF) s.patterns.push(courtes.slice(l, l + LIGNES_PAR_MOTIF));
+    return s.sequence(s.patterns.map((_, i) => i), ORDRE_DU_MENU_COURT, TEMPO).build();
+  }
   s.patterns.push(...motifs.map((p) => p.cells));
   const ordre = motifs.map((_, i) => i);
   return s.sequence(ordre, ORDRE_DU_MENU, TEMPO).build();
 }
+
+/** L'intro courte, pour le premier lancement : les mêmes phrases, en trente-six secondes. */
+export const sapinDeSaarburgCourt = (): ModSong => sapinDeSaarburg(TRANCHES);
 
 /** Durée de l'intro et de la boucle de l'écran titre, en secondes. */
 export function dureesDuMorceau(): { intro: number; boucle: number } {
