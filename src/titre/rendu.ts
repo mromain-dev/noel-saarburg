@@ -1,3 +1,4 @@
+import { emballer, emballerLesTeintes, vue32 } from '../gfx/tampon';
 import { H, W } from '../config';
 import type { Rgb } from '../gfx/copper';
 import { type ImageIndexee, TRANSPARENT } from '../gfx/cycle';
@@ -79,7 +80,27 @@ export class RenduDuTitre {
     const visible = attente ? 0.3 : Math.min(1, Math.max(0, (t - 1.2) / 2.5));
     const neb = this.nebuleuse;
     const decalage = Math.round((neb.largeur - W) / 2 + Math.sin(t * 0.06) * 40);
-    for (let y = 0; y < H; y++) {
+    const s32 = vue32(sortie);
+    if (s32) {
+      // Le chemin rapide : un pixel écrit d'un coup (src/gfx/tampon.ts), à l'image près.
+      const fond = emballer(FOND, sortie);
+      const t32 = emballerLesTeintes(this.teintesNebuleuse, sortie);
+      const { registres, largeur: nl, hauteur: nh } = neb;
+      for (let y = 0; y < H; y++) {
+        const sy = y - choc.y;
+        const o = y * W;
+        if (sy < 0 || sy >= nh || visible <= 0) {
+          s32.fill(fond, o, o + W);
+          continue;
+        }
+        const ligne = sy * nl + decalage - choc.x;
+        for (let x = 0; x < W; x++) {
+          const sx = x + decalage - choc.x;
+          s32[o + x] = sx >= 0 && sx < nl && bayer(x, y) < visible ? t32[registres[ligne + x]] : fond;
+        }
+      }
+    }
+    for (let y = s32 ? H : 0; y < H; y++) {
       const sy = y - choc.y;
       for (let x = 0; x < W; x++) {
         const sx = x + decalage - choc.x;

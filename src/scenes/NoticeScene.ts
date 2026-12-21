@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { H, PAS, W } from '../config';
+import { Cadence } from '../core/cadence';
 import { PasFixe } from '../core/pasFixe';
 import { padActive, pollPads } from '../input/gamepad';
 import { joueAuDoigt } from '../input/manetteAEcranPage';
@@ -26,6 +27,8 @@ const TOUCHES_DE_L_APPUI: readonly string[] = ['Enter', 'NumpadEnter', 'Space'];
  */
 export class NoticeScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
+  /** Ne redessine que si un pas a été joué (src/core/cadence.ts). */
+  private cadence = new Cadence();
   etat: EtatDeLaNotice = noticeNeuve();
   halte: Halte = 'ville';
   facon: Facon = 'clavier';
@@ -58,6 +61,7 @@ export class NoticeScene extends Phaser.Scene {
       return;
     }
     this.horloge = new PasFixe(PAS);
+    this.cadence = new Cadence();
     this.etat = noticeNeuve();
     this.appui = false;
     // Un bouton encore tenu en arrivant ne compte qu'une fois relâché.
@@ -100,8 +104,8 @@ export class NoticeScene extends Phaser.Scene {
 
   update(_time: number, delta: number): void {
     if (!this.notice) return;
-    this.horloge.avancer(delta / 1000, () => this.pas());
-    this.dessiner();
+    const pas = this.horloge.avancer(delta / 1000, () => this.pas());
+    this.cadence.image(pas, delta, () => this.dessiner());
   }
 
   /** Le joueur change de main : les touches montrées suivent. */
