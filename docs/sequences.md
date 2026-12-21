@@ -68,7 +68,7 @@ Deux retouches, acceptées par Mathieu le 21 décembre 2026, pour que le poste p
 | L'arrivée de chaque étape (neuve) | rien | « Là-bas ! Ça brille ! » |
 | Avant l'évasion | « C'est toi, en bas ? Je vois tes phares. Monte ! » | inchangée : les phares sont déjà une lumière qui vient. |
 
-Écrites dans le code le 21 décembre 2026 (`src/route/voix.ts`). « Là-bas ! Ça brille ! » se dit à 300 mètres du bout des étapes 1 à 4 ; à la cinquième, c'est la grande maison. Le mot « chat » ne se hache jamais.
+Écrites dans le code le 21 décembre 2026 (`src/route/voix.ts`). « Là-bas ! Ça brille ! » se dit à 300 mètres du bout des étapes 1 à 4 ; à la cinquième, c'est la grande maison. Le mot « chat » ne se hache jamais. La lueur se voit aussi (le même jour) : un halo doré au-dessus de la route, au bout des étapes 1 à 4, à partir de 600 mètres (`LUEUR_DU_BOUT`, `src/route/rendu.ts`).
 
 ## L'intro courte, avant le menu (55 secondes) : faite le 21 décembre 2026
 
@@ -157,6 +157,15 @@ La même feuille, la même date, la même main d'enfant. Elle est adressée à s
 - Le texte ne se retouche pas sans Mathieu. Les deux dessins et leur place sont proposés.
 - « Minou » est le seul nom que le jeu donne au chat, et seulement ici. Dans les séquences, il n'a pas de nom.
 - C'est la seule page du jeu qui dit les choses. Elle ne les explique pas : elle les raconte, avec les mots d'un enfant.
+
+**Programmée le 21 décembre 2026** (`src/fin/`, `LettreScene`, adresse terminée par `#lettre`). Elle joue déjà la fin du jeu, seule, avant le générique : le jeu a une fin même si le reste de S8 n'est pas prêt.
+
+- Elle sort du blanc. La feuille de la bouteille, ses premiers mots. Ils pâlissent et s'effacent ; la date reste.
+- Les nouveaux mots s'écrivent lettre à lettre, en quatre arrêts. Un dessin se trace après le deuxième et le troisième : la famille main dans la main, puis la glace, lui et le chat.
+- Derrière la feuille, la nuit bleue devient un matin doré, pendant toute la lettre.
+- À la fin, les mains baissent la feuille, tout devient lumière, puis le générique. Elle dure 57 secondes ; un appui finit ce qui s'écrit, puis passe à l'arrêt suivant.
+- Sous elle : la boîte à musique de l'écran titre, « O Tannenbaum », doucement.
+- **Pour le lot P4** : la fin entière (S8) reprend cet écran comme son troisième plan. Elle lance `lettre` après le plan 2, et la lettre mène au plan 4 au lieu du générique.
 - Dans le plan 3 de S8, les vieux mots s'effacent d'abord : « À qui trouvera cette bouteille » devient « Coucou Minou ».
 
 ## Les images à faire

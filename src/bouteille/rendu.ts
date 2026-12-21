@@ -74,7 +74,8 @@ const GOUTTE = rgb('#bfe0ff');
 const NEIGE = rgb('#eeeeff');
 const NOIR: Rgb = [0, 0, 0];
 
-const COULEURS_FEUILLE = {
+/** Les couleurs de la feuille de cahier ; la seconde lettre (src/fin/) les reprend. */
+export const COULEURS_FEUILLE = {
   papier: rgb('#f3ecd6'),
   fibre: rgb('#e8dfc4'),
   bord: rgb('#cfc3a2'),

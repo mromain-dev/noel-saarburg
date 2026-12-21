@@ -22,8 +22,9 @@ export const SCENES: Readonly<Record<Halte, string | null>> = {
   'route-5': 'route',
   evasion: 'evasion',
   parc: null,
-  // Tant que la fin entière n'existe pas (FinScene, PLAN_NOEL.md, N6) : son dernier plan, le générique, qui ramène à l'écran titre.
-  fin: 'generique',
+  // La fin : la seconde lettre (src/fin/, docs/sequences.md « S8 », plan 3), qui mène au générique, qui ramène à l'écran titre.
+  // La séquence entière de la fin (PLAN_NARRATION.md, lot P4) la reprendra comme son troisième plan.
+  fin: 'lettre',
 };
 
 /** Cette halte a-t-elle son écran ? */

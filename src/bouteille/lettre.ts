@@ -98,25 +98,25 @@ export const hautDeLigne = (n: number) => FEUILLE.haut + n * FEUILLE.interligne;
 // Les dessins de l'enfant, aux crayons de couleur. Chacun dans une boîte d'environ 170 × 54 pixels.
 // Comme un enfant : le contour d'abord, puis le coloriage en gribouillis, objet par objet.
 
-const VERT = '#2e8b3e';
-const VERT_CLAIR = '#62b04e';
-const BRUN = '#8a5a2b';
-const ROUGE = '#c8372d';
-const JAUNE = '#e2a81c';
-const GRIS = '#555566';
-const GRIS_CLAIR = '#9a9aa8';
-const NOIR = '#242428';
-const BLEU = '#3a6fd0';
-const BLEU_CLAIR = '#7fb2ea';
-const BLEU_NUIT = '#2b3a8a';
-const CHEVEUX_ENFANT = '#b0803e';
+export const VERT = '#2e8b3e';
+export const VERT_CLAIR = '#62b04e';
+export const BRUN = '#8a5a2b';
+export const ROUGE = '#c8372d';
+export const JAUNE = '#e2a81c';
+export const GRIS = '#555566';
+export const GRIS_CLAIR = '#9a9aa8';
+export const NOIR = '#242428';
+export const BLEU = '#3a6fd0';
+export const BLEU_CLAIR = '#7fb2ea';
+export const BLEU_NUIT = '#2b3a8a';
+export const CHEVEUX_ENFANT = '#b0803e';
 
 /** Un trait de crayon, épais de deux pixels. */
-const trait = (couleur: string, ...points: Point[]): Trait => ({ couleur, points, epaisseur: 2 });
+export const trait = (couleur: string, ...points: Point[]): Trait => ({ couleur, points, epaisseur: 2 });
 /** Un trait fin, pour les petits détails (un visage, une larme). */
-const fin = (couleur: string, ...points: Point[]): Trait => ({ couleur, points, epaisseur: 1 });
+export const fin = (couleur: string, ...points: Point[]): Trait => ({ couleur, points, epaisseur: 1 });
 /** Un contour fermé. */
-const contour = (couleur: string, points: Point[]): Trait => trait(couleur, ...points, points[0]);
+export const contour = (couleur: string, points: Point[]): Trait => trait(couleur, ...points, points[0]);
 
 /**
  * Le coloriage d'un enfant : un gribouillis en zigzag qui remplit une forme, ligne après ligne, en aller-retour.
@@ -149,10 +149,10 @@ export function gribouiller(couleur: string, points: readonly Point[], pas = 2):
 }
 
 /** Une forme coloriée : son contour, puis son gribouillis. */
-const colorie = (couleur: string, points: Point[], remplissage = couleur, pas = 2): Trait[] => [contour(couleur, points), gribouiller(remplissage, points, pas)];
+export const colorie = (couleur: string, points: Point[], remplissage = couleur, pas = 2): Trait[] => [contour(couleur, points), gribouiller(remplissage, points, pas)];
 
 /** Une forme coloriée en appuyant fort, d'un crayon épais : pleine, sans le blanc du papier entre les traits (les ombres, la nuit). */
-const plein = (couleur: string, points: Point[]): Trait[] => {
+export const plein = (couleur: string, points: Point[]): Trait[] => {
   // Le va-et-vient du gribouillis, mis à plat : chaque passage reste sur sa ligne de pixels, sans en sauter une moitié.
   const g = gribouiller(couleur, points, 1);
   return [contour(couleur, points), { ...g, epaisseur: 2, points: g.points.map((p, i): Point => (i % 2 ? [p[0], g.points[i - 1][1]] : p)) }];
@@ -167,7 +167,7 @@ function sapinDEnfant(cx: number, bas: number, h: number): Trait[] {
 }
 
 /** Un bonhomme en bâtons : la tête ronde, le corps, les bras, les jambes. */
-function bonhomme(couleur: string, cx: number, pieds: number, taille: number, bras: [Point, Point]): Trait[] {
+export function bonhomme(couleur: string, cx: number, pieds: number, taille: number, bras: [Point, Point]): Trait[] {
   const r = taille * 0.16;
   const cou = pieds - taille + r * 2;
   const hanche = pieds - taille * 0.38;
