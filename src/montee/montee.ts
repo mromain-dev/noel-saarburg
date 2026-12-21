@@ -1,3 +1,4 @@
+import { emballer, vue32 } from '../gfx/tampon';
 import { H, W } from '../config';
 import type { EcranAnime } from '../gfx/cycle';
 import { bayer, rgb } from '../gfx/palette';
@@ -64,9 +65,11 @@ export class RenduDeLaMontee {
       sortie[o + 3] = 255;
     };
     // Le ciel de la nuit, par le copper, et quelques étoiles.
+    const s32 = vue32(sortie);
     for (let y = 0; y < H; y++) {
       const c = couleurDuCiel(y, 1);
-      for (let x = 0; x < W; x++) poser(x, y, c);
+      if (s32) s32.fill(emballer(c, sortie), y * W, (y + 1) * W);
+      else for (let x = 0; x < W; x++) poser(x, y, c);
     }
     for (const e of ETOILES) poser(e.x, e.y, this.etoile);
     // La façade, qui descend quand la caméra monte (centrée si plus étroite que l'écran).

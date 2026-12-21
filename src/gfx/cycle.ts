@@ -1,6 +1,6 @@
 import type { Copper, Rgb } from './copper';
 import { bayer, rgb } from './palette';
-import { emballerLesTeintes, vue32 } from './tampon';
+import { emballer, emballerLesTeintes, vue32 } from './tampon';
 
 /**
  * Le cycle de couleurs, la vieille astuce de l'Amiga : on fait tourner quelques couleurs de la palette,
@@ -33,9 +33,18 @@ const hex = (r: number, g: number, b: number) => `#${[r, g, b].map((v) => v.toSt
  */
 export function indexer(rgba: ArrayLike<number>, largeur: number, hauteur: number, palette: readonly string[], strict = true): ImageIndexee {
   if (palette.length >= TRANSPARENT) throw new Error('Palette trop longue.');
-  const numero = new Map(palette.map((c, i) => [c, i]));
+  // Le registre de chaque teinte, la teinte en nombre (0xrrggbb) : une chaîne « #rrggbb » fabriquée pour chaque pixel
+  // coûtait une demi-seconde à l'entrée de la ville. Une teinte de la palette écrite autrement qu'en minuscules
+  // (« #RRGGBB ») ne se retrouvait pas par son nom : elle ne s'inscrit pas ici non plus, et se cherche au plus proche, comme avant.
+  const numero = new Map<number, number>();
+  palette.forEach((c, i) => {
+    if (/^#[0-9a-f]{6}$/.test(c)) numero.set(Number.parseInt(c.slice(1), 16), i);
+  });
   const teintes = palette.map(rgb);
   const registres = new Uint8Array(largeur * hauteur);
+  // La teinte du pixel d'avant et son registre : les aplats se suivent.
+  let derniere = -1;
+  let registreDeLaDerniere = 0;
   for (let i = 0; i < largeur * hauteur; i++) {
     if (rgba[i * 4 + 3] < 128) {
       registres[i] = TRANSPARENT;
@@ -44,7 +53,12 @@ export function indexer(rgba: ArrayLike<number>, largeur: number, hauteur: numbe
     const r = rgba[i * 4];
     const g = rgba[i * 4 + 1];
     const b = rgba[i * 4 + 2];
-    let n = numero.get(hex(r, g, b));
+    const cle = (r << 16) | (g << 8) | b;
+    if (cle === derniere) {
+      registres[i] = registreDeLaDerniere;
+      continue;
+    }
+    let n = numero.get(cle);
     if (n === undefined) {
       if (strict) throw new Error(`Couleur hors palette : ${hex(r, g, b)} (pixel ${i % largeur}, ${Math.floor(i / largeur)}).`);
       let meilleur = Infinity;
@@ -55,9 +69,11 @@ export function indexer(rgba: ArrayLike<number>, largeur: number, hauteur: numbe
           n = k;
         }
       });
+      numero.set(cle, n!);
     }
     registres[i] = n!;
-    numero.set(hex(r, g, b), n!);
+    derniere = cle;
+    registreDeLaDerniere = n!;
   }
   return { largeur, hauteur, registres, palette };
 }
@@ -83,6 +99,7 @@ export interface Cycle {
 }
 
 const modulo = (a: number, n: number) => ((a % n) + n) % n;
+const NOIR = [0, 0, 0] as const;
 
 /** Un écran indexé, avec ses cycles de couleurs et, au besoin, son copper. */
 export class EcranAnime {
@@ -95,6 +112,9 @@ export class EcranAnime {
   private readonly teintes: Rgb[];
   /** Où en est chaque cycle, refait à chaque image (rien de jeté). */
   private readonly pasDesCycles: Int32Array;
+  /** La palette de l'image en pixels de 32 bits (le registre transparent : noir), et celle d'une ligne sous le copper. */
+  private readonly paletteEmballee = new Uint32Array(256);
+  private readonly paletteDeLaLigne = new Uint32Array(256);
 
   /** La palette de l'image, suivie des couleurs de rampe qui y manquaient. */
   readonly paletteEtendue: readonly string[];
@@ -122,13 +142,19 @@ export class EcranAnime {
     this.paletteEtendue = etendue;
     this.pasDesCycles = new Int32Array(cycles.length);
     this.teintes = etendue.map(rgb);
+    // La place de départ de chaque registre dans chaque cycle, cherchée une fois par registre (et non à chaque pixel).
     const departs = cycles.map((c) => {
       const f = c.couleurs;
-      const cache = new Map<number, number | undefined>();
+      /** 0 : pas encore cherché ; 1 : une place ; 2 : aucune. */
+      const cherche = new Uint8Array(TRANSPARENT);
+      const places = new Float64Array(TRANSPARENT);
       return (reg: number): number | undefined => {
-        if (typeof f !== 'function') return f[palette[reg]];
-        if (!cache.has(reg)) cache.set(reg, f(...this.teintes[reg]));
-        return cache.get(reg);
+        if (cherche[reg] === 0) {
+          const trouve = typeof f !== 'function' ? f[palette[reg]] : f(...this.teintes[reg]);
+          cherche[reg] = trouve === undefined ? 2 : 1;
+          if (trouve !== undefined) places[reg] = trouve;
+        }
+        return cherche[reg] === 1 ? places[reg] : undefined;
       };
     });
     this.cycleDuPixel = new Int8Array(largeur * hauteur).fill(-1);
@@ -285,6 +311,46 @@ export class EcranAnime {
   /** Écrit l'écran au temps t dans un tampon RGBA opaque : registres, cycles, puis copper. */
   rendre(t: number, sortie: Uint8ClampedArray | Uint8Array, copper?: Copper): void {
     const { largeur, hauteur, registres } = this.image;
+    const s32 = vue32(sortie);
+    if (s32) {
+      // Le chemin rapide : la palette de la ligne (celle de l'image, puis ce que le copper y change) emballée une fois,
+      // et un pixel écrit d'un coup (src/gfx/tampon.ts), à l'image près.
+      const noir = emballer(NOIR, sortie);
+      const t32 = emballerLesTeintes(this.teintes, sortie);
+      // La table rendue sert à tout le monde : la palette de l'image en est recopiée, pour y poser les teintes du copper.
+      const base = this.paletteEmballee;
+      base.set(t32.subarray(0, this.teintes.length));
+      base[TRANSPARENT] = noir;
+      const ligne = this.paletteDeLaLigne;
+      const pasDesCycles = this.pasDesCycles;
+      for (let k = 0; k < this.cycles.length; k++) pasDesCycles[k] = Math.floor(t * this.cycles[k].vitesse);
+      const { cycleDuPixel, phase, rampes } = this;
+      const sansCycle = this.cycles.length === 0;
+      for (let y = 0; y < hauteur; y++) {
+        const changes = copper?.(y);
+        let p32 = base;
+        if (changes && changes.size > 0) {
+          ligne.set(base);
+          for (const [reg, c] of changes) if (reg >= 0 && reg < TRANSPARENT) ligne[reg] = emballer(c, sortie);
+          p32 = ligne;
+        }
+        const debut = y * largeur;
+        if (sansCycle) {
+          for (let i = debut; i < debut + largeur; i++) s32[i] = p32[registres[i]];
+          continue;
+        }
+        for (let i = debut; i < debut + largeur; i++) {
+          const k = cycleDuPixel[i];
+          let reg = registres[i];
+          if (k >= 0) {
+            const r = rampes[k];
+            reg = r[modulo(phase[i] + pasDesCycles[k], r.length)];
+          }
+          s32[i] = p32[reg];
+        }
+      }
+      return;
+    }
     const pas = this.cycles.map((c) => Math.floor(t * c.vitesse));
     for (let y = 0; y < hauteur; y++) {
       const changes = copper?.(y);

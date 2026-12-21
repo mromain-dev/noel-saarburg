@@ -1,3 +1,4 @@
+import { vue32 } from '../gfx/tampon';
 import { H, PAS, W } from '../config';
 import { generateur } from '../core/hasard';
 import { type Mains, RenduDeLaSecondeLettre } from '../fin/rendu';
@@ -11,6 +12,9 @@ import { grisDe } from '../passage/regard';
 import { type EtatDeSequence, decalageCouche, decouperLignes, fonduDuPlan, ligneActive, planEnCours, poseDuLutin } from './moteur';
 import { imageDeRemplacement, imageDepuisCapture, lutinChatDeRemplacement } from './remplacement';
 import { BANDE_DEFAUT, COULEURS_TEXTE, type CycleDePlan, type EffetDePlan, type Plan } from './types';
+
+/** Un pixel noir et opaque, en 32 bits (les octets : rouge, vert, bleu, puis l'opacité). */
+const NOIR_OPAQUE = 0xff000000;
 
 /**
  * Le rendu d'une séquence en pixels (456 × 256), sans Phaser.
@@ -330,8 +334,12 @@ export class RenduDeSequence {
     this.sortieActive = sortie;
 
     // 1. Fond noir opaque partout (et couleur de la bande si aucune couche).
-    sortie.fill(0);
-    for (let i = 3; i < sortie.length; i += 4) sortie[i] = 255;
+    const s32 = vue32(sortie);
+    if (s32) s32.fill(NOIR_OPAQUE);
+    else {
+      sortie.fill(0);
+      for (let i = 3; i < sortie.length; i += 4) sortie[i] = 255;
+    }
     if (plan.couches.length === 0 && plan.fond) {
       ecrireCouleurFondue(rgb(plan.fond), fondu.type, fondu.force, this.cTmp);
       for (let y = this.bandeCourante.haut; y < this.bandeCourante.bas; y++) {
@@ -407,25 +415,13 @@ export class RenduDeSequence {
     }
 
     // 6. Nettoyage strict des bandes noires.
-    for (let y = 0; y < this.bandeCourante.haut; y++) {
-      let o = y * W * 4;
-      for (let x = 0; x < W; x++) {
-        sortie[o] = 0;
-        sortie[o + 1] = 0;
-        sortie[o + 2] = 0;
-        sortie[o + 3] = 255;
-        o += 4;
-      }
-    }
-    for (let y = this.bandeCourante.bas; y < H; y++) {
-      let o = y * W * 4;
-      for (let x = 0; x < W; x++) {
-        sortie[o] = 0;
-        sortie[o + 1] = 0;
-        sortie[o + 2] = 0;
-        sortie[o + 3] = 255;
-        o += 4;
-      }
+    if (s32) {
+      s32.fill(NOIR_OPAQUE, 0, Math.max(0, this.bandeCourante.haut) * W);
+      s32.fill(NOIR_OPAQUE, Math.min(H, this.bandeCourante.bas) * W, H * W);
+    } else {
+      for (let y = 0; y < this.bandeCourante.haut; y++) sortie.fill(0, y * W * 4, (y + 1) * W * 4);
+      for (let y = this.bandeCourante.bas; y < H; y++) sortie.fill(0, y * W * 4, (y + 1) * W * 4);
+      for (let i = 3; i < sortie.length; i += 4) sortie[i] = 255;
     }
 
     // 7. Texte en bas, dans le noir (une couleur propre au chat, une à l'enfant).
