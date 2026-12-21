@@ -76,16 +76,16 @@ Prompts complets dans [docs/prompts-gemini.md](docs/prompts-gemini.md), partie �
 | `ville-fondeur-yeux-fermes-gemini-16x9.jpg` | `assets/ville/yeux-fermes-fondeur.png` | 456 × 160 | reçue (19 décembre 2026, faite par Mathieu dans Gemini) ; convertie (`gros-plan-fondeur.palette.json`) ; dans le jeu (branche `16-9`) |
 | *(mise en page, sans IA)* | `assets/ville/interface-cadre.png` | 456 × 256 | redessinée avec `npm run interface` (19 décembre 2026) ; dans le jeu (branche `16-9`) |
 
-## Le bois de la fenêtre (21 décembre 2026)
+## Le nouvel écran titre (21 décembre 2026)
 
-Le brief complet : [PLAN_FENETRE.md](PLAN_FENETRE.md). Prompts dans [docs/prompts-gemini.md](docs/prompts-gemini.md), partie AA.
+Le brief complet : [PLAN_ECRAN_TITRE.md](PLAN_ECRAN_TITRE.md). Prompts dans [docs/prompts-gemini.md](docs/prompts-gemini.md), partie AA.
 
-> **Exception (chantier de la fenêtre) :** pour ce chantier seulement (branche `fenetre-bois`), l'agent convertit aussi les images et touche au code, sans fusionner dans `main`. Les images de `assets/sources/` ne sont jamais retouchées.
+> **Exception (chantier de l'écran titre) :** pour ce chantier seulement (branche `ecran-titre`), l'agent convertit aussi les images et touche au code, sans fusionner dans `main`. Les images de `assets/sources/` ne sont jamais retouchées.
 
 | N° | Fichier (dans `assets/sources/`) | Prompt | Image à joindre | État |
 | --- | --- | --- | --- | --- |
-| 25 | `fenetre-bois-gemini.jpg` | partie AA, AA1 | `ville-interface-cadre-gemini-16x9.jpg` | à faire |
-| 26 | `fenetre-ornements-gemini.jpg` | partie AA, AA2 | `fenetre-bois-gemini.jpg` | facultative, après la 25 : seulement si ses ornements se perdent à la réduction |
+| 25 | `ecran-titre-gemini.jpg` | partie AA, AA1 | `ville-interface-cadre-gemini-16x9.jpg`, puis `fenetre-vue-canva-16x9.jpg` | à faire |
+| 26 | `ecran-titre-logo-gemini.jpg` | partie AA, AA2 | `ecran-titre-gemini.jpg` | à faire, après la 25 |
 
 ## À venir
 

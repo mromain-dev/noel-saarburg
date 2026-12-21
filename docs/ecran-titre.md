@@ -96,4 +96,4 @@ L'écran « Insère la disquette 2 » entre deux mondes ([conception.md](concept
 
 - **Le juke-box** (menu pour réécouter les musiques, façon Turrican 2, prévu dans [conception.md](conception.md)) : sa place est sur cet écran. Pas fait : il n'y a que deux musiques. Autre place proposée le 2 décembre 2026 : le poste radio de la chambre ([hub.md](hub.md)).
 - **À l'œil** : la lisibilité du menu sur téléphone, le rouge du choix en cours.
-- **Le bois dans le style de la ville, la buée des coins, le menu refait** : chantier confié à Antigravity le 21 décembre 2026 ([PLAN_FENETRE.md](../PLAN_FENETRE.md)). Avant qu'il soit fusionné, cette page décrit l'écran d'aujourd'hui.
+- **Le nouvel écran titre** : une image peinte dans le style de la ville (la chambre, la fenêtre sculptée, la buée, la ville la nuit), un logo dessiné, le menu sur l'appui. L'intro ne change pas ; un fondu mène au nouvel écran. Chantier confié à Antigravity le 21 décembre 2026 ([PLAN_ECRAN_TITRE.md](../PLAN_ECRAN_TITRE.md)). Avant qu'il soit fusionné, cette page décrit l'écran d'aujourd'hui.
