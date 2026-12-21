@@ -175,7 +175,7 @@ Ce qui est réglé, et qu'on pourra changer après l'essai de B2 :
 - **Les veilles** : sept ombres environ à la première, dix à la deuxième, douze à la troisième (dont un grand). Un joueur de test qui réagit avec un peu de retard fait frémir la bulle quelques fois, sans jamais réveiller l'enfant.
 - **La mémoire** : un pas ne crée aucun objet. Les événements sont une liste fixe (`Evenements`) : vider un tableau par `length = 0` le fait recréer au pas suivant. Aucune petite fonction ne rend un nombre à virgule dans les boucles (le moteur l'emballerait à chaque appel). Mesuré : environ 2 octets par pas, reprises comprises. La mesure se refait avec `NODE_OPTIONS=--expose-gc npm test`.
 
-**Étape 2, l'écran dessiné par code : faite** (session B2, 10 décembre 2026). L'adresse : `#plaine` (Échap ramène à l'écran titre ; `?graine=42` donne une autre nuit).
+**Étape 2, l'écran dessiné par code : faite** (session B2, 10 décembre 2026). L'adresse : `#plaine` (Échap, P ou Start ouvrent la pause : CONTINUER ou ÉCRAN TITRE ; `?graine=42` donne une autre nuit).
 
 | Fichier | Ce qu'il fait |
 | --- | --- |
