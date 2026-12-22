@@ -23,7 +23,7 @@ import { CYCLES_DES_IMAGES, couleurDuCiel } from '../marche/decor';
 import { DIRECTIONS, type Direction, HAUTEUR, LARGEUR, PAS_DE, caseEn } from './carte';
 import { type Normales, brilleSeul, normalesDe, normalesDuRelief, renvoieUnReflet } from '../gfx/lumiere';
 import { RELIEF_DU_JEU, type ReglagesDuRelief, creux, demiEnfoncements, neigeDesRebords, neigeTombee } from '../gfx/relief';
-import { BRILLE, COUCHE_CIEL, COUCHE_EAU, CartesDeLumiere, COUCHE_FIXE, DEBOUT, FACE, FINI, LAMPES_FIXES, LUNE, NUIT, REFLET, SOL, TamponDeLumiere, eclairer } from './lumiere';
+import { BRILLE, COUCHE_CIEL, COUCHE_EAU, CartesDeLumiere, COUCHE_FIXE, DEBOUT, FACE, FINI, LAMPES_FIXES, LUNE, NUIT, REFLET, SANS_HALO, SOL, TamponDeLumiere, eclairer } from './lumiere';
 import { avanceeDuPas } from './deplacement';
 import { type EtatDeLaVille, VIE_MAX } from './etat';
 import { type Facades, SAPIN_DE_LA_PLACE, registreProche } from './facades';
@@ -260,7 +260,20 @@ export const LOINTAIN = {
   toits: { largeur: TOUR_DU_CIEL / 8, bas: HORIZON + 4, nuit: 0.25 },
 } as const;
 
-export class RenduDeLaVille {
+/** Ce que l'effet de la puce graphique lit de la vue que le processeur vient de peindre (src/gpu/ville/). */
+export interface VueDessinee {
+  /** Chaque pixel de la vue : ce qu'il est, sa profondeur. */
+  readonly tampon: TamponDeLumiere;
+  /** Les ombres de la ville ; null sans lumière. */
+  readonly cartes: CartesDeLumiere | null;
+  /** L'œil et le temps (en secondes) de la dernière vue peinte. */
+  readonly camera: Camera | null;
+  readonly temps: number;
+  /** Il change quand le tampon est refait : la vue gardée garde son numéro. */
+  readonly numeroDeLaVue: number;
+}
+
+export class RenduDeLaVille implements VueDessinee {
   private readonly teintes: Rgb[];
   private readonly c: Record<keyof typeof TEINTES_INTERFACE, Rgb>;
   /** Le ciel de chaque ligne de la vue, au-dessus de l'horizon. */
@@ -301,8 +314,16 @@ export class RenduDeLaVille {
   readonly enPiedRemplaces: Habitant[] = [];
 
   /** La lumière de la nuit : les ombres calculées une fois, et le tampon de la vue ; null sans lumière. */
-  private readonly cartes: CartesDeLumiere | null;
-  private readonly tampon: TamponDeLumiere;
+  readonly cartes: CartesDeLumiere | null;
+  readonly tampon: TamponDeLumiere;
+  /**
+   * La part de la neige que fait la puce graphique, de 0 à 1 : le processeur ne dessine que le reste, et plus du tout le halo
+   * dès qu'elle est là. À 0, le jeu d'avant, au pixel près.
+   */
+  partDeLaPuce = 0;
+  camera: Camera | null = null;
+  temps = 0;
+  numeroDeLaVue = 0;
   /** Le banc du relief (src/gfx/relief.ts) : tout éteint dans le jeu ; l'adresse « ?banc#ville » ouvre ses interrupteurs. */
   reglagesDuRelief: ReglagesDuRelief = { ...RELIEF_DU_JEU };
   /** Ce que fait chaque teinte sous la lumière : elle brille seule, elle renvoie un reflet (par jeu de teintes). */
@@ -592,6 +613,8 @@ export class RenduDeLaVille {
    * (l'œil, les réglages, ce qui vole), le tampon est encore bon : seuls le ciel et l'eau, qui bougent seuls, sont refaits.
    */
   private dessinerLaVue(cam: Camera, etat: EtatDeLaVille, t: number, sortie: Uint8ClampedArray | Uint8Array): void {
+    this.camera = cam;
+    this.temps = t;
     const R = this.reglagesDuRelief;
     const tombee = neigeTombee(R, t);
     const volants = this.volants(etat);
@@ -602,7 +625,7 @@ export class RenduDeLaVille {
       this.peuplerLeCiel(etat.direction, cam, t);
     } else this.refaireLaVue(cam, etat, t, R, tombee, volants);
     if (this.eauVue) this.peindreLEau(cam, t);
-    if (this.cartes) eclairer(this.tampon, this.cartes, cam, t, this.brouillard, sortie, W, VUE.x + this.decalageX, VUE.y, undefined, R, gardee);
+    if (this.cartes) eclairer(this.tampon, this.cartes, cam, t, this.brouillard, sortie, W, VUE.x + this.decalageX, VUE.y, this.partDeLaPuce > 0 ? SANS_HALO : undefined, R, gardee);
     else this.poserSansLumiere(sortie);
     this.poserLaNeigeProche(cam, t, sortie);
   }
@@ -610,6 +633,7 @@ export class RenduDeLaVille {
   /** Toute la vue, dans le tampon : l'œil a bougé, ou quelque chose a changé devant lui. */
   private refaireLaVue(cam: Camera, etat: EtatDeLaVille, t: number, R: Readonly<ReglagesDuRelief>, tombee: number, volants: readonly Volant[]): void {
     this.tampon.commencer();
+    this.numeroDeLaVue++;
     this.seuilDessous = Number.NEGATIVE_INFINITY;
     this.seuilDessus = Number.POSITIVE_INFINITY;
     this.eauVue = false;
@@ -1046,7 +1070,7 @@ export class RenduDeLaVille {
       if (x < largeur && this.panorama[e.y * TOUR_DU_CIEL + x + decalage] === -1) this.poserAuCiel(e.y * largeur + x, enUnMot(this.teintesEtoiles[(e.teinte + Math.floor(t * 2 + e.x)) % 3]));
     }
     const [loin, pale] = this.teintesDeLaNeige;
-    const n = this.neige.placer(cam, t, 0);
+    const n = this.neige.placer(cam, t, 0, 1 - this.partDeLaPuce);
     for (let k = 0; k < n; k++) {
       const x = this.neige.x[k];
       const y = this.neige.y[k];
@@ -1098,12 +1122,12 @@ export class RenduDeLaVille {
   private poserLaNeigeProche(cam: Camera, t: number, sortie: Uint8ClampedArray | Uint8Array): void {
     const [, pale, claire, blanche] = this.teintesDeLaNeige;
     const { x, y, trait } = this.neige;
-    let n = this.neige.placer(cam, t, 1);
+    let n = this.neige.placer(cam, t, 1, 1 - this.partDeLaPuce);
     for (let k = 0; k < n; k++) {
       this.point(sortie, x[k], y[k], blanche);
       if (trait[k]) this.point(sortie, x[k] - Math.sign(trait[k]), y[k], pale);
     }
-    n = this.neige.placer(cam, t, 2);
+    n = this.neige.placer(cam, t, 2, 1 - this.partDeLaPuce);
     for (let k = 0; k < n; k++) {
       const cote = Math.sign(trait[k]);
       for (let p = 1; p <= Math.abs(trait[k]); p++) {

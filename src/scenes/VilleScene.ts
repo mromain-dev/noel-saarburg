@@ -17,11 +17,14 @@ import { avancer } from '../ville/deplacement';
 import { reprendre } from '../ville/combat';
 import { type EtatDeLaVille, etatDeDepart } from '../ville/etat';
 import { Facades, IMAGES_DE_LA_MARCHE, IMAGES_DE_LA_VILLE, type NomDImage } from '../ville/facades';
-import { FLECHES, actionDuToucher } from '../ville/interface';
+import { FLECHES, VUE, actionDuToucher } from '../ville/interface';
 import { CartesDeLumiere } from '../ville/lumiere';
 import { OBJETS, type ObjetDeLaVille, imageDeLIcone } from '../ville/objets';
 import { RenduDeLaVille, habillageDe } from '../ville/rendu';
 import { ouvrirLeBancDuRelief } from './bancDuRelief';
+import type { EffetDeLaVille } from '../gpu/ville/effet';
+import { effetDeLaVille, fondu } from '../gpu/ville/ouvrir';
+import { Devant3D } from './devant3d';
 import { RenduDuDialogue } from '../ville/renduDuDialogue';
 import { RenduDeLaPiece } from '../ville/renduDeLaPiece';
 import { POSES, type Pose } from '../ville/lutins';
@@ -71,6 +74,10 @@ export class VilleScene extends Phaser.Scene {
   private bascule: Bascule = basculeNeuve();
   /** Le motif où la musique de la ville reprendra après la défaite. */
   private ordreDeReprise = 0;
+  /** L'air et la neige de la puce graphique, par-dessus la vue (src/gpu/ville/) ; sans eux, l'image peinte est entière. */
+  private devant!: Devant3D<EffetDeLaVille>;
+  /** Le pas de la première image de l'effet : il vient en fondu. */
+  private debutDeLEffet: number | null = null;
 
   constructor() {
     super('ville');
@@ -97,9 +104,13 @@ export class VilleScene extends Phaser.Scene {
     if (this.textures.exists('ville')) this.textures.remove('ville');
     this.surcouche = this.textures.addCanvas('ville', canvas)!;
     this.add.image(0, 0, 'ville').setOrigin(0);
+    this.devant = new Devant3D(this, 'ville', effetDeLaVille());
+    this.debutDeLEffet = null;
 
     // Tout ce qui demande du calcul : fait d'avance pendant la notice, ou maintenant (src/core/preparation.ts).
     ({ rendu: this.rendu, dialogue: this.renduDuDialogue, piece: this.renduDeLaPiece } = preparation.recolter('ville', () => this.preparer()));
+    // La toile de l'effet a la taille de la vue : elle se pose dessus, l'habillage reste dehors.
+    this.devant.image.setPosition(VUE.x + this.rendu.decalageX, VUE.y);
     // Le banc du relief, seulement avec l'adresse « ?banc » : des interrupteurs par-dessus la ville (src/scenes/bancDuRelief.ts).
     if (new URLSearchParams(window.location.search).has('banc')) {
       const fermer = ouvrirLeBancDuRelief(this.rendu.reglagesDuRelief, () => this.tempsDeLImage, window.location.search);
@@ -270,6 +281,7 @@ export class VilleScene extends Phaser.Scene {
     const pas = this.horloge.avancer(delta / 1000, () => this.pas());
     this.souffler();
     this.cadence.image(pas, delta, () => this.dessiner());
+    this.devant.surveiller(delta);
   }
 
   /**
@@ -354,6 +366,11 @@ export class VilleScene extends Phaser.Scene {
   }
 
   private dessiner(): void {
+    // L'air et la neige de la puce : dans la rue seulement. Le processeur sait avant de peindre ce qu'il n'a plus à faire.
+    const effet = this.etat.mode === 'marche' || this.etat.mode === 'defaite' ? this.devant.effet : null;
+    if (effet) this.debutDeLEffet ??= this.etat.pas;
+    const part = effet ? fondu(this.etat.pas - this.debutDeLEffet! + 1) : 0;
+    this.rendu.partDeLaPuce = part;
     if (this.etat.mode === 'dialogue') this.renduDuDialogue.dessiner(this.etat, this.pixels.data);
     else if (this.etat.mode === 'piece' || this.etat.mode === 'fini') this.renduDeLaPiece.dessiner(this.etat, this.pixels.data);
     else {
@@ -362,6 +379,10 @@ export class VilleScene extends Phaser.Scene {
       // Le temps de calcul de l'image, moyenné (le banc du relief l'affiche).
       this.tempsDeLImage = this.tempsDeLImage * 0.95 + (performance.now() - t0) * 0.05;
     }
+    if (effet) {
+      effet.dessiner(this.rendu, this.pixels.data, W, this.rendu.decalageX, part);
+      this.devant.montrer(effet.atelier.toile);
+    } else this.devant.cacher();
     this.ctx.putImageData(this.pixels, 0, 0);
     this.surcouche.refresh();
   }
