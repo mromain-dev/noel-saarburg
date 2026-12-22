@@ -200,5 +200,10 @@ export interface Sequence {
   musiqueContinue?: boolean;
   /** Seule S8 a le droit de nommer ce qui s'est passé (docs/sequences.md). */
   autoriseRevelation?: boolean;
+  /**
+   * Si vrai, deux appuis rapides ne sautent pas la séquence : le second ne compte pas. Un appui passe toujours au plan suivant.
+   * Pour la fin : un joueur qui tapote ne doit pas perdre la seconde lettre.
+   */
+  sansSaut?: boolean;
   plans: readonly Plan[];
 }

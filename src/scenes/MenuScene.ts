@@ -13,7 +13,7 @@ import { EcranAnime, indexer } from '../gfx/cycle';
 import { fullscreenSupported, isFullscreen, needsHomeScreen, toggleFullscreen } from '../input/fullscreen';
 import { padActive, padButton, pollPads } from '../input/gamepad';
 import { effacer, partieCommencee } from '../jeu/sauvegarde';
-import { type Choix, type Commande, DUREES, deplacer, invite, optionSous, optionsDuMenu, pied } from '../menu/menu';
+import { type Choix, type Commande, DUREES, QUESTION, REPONSE_SURE, deplacer, invite, optionSous, optionsDuMenu, pied, reponsesALaQuestion, suiteDuChoix } from '../menu/menu';
 import { cyclesDeLEcranTitre } from '../menu/places';
 import { type LettreDuMenu, type LogoDuMenu, RenduDuMenu } from '../menu/rendu';
 import { DEBUT_DU_MENU, DEBUT_DU_MENU_COURT, MORCEAU_COURT, MORCEAU_DE_L_INTRO, ORDRE_DU_MENU, ORDRE_DU_MENU_COURT } from '../ouverture/musique';
@@ -24,8 +24,8 @@ import { continuer } from './fil';
 /**
  * L'écran titre (docs/ecran-titre.md) : la chambre chaude et la fenêtre peinte sur Saarburg,
  * le logo « THIS OLD DREAM » et le menu dans la plaque bleu nuit de l'appui.
- * CONTINUER (avec une partie gardée) reprend le fil (src/scenes/fil.ts) ; JOUER efface la partie gardée et lance la séquence
- * de la bouteille ; REVOIR L'INTRO la relance depuis le studio ; PLEIN ÉCRAN là où c'est possible.
+ * CONTINUER (avec une partie gardée) reprend le fil (src/scenes/fil.ts) ; JOUER lance la séquence de la bouteille. Avec une
+ * partie gardée, il s'appelle NOUVELLE PARTIE et demande d'abord s'il faut l'effacer ; REVOIR L'INTRO la relance depuis le studio ; PLEIN ÉCRAN là où c'est possible.
  * Clavier : flèches (gauche/droite ou haut/bas) et Entrée. Manette : croix ou stick, puis le bouton du bas.
  * Tactile et souris : on touche un cartouche. Sans un geste pendant une minute, l'intro repasse.
  * Toute l'image vient de src/menu/ (testé).
@@ -42,10 +42,14 @@ export class MenuScene extends Phaser.Scene {
   private suite = 'bouteille';
   /** Une partie est gardée : CONTINUER est proposé. Lu une fois, à l'arrivée sur l'écran. */
   private partieGardee = false;
+  /** La question est posée : faut-il effacer la partie gardée ? Les deux réponses remplacent les choix. */
+  question = false;
+  /** L'instant où les choix ont changé (l'écran s'ouvre, la question vient ou s'en va) : la garde repart de là. */
+  private debutDesChoix = 0;
   private duNoir = false;
   private dernierGeste = 0;
   private commande: Commande = 'clavier';
-  private padAvant = { precedent: true, suivant: true, valider: true };
+  private padAvant = { precedent: true, suivant: true, valider: true, retour: true };
   private rendu!: RenduDuMenu;
   private surcouche!: Phaser.Textures.CanvasTexture;
   private ctx!: CanvasRenderingContext2D;
@@ -68,7 +72,9 @@ export class MenuScene extends Phaser.Scene {
     this.sortie = -1;
     this.dernierGeste = 0;
     this.partieGardee = partieCommencee();
-    this.padAvant = { precedent: true, suivant: true, valider: true };
+    this.question = false;
+    this.debutDesChoix = 0;
+    this.padAvant = { precedent: true, suivant: true, valider: true, retour: true };
     this.commande = window.matchMedia?.('(pointer: coarse)').matches ? 'tactile' : 'clavier';
     audio.precharger();
     // La musique de l'intro continue. Si on a passé l'intro, elle saute (en fondu) à la boucle de l'écran titre ;
@@ -133,6 +139,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private options() {
+    if (this.question) return reponsesALaQuestion();
     return optionsDuMenu(fullscreenSupported(), isFullscreen(), this.partieGardee);
   }
 
@@ -140,9 +147,9 @@ export class MenuScene extends Phaser.Scene {
     return optionSous(x, y, this.options());
   }
 
-  /** Vrai si les gestes comptent : pas dans les premiers instants, ni une fois l'écran quitté. */
+  /** Vrai si les gestes comptent : pas dans les premiers instants de l'écran ou de la question, ni une fois l'écran quitté. */
   private geste(): boolean {
-    if (this.sortie >= 0 || this.t < DUREES.garde) return false;
+    if (this.sortie >= 0 || this.t - this.debutDesChoix < DUREES.garde) return false;
     this.dernierGeste = this.t;
     return true;
   }
@@ -154,6 +161,7 @@ export class MenuScene extends Phaser.Scene {
     else if (['ArrowRight', 'KeyD', 'ArrowDown', 'KeyS'].includes(ev.code)) this.bouger(1);
     else if (['Enter', 'NumpadEnter', 'Space'].includes(ev.code)) this.choisir(this.selection);
     else if (ev.code === 'KeyF') this.lancer('plein-ecran');
+    else if (ev.code === 'Escape' && this.question) this.lancer('garder');
   }
 
   private survol(p: Phaser.Input.Pointer): void {
@@ -187,13 +195,22 @@ export class MenuScene extends Phaser.Scene {
 
   private lancer(choix: Choix): void {
     audio.doigt(0.08);
-    if (choix === 'plein-ecran') {
-      toggleFullscreen();
-      return;
+    // JOUER repart de la bouteille, avec une partie neuve ; CONTINUER reprend la partie gardée (src/menu/menu.ts).
+    const suite = suiteDuChoix(choix, this.partieGardee);
+    if (suite.type === 'plein-ecran') toggleFullscreen();
+    else if (suite.type === 'question') this.poserLaQuestion(true);
+    else if (suite.type === 'menu') this.poserLaQuestion(false);
+    else {
+      if (suite.efface) effacer();
+      this.quitter(suite.vers);
     }
-    // JOUER repart de la bouteille, avec une partie neuve ; CONTINUER reprend la partie gardée.
-    if (choix === 'jouer') effacer();
-    this.quitter(choix === 'jouer' ? 'bouteille' : choix === 'continuer' ? 'continuer' : 'titre');
+  }
+
+  /** La question vient (la réponse en cours garde la partie), ou s'en va (CONTINUER redevient le choix en cours). */
+  private poserLaQuestion(oui: boolean): void {
+    this.question = oui;
+    this.selection = oui ? REPONSE_SURE : 0;
+    this.debutDesChoix = this.t;
   }
 
   /** Quitte l'écran : le menu s'efface, tout glisse au noir, puis l'écran suivant commence. */
@@ -231,13 +248,16 @@ export class MenuScene extends Phaser.Scene {
       precedent: pad.left || pad.x < -0.5 || pad.up || pad.y < -0.5,
       suivant: pad.right || pad.x > 0.5 || pad.down || pad.y > 0.5,
       valider: pad.south || pad.start,
+      retour: pad.east,
     };
     const avant = this.padAvant;
     this.padAvant = maintenant;
-    if ((maintenant.precedent && !avant.precedent) || (maintenant.suivant && !avant.suivant) || (maintenant.valider && !avant.valider)) {
+    const retour = this.question && maintenant.retour && !avant.retour;
+    if (retour || (maintenant.precedent && !avant.precedent) || (maintenant.suivant && !avant.suivant) || (maintenant.valider && !avant.valider)) {
       if (this.geste()) {
         this.commande = 'manette';
-        if (maintenant.precedent && !avant.precedent) this.bouger(-1);
+        if (retour) this.lancer('garder');
+        else if (maintenant.precedent && !avant.precedent) this.bouger(-1);
         else if (maintenant.suivant && !avant.suivant) this.bouger(1);
         else this.choisir(this.selection);
       }
@@ -255,7 +275,7 @@ export class MenuScene extends Phaser.Scene {
         t: this.t,
         options: this.options(),
         selection: this.selection,
-        invite: invite(commande, padButton('confirm')),
+        invite: this.question ? QUESTION : invite(commande, padButton('confirm')),
         pied: pied(needsHomeScreen()),
         sortie: this.sortie,
         duNoir: this.duNoir,

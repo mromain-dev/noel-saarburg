@@ -16,6 +16,7 @@ import type { Sequence } from '../types';
 export const SEQUENCE_FIN: Sequence = {
   nom: 'fin',
   autoriseRevelation: true,
+  sansSaut: true,
   musique: {
     fichier: MORCEAU_DE_L_INTRO,
     ordre: ORDRE_DU_MENU,

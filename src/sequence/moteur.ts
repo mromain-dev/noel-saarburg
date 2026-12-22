@@ -17,7 +17,7 @@ import {
 /**
  * La logique d'une séquence, sans Phaser : avancement par pas fixes (1/50 s),
  * fondus de palette, glissements de couches, poses des lutins, texte lettre à lettre,
- * simple appui (plan suivant) et double appui rapide (saute la séquence entière).
+ * simple appui (plan suivant) et double appui rapide (saute la séquence entière, sauf si elle est `sansSaut` : la fin).
  */
 
 /** 0,2 s de garde au début : un appui résiduel de l'écran précédent ne saute pas le plan 1. */
@@ -90,8 +90,10 @@ export function avancer(etat: EtatDeSequence, appui: boolean): EvenementDeSequen
   }
 
   const plan = planEnCours(etat);
-  if (appui && etat.total >= GARDE_DEBUT) {
-    const ecart = etat.total - etat.dernierAppui;
+  const ecart = etat.total - etat.dernierAppui;
+  // Une séquence qui ne se saute pas (la fin) : un appui trop près du précédent ne compte pas, le temps continue.
+  const ignore = etat.sequence.sansSaut === true && etat.dernierAppui >= 0 && ecart <= FENETRE_DOUBLE_APPUI;
+  if (appui && !ignore && etat.total >= GARDE_DEBUT) {
     if (etat.dernierAppui >= 0 && ecart >= ECART_DOUBLE_APPUI && ecart <= FENETRE_DOUBLE_APPUI) {
       etat.fini = true;
       etat.total++;

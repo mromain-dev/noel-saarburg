@@ -110,6 +110,13 @@ describe('les objets de la ville', () => {
     expect(jouer(etat, 'avancer')).toEqual(['choc']);
     expect(etat.drapeaux.porteDeLaCourOuverte).toBeUndefined();
 
+    // La marchande a parlé du fondeur : la porte le rappelle.
+    etat.drapeaux.maisonSituee = true;
+    expect(jouer(etat, 'agir')).toEqual(['refus']);
+    expect(derniere(etat)).toBe(TEXTES.porteFermeeFondeur);
+    expect(TEXTES.porteFermeeFondeur).toMatch(/fondeur/);
+    expect(TEXTES.porteFermeeFondeur.length).toBeLessThanOrEqual(53);
+
     ajouter(etat.inventaire, 'cle', REGLES);
     expect(jouer(etat, 'agir')).toEqual(['cle', 'porte']);
     expect(etat.drapeaux.porteDeLaCourOuverte).toBe(true);

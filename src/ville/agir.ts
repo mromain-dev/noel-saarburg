@@ -47,6 +47,8 @@ export const TEXTES = {
   piece: 'Dans le nid, entre les brindilles : une pièce !',
   porteOuverte: 'La porte de la cour est ouverte.',
   porteFermee: 'La porte est fermée à clé.',
+  /** La marchande a parlé du fondeur : la porte le rappelle. */
+  porteFermeeFondeur: 'Fermée à clé. Le fondeur les a toutes.',
   porteOuvre: 'La clé tourne dans la serrure. La porte s’ouvre.',
   condamnee: 'Des planches clouées. Cette porte ne s’ouvre plus.',
   donne: (habitant: Habitant, objet: ObjetDeLaVille) => `${majuscule(NOMS[habitant])} te donne ${FICHES[objet].nom}.`,
@@ -129,7 +131,7 @@ function ouvrirLaPorte(etat: EtatDeLaVille): Evenement[] {
     return [];
   }
   if (!possede(etat.inventaire, 'cle')) {
-    ecrire(etat, TEXTES.porteFermee);
+    ecrire(etat, etat.drapeaux.maisonSituee ? TEXTES.porteFermeeFondeur : TEXTES.porteFermee);
     return ['refus'];
   }
   etat.drapeaux.porteDeLaCourOuverte = true;

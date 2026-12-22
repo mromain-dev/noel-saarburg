@@ -10,7 +10,7 @@ import { PLAQUE, ZONE_LOGO } from './places';
  * L'image est dans rendu.ts ; l'écran (clavier, manette, tactile) dans src/scenes/MenuScene.ts.
  */
 
-export type Choix = 'continuer' | 'jouer' | 'intro' | 'plein-ecran';
+export type Choix = 'continuer' | 'jouer' | 'intro' | 'plein-ecran' | 'effacer' | 'garder';
 
 export interface Option {
   choix: Choix;
@@ -19,14 +19,59 @@ export interface Option {
 
 /**
  * Les choix du menu. CONTINUER n'est proposé qu'avec une partie gardée (src/jeu/sauvegarde.ts), et vient en premier :
- * c'est lui qu'on veut d'ordinaire. Le plein écran n'est proposé que là où le navigateur le permet (pas sur iPhone).
+ * c'est lui qu'on veut d'ordinaire. JOUER s'appelle alors NOUVELLE PARTIE, et pose d'abord la question (`QUESTION`).
+ * Le plein écran n'est proposé que là où le navigateur le permet (pas sur iPhone).
  */
 export function optionsDuMenu(pleinEcranPossible: boolean, enPleinEcran: boolean, partieGardee = false): Option[] {
   const options: Option[] = [];
   if (partieGardee) options.push({ choix: 'continuer', texte: 'CONTINUER' });
-  options.push({ choix: 'jouer', texte: 'JOUER' }, { choix: 'intro', texte: "REVOIR L'INTRO" });
+  options.push({ choix: 'jouer', texte: partieGardee ? 'NOUVELLE PARTIE' : 'JOUER' }, { choix: 'intro', texte: "REVOIR L'INTRO" });
   if (pleinEcranPossible) options.push({ choix: 'plein-ecran', texte: enPleinEcran ? 'FENÊTRE' : 'PLEIN ÉCRAN' });
   return options;
+}
+
+/** La question posée avant d'effacer une partie gardée : un doigt à côté ne doit jamais faire perdre l'aventure. */
+export const QUESTION = 'EFFACER LA PARTIE GARDÉE ?';
+
+/** Les deux réponses à la question. Garder est la réponse en cours à l'arrivée (`REPONSE_SURE`). */
+export function reponsesALaQuestion(): Option[] {
+  return [
+    { choix: 'effacer', texte: 'OUI, EFFACER' },
+    { choix: 'garder', texte: 'NON, LA GARDER' },
+  ];
+}
+
+/** Le rang de « NON, LA GARDER » : un appui de trop, ou un doigt à côté des cartouches, garde la partie. */
+export const REPONSE_SURE = 1;
+
+/** Ces choix sont-ils les réponses à la question ? */
+function estLaQuestion(options: readonly Option[]): boolean {
+  return options.some((o) => o.choix === 'effacer');
+}
+
+/** Ce qu'un choix fait faire à l'écran. `efface` : la partie gardée est oubliée avant de partir. */
+export type SuiteDuChoix =
+  | { type: 'question' }
+  | { type: 'menu' }
+  | { type: 'plein-ecran' }
+  | { type: 'partir'; vers: 'continuer' | 'bouteille' | 'titre'; efface: boolean };
+
+/** Ce que fait chaque choix. Avec une partie gardée, seul « OUI, EFFACER » l'efface. */
+export function suiteDuChoix(choix: Choix, partieGardee: boolean): SuiteDuChoix {
+  switch (choix) {
+    case 'plein-ecran':
+      return { type: 'plein-ecran' };
+    case 'garder':
+      return { type: 'menu' };
+    case 'jouer':
+      return partieGardee ? { type: 'question' } : { type: 'partir', vers: 'bouteille', efface: true };
+    case 'effacer':
+      return { type: 'partir', vers: 'bouteille', efface: true };
+    case 'continuer':
+      return { type: 'partir', vers: 'continuer', efface: false };
+    case 'intro':
+      return { type: 'partir', vers: 'titre', efface: false };
+  }
 }
 
 export interface Zone {
@@ -49,6 +94,9 @@ export const MISE_EN_PAGE = {
   inviteRangee: PLAQUE.y + 16,
   /** Y de l'invite sur l'appui, juste au-dessus de la plaque, quand quatre choix occupent deux rangées. */
   inviteDeuxRangees: PLAQUE.y - 11,
+  /** Y de la question, en haut de la plaque ; ses deux réponses sont dessous, sur la seconde rangée. */
+  question: PLAQUE.y + 3,
+  reponses: PLAQUE.y + 14,
   /** Le pied (« INFINITE MEGA STARS » ou les deux lignes de l'iPhone), sous le logo. */
   pied: ZONE_LOGO.y + ZONE_LOGO.h + 1,
   pasDuPied: 9,
@@ -77,9 +125,11 @@ export function tientSurUneRangee(options: readonly Option[]): boolean {
 /**
  * Les cartouches des choix : en une rangée centrée dans la plaque bleu nuit si elle y tient,
  * sinon en deux rangées de deux centrées dans la plaque (quatre choix avec CONTINUER).
+ * Les deux réponses à la question : sous elle, en une rangée.
  */
 export function zonesDesOptions(options: readonly Option[]): Zone[] {
   if (options.length === 0) return [];
+  if (estLaQuestion(options)) return placerRangee(options, MISE_EN_PAGE.reponses, 4, 6)!;
   const large = placerRangee(options, PLAQUE.y + 2, 4, 6);
   if (large) return large;
   const serree = placerRangee(options, PLAQUE.y + 2, 2, 2);
@@ -91,8 +141,9 @@ export function zonesDesOptions(options: readonly Option[]): Zone[] {
   return [...haut, ...bas];
 }
 
-/** La hauteur Y où s'écrit l'invite, selon la disposition des choix. */
+/** La hauteur Y où s'écrit l'invite (ou la question), selon la disposition des choix. */
 export function yDeLInvite(options: readonly Option[]): number {
+  if (estLaQuestion(options)) return MISE_EN_PAGE.question;
   return tientSurUneRangee(options) ? MISE_EN_PAGE.inviteRangee : MISE_EN_PAGE.inviteDeuxRangees;
 }
 
@@ -130,7 +181,7 @@ export const DUREES = {
   apparition: 0.8,
   /** Venu d'ailleurs que de la fenêtre (intro passée, fin d'une séquence) : l'écran sort du noir par la palette. */
   entree: 0.6,
-  /** Les appuis ne comptent pas tout de suite : celui qui a passé l'intro ne lance pas le jeu. */
+  /** Les appuis ne comptent pas tout de suite : celui qui a passé l'intro ne lance pas le jeu, celui qui a ouvert la question n'y répond pas. */
   garde: 0.3,
   /** Le menu s'efface quand on le quitte. */
   effacement: 0.6,
