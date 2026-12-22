@@ -272,6 +272,10 @@ export class EvasionScene extends Phaser.Scene {
       else if (ev === 'choc') {
         audio.choc(0.18);
         rumble(0.3, 0.2, 160);
+      } else if (ev === 'aile') {
+        // Une aile revient : deux notes qui montent, de l'accord de la.
+        audio.cloche(880, 0.08);
+        audio.cloche(1319, 0.07);
       } else if (ev === 'barreaux') audio.barriere(0.4);
       else if (ev === 'looping') audio.son(LOOPING.nom, 1, LOOPING.volume);
       // Le troisième choc : un glas doux, comme dans la ville.
