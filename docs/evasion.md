@@ -64,7 +64,7 @@ La ligne de la voix, avant la disquette 6 : « C'est toi, en bas ? Je vois tes p
 | Le ciel | 40 s | Au-dessus des nuages. Le jour se lève. | Plus rien. On vole. |
 
 - **Les ombres ne meurent pas.** Touchées trois fois chacune, elles perdent leur chapeau, qui tombe en tournant ; dessous, rien : elles se défont en neige. La grande ombre prend six coups : elle se défait en neige, bien plus de flocons, et ses deux corbeaux s'en vont, libres.
-- **La vie** : trois chocs. Un choc fait tomber une aile en panne un instant (la navette penche), pas d'explosion. Au troisième : Guru Meditation, puis on reprend au début du temps en cours.
+- **La vie** : trois chocs. Un choc fait tomber une aile en panne un instant (la navette penche), pas d'explosion. Au troisième : Guru Meditation, puis on reprend au début du temps en cours. Au milieu de la Sarre (quarante secondes), les ailes perdues reviennent, une à une, avec deux notes douces (22 décembre 2026 ; `rendreLesAiles`, `vol.ts`).
 - **Le ciel** : plus aucun ennemi, plus de tir. Quarante secondes à voler dans la lumière. Les commandes marchent toujours : on fait ce qu'on veut.
 
 **Les commandes.**

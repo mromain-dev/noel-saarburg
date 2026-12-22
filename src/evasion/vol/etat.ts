@@ -103,6 +103,8 @@ export interface Navette {
   vx: number;
   vy: number;
   ailes: number;
+  /** Les pas qui restent où la dernière aile rendue brille, en haut à gauche. */
+  rendue: number;
   /** Les pas qui restent où une aile est en panne : la navette penche, plus lente, et descend un peu. */
   panne: number;
   /** Les pas qui restent où rien ne peut la toucher, après un choc. */
@@ -142,6 +144,8 @@ export type Evenement =
   | 'grande'
   /** Un choc : la navette penche. */
   | 'choc'
+  /** Au milieu de la Sarre, une aile perdue revient. */
+  | 'aile'
   | 'defaite'
   /** Un nouveau temps commence (`temps` le dit). */
   | 'temps'
@@ -216,7 +220,7 @@ export function volNeuf(graine: number, temps: Temps = 'sortie'): EtatDuVol {
     distance: 0,
     vagues: [],
     prochaine: 0,
-    navette: { x: DEPART_X, y: DEPART_Y, vx: 0, vy: 0, ailes: AILES, panne: 0, garde: 0, cadence: 0, immobile: 0, looping: -1, boucleX: 0, boucleY: 0, angle: 0, roulis: 0, avantX: DEPART_X, avantY: DEPART_Y },
+    navette: { x: DEPART_X, y: DEPART_Y, vx: 0, vy: 0, ailes: AILES, rendue: 0, panne: 0, garde: 0, cadence: 0, immobile: 0, looping: -1, boucleX: 0, boucleY: 0, angle: 0, roulis: 0, avantX: DEPART_X, avantY: DEPART_Y },
     ennemis: Array.from({ length: PLACES_ENNEMIS }, ennemiVide),
     tirs: Array.from({ length: PLACES_TIRS }, () => ({ actif: false, x: 0, y: 0 })),
     evenements: new Array<Evenement>(PLACES_EVENEMENTS).fill('tir'),

@@ -23,8 +23,10 @@ import {
   type CommandesDuVol,
   DUREE_DE_L_ECLAT,
   DUREE_DU_LOOPING,
+  ENTRE_DEUX_AILES,
   HAUTEUR_DU_SOLEIL,
   LACHE,
+  RETOUR_DES_AILES,
   VIE,
   VITESSE_DE_LA_GRANDE,
   avancer,
@@ -327,6 +329,43 @@ describe('la navette', () => {
     expect(e.navette.ailes).toBe(AILES);
     expect(e.ennemis.some((en) => en.actif)).toBe(false);
     expect(JSON.stringify(e.vagues)).toBe(vagues);
+  });
+});
+
+describe('les ailes rendues au milieu de la Sarre', () => {
+  /** Un vol dans `temps`, juste avant le rendez-vous, avec `ailes` ailes et rien autour. */
+  const avant = (temps: Temps, ailes: number): EtatDuVol => {
+    const e = volNeuf(1, temps);
+    e.vagues = [];
+    e.navette.ailes = ailes;
+    e.pasDuTemps = RETOUR_DES_AILES - 1;
+    return e;
+  };
+  const rendues = (e: EtatDuVol, pas: number): number => {
+    let n = 0;
+    for (let i = 0; i < pas; i++) {
+      avancer(e, LACHE);
+      if (aSignale(e, 'aile')) n++;
+    }
+    return n;
+  };
+
+  it('reviennent une à une', () => {
+    const e = avant('sarre', 1);
+    expect(rendues(e, 1)).toBe(1);
+    expect(e.navette.ailes).toBe(2);
+    expect(rendues(e, ENTRE_DEUX_AILES)).toBe(1);
+    expect(e.navette.ailes).toBe(AILES);
+    expect(rendues(e, 200)).toBe(0);
+  });
+
+  it('jamais plus de trois, et seulement dans la Sarre', () => {
+    const pleine = avant('sarre', AILES);
+    expect(rendues(pleine, 200)).toBe(0);
+    expect(pleine.navette.ailes).toBe(AILES);
+    const sapins = avant('sapins', 1);
+    expect(rendues(sapins, 200)).toBe(0);
+    expect(sapins.navette.ailes).toBe(1);
   });
 });
 

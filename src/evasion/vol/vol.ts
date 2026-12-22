@@ -69,6 +69,14 @@ export const VITESSE_DU_TIR = 5;
 export const PANNE = 50;
 export const GARDE = 100;
 
+/**
+ * Au milieu de la Sarre (quarante secondes), les ailes perdues reviennent, une à une : on souffle, et on repart à neuf.
+ * Une aile rendue brille un instant, en haut à gauche.
+ */
+export const RETOUR_DES_AILES = DUREE.sarre / 2;
+export const ENTRE_DEUX_AILES = 25;
+export const ECLAT_DE_L_AILE = 40;
+
 /** Deux secondes sans toucher aux commandes, dans le ciel : le looping. Il dure deux secondes, sur un cercle de 30 pixels. */
 export const AVANT_LE_LOOPING = 100;
 export const DUREE_DU_LOOPING = 100;
@@ -143,6 +151,7 @@ export function avancer(e: EtatDuVol, c: CommandesDuVol): void {
   for (const en of e.ennemis) if (en.actif) bouger(e, en);
   for (const t of e.tirs) if (t.actif) avancerLeTir(e, t);
   if (e.temps !== 'ciel') heurter(e);
+  rendreLesAiles(e);
 
   if (e.mode === 'vol' && e.pasDuTemps >= DUREE[e.temps]) {
     const rang = LES_TEMPS.indexOf(e.temps);
@@ -168,6 +177,7 @@ export function reprendre(e: EtatDuVol): void {
   n.vx = 0;
   n.vy = 0;
   n.ailes = AILES;
+  n.rendue = 0;
   n.panne = 0;
   n.garde = 0;
   n.cadence = 0;
@@ -504,6 +514,18 @@ function guetter(e: EtatDuVol, en: Ennemi): void {
   en.attente = 75 + Math.floor(hasard(e) * 75);
   if (en.sorte === 'grande') en.attente += 25;
   en.y0 = en.y;
+}
+
+/** Une aile rendue, s'il en manque, à chacun des rendez-vous : on n'en a jamais perdu plus de deux. */
+function rendreLesAiles(e: EtatDuVol): void {
+  const n = e.navette;
+  if (n.rendue > 0) n.rendue--;
+  if (e.mode !== 'vol' || e.temps !== 'sarre' || n.ailes >= AILES) return;
+  const depuis = e.pasDuTemps - RETOUR_DES_AILES;
+  if (depuis !== 0 && depuis !== ENTRE_DEUX_AILES) return;
+  n.ailes++;
+  n.rendue = ECLAT_DE_L_AILE;
+  signaler(e, 'aile');
 }
 
 /** Les ennemis qui touchent la navette. Après un choc, la garde : rien ne la touche pendant deux secondes. */

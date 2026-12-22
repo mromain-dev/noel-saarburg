@@ -52,7 +52,7 @@ import {
   premierPlanEnImages,
 } from './images';
 import { calculerLaNavette } from './navette3d';
-import { DEFILEMENT, DUREE_DE_L_ECLAT, FIN_EN_BLANC, HAUTEUR_DU_SOLEIL } from './vol';
+import { DEFILEMENT, DUREE_DE_L_ECLAT, ECLAT_DE_L_AILE, FIN_EN_BLANC, HAUTEUR_DU_SOLEIL } from './vol';
 import { DUREE, LES_TEMPS, type Temps } from './vagues';
 import { type Voile, forceDuVoile, voileDu } from './voile';
 
@@ -1254,7 +1254,11 @@ export class RenduDuVol {
     const n = this.etat.navette;
     for (let i = 0; i < AILES; i++) {
       const l = i < n.ailes ? this.lutins.aile : this.lutins.ailePerdue;
-      poserLaToile(pixels, l.toile, l.teintes, 12 + i * 15, 10, false, false);
+      // L'aile qui vient d'être rendue : un petit saut, blanche d'abord, puis elle clignote doucement.
+      const rendue = n.rendue > 0 && i === n.ailes - 1;
+      const age = ECLAT_DE_L_AILE - n.rendue;
+      const saut = rendue && age < 16 ? Math.round(4 * Math.sin((age / 16) * Math.PI)) : 0;
+      poserLaToile(pixels, l.toile, l.teintes, 12 + i * 15, 10 - saut, false, rendue && (age < 10 || (age >> 3) % 2 === 0));
     }
   }
 }
