@@ -4,6 +4,7 @@
 //   npm run recette -- --publie                       # le jeu publié sur GitHub Pages
 //   npm run recette -- --appareil pc                  # pc, telephone, ou tous (par défaut)
 //   npm run recette -- --adresse http://localhost:5173/   # un serveur déjà lancé (npm run dev)
+//   npm run recette -- --3d --appareil pc             # les effets de la puce graphique allumés, sur une puce simulée (lente : ne pas juger la vitesse)
 //
 // Le script part d'une partie neuve : le studio, l'intro, l'écran titre, la bouteille, puis tout le fil de Noël,
 // la ville, la route, les étangs, la plaine, le vol, la notice d'avant chacun, chaque passage, jusqu'au générique et au retour à l'écran titre.
@@ -46,6 +47,12 @@ const valeur = (nom: string) => {
 };
 const appareils = (valeur('--appareil') ?? 'tous') === 'tous' ? ['pc', 'telephone'] : [valeur('--appareil')!];
 
+/** Les effets de la puce graphique (PLAN_3D.md) : allumés de force, sur la puce simulée de Chromium. Sans cette option, le jeu se joue sans eux. */
+const AVEC_LA_3D = args.includes('--3d');
+const PUCE_SIMULEE = ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-angle=vulkan', '--disable-gpu-watchdog'];
+/** Ceux qui doivent se voir, par le nom de leur image (src/scenes/devant3d.ts). */
+const EFFETS = ['passage-3d', 'ville-3d', 'route-3d', 'vol-3d'];
+
 interface Mesure {
   ecran: string;
   appareil: string;
@@ -77,7 +84,7 @@ function lancerLeServeur(): { adresse: string; serveur: ChildProcess | null } {
 function installerLaMesure(): void {
   const w = window as unknown as Record<string, any>;
   const jeu = w.__game;
-  const m = { calculs: [] as number[], images: 0, depuis: performance.now() };
+  const m = { calculs: [] as number[], images: 0, depuis: performance.now(), effets: new Set<string>() };
   w.__recette = m;
   for (const s of jeu.scene.scenes) {
     const update = s.update;
@@ -89,6 +96,7 @@ function installerLaMesure(): void {
   }
   const boucle = () => {
     m.images++;
+    for (const s of jeu.scene.getScenes(true)) for (const o of s.children.list) if (o.visible && o.texture?.key.endsWith('-3d')) m.effets.add(o.texture.key);
     requestAnimationFrame(boucle);
   };
   requestAnimationFrame(boucle);
@@ -190,7 +198,7 @@ async function mesurer(page: Page, ecran: string, appareil: string, titre = ecra
 
 async function jouer(adresse: string, appareil: string): Promise<void> {
   console.log(`\n${appareil === 'pc' ? 'PC' : 'Téléphone'} : ${adresse}`);
-  const navigateur = await chromium.launch();
+  const navigateur = await chromium.launch({ args: AVEC_LA_3D ? PUCE_SIMULEE : [] });
   const contexte = await navigateur.newContext(appareil === 'pc' ? { viewport: { width: 1368, height: 768 } } : { ...devices['Pixel 7'] });
   const page = await contexte.newPage();
   const noter = (texte: string) => {
@@ -212,6 +220,7 @@ async function jouer(adresse: string, appareil: string): Promise<void> {
   // Une partie neuve.
   const test = new URL(adresse);
   test.searchParams.set('test', '');
+  if (AVEC_LA_3D) test.searchParams.set('3d', 'oui');
   await page.goto(test.toString().replace('test=', 'test'));
   await page.evaluate(() => localStorage.clear());
   await page.reload();
@@ -255,6 +264,11 @@ async function jouer(adresse: string, appareil: string): Promise<void> {
   }
   const attendus = ['notice ville', 'notice route-1', 'notice etangs', 'notice route-4', 'notice plaine', 'notice route-5', 'notice evasion', 'ville', 'route-1', 'etangs', 'route-4', 'plaine', 'route-5', 'evasion', 'generique'];
   for (const a of attendus) if (!vus.has(a)) noter(`l'écran ${a} n'a pas été vu`);
+  if (AVEC_LA_3D) {
+    const effets = await page.evaluate(() => [...(window as unknown as Record<string, any>).__recette.effets] as string[]);
+    console.log(`  Effets vus : ${effets.join(', ')}`);
+    for (const a of EFFETS) if (!effets.includes(a)) noter(`l'effet ${a} ne s'est pas vu`);
+  }
   await navigateur.close();
 }
 

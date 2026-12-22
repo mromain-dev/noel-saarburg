@@ -18,6 +18,7 @@ npm test                       # dont tests/recette.test.ts : le fil de Noël su
 npm run build && npm run recette               # le vrai jeu, dans un navigateur sans fenêtre, sur PC puis en téléphone (six minutes)
 npm run recette -- --publie                    # la même chose sur le jeu publié
 npm run recette -- --appareil pc               # pc, telephone ou tous
+npm run recette -- --3d --appareil pc          # les effets de la puce graphique allumés, sur une puce simulée : ils se voient tous, sans erreur (sa vitesse ne dit rien d'un vrai appareil)
 npm run recette -- --adresse http://localhost:4199/   # un serveur déjà lancé (npm run preview -- --port 4199)
 ```
 
