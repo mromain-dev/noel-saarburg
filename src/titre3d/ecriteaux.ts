@@ -22,9 +22,10 @@ export const AIDE = 'GLISSE POUR TOURNER, APPUIE POUR REJOUER';
 /** Le haut des cases : sous le logo, au ras du bas de l'écran. */
 const HAUT = 241;
 
-export function ecriteaux(): Uint8Array {
+export function ecriteaux(aide = true): Uint8Array {
   const sortie = new Uint8Array(W * H * 2);
-  [INVITE, AIDE].forEach((mots, k) => {
+  // Dans le jeu, un appui passe à la suite : l'aide n'y a pas sa place.
+  [INVITE, ...(aide ? [AIDE] : [])].forEach((mots, k) => {
     const x0 = Math.round((W - mots.length * 6) / 2);
     [...mots].forEach((ch, i) => {
       for (const [x, y] of glyphPixels(ch)) sortie[((HAUT + y) * W + x0 + i * 6 + x) * 2 + k] = 255;

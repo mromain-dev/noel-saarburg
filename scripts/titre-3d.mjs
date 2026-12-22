@@ -51,10 +51,25 @@ export function nomsCourts(codes) {
 /** Un shader prêt à ranger dans une page. */
 const preparer = (code, pixel) => serrerLeShader(trierLeShader(code, pixel));
 
+/** Pour Vite : les shaders d'une page (ou du jeu, en gros pixels), triés et serrés à la fabrication. */
+export function shadersSerres(pixel) {
+  const dossier = `${racine}/src/titre3d`;
+  const noms = nomsCourts(readdirSync(dossier).filter((f) => f.endsWith('.wgsl')).map((f) => preparer(readFileSync(`${dossier}/${f}`, 'utf8'), pixel)));
+  return {
+    name: 'shaders-serres',
+    apply: 'build',
+    enforce: 'pre',
+    load(id) {
+      if (!id.endsWith('.wgsl?raw')) return null;
+      const alias = id.includes('/commun.wgsl') ? TYPES.map((t) => `alias ${noms.get(t)}=${t};`).join('') : '';
+      const code = alias + preparer(readFileSync(id.slice(0, -4), 'utf8'), pixel).replace(/[A-Za-z_]\w*/g, (mot) => noms.get(mot) ?? mot);
+      return `export default ${JSON.stringify(code)}`;
+    },
+  };
+}
+
 export async function page(nom = 'titre-3d') {
   const pixel = nom === 'titre-pixel';
-  const shaders = readdirSync(`${racine}/src/titre3d`).filter((f) => f.endsWith('.wgsl'));
-  const noms = nomsCourts(shaders.map((f) => preparer(readFileSync(`${racine}/src/titre3d/${f}`, 'utf8'), pixel)));
   const mots = [...readFileSync(`${racine}/src/titre3d/ecriteaux.ts`, 'utf8').matchAll(/export const [A-Z]+ = '(.*)'/g)].map((m) => m[1]).join('');
   const sortie = await build({
     root: racine,
@@ -62,18 +77,14 @@ export async function page(nom = 'titre-3d') {
     logLevel: 'warn',
     define: { __PIXEL__: String(pixel), 'import.meta.env.DEV': 'false' },
     plugins: [
+      shadersSerres(pixel),
       {
-        name: 'shaders-serres',
+        // Les lettres du jeu : seulement celles que la page écrit.
+        name: 'lettres-utiles',
         enforce: 'pre',
         load(id) {
-          if (id.endsWith('.wgsl?raw')) {
-            const alias = id.includes('/commun.wgsl') ? TYPES.map((t) => `alias ${noms.get(t)}=${t};`).join('') : '';
-            const code = alias + preparer(readFileSync(id.slice(0, -4), 'utf8'), pixel).replace(/[A-Za-z_]\w*/g, (mot) => noms.get(mot) ?? mot);
-            return `export default ${JSON.stringify(code)}`;
-          }
-          // Les lettres du jeu : seulement celles que la page écrit.
-          if (id.endsWith('gfx/glyphs.ts')) return readFileSync(id, 'utf8').replace(/^  '?(.)'?: '[.# ]+',\n/gm, (ligne, lettre) => (mots.includes(lettre) ? ligne : ''));
-          return null;
+          if (!id.endsWith('gfx/glyphs.ts')) return null;
+          return readFileSync(id, 'utf8').replace(/^  '?(.)'?: '[.# ]+',\n/gm, (ligne, lettre) => (mots.includes(lettre) ? ligne : ''));
         },
       },
     ],

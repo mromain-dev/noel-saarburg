@@ -3,7 +3,7 @@
 La séquence « Infinite Mega Stars » refaite en vraie 3D, en temps réel, dans une seule page de moins de 100 ko.
 Demandée par Mathieu le 22 décembre 2026 : impressionnante, fluide sur iPhone 16, avec les techniques 3D les plus récentes.
 
-**C'est une page à part.** Le jeu garde sa séquence d'origine ([titre.md](titre.md)) : celle-ci ne suit ni la résolution, ni les 256 couleurs, ni le pas fixe de l'Amiga.
+**C'est une page à part** : elle ne suit ni la résolution, ni les 256 couleurs, ni le pas fixe de l'Amiga. Sa version en gros pixels, plus bas, ouvre le jeu depuis le 22 décembre 2026 ([titre.md](titre.md), « Dans le jeu »).
 
 ## Ce qu'on voit
 
@@ -31,7 +31,8 @@ Demandée par Mathieu le 22 décembre 2026, avec une précision : seule la réso
 - Des croix brillent aux coins des lettres, comme sur les vieux logos.
 - « APPUIE POUR LANCER » et l'aide sont dans les lettres du jeu, dans l'image.
 
-Elle n'est pas dans le jeu. Elle avance au rythme de l'écran, pas par pas de 1/50 de seconde, et demande WebGPU.
+**Dans le jeu.** C'est elle qui ouvre le jeu, depuis le 22 décembre 2026 (Mathieu : « Tu peux l'intégrer dans l'intro du jeu »). Comment, et ce qui joue sur un appareil sans WebGPU : [titre.md](titre.md), « Dans le jeu ».
+La page à part, elle, avance au rythme de l'écran et tourne sur le thème entier.
 
 ## Les commandes de la page
 
@@ -65,7 +66,7 @@ Aucune bibliothèque. Tout est calculé à l'ouverture ou à chaque image : pas 
 - **Image** (`image.wgsl`) : la lueur, les rayons du soleil entre les lettres, la réfraction de la barrière, le flou de vitesse, les blancs HDR si l'écran les montre.
 - **Fluidité** (`qualite.ts`, `moteur.ts`) : l'image finale est à la taille de l'écran (3,3 millions de pixels au plus), la scène à 72 % au départ. Avant l'appui, la page dessine en cachette le moment le plus lourd : les shaders sont prêts, et la définition descend si la puce ne suit pas. Elle peut encore descendre pendant la séquence, jamais remonter. Les images à quatre échantillons restent dans la mémoire de la puce quand le navigateur le permet.
 - **Son** (`son.ts`, `compacte.ts`) : les sons du thème en quatre bits (cuivre et guitare en huit), la partition compressée, une salle calculée, et des bruitages calculés placés de gauche à droite. La musique mène l'image.
-- **Gros pixels** (`mode.ts`, `ecriteaux.ts`) : un seul moteur pour les deux pages. Les morceaux de shader propres à l'une sont entre `//[pixel` ou `//[lisse` et `//]`. À la fabrication, chaque page ne garde que les siens. La toile a tous les pixels de l'écran, et l'image s'y pose à un pixel entier (`placeDeLImage`) : à cheval sur deux, elle serait floue.
+- **Gros pixels** (`mode.ts`, `ecriteaux.ts`) : un seul moteur pour les deux pages et pour le jeu. Les morceaux de shader propres à l'une des deux images sont entre `//[pixel` ou `//[lisse` et `//]`. À la fabrication, chaque page ne garde que les siens, et le jeu ceux des gros pixels (`shadersSerres`, appelé aussi par `vite.config.ts`). La toile a tous les pixels de l'écran, et l'image s'y pose à un pixel entier (`placeDeLImage`) : à cheval sur deux, elle serait floue.
 - **Poids** (`scripts/titre-3d.mjs`) : à la fabrication, les noms des shaders deviennent courts, et la page en pixels n'emporte que les lettres qu'elle écrit.
 - **Animations réduites** : avec ce réglage du téléphone, plus de secousse ni de flou, et un éclair presque éteint.
 

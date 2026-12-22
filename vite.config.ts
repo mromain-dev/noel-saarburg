@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
+import { shadersSerres } from './scripts/titre-3d.mjs';
 
 // Phaser est sous licence MIT : sa notice doit accompagner toute copie du jeu compilé.
 const licencePhaser = readFileSync(new URL('./node_modules/phaser/LICENSE.md', import.meta.url), 'utf8');
@@ -35,7 +36,9 @@ function bandeauDeLicence(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [bandeauDeLicence()],
+  plugins: [bandeauDeLicence(), shadersSerres(true)],
+  // La séquence titre du studio, dans le jeu : en gros pixels (src/titre3d/mode.ts).
+  define: { __PIXEL__: 'true' },
   // Les modules de musique (.mod) sont des fichiers binaires, intégrés au jeu.
   assetsInclude: ['**/*.mod'],
   base: './',

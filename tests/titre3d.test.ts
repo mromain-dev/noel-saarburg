@@ -6,6 +6,7 @@ import { themeDuStudio } from '../src/music/studio';
 import { CHOCS, T_ECLAT, VOL, ambianceA, cameraA, lettreA, planA, vitesseA } from '../src/titre3d/choregraphie';
 import { AIDE, INVITE, ecriteaux, placeDeLImage } from '../src/titre3d/ecriteaux';
 import { trier } from '../src/titre3d/mode';
+import { LENTEUR, type MoteurDuTitre, choixDuTitre, ouvrirLeTitre } from '../src/titre3d/dansLeJeu';
 import { H, W } from '../src/config';
 import { desserrer, desserrerLesMotifs, serrer, serrerLesMotifs } from '../src/titre3d/compacte';
 import { CHAMP, DEMI_EPAISSEUR, PAR_POINT, PLACES, champDeDistance, maillage, neigePosee } from '../src/titre3d/glyphes';
@@ -238,5 +239,61 @@ describe('la version en gros pixels', () => {
       expect(Math.max(...xs) - Math.min(...xs)).toBeLessThanOrEqual(mots.length * 6);
       expect(Math.abs(Math.min(...xs) + Math.max(...xs) - W)).toBeLessThan(6);
     });
+  });
+});
+
+describe('la séquence en pixels dans le jeu', () => {
+  /** Un faux moteur : les durées qu'il mesurera, l'une après l'autre. */
+  const faux = (durees: number[], simulee = false) => {
+    const vu = { mesures: 0, detruit: false, t: [] as number[] };
+    let reprendre = () => {};
+    const lost = new Promise<void>((ok) => (reprendre = ok));
+    const moteur: MoteurDuTitre = {
+      simulee,
+      device: { lost, destroy: () => (vu.detruit = true) },
+      echauffer: async () => durees[Math.min(vu.mesures++, durees.length - 1)],
+      recommencer: (t) => vu.t.push(t),
+      avancer: () => {},
+    };
+    return { vu, reprendre: () => reprendre(), ouvrir: async () => ({ moteur, image: {} as CanvasImageSource }) };
+  };
+
+  it('joue sur une puce rapide, même si le chargement du jeu fausse les premières mesures', async () => {
+    const f = faux([60, 35, 4]);
+    expect(await ouvrirLeTitre(f.ouvrir)).not.toBeNull();
+    expect(f.vu).toEqual({ mesures: 3, detruit: false, t: [-1] });
+  });
+
+  it('laisse la place à la séquence peinte sur une puce lente ou simulée, et rend la puce', async () => {
+    const lente = faux([LENTEUR + 1]);
+    expect(await ouvrirLeTitre(lente.ouvrir)).toBeNull();
+    expect(lente.vu.detruit).toBe(true);
+    const simulee = faux([1], true);
+    expect(await ouvrirLeTitre(simulee.ouvrir)).toBeNull();
+    expect(simulee.vu).toMatchObject({ mesures: 0, detruit: true });
+    // Sauf si l'adresse la demande.
+    expect(await ouvrirLeTitre(faux([500], true).ouvrir, true)).not.toBeNull();
+  });
+
+  it('laisse la place aussi quand l’ouverture échoue, et dit quand la puce est reprise', async () => {
+    expect(await ouvrirLeTitre(() => Promise.reject(new Error('WebGPU absent')))).toBeNull();
+    const f = faux([4]);
+    const titre = await ouvrirLeTitre(f.ouvrir);
+    expect(titre!.perdu).toBe(false);
+    f.reprendre();
+    await Promise.resolve();
+    expect(titre!.perdu).toBe(true);
+  });
+
+  it('se choisit dans l’adresse', () => {
+    expect(['?titre=peint', '?test&titre=pixels', '', '?titre=x'].map(choixDuTitre)).toEqual(['peint', 'pixels', 'auto', 'auto']);
+  });
+
+  it('n’écrit pas l’aide de la page dans le jeu', () => {
+    const [avec, sans] = [ecriteaux(), ecriteaux(false)];
+    const compter = (image: Uint8Array, k: number) => image.filter((v, i) => i % 2 === k && v > 0).length;
+    expect(compter(sans, 0)).toBe(compter(avec, 0));
+    expect(compter(avec, 1)).toBeGreaterThan(0);
+    expect(compter(sans, 1)).toBe(0);
   });
 });

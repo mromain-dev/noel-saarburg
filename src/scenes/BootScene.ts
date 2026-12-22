@@ -9,6 +9,7 @@ import monteeFacade from '../../assets/montee/facade.png';
 import nebuleuse from '../../assets/titre/nebuleuse.png';
 import riviere from '../../assets/bouteille/riviere.png';
 import { STUDIO_COURT, premierEcran } from '../core/depart';
+import { titreEnPixels } from '../titre3d/dansLeJeu';
 import { registerPixelFont } from '../gfx/font';
 import { defaiteDeLaPlaine } from './defaiteDeLaPlaine';
 import { noticeDeLAdresse } from './NoticeScene';
@@ -51,7 +52,9 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
-    // La séquence titre du studio : la nébuleuse et les lettres du logo.
+    // La séquence titre du studio, en gros pixels calculés en 3D : ses shaders se préparent pendant le chargement.
+    if (premierEcran(window.location.hash) === 'titre') void titreEnPixels();
+    // La même, peinte, pour les appareils qui ne savent pas : la nébuleuse et les lettres du logo.
     this.load.image('titre-nebuleuse', nebuleuse);
     for (const [chemin, url] of Object.entries(LETTRES_DU_STUDIO)) this.load.image(`titre-${chemin.split('/').pop()}`, url);
     for (const [chemin, url] of Object.entries(IMAGES_DE_L_ECRAN_TITRE)) {

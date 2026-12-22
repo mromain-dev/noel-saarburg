@@ -12,7 +12,8 @@ import { pollPads } from '../input/gamepad';
 import { tempsDImpact } from '../titre/lettres';
 import { IMPACTS, LIGNES_DU_JINGLE, tempsDeLaLigne } from '../titre/minutage';
 import { PRESENTE } from '../titre/neige';
-import { DEBUT_DE_LA_NEIGE, NeigeQuiTient } from '../titre/neige';
+import { DEBUT_DE_LA_NEIGE, NeigeQuiTient, pixelsDePresente } from '../titre/neige';
+import { type TitreEnPixels, titreEnPixels } from '../titre3d/dansLeJeu';
 import { type LettreDuLogo, RenduDuTitre } from '../titre/rendu';
 import lettres from '../../assets/titre/lettres.json';
 import paletteLogo from '../../assets/titre/logo.palette.json';
@@ -36,13 +37,23 @@ export interface DonneesDuTitre {
 /** À la fin du jingle, dans un jeu, l'image s'efface en tramage vers le fond. */
 const EFFACEMENT = 0.9;
 const FOND = rgb('#02030c');
+/** La séquence en gros pixels : son logo est plus grand, « PRÉSENTE » s'écrit plus bas. */
+const PRESENTE_PLUS_BAS = 15;
+/** Un appui avant qu'elle soit prête : on l'attend au plus ce temps, en secondes, puis la séquence peinte part. */
+const PATIENCE = 3;
+/** Quand elle arrive pendant l'attente, elle apparaît par-dessus les étoiles en ce temps. */
+const APPARITION = 0.8;
 
 /**
  * La séquence titre du studio (docs/titre.md) : le logo « Infinite Mega Stars » arrive lettre à lettre du fond
  * des étoiles et se cogne sur une barrière invisible, au rythme du thème du studio.
  * Une fois le logo complet, la neige tombe et tient sur les lettres ; dans un jeu, « PRÉSENTE » s'écrit dessous.
  * Avant le lancement, les étoiles dérivent et une invite clignote : il faut un geste pour avoir le son.
- * Toute l'image vient de src/titre/ (testé). Un appui lance la séquence, un autre la relance.
+ * Un appui lance la séquence, un autre la relance.
+ *
+ * Deux images pour la même séquence, au même minutage. Dans un jeu, celle en gros pixels calculée en 3D
+ * (src/titre3d/dansLeJeu.ts), si l'appareil a WebGPU et une puce assez rapide. Sinon, et sur la page à part,
+ * l'image peinte de src/titre/ (testé).
  *
  * Dans un jeu, on lui donne l'écran qui suit (`suite`) : la séquence joue le jingle, s'efface à sa fin et passe la main.
  * Si le son est déjà débloqué (l'intro qui repasse), elle part toute seule ; sinon, au premier appui, comme sur la page.
@@ -74,6 +85,18 @@ export class TitreScene extends Phaser.Scene {
   private surcouche!: Phaser.Textures.CanvasTexture;
   private ctx!: CanvasRenderingContext2D;
   private pixels!: ImageData;
+  /** La séquence en gros pixels ; null tant qu'elle n'est pas là, ou pour toujours si l'appareil ne sait pas la jouer. */
+  private enPixels: TitreEnPixels | null = null;
+  /** On ne sait pas encore laquelle des deux images jouera. */
+  private indecis = false;
+  /** L'appui est venu pendant qu'on ne savait pas : la séquence part dès qu'on sait. Le temps déjà attendu, en secondes. */
+  private presse = false;
+  private tPresse = 0;
+  /** La toile où se recopie l'image en pixels, posée par-dessus l'image peinte, et le temps depuis sa dernière image. */
+  private toile!: Phaser.Textures.CanvasTexture;
+  private devant!: Phaser.GameObjects.Image;
+  private depuis = 0;
+  private carreau!: HTMLCanvasElement;
 
   constructor() {
     super('titre');
@@ -115,6 +138,29 @@ export class TitreScene extends Phaser.Scene {
     const logo: LettreDuLogo[] = lettres.lettres.map((place) => ({ place, image: lire(`titre-${place.fichier}`, paletteLogo.palette) }));
     this.rendu = new RenduDuTitre(lire('titre-nebuleuse', paletteNebuleuse.palette), logo);
 
+    if (this.textures.exists('titre-pixels')) this.textures.remove('titre-pixels');
+    const toile = document.createElement('canvas');
+    toile.width = W;
+    toile.height = H;
+    // Personne ne relit cette toile : elle peut rester sur la puce graphique.
+    toile.getContext('2d', { willReadFrequently: false });
+    this.toile = this.textures.addCanvas('titre-pixels', toile)!;
+    this.devant = this.add.image(0, 0, 'titre-pixels').setOrigin(0).setAlpha(0);
+    this.carreau = document.createElement('canvas');
+    this.carreau.width = this.carreau.height = 4;
+    this.enPixels = null;
+    this.presse = false;
+    this.tPresse = 0;
+    this.depuis = 0;
+    this.indecis = this.suite !== null;
+    if (this.indecis) {
+      // L'écran a pu passer la main, ou recommencer, avant la réponse.
+      const horloge = this.horloge;
+      void titreEnPixels().then((titre) => {
+        if (this.horloge === horloge && !horloge.arretee) this.choisir(titre);
+      });
+    }
+
     this.input.on('pointerdown', () => this.appui());
     // Une touche tenue ne compte qu'une fois : elle relancerait le logo en boucle.
     this.input.keyboard?.on('keydown', (ev: KeyboardEvent) => {
@@ -135,9 +181,29 @@ export class TitreScene extends Phaser.Scene {
     else this.lancer();
   }
 
+  /** On sait enfin quelle image jouera. Un appui déjà venu lance la séquence. */
+  private choisir(titre: TitreEnPixels | null): void {
+    if (!this.indecis) return;
+    this.indecis = false;
+    this.enPixels = titre;
+    if (titre) {
+      titre.recommencer(-1);
+      // Celle-ci glisse entre deux pas : elle se redessine à chaque image de l'écran.
+      this.cadence = new Cadence(true);
+      // Prête dès l'ouverture, elle est là tout de suite ; sinon, elle apparaît par-dessus les étoiles.
+      this.devant.setAlpha(this.presse || this.tAttente < 0.1 ? 1 : 0);
+    }
+    if (this.presse) this.lancer();
+  }
+
   /** Lance la séquence (ou la relance), avec la musique depuis le début. */
   lancer(): void {
     audio.debloquer();
+    if (this.indecis) {
+      this.presse = true;
+      return;
+    }
+    this.enPixels?.recommencer(0);
     this.attente = false;
     this.t = 0;
     this.neige = null;
@@ -150,6 +216,7 @@ export class TitreScene extends Phaser.Scene {
   /** Pour les essais : va au temps t de la séquence. */
   allerA(t: number): void {
     this.attente = false;
+    this.indecis = false;
     this.t = t;
     this.impactsJoues = IMPACTS.filter((_, i) => tempsDImpact(i) <= t).length;
     // La neige tombée jusque-là.
@@ -164,6 +231,7 @@ export class TitreScene extends Phaser.Scene {
 
   update(_time: number, delta: number): void {
     const pas = this.horloge.avancer(delta / 1000, () => this.pas());
+    this.depuis += delta / 1000;
     this.cadence.image(pas, delta, () => this.dessiner());
   }
 
@@ -173,15 +241,17 @@ export class TitreScene extends Phaser.Scene {
     if (appui && !this.padAvant) this.appui();
     this.padAvant = appui;
     if (this.horloge.arretee) return;
+    if (this.enPixels && this.devant.alpha < 1) this.devant.setAlpha(Math.min(1, this.devant.alpha + PAS / APPARITION));
     if (this.attente) {
       this.tAttente += PAS;
+      if (this.presse && (this.tPresse += PAS) > PATIENCE) this.choisir(null);
       return;
     }
     this.t += PAS;
     // La musique mène : si son horloge s'écarte, l'image la rejoint.
     const position = musique.position();
     if (position !== null && Math.abs(position - this.t) > 0.06) this.t = position;
-    if (this.t >= DEBUT_DE_LA_NEIGE) this.neiger();
+    if (this.t >= DEBUT_DE_LA_NEIGE && !this.enPixels) this.neiger();
     // Le bruit de chaque choc sur la barrière. Si l'image a sauté loin en avant (onglet caché), les chocs passés ne sonnent plus.
     while (this.impactsJoues < IMPACTS.length && this.t >= tempsDImpact(this.impactsJoues)) {
       if (this.t - tempsDImpact(this.impactsJoues) <= 0.5) audio.barriere(this.impactsJoues === IMPACTS.length - 1 ? 1 : this.impactsJoues >= 8 ? 0.35 : 0.5);
@@ -191,10 +261,19 @@ export class TitreScene extends Phaser.Scene {
   }
 
   private dessiner(): void {
-    const d = this.pixels.data;
-    this.rendu.dessiner(this.attente ? this.tAttente : this.t, d, this.attente, this.attente ? null : this.neige, this.suite ? this.presente : null);
+    // Le navigateur a repris la puce graphique : la séquence peinte continue, au même instant.
+    if (this.enPixels?.perdu) {
+      this.enPixels = null;
+      this.devant.setAlpha(0);
+    }
     // Dans un jeu, la fin du jingle : tout s'efface, pixel par pixel.
     const reste = this.suite && !this.attente ? Math.min(1, Math.max(0, (this.fin - this.t) / EFFACEMENT)) : 1;
+    if (this.enPixels) {
+      this.dessinerEnPixels(this.enPixels, reste);
+      if (this.devant.alpha === 1) return;
+    }
+    const d = this.pixels.data;
+    this.rendu.dessiner(this.attente ? this.tAttente : this.t, d, this.attente, this.attente ? null : this.neige, this.suite ? this.presente : null, !this.presse && !this.enPixels);
     if (reste < 1) {
       for (let y = 0; y < H; y++) {
         for (let x = 0; x < W; x++) {
@@ -208,5 +287,38 @@ export class TitreScene extends Phaser.Scene {
     }
     this.ctx.putImageData(this.pixels, 0, 0);
     this.surcouche.refresh();
+  }
+
+  /** L'image calculée en 3D, recopiée telle quelle, puis « PRÉSENTE » et l'effacement de la fin. */
+  private dessinerEnPixels(titre: TitreEnPixels, reste: number): void {
+    // Le déroulé avance par pas fixes ; l'image, elle, glisse entre deux pas.
+    const t = this.attente ? -1 : this.t + this.horloge.fraction * PAS;
+    titre.dessiner(t, this.depuis);
+    this.depuis = 0;
+    const ctx = this.toile.context;
+    ctx.globalAlpha = 1;
+    ctx.drawImage(titre.image, 0, 0);
+    if (!this.attente) {
+      const mot = pixelsDePresente(t, this.presente);
+      // L'ombre d'un pixel d'abord, puis les lettres.
+      for (const [teinte, d] of [['#02030c', 1], ['#eeeeff', 0]] as const) {
+        ctx.fillStyle = teinte;
+        for (const p of mot) {
+          ctx.globalAlpha = p.presence;
+          ctx.fillRect(p.x + d, p.y + PRESENTE_PLUS_BAS + d, 1, 1);
+        }
+      }
+    }
+    if (reste < 1) {
+      ctx.globalAlpha = 1;
+      // La trame de l'effacement, un carreau de 4 × 4 répété sur toute l'image.
+      const carreau = this.carreau.getContext('2d')!;
+      carreau.clearRect(0, 0, 4, 4);
+      carreau.fillStyle = '#02030c';
+      for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) if (bayer(x, y) >= reste) carreau.fillRect(x, y, 1, 1);
+      ctx.fillStyle = ctx.createPattern(this.carreau, 'repeat')!;
+      ctx.fillRect(0, 0, W, H);
+    }
+    this.toile.refresh();
   }
 }

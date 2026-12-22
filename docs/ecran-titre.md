@@ -87,6 +87,7 @@ CONTINUER est venu le 10 décembre 2026, avec la partie gardée. Pas repris, fau
 
 Tranché par Mathieu le 29 novembre 2026 : la séquence titre du studio ([titre.md](titre.md)) remplace l'ancien écran « Infinite Mega Stars présente » (logo calculé, barres copper). L'ancien écran et `src/studio/` sont retirés ; ils restent dans l'historique du dépôt. Sa neige qui tient sur les lettres et son « PRÉSENTE » sont repris à la fin de la nouvelle séquence (`src/titre/neige.ts`).
 La règle « pas d'étoiles en 3D » vaut toujours pour l'intro du jeu, pas pour le logo du studio.
+Depuis le 22 décembre 2026, c'est sa version en gros pixels calculée en 3D qui joue ; la peinte la remplace sur un appareil sans WebGPU ou trop lent ([titre.md](titre.md), « Dans le jeu »).
 Dans le code, cet écran s'appelle `titre` ; dans une adresse, `#titre` ouvre l'écran titre du jeu, et `#studio` le logo.
 
 ## Plus d'écran « Insère la disquette 1 »

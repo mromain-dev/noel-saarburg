@@ -77,8 +77,9 @@ export class RenduDuTitre {
    * Dessine l'instant t. `attente` : avant le lancement, les étoiles dérivent lentement, la nébuleuse est voilée
    * et une invite clignote. `neige` : la neige de la fin, si elle a commencé. `presente` : la ligne de partition où « PRÉSENTE »
    * commence à s'écrire sous le logo (dans un jeu ; null sur la page à part, où la séquence tourne sans fin).
+   * `invite` : montrer l'invite pendant l'attente.
    */
-  dessiner(t: number, sortie: Uint8ClampedArray | Uint8Array, attente = false, neige: NeigeQuiTient | null = null, presente: number | null = null): void {
+  dessiner(t: number, sortie: Uint8ClampedArray | Uint8Array, attente = false, neige: NeigeQuiTient | null = null, presente: number | null = null, invite = true): void {
     const poser = poseur(sortie, W, H);
     const choc = attente ? { x: 0, y: 0 } : tremblement(t);
 
@@ -130,7 +131,7 @@ export class RenduDuTitre {
     }
 
     if (attente) {
-      this.invite(t, poser);
+      if (invite) this.invite(t, poser);
       return;
     }
 

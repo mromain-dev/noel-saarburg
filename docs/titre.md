@@ -3,7 +3,7 @@
 Le logo animé « Infinite Mega Stars », pour l'ouverture de tous les futurs jeux de Mathieu.
 Décidé par QCM le 29 novembre 2026. D'abord une page à part (`titre.html`). Le même jour, Mathieu la fait entrer dans This Old Dream : elle y remplace l'ancien écran du studio (voir [ecran-titre.md](ecran-titre.md)). L'intro du jeu, elle, garde la règle « pas d'étoiles en 3D ».
 Le code est fait pour être repris tel quel dans un autre jeu.
-Depuis le 22 décembre 2026, la même séquence existe aussi en vraie 3D, dans une page à part de moins de 100 ko : voir [titre-3d.md](titre-3d.md). Elle a aussi sa version en gros pixels, à la résolution des jeux du studio.
+Depuis le 22 décembre 2026, la même séquence existe aussi en vraie 3D, dans une page à part de moins de 100 ko : voir [titre-3d.md](titre-3d.md). Sa version en gros pixels, à la résolution des jeux du studio, ouvre This Old Dream depuis ce jour-là ; la séquence décrite ici reste son secours : voir « Dans le jeu ».
 
 ## Les choix
 
@@ -86,9 +86,33 @@ node scripts/lettres.mjs assets/sources/studio-logo-canva.png assets/titre --tex
 npm run images -- assets/sources/studio-nebuleuse-canva.jpg assets/titre/nebuleuse --entiere 1 --largeur 512 --hauteur 256 --total 120 --chaudes 20
 ```
 
+## Dans le jeu
+
+Depuis le 22 décembre 2026 (Mathieu), This Old Dream s'ouvre sur la version en gros pixels, calculée en 3D ([titre-3d.md](titre-3d.md)).
+Le reste ne change pas : le même jingle arrangé pour Noël, les mêmes coups de barrière, le même « PRÉSENTE » lettre par lettre, le même effacement, et un appui passe à la suite.
+
+**La séquence peinte reste en secours.** Elle joue d'elle-même, au même minutage, quand :
+
+- l'appareil n'a pas WebGPU (l'accès direct du navigateur à la puce graphique) : iOS avant la version 26, vieux Android ;
+- la puce est trop lente, ou simulée par le processeur. Le jeu mesure pendant le chargement le temps d'une image du moment le plus lourd : douze millisecondes au plus (`LENTEUR`) ;
+- rien n'est prêt trois secondes après l'appui (`PATIENCE`) ;
+- le téléphone reprend la puce en pleine séquence. La peinte continue alors au même instant.
+
+Pour comparer : `?titre=peint` impose la séquence peinte, `?titre=pixels` celle en gros pixels, même sur une puce lente. Par exemple `?titre=peint#studio`.
+
+### Détails techniques
+
+- `src/titre3d/dansLeJeu.ts` ouvre le moteur (`src/titre3d/moteur.ts`, chargé à part), mesure la puce et décide. `BootScene` l'appelle dès le début du chargement, pour qu'il soit prêt au premier appui.
+- `TitreScene` garde le déroulé, par pas fixes de 1/50 de seconde calés sur la musique. L'image, elle, glisse entre deux pas. Les étincelles, la neige et le balancement du logo suivent le rythme de l'écran : ils ne décident de rien.
+- L'image de 456 × 256 est recopiée dans la toile du jeu, puis « PRÉSENTE » et l'effacement s'écrivent par-dessus, dans les pixels du jeu.
+- Pas de limite de couleurs, voulu par Mathieu pour cette séquence.
+- « GLISSE POUR TOURNER » n'existe que sur la page à part.
+
+Pas encore vérifié : la fluidité sur un vrai téléphone. Ici, la puce est simulée.
+
 ## Reprendre la séquence dans un autre jeu
 
-1. Copier `src/titre/`, `src/scenes/TitreScene.ts`, `src/core/cadrage.ts`, `assets/titre/` et les deux modules de `music/` (avec le lecteur `src/audio/`, s'il n'y est pas déjà).
+1. Copier `src/titre/`, `src/titre3d/`, `src/scenes/TitreScene.ts`, `scripts/titre-3d.mjs` et ses deux lignes dans `vite.config.ts`, `src/core/cadrage.ts`, `assets/titre/` et les deux modules de `music/` (avec le lecteur `src/audio/`, s'il n'y est pas déjà).
 2. Ajouter `TitreScene` à la liste des écrans et la lancer avec l'écran qui suit : `scene.start('titre', { suite: 'marche' })`. Elle joue le jingle, s'efface à sa fin (18,3 s) et passe la main ; un appui passe tout de suite. Si le son n'est pas encore débloqué, elle attend d'abord un appui. C'est ce que fait This Old Dream, avec en plus son rappel (plus haut).
 3. Pour le seul logo, jouer `infinite-mega-stars-jingle.mod` (il se tait après le jingle) ; pour un écran de menu, `infinite-mega-stars.mod`.
 

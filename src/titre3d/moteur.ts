@@ -30,6 +30,8 @@ export interface Options {
   /** Pas de secousse, pas d'éclair, pas de flou : le réglage « réduire les animations » du téléphone. */
   calme?: boolean;
   hdr?: boolean;
+  /** Dans un jeu : les couleurs ordinaires (sRGB), celles de ses autres images, et pas d'aide à l'écran. */
+  dansLeJeu?: boolean;
 }
 
 type Ressource = Gpu;
@@ -45,6 +47,10 @@ export class Moteur {
   echelle = 0.62;
   doigt: [number, number] = [0, 0];
   hdr = false;
+  /** Vrai si la puce graphique est simulée par le processeur : bien trop lent. */
+  simulee = false;
+  /** L'instant de l'image d'avant : un choc tombé entre les deux lance ses étincelles, une seule fois. */
+  private tAvant = -1;
   private image = 0;
   private chemin = 0;
   private cheminDuGaz = 0;
@@ -84,7 +90,7 @@ export class Moteur {
     const device = await carte.requestDevice({ requiredFeatures: carte.features.has(compact) ? [compact] : [] });
     const contexte = toile.getContext('webgpu') as Gpu;
     let format = gpu.getPreferredCanvasFormat();
-    const large = { device, colorSpace: matchMedia('(color-gamut: p3)').matches ? 'display-p3' : 'srgb' };
+    const large = { device, colorSpace: !options.dansLeJeu && matchMedia('(color-gamut: p3)').matches ? 'display-p3' : 'srgb' };
     let hdr = false;
     if (options.hdr !== false && matchMedia('(dynamic-range: high)').matches) {
       // Un écran HDR montre plus clair que le blanc : on ne le demande que si le navigateur dit l'avoir compris.
@@ -99,6 +105,7 @@ export class Moteur {
     else contexte.configure({ ...large, format });
     const m = new Moteur(device, toile, contexte, format, options);
     m.hdr = hdr;
+    m.simulee = !!(carte.info?.isFallbackAdapter ?? carte.isFallbackAdapter);
     if (carte.features.has(compact)) m.formatHdr = 'rg11b10ufloat';
     await m.preparer();
     return m;
@@ -154,7 +161,7 @@ export class Moteur {
     };
     if (PIXEL) {
       const texte = this.texture(W, H, 'rg8unorm', GPUTextureUsage.COPY_DST);
-      device.queue.writeTexture({ texture: texte }, ecriteaux(), { bytesPerRow: W * 2 }, [W, H]);
+      device.queue.writeTexture({ texture: texte }, ecriteaux(!this.options.dansLeJeu), { bytesPerRow: W * 2 }, [W, H]);
       this.texte = texte.createView();
     }
     // Les six faces du cube : la droite, le bas, l'avant de chacune.
@@ -312,7 +319,7 @@ export class Moteur {
 
   /** Remet la scène à zéro, avant le premier appui ou pour la rejouer. */
   recommencer(t: number): void {
-    this.t = t;
+    this.t = this.tAvant = t;
     this.device.queue.writeBuffer(this.tampons.grains, 0, new Float32Array(GRAINS * 8));
     const enc = this.device.createCommandEncoder();
     // Des vagues plates : on lit une texture vide, on écrit dans les deux.
@@ -365,13 +372,14 @@ export class Moteur {
       this.grain = (this.grain + nombre) % ETINCELLES;
     };
     CHOCS.forEach((choc, i) => {
-      if (choc > t - dt && choc <= t) jet((i === 16 ? 7000 : 1300) * PART, i, forceDuChoc(i));
+      if (choc > this.tAvant && choc > t - 0.1 && choc <= t) jet((i === 16 ? 7000 : 1300) * PART, i, forceDuChoc(i));
     });
     PLACES.forEach((p, i) => {
       const e = lettreA(i, t);
       this.etats.set([...e.matrice, e.chaleur, e.arrivee, p.lettre === 'A' ? 0.2 : p.largeur / 2 - 0.05, 0], i * 16);
       if (e.visible && !e.arrivee) jet(Math.round(1800 * PART * Math.min(dt, 0.04) * lisser(-1, -0.2, t - CHOCS[i])), i, -1);
     });
+    this.tAvant = t;
     this.device.queue.writeBuffer(this.tampons.cadre, 0, c);
     this.device.queue.writeBuffer(this.tampons.etats, 0, this.etats);
   }
