@@ -14,7 +14,7 @@ import { H, W } from '../config';
 import { generateur } from '../core/hasard';
 import { CELL_W, glyphPixels } from '../gfx/glyphs';
 import { IDENTITE, type Point, type Trait, ellipse, remplir, teinte, tracer } from '../vectoriel/moteur';
-import { A_PLAT, ARRIERE, AVANT, CONTOUR, COTES, type Pose, TAILLE, eclairage, projeter } from './disquette3d';
+import { ARRIERE, AVANT, CONTOUR, COTES, type Pose, TAILLE, boiteALEcran, eclairage, projeter } from './disquette3d';
 import { LIGNES_DU_PAPIER, PAPIER } from './etiquette';
 import { MAIN, MANCHE, type TeinteDeLaMain } from './main';
 import { type ImageDeLaChambre, MINUTAGE_DU_REGARD, type PlanDuRegard, dessinerLaChambre, partsDeCouleur } from './regard';
@@ -22,11 +22,10 @@ import {
   DUREES,
   type EtatDuPassage,
   RITUEL,
-  decalageDeLaMain,
   disquettePrete,
   etatDuDessin,
   momentDeLaDisquette,
-  momentDeLaMain,
+  placeDeLaMain,
   poseDeLaDisquette,
   tempsEnCours,
   texteDeLaDisquette,
@@ -40,6 +39,7 @@ const C = {
   sol: [22, 30, 74] as Rgb,
   neige: [238, 238, 255] as Rgb,
   neigeLoin: [120, 130, 186] as Rgb,
+  neigeDoree: [255, 214, 140] as Rgb,
   bande: [10, 9, 22] as Rgb,
   bord: [44, 40, 78] as Rgb,
   or: [255, 204, 68] as Rgb,
@@ -84,6 +84,18 @@ export const LECTEUR = { x: Math.round((W - 152) / 2), y: 194, w: 152, h: 42, de
 export const BANDE = 228;
 /** Le haut du texte « INSÈRE LA DISQUETTE ». */
 export const HAUT_DU_TEXTE = 26;
+
+/** La lumière que la disquette pose sur la neige : son centre à l'écran, sa force (0 à 1). */
+export interface LumiereDeLaDisquette {
+  x: number;
+  y: number;
+  force: number;
+}
+/** Au-delà de cette distance, en pixels, les flocons restent bleus. */
+const PORTEE_DE_L_ECLAT = 105;
+
+/** Où tombe la pointe du crayon dans l'image de la main seule (`dessinerLaMain`) : tout le bras y tient. */
+export const POINTE_DU_CRAYON = { x: 290, y: 60 } as const;
 
 interface Flocon {
   x: number;
@@ -165,7 +177,8 @@ export class RenduDuPassage {
     }
   }
 
-  private leFond(t: number): void {
+  /** `eclat` : la lumière de la disquette, qui dore les flocons autour d'elle ; `null` : la nuit seule. */
+  private leFond(t: number, eclat: LumiereDeLaDisquette | null): void {
     const px = this.px;
     for (let y = 0; y < H; y++) {
       const c = this.fond[y];
@@ -182,12 +195,17 @@ export class RenduDuPassage {
     for (const f of this.flocons) {
       const x = Math.floor((f.x + Math.sin(t * 0.8 + f.phase) * 5 + W) % W);
       const y = Math.floor((f.y + t * f.vitesse * (f.pres ? 1.6 : 1)) % H);
+      let c = f.pres ? C.neige : C.neigeLoin;
+      if (eclat) {
+        const k = eclat.force * Math.max(0, 1 - Math.hypot(x - eclat.x, y - eclat.y) / PORTEE_DE_L_ECLAT) ** 1.5;
+        if (k > 0.01) c = [c[0] + (C.neigeDoree[0] - c[0]) * k, c[1] + (C.neigeDoree[1] - c[1]) * k, c[2] + (C.neigeDoree[2] - c[2]) * k];
+      }
+      this.poser(x, y, c);
       if (f.pres) {
-        this.poser(x, y, C.neige);
-        this.poser(x + 1, y, C.neige);
-        this.poser(x, y + 1, C.neige);
-        this.poser(x + 1, y + 1, C.neige);
-      } else this.poser(x, y, C.neigeLoin);
+        this.poser(x + 1, y, c);
+        this.poser(x, y + 1, c);
+        this.poser(x + 1, y + 1, c);
+      }
     }
   }
 
@@ -209,23 +227,6 @@ export class RenduDuPassage {
       const x = Math.round((W - [...voix].length * CELL_W) / 2);
       this.texte(voixEcrite(e).toUpperCase(), x, BANDE + 6, C.neige, 1, 1, false);
     }
-  }
-
-  /** Le cadre de la disquette à l'écran, pour la lueur. */
-  private boiteDe(pose: Pose): { x0: number; y0: number; x1: number; y1: number } {
-    let x0 = Infinity;
-    let y0 = Infinity;
-    let x1 = -Infinity;
-    let y1 = -Infinity;
-    for (const [px, py] of CONTOUR)
-      for (const pz of [0, TAILLE.t]) {
-        const [x, y] = projeter(pose, px, py, pz);
-        x0 = Math.min(x0, x);
-        y0 = Math.min(y0, y);
-        x1 = Math.max(x1, x);
-        y1 = Math.max(y1, y);
-      }
-    return { x0, y0, x1, y1 };
   }
 
   /**
@@ -450,14 +451,25 @@ export class RenduDuPassage {
     }
   }
 
-  /** Dessine le passage dans `rgba` (320 × 256 × 4). `invite` : la petite ligne sous le lecteur. */
-  dessiner(e: EtatDuPassage, rgba: Uint8ClampedArray | Uint8Array, invite: string): void {
+  /** La main et le bras seuls, sur du vide, la pointe du crayon en `POINTE_DU_CRAYON` : l'image se pose devant celle de la puce. */
+  dessinerLaMain(rgba: Uint8ClampedArray | Uint8Array, couleur: string): void {
+    this.px = rgba;
+    rgba.fill(0);
+    this.laMain(POINTE_DU_CRAYON.x, POINTE_DU_CRAYON.y, couleur);
+  }
+
+  /**
+   * Dessine le passage dans `rgba` (456 × 256 × 4). `invite` : la petite ligne sous le lecteur.
+   * `eclat` : la puce graphique dessine la disquette (src/gpu/passage/) ; il ne reste ici que ce qui est derrière elle,
+   * et les flocons que sa lumière touche. La main se pose à part, devant (`dessinerLaMain`).
+   */
+  dessiner(e: EtatDuPassage, rgba: Uint8ClampedArray | Uint8Array, invite: string, eclat: LumiereDeLaDisquette | null = null): void {
     this.px = rgba;
     const t = tempsEnCours(e);
     const secondes = e.total / 50;
     // Un passage sans disquette : la nuit et la neige, puis le noir.
     const avecDisquette = e.plan.disquette !== null;
-    this.leFond(secondes);
+    this.leFond(secondes, eclat);
     if (!avecDisquette) {
       const regard = this.regard;
       const apresLeRegard = regard !== null && e.plan.temps.some((x) => x.nom === 'regard') && (t.nom === 'noir' || e.fini);
@@ -489,7 +501,6 @@ export class RenduDuPassage {
     const numero = e.plan.disquette ?? 2;
     const md = momentDeLaDisquette(e);
     const pose = poseDeLaDisquette(e);
-    const dessin = etatDuDessin(e);
     const prete = disquettePrete(e);
     const appel = prete ? (e.pas - RITUEL.pret) / 50 : 0;
     // Le texte s'écrit en tramage pendant que la disquette vole vers le lecteur.
@@ -498,13 +509,11 @@ export class RenduDuPassage {
     if (part > 0) this.texte(texte, Math.round((W - texte.length * CELL_W * 2) / 2), HAUT_DU_TEXTE, C.or, 2, part);
     const voyant = t.nom === 'insere' && e.pas >= 20 && Math.floor(e.pas / 5) % 3 !== 0;
     this.leLecteur(voyant || t.nom === 'noir', appel);
-    if (prete) this.laLueur(this.boiteDe(pose), 0.55 + 0.25 * Math.sin(appel * 3.2));
-    this.laDisquette(pose, md === 'insere' ? LECTEUR.fenteY + 2 : H, dessin.traits);
-    // La main de l'enfant : la pointe du crayon sur l'étiquette de la disquette posée, un peu au-dessus quand il se lève.
-    if (momentDeLaMain(e) !== 'partie') {
-      const [x, y] = projeter(A_PLAT, dessin.pointe[0], dessin.pointe[1]);
-      const [dx, dy] = decalageDeLaMain(e);
-      this.laMain(Math.round(x + dx), Math.round(y + dy - (dessin.leve ? 3 : 0)), dessin.couleur);
+    if (!eclat) {
+      if (prete) this.laLueur(boiteALEcran(pose), 0.55 + 0.25 * Math.sin(appel * 3.2));
+      this.laDisquette(pose, md === 'insere' ? LECTEUR.fenteY + 2 : H, etatDuDessin(e).traits);
+      const main = placeDeLaMain(e);
+      if (main) this.laMain(main.x, main.y, main.couleur);
     }
     // L'invite, sous le lecteur, qui clignote doucement.
     if (prete && Math.floor(appel * 1.6) % 2 === 0) this.texte(invite, Math.round((W - [...invite].length * CELL_W) / 2), LECTEUR.y + LECTEUR.h + 6, C.invite);

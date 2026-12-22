@@ -28,6 +28,14 @@ Mis en ordre le 29 novembre 2026, à la demande de Mathieu. L'écran titre s'ins
 
 **La veille.** Pendant tout le jeu, l'écran reste allumé : ni veille, ni économiseur d'écran (`src/core/ecranAllume.ts`).
 
+**La disquette en relief (22 décembre 2026).** Quand l'appareil le permet, la puce graphique dessine la disquette du passage à la place des polygones. Le joueur voit un vrai objet, tiède dans la nuit : une coque de plastique aux arêtes claires, un volet de métal où un reflet glisse quand elle tourne, une étiquette de papier mat.
+
+- **Le déroulé ne change pas d'un pas** : même place, mêmes poses, mêmes sons. Le numéro et l'étoile apparaissent au rythme du crayon.
+- **La lumière raconte.** La disquette tiédit pendant que l'enfant dessine. En vol, elle laisse une traîne de poussière d'or et de flocons, et dore la neige autour d'elle. Au-dessus du lecteur, elle respire. Dans la fente, sa chaleur passe au lecteur, qui reste allumé comme une veilleuse.
+- **Ce qui reste à l'image peinte** : la nuit, la neige, les textes, le lecteur, derrière ; la main de l'enfant, devant, dans une image à part qui se déplace.
+- **Toujours un secours.** L'effet s'ouvre pendant le grésillement, la voix et la cloche. S'il n'est pas prêt quand la disquette apparaît, les polygones restent jusqu'au bout de ce passage : rien ne change sous les yeux. `?3d=non` les garde toujours.
+- **Le code** : `src/gpu/passage/` (testé, `tests/gpu-passage.test.ts`). `forme.ts` : la coque et sa place à l'écran ; `etiquette.ts` : l'étiquette, où chaque point sait quand le crayon le touche ; `lumiere.ts` : les lumières, la traîne, tout ce que la puce reçoit ; `passage.wgsl` : les matières ; `disquette.ts` : le dessin, en deux passes.
+
 **La notice.** Avant chaque épreuve du fil (la ville après la bouteille, chaque étape de la route, les étangs, la plaine, le vol), donc après le passage : un écran qui dit l'histoire, le but et les touches de ce que le joueur tient. Un appui lance l'épreuve. Pas de notice pour une épreuve ouverte par son adresse, ni après une défaite. `?de=plaine#notice` l'ouvre seule. Voir [notice.md](notice.md) ; le code : `src/notice/` (testé), `src/scenes/NoticeScene.ts`.
 
 **Aller droit à un écran.** Ajouter son nom à la fin de l'adresse : `#titre`, `#bouteille`, `#marche`, `#montee`, `#fenetre`, `#studio`, `#ville` (le premier niveau), `#route` (le deuxième), `#guru` (l'écran de défaite, [defaite.md](defaite.md)), `#passage` (l'écran de la disquette, de la route vers le relais). Exemple : https://mromain-dev.github.io/noel-saarburg/#titre (`src/core/depart.ts`).

@@ -166,7 +166,28 @@ Trois règles.
 
 Après une retouche du C : `npm run noyaux` (demande `clang` et `lld`, présents dans les distributions Linux). Le résultat est rangé en texte dans `src/noyaux/<nom>.wasm.ts` : aucun fichier de plus à charger, aucune dépendance. Un test vérifie que le noyau rangé vient bien de sa source.
 
-**Écartés, et pourquoi** : le dessin dans un fil à part (`Worker` et `OffscreenCanvas`), la mémoire partagée entre fils (`SharedArrayBuffer`, qui demande des en-têtes que GitHub Pages n'envoie pas), et WebGPU. Chacun oblige à réécrire la moitié du moteur ou à perdre des appareils, pour un gain que les tables donnent déjà.
+**Écartés, et pourquoi** : le dessin dans un fil à part (`Worker` et `OffscreenCanvas`), la mémoire partagée entre fils (`SharedArrayBuffer`, qui demande des en-têtes que GitHub Pages n'envoie pas), et WebGPU pour le jeu entier. Chacun oblige à réécrire la moitié du moteur ou à perdre des appareils, pour un gain que les tables donnent déjà. WebGPU sert seulement à des effets dont on peut se passer (ci-dessous).
+
+## La puce graphique, pour les effets
+
+Depuis le 22 décembre 2026 ([PLAN_3D.md](../PLAN_3D.md)). La puce graphique est la partie de l'appareil faite pour la 3D ; WebGPU est la façon dont le navigateur la laisse travailler.
+
+**La règle : on peut toujours s'en passer.** Le processeur sait peindre chaque écran en entier. La puce ajoute de la lumière, de la neige, du volume. Si elle manque, l'image peinte est là.
+
+`effet3d(nom, fabriquer, budget)` (`src/gpu/puce.ts`) ouvre un effet, une seule fois pour tout le jeu. Il rend `null`, et l'image peinte reste, dans six cas :
+
+1. le navigateur n'a pas WebGPU, ou la puce est simulée par le processeur ;
+2. un shader (un petit programme de la puce) ne se compile pas ;
+3. une image de l'effet dépasse son budget, mesuré à l'ouverture : 5 ms quand on joue, 8 ms pour une scène qui se regarde ;
+4. la puce signale une erreur : tous les effets s'arrêtent jusqu'à la fin de la partie ;
+5. le navigateur reprend la puce (le jeu en arrière-plan) : l'effet revient à l'écran suivant ;
+6. les images traînent pendant qu'il joue (`Garde`, deux fenêtres de soixante images) : il s'éteint jusqu'à la fin de la partie.
+
+**Les pièces.** `Atelier` : la toile de 456 × 256 d'un effet et les gestes courants. `Lueur` : ce qui brille déborde autour. `socle.wgsl` : le hasard, le bruit, la lumière pliée. `Devant3D` (`src/scenes/devant3d.ts`) : l'image de l'effet, posée par-dessus celle de l'écran. `src/scenes/effets3d.ts` : la liste des effets, ouverts pendant l'écran calme d'avant.
+
+**Écrire un effet.** Aucune logique dans la puce : ni déroulé, ni collision, ni son. Ce qui se calcule en TypeScript est pur et testé. Rien ne se crée d'une image à l'autre. L'habillage de l'écran n'est jamais touché.
+
+**Essayer** : `?3d=oui` force les effets et coupe la garde ; `?3d=non` les coupe.
 
 ## Les quatre règles que le moteur garantit
 
