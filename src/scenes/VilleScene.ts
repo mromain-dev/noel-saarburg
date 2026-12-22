@@ -278,10 +278,10 @@ export class VilleScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
+    if (this.devant.surveiller(delta)) this.cadence.forcer();
     const pas = this.horloge.avancer(delta / 1000, () => this.pas());
     this.souffler();
     this.cadence.image(pas, delta, () => this.dessiner());
-    this.devant.surveiller(delta);
   }
 
   /**
@@ -379,10 +379,8 @@ export class VilleScene extends Phaser.Scene {
       // Le temps de calcul de l'image, moyenné (le banc du relief l'affiche).
       this.tempsDeLImage = this.tempsDeLImage * 0.95 + (performance.now() - t0) * 0.05;
     }
-    if (effet) {
-      effet.dessiner(this.rendu, this.pixels.data, W, this.rendu.decalageX, part);
-      this.devant.montrer(effet.atelier.toile);
-    } else this.devant.cacher();
+    if (!effet) this.devant.cacher();
+    else if (!this.devant.poser(effet, () => effet.dessiner(this.rendu, this.pixels.data, W, this.rendu.decalageX, part))) return this.dessiner();
     this.ctx.putImageData(this.pixels, 0, 0);
     this.surcouche.refresh();
   }

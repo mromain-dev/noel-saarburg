@@ -242,10 +242,7 @@ export class EvasionScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    const avant = this.soleil.image.visible;
-    this.soleil.surveiller(delta);
-    // L'effet vient de s'éteindre : l'image peinte reprend tout de suite.
-    if (avant && !this.soleil.image.visible) this.cadence.forcer();
+    if (this.soleil.surveiller(delta)) this.cadence.forcer();
     const pas = this.guruLance ? 0 : this.horloge.avancer(delta / 1000, () => this.pas());
     this.cadence.image(pas, delta, () => this.dessiner());
   }
@@ -315,8 +312,7 @@ export class EvasionScene extends Phaser.Scene {
     if (aRetenir) this.captureFin = soleil ? capturePourLaSuite(this.pixels.data, W) : new Uint8ClampedArray(this.pixels.data);
     if (soleil) {
       this.rendu.dessiner(this.mots, fraction, true);
-      soleil.dessiner(this.pixels.data, e, fraction, this.rendu.poseEnCours());
-      this.soleil.montrer(soleil.atelier.toile);
+      if (!this.soleil.poser(soleil, () => soleil.dessiner(this.pixels.data, e, fraction, this.rendu.poseEnCours()))) return this.dessiner();
     } else this.soleil.cacher();
     const t = performance.now() - t0;
     this.tempsDeLImage = this.tempsDeLImage * 0.95 + t * 0.05;

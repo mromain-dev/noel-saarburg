@@ -220,9 +220,7 @@ export class RouteScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    this.devant.surveiller(delta);
-    // L'effet vient de s'éteindre : l'image peinte reprend tout de suite, neige et lueurs comprises.
-    if (this.parLaPuce && !this.devant.effet) this.cadence.forcer();
+    if (this.devant.surveiller(delta)) this.cadence.forcer();
     const pas = this.horloge.avancer(delta / 1000, () => this.pas());
     this.cadence.image(pas, delta, () => this.dessiner());
   }
@@ -365,14 +363,12 @@ export class RouteScene extends Phaser.Scene {
     this.parLaPuce = !!effet;
     this.rendu.dessiner(this.etat, this.horloge.fraction, this.pixels.data, effet && this.envoi);
     // La puce rend l'image entière, éclairée et enneigée : l'image peinte, sans neige ni halos, ne se montre pas dessous.
-    effet?.dessiner(this.envoi, { rgba: this.pixels.data, profondeurs: this.rendu.profondeurs, indices: this.rendu.indices });
+    if (effet && !this.devant.poser(effet, () => effet.dessiner(this.envoi, { rgba: this.pixels.data, profondeurs: this.rendu.profondeurs, indices: this.rendu.indices }))) return this.dessiner();
     this.tempsDeLImage = this.tempsDeLImage * 0.95 + (performance.now() - t0) * 0.05;
     this.peinte.setVisible(!effet);
-    if (effet) this.devant.montrer(effet.atelier.toile);
-    else {
-      this.devant.cacher();
-      this.ctx.putImageData(this.pixels, 0, 0);
-      this.surcouche.refresh();
-    }
+    if (effet) return;
+    this.devant.cacher();
+    this.ctx.putImageData(this.pixels, 0, 0);
+    this.surcouche.refresh();
   }
 }

@@ -131,9 +131,9 @@ export class PassageScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
+    if (this.devant?.surveiller(delta)) this.cadence.forcer();
     const pas = this.horloge.avancer(delta / 1000, () => this.pas());
     this.cadence.image(pas, delta, () => this.dessiner());
-    this.devant?.surveiller(delta);
   }
 
   private pas(): void {
@@ -170,10 +170,8 @@ export class PassageScene extends Phaser.Scene {
     this.rendu.dessiner(this.etat, this.pixels.data, inviteDuPassage(commande, padButton('confirm')), effet && lumiereSurLaNeige(this.etat));
     this.ctx.putImageData(this.pixels, 0, 0);
     this.surcouche.refresh();
-    if (effet) {
-      effet.dessiner(this.etat);
-      this.devant.montrer(effet.atelier.toile);
-    } else this.devant.cacher();
+    if (!effet) this.devant.cacher();
+    else if (!this.devant.poser(effet, () => effet.dessiner(this.etat))) return this.dessiner();
     this.placerLaMain(effet !== null);
   }
 

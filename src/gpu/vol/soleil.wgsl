@@ -99,7 +99,8 @@ fn blanc(q: vec2f) -> f32 {
 fn banc(q: vec2f, haut: f32, vitesse: f32, large: f32, decale: f32) -> vec2f {
   let p = vec2f((q.x + C.temps.y * vitesse) / large + decale, q.y / (large * .42) - C.temps.x * .004);
   let n = textureSampleLevel(bruits, rep, p, 0.);
-  let dessus = textureSampleLevel(bruits, rep, p + normalize(C.soleil.xy - q) * vec2f(.035, .06), 0.);
+  let vers = C.soleil.xy - q;
+  let dessus = textureSampleLevel(bruits, rep, p + vers / max(length(vers), 1.) * vec2f(.035, .06), 0.);
   let epais = smoothstep(haut - 6., haut + 16., q.y + (n.r - .5) * 22.) * smoothstep(.3, .85, n.g);
   return vec2f(epais, saturate(.5 + (n.g - dessus.g) * 1.8));
 }
@@ -141,7 +142,8 @@ fn ecran(c: vec3f, l: vec3f) -> vec3f { return c + (1. - c) * saturate(l); }
       // La lumière prend le dessus des bosses, déjà claires dans l'image, et laisse leurs creux.
       let relief = smoothstep(.58, .90, dot(c, vec3f(.3, .5, .2)));
       let loin = q.y - 160.;
-      let chemin = exp(-pow(v.x / (30. + loin * 1.1), 2.));
+      let ecart = v.x / (30. + loin * 1.1);
+      let chemin = exp(-ecart * ecart);
       c = mix(c, mix(vec3f(1., .88, .72), vec3f(1., .95, .80), relief), saturate(relief * (chemin * .8 + .25 * pres) * matin * (1. + elan * .5)));
     }
     // Le liseré : le bord tourné vers le soleil, devant ce qui est plus loin que lui.

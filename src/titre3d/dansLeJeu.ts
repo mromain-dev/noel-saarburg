@@ -43,11 +43,19 @@ export function choixDuTitre(adresse: string): 'peint' | 'pixels' | 'auto' {
 export async function ouvrirLeTitre(ouvrir: () => Promise<{ moteur: MoteurDuTitre; image: CanvasImageSource }>, force = false): Promise<TitreEnPixels | null> {
   try {
     const { moteur, image } = await ouvrir();
+    /** Un moteur qui lâche figerait le jeu (Phaser ne redemande l'image suivante qu'après `update`) : la séquence peinte reprend, comme si la puce était perdue. */
+    const tenter = (geste: () => void) => {
+      try {
+        geste();
+      } catch {
+        titre.perdu = true;
+      }
+    };
     const titre: TitreEnPixels = {
       image,
       perdu: false,
-      recommencer: (t) => moteur.recommencer(t),
-      dessiner: (t, dt) => moteur.avancer(t, dt),
+      recommencer: (t) => tenter(() => moteur.recommencer(t)),
+      dessiner: (t, dt) => tenter(() => moteur.avancer(t, dt)),
     };
     void moteur.device.lost.then(() => (titre.perdu = true));
     // Une puce simulée par le processeur ne se mesure même pas.
@@ -59,7 +67,7 @@ export async function ouvrirLeTitre(ouvrir: () => Promise<{ moteur: MoteurDuTitr
       return null;
     }
     titre.recommencer(-1);
-    return titre;
+    return titre.perdu ? null : titre;
   } catch {
     return null;
   }

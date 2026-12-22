@@ -81,6 +81,8 @@ export async function mesurer(effet: Effet3D, fini: () => Promise<unknown>, budg
 
 const prets = new Map<string, { effet: Promise<{ effet: Effet3D; puce: Puce } | null> }>();
 const eteints = new Set<string>();
+/** Les effets se font l'un après l'autre : une erreur de la puce pendant ce temps n'accuse que celui qui se fait. */
+let file: Promise<unknown> = Promise.resolve();
 
 /**
  * L'effet `nom`, fait une seule fois pour tout le jeu, ou `null`. `budget` : ce qu'une image peut coûter à la puce, en millisecondes.
@@ -94,20 +96,37 @@ export async function effet3d<T extends Effet3D>(nom: string, fabriquer: (puce: 
     const puce = await laPuce(force);
     if (!puce) return null;
     try {
-      const effet = await fabriquer(puce);
-      if (force) effet.essayer();
-      else if (!((await mesurer(effet, () => puce.device.queue.onSubmittedWorkDone(), budget)) <= budget)) eteints.add(nom);
+      // Un shader que ce navigateur refuse n'éteint que son effet : l'erreur s'arrête ici, au lieu d'éteindre aussi celui qui joue.
+      puce.device.pushErrorScope('validation');
+      let effet: T;
+      let erreur: { message: string } | null = null;
+      try {
+        effet = await fabriquer(puce);
+        if (force) effet.essayer();
+        else if (!((await mesurer(effet, () => puce.device.queue.onSubmittedWorkDone(), budget)) <= budget)) eteints.add(nom);
+      } finally {
+        erreur = await puce.device.popErrorScope();
+      }
+      if (erreur) throw new Error(erreur.message);
       return puce.perdue || eteints.has(nom) ? null : { effet, puce };
     } catch (e) {
       console.warn(`L'effet « ${nom} » ne s'ouvre pas :`, e);
       return null;
+    } finally {
+      // La puce s'est perdue pendant qu'il se faisait : il se refera à l'écran suivant.
+      if (puce.perdue) prets.delete(nom);
     }
   };
+  const aSonTour = () => {
+    const effet = file.then(faire);
+    file = effet;
+    return effet;
+  };
   let pret = prets.get(nom);
-  if (!pret) prets.set(nom, (pret = { effet: faire() }));
+  if (!pret) prets.set(nom, (pret = { effet: aSonTour() }));
   let r = await pret.effet;
   if (r?.puce.perdue) {
-    pret.effet = faire();
+    pret.effet = aSonTour();
     r = await pret.effet;
   }
   return (r?.effet as T | undefined) ?? null;

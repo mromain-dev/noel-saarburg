@@ -365,7 +365,7 @@ struct T { @builtin(position) pos: vec4f, @location(0) b: vec3f, @location(1) m:
   let n = normalize(i.n) * select(-1., 1., devant);
   let v = normalize(U.cam.xyz - i.m);
   let r = reflect(-v, n);
-  let f = .06 + .94 * pow(1. - abs(dot(n, v)), 4.);
+  let f = .06 + .94 * pow(saturate(1. - abs(dot(n, v))), 4.);
 //[lisse
   let bord = smoothstep(.10, .0, min(i.b.x, min(i.b.y, i.b.z)));
 //]

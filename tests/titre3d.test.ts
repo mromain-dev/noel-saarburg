@@ -285,6 +285,18 @@ describe('la séquence en pixels dans le jeu', () => {
     expect(titre!.perdu).toBe(true);
   });
 
+  it('rend la main à la séquence peinte si le moteur lève une exception, au lieu de figer le jeu', async () => {
+    const f = faux([4]);
+    const casse = async () => {
+      const { moteur, image } = await f.ouvrir();
+      return { moteur: { ...moteur, avancer: () => { throw new Error('essai'); } }, image };
+    };
+    const titre = await ouvrirLeTitre(casse);
+    expect(titre!.perdu).toBe(false);
+    expect(() => titre!.dessiner(1, 0.02)).not.toThrow();
+    expect(titre!.perdu).toBe(true);
+  });
+
   it('se choisit dans l’adresse', () => {
     expect(['?titre=peint', '?test&titre=pixels', '', '?titre=x'].map(choixDuTitre)).toEqual(['peint', 'pixels', 'auto', 'auto']);
   });
