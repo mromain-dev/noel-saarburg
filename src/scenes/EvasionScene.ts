@@ -35,10 +35,14 @@ import { RenduDuVol, dessinsDuVol } from '../evasion/vol/rendu';
 import { RECIT_DE_LA_DEFAITE } from '../evasion/vol/textes';
 import { DUREE, LES_TEMPS, type Temps } from '../evasion/vol/vagues';
 import { APRES_LA_FIN, avancer, envolee, reprendre } from '../evasion/vol/vol';
+import { capturePourLaSuite, soleilVisible } from '../gpu/vol/cadre';
+import type { SoleilDuVol } from '../gpu/vol/soleil';
 import { pollPads, rumble } from '../input/gamepad';
 import { DISPOSITIONS } from '../input/manetteAEcran';
 import { montrerLaManetteAEcran } from '../input/manetteAEcranPage';
 import type { DonneesDuGuru } from './GuruScene';
+import { Devant3D } from './devant3d';
+import { soleilDuVol } from './effets3d';
 import { halteFinie } from './fil';
 import { brancherLaPause } from './pause';
 
@@ -61,6 +65,8 @@ function appliquer(c: ConsigneDuVol | null): void {
  * La défaite : l'écran « Guru Meditation » passe devant, puis le temps en cours reprend.
  * La fin : la navette s'en va vers le soleil, l'image devient lumière, puis le fil passe à la halte suivante
  * (`halteFinie(this, 'evasion')`).
+ * Dans le ciel, si l'appareil a une puce graphique assez rapide, elle ajoute la lumière du matin à l'image peinte
+ * (src/gpu/vol/, docs/evasion.md, « Le soleil ») ; sinon, rien ne change. « ?3d=non » la coupe, « ?3d=oui » la force.
  */
 export class EvasionScene extends Phaser.Scene {
   private horloge = new PasFixe(PAS);
@@ -76,6 +82,8 @@ export class EvasionScene extends Phaser.Scene {
   private ctx!: CanvasRenderingContext2D;
   private pixels!: ImageData;
   private mots!: Uint32Array;
+  /** Le soleil du matin, calculé par la puce graphique, par-dessus l'image peinte. */
+  private soleil!: Devant3D<SoleilDuVol>;
   /** L'écran « Guru Meditation » est devant : le vol ne le relance pas. */
   private guruLance = false;
   private finie = false;
@@ -118,6 +126,7 @@ export class EvasionScene extends Phaser.Scene {
     if (this.textures.exists('evasion')) this.textures.remove('evasion');
     this.surcouche = this.textures.addCanvas('evasion', canvas)!;
     this.add.image(0, 0, 'evasion').setOrigin(0);
+    this.soleil = new Devant3D(this, 'vol', soleilDuVol());
 
     // Le clavier se lit par place de touche (AZERTY et QWERTY jouent pareil).
     const bas = (e: KeyboardEvent) => {
@@ -233,6 +242,10 @@ export class EvasionScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
+    const avant = this.soleil.image.visible;
+    this.soleil.surveiller(delta);
+    // L'effet vient de s'éteindre : l'image peinte reprend tout de suite.
+    if (avant && !this.soleil.image.visible) this.cadence.forcer();
     const pas = this.guruLance ? 0 : this.horloge.avancer(delta / 1000, () => this.pas());
     this.cadence.image(pas, delta, () => this.dessiner());
   }
@@ -294,13 +307,22 @@ export class EvasionScene extends Phaser.Scene {
 
   private dessiner(): void {
     const t0 = performance.now();
-    this.rendu.dessiner(this.mots, this.horloge.fraction);
-    if (this.etat.mode === 'fini' && this.etat.pasDuTemps - DUREE.ciel >= 45 && !this.captureFin) {
-      this.captureFin = new Uint8ClampedArray(this.pixels.data);
-    }
+    const e = this.etat;
+    const { fraction } = this.horloge;
+    const soleil = soleilVisible(e.temps, e.pasDuTemps, e.mode) ? this.soleil.effet : null;
+    const aRetenir = e.mode === 'fini' && e.pasDuTemps - DUREE.ciel >= 45 && !this.captureFin;
+    if (!soleil || aRetenir) this.rendu.dessiner(this.mots, fraction);
+    if (aRetenir) this.captureFin = soleil ? capturePourLaSuite(this.pixels.data, W) : new Uint8ClampedArray(this.pixels.data);
+    if (soleil) {
+      this.rendu.dessiner(this.mots, fraction, true);
+      soleil.dessiner(this.pixels.data, e, fraction, this.rendu.poseEnCours());
+      this.soleil.montrer(soleil.atelier.toile);
+    } else this.soleil.cacher();
     const t = performance.now() - t0;
     this.tempsDeLImage = this.tempsDeLImage * 0.95 + t * 0.05;
     if (t > this.tempsLePlusLong && this.etat.pas > 10) this.tempsLePlusLong = t;
+    // L'effet couvre tout : l'image peinte, dessous, n'a pas à partir à l'écran.
+    if (soleil) return;
     this.ctx.putImageData(this.pixels, 0, 0);
     this.surcouche.refresh();
   }
