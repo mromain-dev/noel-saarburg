@@ -61,6 +61,8 @@ export function shadersSerres(pixel) {
     enforce: 'pre',
     load(id) {
       if (!id.endsWith('.wgsl?raw')) return null;
+      // Les shaders des autres effets du jeu (src/gpu/) gardent leurs noms : ils perdent seulement leurs commentaires.
+      if (!id.includes('/titre3d/')) return `export default ${JSON.stringify(serrerLeShader(readFileSync(id.slice(0, -4), 'utf8')))}`;
       const alias = id.includes('/commun.wgsl') ? TYPES.map((t) => `alias ${noms.get(t)}=${t};`).join('') : '';
       const code = alias + preparer(readFileSync(id.slice(0, -4), 'utf8'), pixel).replace(/[A-Za-z_]\w*/g, (mot) => noms.get(mot) ?? mot);
       return `export default ${JSON.stringify(code)}`;
