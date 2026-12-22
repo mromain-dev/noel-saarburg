@@ -27,7 +27,25 @@ Pas d'éclair qui aveugle, pas de secousse, pas de trop-plein. Si l'effet se rem
 `src/scenes/devant3d.ts` : l'image de l'effet par-dessus l'image peinte d'un écran. `src/scenes/effets3d.ts` : la liste des effets, préparés pendant l'écran d'avant.
 Testé dans `tests/gpu.test.ts`.
 
+## Où on en est
+
+**Fait et livré le 22 décembre 2026** : le socle et les quatre effets. Chacun a été essayé en plusieurs façons, choisi à l'œil, puis relu par deux audits (la solidité, puis le ressenti).
+
+- Sans effet (`?3d=non`), le jeu est le même qu'avant, au pixel près : 6 600 images comparées au jeu publié.
+- La puce reprise ou en panne au milieu d'un effet : l'image peinte prend la suite, le jeu continue. Essayé dans les quatre écrans et sur le logo du studio.
+- La recette du jeu entier se joue aussi avec les effets (`npm run recette -- --3d`).
+
+**À essayer sur de vrais appareils** (rien ici n'a de vraie puce graphique) : la fluidité, sur un iPhone, un Android et un PC. Les quatre adresses : `#passage`, `?temps=ciel#evasion`, `#ville`, `?etape=5#route`.
+Pour comparer, ajouter `?3d=non`. Un téléphone bridé à 30 images par seconde (l'économie d'énergie) éteint l'effet après quelques secondes : c'est voulu, l'image peinte reste.
+
+**Gardé pour après Noël** :
+
+- la route : la neige fine des phares s'arrête d'un coup à l'entrée du tunnel (étape 2, en réserve) ; dans le brouillard de l'étape 3, en réserve aussi, revoir la lueur des phares ;
+- la route : moitié moins de grains dorés au point de fuite, à juger en mouvement sur un vrai écran ;
+- les séquences de retour : l'image du jeu qui s'y transforme passe par une palette de 192 couleurs, et le ciel du vol y montre des bandes (`imageDepuisCapture`, `src/sequence/remplacement.ts`). Le défaut existait avant les effets. Une palette tirée de l'image le réglerait.
+
 ## Les quatre effets
+
 
 - **La disquette** (`src/gpu/passage/`) : un vrai objet. Une coque de plastique aux bords arrondis, qui prend la lumière ; le volet de métal qui renvoie un éclat quand elle tourne ;
   l'étiquette de papier, avec le dessin de l'enfant tracé au même moment qu'aujourd'hui. Elle suit exactement les poses de `src/passage/`. En vol, elle laisse une traîne de poussière d'or et de flocons,
@@ -37,4 +55,5 @@ Testé dans `tests/gpu.test.ts`.
 - **La ville** (`src/gpu/ville/`) : l'air se voit. La lanterne de Peter et les lampes ont un halo dans l'air froid ; les fenêtres débordent doucement ; la neige tombe dans la profondeur,
   passe derrière les murs et s'allume en traversant la lumière d'une lampe. Le vent est celui du jeu.
 - **La route** (`src/gpu/route/`) : les phares ouvrent un volume dans la neige et le brouillard ; les flocons s'allument dans le faisceau et filent vers nous ; les feux, les lampadaires,
-  le gyrophare et la sortie du tunnel débordent en douceur. La route reste lisible à pleine vitesse.
+  le gyrophare et la sortie du tunnel débordent en douceur. La route reste lisible à pleine vitesse, et la voiture noire reste noire.
+  À la fin, quand les deux voitures s'arrêtent, tout baisse : la fenêtre de l'enfant est la seule lumière qui s'allume.

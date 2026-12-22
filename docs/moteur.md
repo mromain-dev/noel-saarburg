@@ -174,18 +174,19 @@ Depuis le 22 décembre 2026 ([PLAN_3D.md](../PLAN_3D.md)). La puce graphique est
 
 **La règle : on peut toujours s'en passer.** Le processeur sait peindre chaque écran en entier. La puce ajoute de la lumière, de la neige, du volume. Si elle manque, l'image peinte est là.
 
-`effet3d(nom, fabriquer, budget)` (`src/gpu/puce.ts`) ouvre un effet, une seule fois pour tout le jeu. Il rend `null`, et l'image peinte reste, dans six cas :
+`effet3d(nom, fabriquer, budget)` (`src/gpu/puce.ts`) ouvre un effet, une seule fois pour tout le jeu. Il rend `null`, et l'image peinte reste, dans sept cas :
 
 1. le navigateur n'a pas WebGPU, ou la puce est simulée par le processeur ;
-2. un shader (un petit programme de la puce) ne se compile pas ;
+2. un shader (un petit programme de la puce) ne se compile pas : cet effet-là seulement s'éteint ;
 3. une image de l'effet dépasse son budget, mesuré à l'ouverture : 5 ms quand on joue, 8 ms pour une scène qui se regarde ;
-4. la puce signale une erreur : tous les effets s'arrêtent jusqu'à la fin de la partie ;
+4. la puce signale une erreur pendant le jeu : tous les effets s'arrêtent jusqu'à la fin de la partie ;
 5. le navigateur reprend la puce (le jeu en arrière-plan) : l'effet revient à l'écran suivant ;
-6. les images traînent pendant qu'il joue (`Garde`, deux fenêtres de soixante images) : il s'éteint jusqu'à la fin de la partie.
+6. les images traînent pendant qu'il joue (`Garde`, deux fenêtres de soixante images) : il s'éteint jusqu'à la fin de la partie ;
+7. il lève une exception : l'écran repeint son image tout de suite, et l'effet s'éteint jusqu'à la fin de la partie. Un écran dessine donc toujours son effet par `Devant3D.poser`, jamais seul : Phaser ne redemande l'image suivante qu'après `update`, et une seule exception figerait le jeu pour de bon.
 
 **Les pièces.** `Atelier` : la toile de 456 × 256 d'un effet et les gestes courants. `Lueur` : ce qui brille déborde autour. `socle.wgsl` : le hasard, le bruit, la lumière pliée. `Devant3D` (`src/scenes/devant3d.ts`) : l'image de l'effet, posée par-dessus celle de l'écran. `src/scenes/effets3d.ts` : la liste des effets, ouverts pendant l'écran calme d'avant.
 
-**Écrire un effet.** Aucune logique dans la puce : ni déroulé, ni collision, ni son. Ce qui se calcule en TypeScript est pur et testé. Rien ne se crée d'une image à l'autre. L'habillage de l'écran n'est jamais touché.
+**Écrire un effet.** Aucune logique dans la puce : ni déroulé, ni collision, ni son. Ce qui se calcule en TypeScript est pur et testé. Rien ne se crée d'une image à l'autre. L'habillage de l'écran n'est jamais touché. Dans un shader, `pow` ne prend jamais un nombre négatif, et `normalize` jamais un vecteur nul : certains appareils en rendent n'importe quoi, d'autres non, et ici rien ne se verrait.
 
 **Essayer** : `?3d=oui` force les effets et coupe la garde ; `?3d=non` les coupe.
 
