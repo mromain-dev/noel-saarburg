@@ -129,6 +129,14 @@ Mesurer la justesse par une transformée de Fourier fine (au demi-cent), pas par
 - Une boîte à musique au glockenspiel : l'écrire une octave au-dessus de la flûte (do 6 à si bémol 6, écrit C-3 à A#3), le registre d'un vrai peigne ; son accompagnement une octave plus bas.
 - Le contre-chant dans le même registre que la mélodie la masque : mélodie à C3C–C40, contre-chant plus bas (C28 à C2A), qui s'efface sur ses tenues. Pour s'effacer doucement, EB1 (un cran) toutes les deux lignes : A01 baisse de cinq crans par ligne, beaucoup trop vite.
 
+### Un air d'un trait
+
+- Suivre l'image plan par plan ne veut pas dire changer de musique à chaque plan. La quatrième version de « Sapin » avait un silence, un roulement et un changement de ton à chaque scène : à l'oreille, des morceaux collés (Mathieu, 22 décembre 2026).
+- Ce qui tient un morceau : un accompagnement qui ne s'arrête jamais, au même pas et au même volume. Ce qui change, c'est qui chante, et combien ils sont.
+- Passer l'air d'un instrument à l'autre : les deux jouent ensemble quatre mesures, l'un baisse note après note, l'autre monte (`chanter`, volume `[de, à]`, `src/music/noel.ts`).
+- Ne pas recoller des mesures prises ailleurs pour faire une version courte : écrire la version courte.
+- Mesurer l'écart de niveau entre deux mesures voisines : au-delà de 2,5 dB, on entend une rupture. Compter aussi les bruitages posés dessus (`--intro`).
+
 ### Piano
 
 - Un piano seul est maigre dans le grave : le do 2 d'un piano droit n'a que 12 % de son énergie sous 150 Hz. Ce qui a marché pour « Méditation » : la main gauche en octaves (do 2 et do 1 mêlés dans un seul échantillon, comme un accord échantillonné), les graves renforcés sous 120 Hz à la fabrication (`graves`, `npm run sons`), la basse à plein volume (C40), la mélodie plus douce (C24 à C2E).
@@ -308,3 +316,4 @@ Pas de compliments généraux.
 | 20 décembre 2026 | « Le mur » (`le-mur.mod`) : la fin du générique, l'air de la route en grand, la mineur, 4/4, 120 BPM ; l'entrée (8 s) sur sol, puis la boucle de 96 s, avec le souvenir en la majeur | Mesuré seulement : la boucle −15,5 à −16,4 dB, crête 0,90, graves 15 à 26 %, corps 24 à 36 %, aigus 9 à 15 % ; le souvenir −19 à −20 dB, plus doux, voulu. Pas encore écouté | À faire écouter : le prompt est dans [assets/generique/README.md](../assets/generique/README.md), « La musique du mur » |
 | 20 décembre 2026 | « Le générique » (`generique.mod`) : la bande recomposée pour l'image (« O Tannenbaum », 84 mesures, 189 s, chaque bloc sur une phrase, une note par vignette du mur), puis « Le mur » à la suite, dans le même module | Mesuré seulement : par mesure, −14,1 à −20,8 dB (l'intro sous le générique descendait à −28), crête 0,81, graves 9 à 44 %, 150 à 500 Hz 22 à 40 %, aigus 4 à 19 % ; le passage au mur à −19,3 dB. Pas encore écouté | À faire écouter : les prompts sont dans [assets/generique/README.md](../assets/generique/README.md), « La musique du générique » |
 | 20 décembre 2026 | « La valse des étangs » (`etangs.mod`) : 3/4, 144 BPM, do majeur, 80 s ; l'air de la route en majeur degré pour degré | Mesuré seulement : −18,5 à −20 dB, crête 0,69, graves 19 à 26 %, corps 29 à 38 %, aigus 6 à 11 % ; 91 % sur les touches blanches. Pas encore écouté | À faire écouter : le prompt est dans [etangs.md](etangs.md), « La valse des étangs » |
+| 22 décembre 2026 | « Sapin de Saarburg », quatrième version, dans le jeu | Écoutée par Mathieu : « trop de parties différentes de manière trop abrupte, besoin d'homogénéité ». Mesuré : jusqu'à 8,9 dB d'écart entre deux mesures, quatre silences ; l'intro courte était un collage de cinq morceaux ; les cloches ajoutaient 5 à 8 dB | Cinquième version : un tapis de harpe et de cordes sans arrêt, l'air d'un trait, l'intro courte composée à part, les cloches au loin. Mesuré : 1,2 dB d'écart au plus, 2,5 avec les cloches ; crête 0,74 (0,92 avec les cloches). Pas encore écoutée : le prompt est dans [ouverture.md](ouverture.md) |

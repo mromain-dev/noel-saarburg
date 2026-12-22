@@ -4,15 +4,19 @@ import { readMod } from '../src/audio/mod/format';
 import { TEMPS_MARCHE } from '../src/marche/trajet';
 import { sapinDeSaarburg, sapinDeSaarburgCourt } from '../src/music/noel';
 import {
+  CLOCHES,
+  COUPS_COURTS,
   DEBUTS,
   DEBUT_DU_MENU,
   DEBUT_DU_MENU_COURT,
   LIGNES_PAR_MESURE,
   LIGNES_PAR_MOTIF,
   MESURE,
+  MESURES_COURTES,
   MORCEAU_COURT,
   ORDRE_DU_MENU_COURT,
   TRANCHES,
+  mesureCourte,
   sauterLesCoupes,
   tempsDeLaMesure,
   tempsDeLIntro,
@@ -20,7 +24,7 @@ import {
 } from '../src/ouverture/musique';
 import { COUPS, FIN_INTRO, TEMPS, coupsSonnes, instantDuCoup } from '../src/ouverture/sequence';
 
-/** L'intro courte du premier lancement (PLAN_NARRATION.md) : des tranches de l'intro entière, image et musique. */
+/** L'intro courte du premier lancement (PLAN_NARRATION.md) : l'image saute des mesures de l'intro entière ; la musique a sa propre partition. */
 describe('l’intro courte', () => {
   it('garde seize mesures, trois motifs tout juste, et dure moins de quarante secondes', () => {
     const mesures = TRANCHES.reduce((n, [a, b]) => n + b - a + 1, 0);
@@ -76,24 +80,21 @@ describe('l’intro courte', () => {
     for (let t = TEMPS.titre; t < FIN_INTRO; t += 0.5) expect(vu(DEBUTS.fenetre + t)).toBe(true);
   });
 
-  it('a sa musique : les mesures gardées, recopiées de la partition entière, puis la boucle de l’écran titre', () => {
+  it('a sa musique : l’air en entier, une fois, puis la même boucle d’écran titre que l’intro entière', () => {
     const entier = sapinDeSaarburg();
     const court = sapinDeSaarburgCourt();
     const lignes = (m: typeof entier) => m.patterns.flat();
-    const le = lignes(entier);
-    const lc = lignes(court);
-    let l = 0;
-    TRANCHES.forEach(([a, b], i) => {
-      for (let k = (a - 1) * LIGNES_PAR_MESURE; k < b * LIGNES_PAR_MESURE; k++, l++) {
-        // La première ligne d'une tranche peut couper une voie ; la deuxième peut porter la commande du filtre.
-        if (k === (a - 1) * LIGNES_PAR_MESURE || (i === 0 && l < LIGNES_PAR_MESURE)) {
-          for (let v = 0; v < 4; v++) expect(lc[l][v].period).toBe(le[k][v].period);
-        } else expect(lc[l]).toEqual(le[k]);
-      }
-    });
-    expect(l).toBe(ORDRE_DU_MENU_COURT * LIGNES_PAR_MOTIF);
-    expect(lc.slice(l)).toEqual(le.slice(Math.round(DEBUT_DU_MENU / MESURE) * LIGNES_PAR_MESURE));
+    expect(MESURES_COURTES * MESURE).toBeCloseTo(DEBUT_DU_MENU_COURT, 9);
     expect(court.restart).toBe(ORDRE_DU_MENU_COURT);
+    expect(lignes(court).slice(ORDRE_DU_MENU_COURT * LIGNES_PAR_MOTIF)).toEqual(lignes(entier).slice(Math.round(DEBUT_DU_MENU / MESURE) * LIGNES_PAR_MESURE));
+  });
+
+  it('fait sonner ses trois coups de minuit dans le pont de l’air, un par mesure', () => {
+    const { mesure, coups } = CLOCHES.minuit;
+    const sonnees = Array.from({ length: coups }, (_, k) => mesureCourte(mesure + k)).filter((m) => m !== null);
+    expect(sonnees).toEqual([10, 11, 12]);
+    expect(sonnees).toHaveLength(COUPS_COURTS);
+    expect(mesureCourte(CLOCHES.fonderie.mesure)).toBeNull();
   });
 
   it('son fichier est à jour (npm run musique)', () => {

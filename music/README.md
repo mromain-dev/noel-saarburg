@@ -4,12 +4,12 @@ Modules ProTracker (`.mod`) composés pour le jeu : 4 voies, échantillons 8 bit
 Aucune musique des jeux d'origine : des compositions originales, dans leur esprit.
 
 Un fichier posé ici se joue avec `musique.jouer('nom.mod')` (`src/audio/music.ts`).
-Pour composer : [docs/composer.md](../docs/composer.md) (méthode, sons déjà jugés, ce qui marche et ce qui rate). Pour écouter et mesurer un module : `npm run ecoute -- music/nom.mod` ; pour l'intro telle que le jeu la joue, avec ses cloches : `npm run ecoute -- music/sapin-de-saarburg.mod --intro` ; pour la ville, la nuit, puis le danger, puis la nuit : `npm run ecoute -- music/ville-la-nuit.mod --bascule` ; pour le vol entier, avec quatre loopings dans le ciel : `npm run ecoute -- music/evasion-vol.mod --vol`.
+Pour composer : [docs/composer.md](../docs/composer.md) (méthode, sons déjà jugés, ce qui marche et ce qui rate). Pour écouter et mesurer un module : `npm run ecoute -- music/nom.mod` ; pour l'intro telle que le jeu la joue, avec ses cloches : `npm run ecoute -- music/sapin-de-saarburg.mod --intro` (ou `music/sapin-de-saarburg-court.mod --intro`) ; pour la ville, la nuit, puis le danger, puis la nuit : `npm run ecoute -- music/ville-la-nuit.mod --bascule` ; pour le vol entier, avec quatre loopings dans le ciel : `npm run ecoute -- music/evasion-vol.mod --vol`.
 
 | Fichier | Morceau | Où | Tempo |
 | --- | --- | --- | --- |
-| `sapin-de-saarburg.mod` | Sapin de Saarburg : « O Tannenbaum » (air traditionnel, domaine public), en fa majeur, 3/4 : l'intro plan par plan (1 min 48), puis la boucle de l'écran titre (36 s) | Intro (marche, montée, fenêtre), écran titre, séquence de la bouteille | 80 BPM |
-| `sapin-de-saarburg-court.mod` | L'intro courte du premier lancement : seize mesures de « Sapin de Saarburg » recopiées bout à bout (36 s, `TRANCHES` dans `src/ouverture/musique.ts`), puis la même boucle de l'écran titre | Intro courte, écran titre | 80 BPM |
+| `sapin-de-saarburg.mod` | Sapin de Saarburg : « O Tannenbaum » (air traditionnel, domaine public), en fa majeur, 3/4 : l'intro d'un trait (1 min 48), puis la boucle de l'écran titre (36 s) | Intro (marche, montée, fenêtre), écran titre, séquence de la bouteille | 80 BPM |
+| `sapin-de-saarburg-court.mod` | L'intro courte du premier lancement : le même air une fois, en entier, composé à part (seize mesures, 36 s), puis la même boucle de l'écran titre | Intro courte, écran titre | 80 BPM |
 | `infinite-mega-stars.mod` | Le thème du studio Infinite Mega Stars, en fa lydien : le jingle du logo, puis la version longue en boucle (environ 2 min 10) | Séquence titre du studio (`titre.html`) | 105 BPM |
 | `infinite-mega-stars-jingle.mod` | Le jingle seul (18 s), puis le silence | Logo du studio au début des futurs jeux | 105 BPM |
 | `infinite-mega-stars-noel.mod` | Le jingle arrangé pour This Old Dream (24 s) : la fanfare, puis le début de « O Tannenbaum » à la flûte de Pan, puis le silence | Logo du studio au début de This Old Dream | 105 BPM |
@@ -29,26 +29,28 @@ Retouché le 29 novembre 2026 après deux écoutes par Gemini (docs/titre.md) : 
 Le jingle est calé sur l'image : la timbale monte la gamme lydienne à chaque lettre de INFINITE, le taiko frappe MEGA et STAR, les toms dévalent, et le thème éclate sur le dernier S. La version longue : introduction (pédale de fa, appels du motif), thème (16 mesures), pont (ré mineur, si bémol, puis ré bémol, mi bémol, fa : la cadence de cinéma), thème à l'octave, respiration (arpèges et chœur), puis retour au thème.
 Composé par code dans `src/music/studio.ts` ; le minutage commun avec l'image est dans `src/titre/minutage.ts`.
 
-**Sapin de Saarburg**, dans l'esprit de David Whittaker et Tim Wright. Quatrième version, du 29 novembre 2026 : la musique suit l'image, plan par plan, au lieu d'une boucle de 54 s jouée deux fois.
+**Sapin de Saarburg**, dans l'esprit de David Whittaker et Tim Wright. Cinquième version, du 22 décembre 2026 : un seul air, joué d'un trait. Mathieu trouvait la quatrième coupée en trop de parties, trop abruptes.
+La règle : un tapis de harpe et de cordes, au même pas et au même volume, ne s'arrête jamais. Au-dessus, l'air passe d'un instrument à l'autre en se chevauchant. Aucun silence, aucun changement de ton, aucune percussion.
 Une mesure dure 2,25 s ; les rendez-vous avec l'image tombent sur des débuts de mesure, et les écrans se recalent sur l'horloge de la musique (`src/ouverture/musique.ts`).
 
 | Mesures | Temps | Image | Musique |
 | --- | --- | --- | --- |
-| 1 à 8 | 0 à 18 s | Crépuscule ; le porteur s'arrête devant la fonderie | Ré mineur ; l'appel de la flûte et son écho ; silence franc, puis la cloche de la fonderie, seule (mesure 5, si bémol) ; la harpe lui répond |
-| 9 à 16 | 18 à 36 s | La marche le long de la Sarre | L'air, deux fois, à la flûte ; la seconde fois, la harpe balance et l'écho répond à droite |
-| 17 à 20 | 36 à 45 s | Le porteur lève les yeux vers la fenêtre | Le pont, « Du grünst nicht nur zur Sommerzeit », le chœur en contre-chant |
-| 21 et 22 | 45 à 49,5 s | La caméra monte le long de la façade | Arpèges qui grimpent (croches dès la mesure 19, puis doubles croches), souffle, timbales en crescendo ; silence franc quand l'image passe dans la pièce |
-| 23 à 30 | 49,5 à 67,5 s | La fenêtre ; le givre fond ; le garçon apparaît | Le son se fait feutré (cordes douces). La boîte à musique joue l'air, une octave au-dessus de la flûte ; puis la flûte, et la boîte à musique en écho |
-| 31 et 32 | 67,5 à 72 s | L'étoile filante, le vœu | Une pluie de notes qui tombe, de plus en plus serrée, sur deux voies ; un accord suspendu qui s'éteint ; un temps de silence ; la levée seule |
-| 33 à 44 | 72 à 99 s | Minuit, douze coups, un par mesure | L'air sous les cloches : cordes douces (le bas médium est aux cloches), la flûte chante par-dessus ; le givre s'illumine sur le pont ; au neuvième coup, l'air monte en sol majeur (la cloche sonne ré, la quinte de sol), la flûte doublée à l'octave |
-| 45 à 48 | 99 à 108 s | Le calme ; le titre s'écrit | L'accord final de sol, puis retour en fa ; la boîte à musique joue la dernière phrase |
+| 1 à 4 | 0 à 9 s | Le crépuscule | Le tapis s'installe ; la boîte à musique donne au loin les premières notes de l'air |
+| 5 à 12 | 9 à 27 s | Le porteur devant la fonderie, puis la Sarre | Le couplet, deux fois, à la flûte ; la cloche de la fonderie sonne dans l'accord (mesure 5, si bémol) ; la seconde fois, l'écho répond à droite |
+| 13 à 16 | 27 à 36 s | La marche, le pont | Le pont de l'air, « Du grünst nicht nur zur Sommerzeit » ; le chœur entre en contre-chant |
+| 17 à 20 | 36 à 45 s | Le porteur lève les yeux vers la fenêtre | Le couplet ; la boîte à musique répond à la flûte |
+| 21 à 24 | 45 à 54 s | La caméra monte, puis la pièce ; le givre fond | La harpe grimpe, au même pas ; la flûte s'efface pendant que la boîte à musique grandit |
+| 25 à 28 | 54 à 63 s | Le garçon apparaît | La boîte à musique mène, sur un chœur très doux ; la flûte la rejoint à la mesure 27 |
+| 29 à 32 | 63 à 72 s | L'étoile filante, le vœu | Le pont ; à la mesure 31, la boîte à musique dévale l'accord de do pendant que l'air continue |
+| 33 à 44 | 72 à 99 s | Minuit, douze coups, un par mesure | Le couplet avec le chœur, le couplet avec la boîte à musique, le pont avec le chœur : le plus haut |
+| 45 à 48 | 99 à 108 s | Le calme ; le titre s'écrit | Le dernier couplet, qui s'apaise ; la boîte à musique en écho |
 | 49 à 64 | 108 s et après | L'écran titre, la bouteille | L'air entier (boîte à musique, flûte et son écho, chœur), en boucle |
 
-Les voies : 1. (gauche) les cordes, avec la basse profonde de Shadow of the Beast sous chaque accord · 2. (droite) la harpe, l'accompagnement de la boîte à musique, le chœur dans l'apogée · 3. (droite) l'écho, le chœur, les cloches tubulaires, le souffle, l'étoile filante, la flûte à l'octave · 4. (gauche) la mélodie (flûte de Pan ou boîte à musique), les timbales de la montée.
-L'écho et le chœur sont à l'opposé de la mélodie et des cordes (la version précédente mettait cordes et harpe du même côté).
-Le filtre de l'Amiga reste éteint : allumé dans la pièce, il étouffait la boîte à musique (écoute de Gemini). Les accords de sol, mi mineur et ré viennent des accords de fa, ré mineur et do joués un ton plus haut, comme dans un tracker.
-Pendant les cloches, le jeu baisse la musique : à 0,5 pour la fonderie ; à 0,8 pour minuit, où les cloches sonnent à 0,75. Avec la musique à 0,3, puis 0,55, les douze coups (7 s chacun, qui se chevauchent) la noyaient.
-Retouchée après une écoute de Gemini, le 29 novembre 2026 : voir le journal de [docs/composer.md](../docs/composer.md).
+L'intro courte, seize mesures : le couplet (la marche), le couplet (la montée, le garçon ; la boîte à musique grandit sous la flûte), le pont (les trois coups de minuit), le couplet (le titre). Les huit dernières mesures sont celles de l'intro entière. La quatrième version recollait des mesures de l'intro entière : chaque coupe s'entendait.
+Les voies : 1. (gauche) les cordes, avec la basse profonde de Shadow of the Beast sous chaque accord · 2. (droite) la harpe, en croches, du début à la fin · 3. (droite) celui qui accompagne l'air : l'écho, le chœur, la boîte à musique · 4. (gauche) l'air (flûte de Pan ou boîte à musique).
+Le filtre de l'Amiga reste éteint : allumé dans la pièce, il étouffait la boîte à musique (écoute de Gemini).
+Les cloches de l'intro sonnent au loin, dans la musique (0,34 et 0,36, le dernier coup 0,4) ; la musique baisse à peine (0,95 et 0,92).
+Mesures du 22 décembre 2026 : d'une mesure à l'autre, le niveau change de 0,4 dB en moyenne, de 1,2 dB au plus (avant : jusqu'à 8,9 dB, et quatre silences) ; avec les cloches, de 2,5 dB au plus. Un test garde cette règle : moins de 2,5 dB, aucun trou.
 
 Composé par code dans `src/music/noel.ts` ; `npm run musique` réécrit le fichier.
 
@@ -125,7 +127,9 @@ Le premier « Sapin » sonnait faible à côté des musiques de Shadow of the Be
 | « Sapin », première version | −18 dB | 1 % | 13 % | 59 % | 27 % |
 | « Sapin », troisième version | −15 dB | 11 % | 35 % | 43 % | 10 % |
 | « Sapin », quatrième version (par plan) | −15 à −21 dB | 5 à 29 % | 14 à 43 % | 27 à 59 % | 3 à 26 % |
-| « Sapin », minuit avec les cloches (`--intro`) | −10 à −12 dB | 18 à 20 % | 47 à 49 % | 27 à 30 % | 4 % |
+| « Sapin », quatrième version, minuit avec les cloches (`--intro`) | −10 à −12 dB | 18 à 20 % | 47 à 49 % | 27 à 30 % | 4 % |
+| « Sapin », cinquième version (d'un trait) | −15 à −19 dB | 10 à 26 % | 26 à 44 % | 31 à 47 % | 4 à 21 % |
+| « Sapin », cinquième version, minuit avec les cloches (`--intro`) | −14 à −15 dB | 15 à 20 % | 35 à 39 % | 33 à 41 % | 7 à 13 % |
 
 La quatrième version a des nuances : le crépuscule et la fenêtre sont doux (−19 à −21 dB), la marche et la montée pleines (−15 à −17 dB). À minuit, la musique seule est légère dans le grave et brillante (graves 5 à 8 %) : c'est voulu, elle laisse le bas médium aux cloches. Avec elles, le mélange retombe dans les cibles de Shadow of the Beast.
 

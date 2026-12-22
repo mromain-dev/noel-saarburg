@@ -9,7 +9,7 @@
  *   mesure 23 (49,5 s) le givre commence à fondre : la boîte à musique ;
  *   mesure 31 (67,5 s) l'étoile filante ;
  *   mesures 33 à 44    les douze coups de minuit, un par mesure (72 à 96,75 s) ;
- *   mesure 45 (99 s)   le calme : l'accord final ;
+ *   mesure 45 (99 s)   le calme : le dernier couplet, le titre s'écrit ;
  *   mesure 49 (108 s)  l'écran titre : la boucle du menu.
  *
  * Sans import : Node lit ce fichier en écrivant les .mod (scripts/exporter-musique.ts).
@@ -42,22 +42,23 @@ export const DEBUT_DU_MENU = tempsDeLaMesure(RENDEZ_VOUS.menu);
 
 /**
  * L'intro courte (PLAN_NARRATION.md, docs/sequences.md) : au premier lancement, l'intro ne garde que quelques tranches
- * de l'intro entière. « REVOIR L'INTRO » la joue en entier. La même table fait la musique courte (src/music/noel.ts,
- * qui recopie ces mesures) et l'image (les écrans sautent les coupes). Chaque tranche : de la mesure `a` à la mesure `b`, comprises.
+ * de l'intro entière. « REVOIR L'INTRO » la joue en entier. Cette table fait l'image : les écrans sautent les coupes.
+ * La musique, elle, ne se coupe pas : elle a sa propre partition, seize mesures d'un trait (src/music/noel.ts).
+ * Chaque tranche : de la mesure `a` à la mesure `b`, comprises.
  *
- *   mesures 13 à 17   la marche, du quai au pont ; le porteur lève les yeux ; l'air commence à son début ;
+ *   mesures 13 à 17   la marche, du quai au pont ; le porteur lève les yeux ;
  *   mesures 21 et 22  la fin de la montée, la vitre vue du dehors ;
- *   mesures 27 et 28  le garçon apparaît ; l'air reprend à son début ;
+ *   mesures 27 et 28  le garçon apparaît ;
  *   mesures 33 et 34  les deux premiers coups de minuit : il sourit, il s'efface ;
  *   mesures 44 à 48   le douzième coup, le givre illuminé, le calme, le titre.
  *
  * Seize mesures : trois motifs de 64 lignes tout juste, 36 secondes. La boucle de l'écran titre suit.
- * Chaque tranche commence au début d'une phrase de l'air (« O Tannenbaum » aux mesures 13, 27 et 33), jamais au milieu.
- * Les accords s'enchaînent d'une tranche à l'autre : ré mineur vers fa (28 → 33), ré mineur, ré, sol, do, fa (34 → 44 → 48).
+ * Les coups de minuit gardés tombent aux mesures 10, 11 et 12 de la musique courte : le pont de l'air, son plus haut.
  */
 export const MORCEAU_COURT = 'sapin-de-saarburg-court.mod';
 export const TRANCHES: readonly (readonly [number, number])[] = [[13, 17], [21, 22], [27, 28], [33, 34], [44, 48]];
-const MESURES_COURTES = TRANCHES.reduce((n, [a, b]) => n + b - a + 1, 0);
+/** Seize mesures : l'air de « O Tannenbaum » en entier, une fois. */
+export const MESURES_COURTES = TRANCHES.reduce((n, [a, b]) => n + b - a + 1, 0);
 /** La boucle de l'écran titre, dans le morceau court. */
 export const ORDRE_DU_MENU_COURT = (MESURES_COURTES * LIGNES_PAR_MESURE) / LIGNES_PAR_MOTIF;
 export const DEBUT_DU_MENU_COURT = MESURES_COURTES * MESURE;
@@ -75,6 +76,16 @@ export function versLEntiere(court: number): number {
   return DEBUT_DU_MENU + (court - debut);
 }
 
+/** La mesure de l'intro courte où tombe la mesure `m` de l'intro entière ; null si elle est coupée. */
+export function mesureCourte(m: number): number | null {
+  let debut = 1;
+  for (const [a, b] of TRANCHES) {
+    if (m >= a && m <= b) return debut + m - a;
+    debut += b - a + 1;
+  }
+  return null;
+}
+
 /** Un temps de l'intro entière, poussé hors des coupes : lui-même s'il est gardé, sinon le début de la tranche suivante. */
 export function sauterLesCoupes(t: number): number {
   for (const [a, b] of TRANCHES) {
@@ -88,12 +99,13 @@ export function sauterLesCoupes(t: number): number {
  * Les cloches de l'intro : l'enregistrement d'une cloche d'église (ré 3), lu à la vitesse `vitesse` (la hauteur).
  * Pendant qu'elles sonnent, la musique baisse à `attenuation` (0 à 1) pendant `duree` secondes.
  * La cloche de la fonderie sonne si bémol (quatre demi-tons sous ré) : l'accord de la musique à ce moment-là.
- * À minuit, les douze coups se chevauchent (chacun sonne 7 s) : ils prennent tout le bas médium. La musique n'y baisse
- * qu'à 0,8 et les cloches sonnent à 0,75 : la mélodie, au-dessus, s'entend autant qu'elles (mesuré, `npm run ecoute -- --intro`).
+ * Elles sonnent dans la musique, comme une église au loin, sans la couvrir ni la couper (22 décembre 2026) : à 0,75 et 1, avec la
+ * musique qui baissait de moitié sous la fonderie, chaque cloche faisait un bond de 5 à 8 dB (mesuré, `npm run ecoute -- --intro`).
+ * À minuit, les coups se chevauchent (chacun sonne 7 s) ; le douzième est un peu plus fort.
  */
 export const CLOCHES = {
-  fonderie: { mesure: RENDEZ_VOUS.cloche, vitesse: Math.pow(2, -4 / 12), volume: 0.85, attenuation: 0.5, duree: 4 },
-  minuit: { mesure: RENDEZ_VOUS.minuit, coups: 12, vitesse: 1, volume: 0.75, dernier: 1, attenuation: 0.8, duree: 12 * MESURE + 1.5 },
+  fonderie: { mesure: RENDEZ_VOUS.cloche, vitesse: Math.pow(2, -4 / 12), volume: 0.34, attenuation: 0.95, duree: 4 },
+  minuit: { mesure: RENDEZ_VOUS.minuit, coups: 12, vitesse: 1, volume: 0.36, dernier: 0.4, attenuation: 0.92, duree: 12 * MESURE + 1.5 },
 } as const;
 
 /**

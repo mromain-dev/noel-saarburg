@@ -3,6 +3,7 @@
 //   npm run ecoute -- music/infinite-mega-stars.mod [secondes] [tranche]
 //   npm run ecoute -- music/sapin-de-saarburg.mod --intro : l'intro comme le jeu la joue, avec la cloche de la fonderie,
 //   les douze coups de minuit et la musique qui baisse sous eux (src/ouverture/musique.ts) ; écrit ecoute/<nom>-intro.mp3.
+//   Avec music/sapin-de-saarburg-court.mod : l'intro courte et ses trois coups, puis le premier tour de l'écran titre.
 //   npm run ecoute -- music/ville-la-nuit.mod --bascule : la ville comme le jeu la joue (src/ville/musique.ts) : la nuit ;
 //   un corbeau plonge, le danger prend le relais en fondu ; le dernier danger passé, la nuit revient ; écrit ecoute/<nom>-bascule.mp3.
 //   npm run ecoute -- music/evasion-vol.mod --vol : le vol entier (230 s), et dans le ciel quatre loopings, le bruitage
@@ -18,7 +19,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { packSong, readMod } from '../src/audio/mod/format.ts';
 import { defineReplayer } from '../src/audio/mod/replayer.ts';
-import { CLOCHES, MESURE, tempsDeLaMesure } from '../src/ouverture/musique.ts';
+import { CLOCHES, COUPS_COURTS, MESURE, MESURES_COURTES, MORCEAU_COURT, mesureCourte, tempsDeLaMesure } from '../src/ouverture/musique.ts';
 import { FONDUS, MORCEAUX, RETOUR, ordreA, tempsDeLOrdre } from '../src/ville/musique.ts';
 import { DUREE as DUREE_DU_VOL, LOOPING } from '../src/evasion/musique.ts';
 
@@ -39,7 +40,8 @@ if (!chemin) {
   process.exit(1);
 }
 const sr = 22050;
-const secondes = Number(secondesTexte ?? (intro ? 4 + 48 * MESURE : bascule ? RETOUR_DE_LA_NUIT + BASCULE.apres : vol ? DUREE_DU_VOL : 150));
+const courte = basename(chemin) === MORCEAU_COURT;
+const secondes = Number(secondesTexte ?? (intro ? (courte ? (MESURES_COURTES + 16) * MESURE : 4 + 48 * MESURE) : bascule ? RETOUR_DE_LA_NUIT + BASCULE.apres : vol ? DUREE_DU_VOL : 150));
 const tranche = Math.round(Number(trancheTexte ?? (intro ? 4 * MESURE : bascule ? 4 : (64 * 15) / 105)) * sr);
 const n = Math.floor(sr * secondes);
 
@@ -116,7 +118,7 @@ if (bascule) {
 if (intro) {
   // Comme dans le jeu : la musique sort à 0,9 et monte en 2 s ; elle baisse sous les cloches (rampes de 0,4 s).
   const gain = new Float32Array(n);
-  for (let i = 0; i < n; i++) gain[i] = Math.min(1, i / sr / 2);
+  for (let i = 0; i < n; i++) gain[i] = Math.min(1, i / sr / (courte ? 0.6 : 2));
   const baisser = (debut: number, niveau: number, duree: number) => {
     for (let i = Math.floor(debut * sr); i < n; i++) {
       const t = i / sr - debut;
@@ -126,14 +128,18 @@ if (intro) {
     }
   };
   const { fonderie, minuit } = CLOCHES;
-  baisser(tempsDeLaMesure(fonderie.mesure), fonderie.attenuation, fonderie.duree);
-  baisser(tempsDeLaMesure(minuit.mesure), minuit.attenuation, minuit.duree);
+  // Où sonne chaque cloche : dans l'intro courte, celles des mesures gardées.
+  const place = (m: number) => (courte ? mesureCourte(m) : m);
+  const coups = Array.from({ length: minuit.coups }, (_, k) => ({ k, mesure: place(minuit.mesure + k) }));
+  const laFonderie = place(fonderie.mesure);
+  if (laFonderie) baisser(tempsDeLaMesure(laFonderie), fonderie.attenuation, fonderie.duree);
+  baisser(tempsDeLaMesure(coups[0].mesure!), minuit.attenuation, courte ? COUPS_COURTS * MESURE + 1.5 : minuit.duree);
   for (let i = 0; i < n; i++) {
     gauche[i] *= gain[i];
     droite[i] *= gain[i];
   }
-  sonner('cloche', tempsDeLaMesure(fonderie.mesure), fonderie.vitesse, fonderie.volume);
-  for (let k = 0; k < minuit.coups; k++) sonner('cloche', tempsDeLaMesure(minuit.mesure + k), minuit.vitesse, k === minuit.coups - 1 ? minuit.dernier : minuit.volume);
+  if (laFonderie) sonner('cloche', tempsDeLaMesure(laFonderie), fonderie.vitesse, fonderie.volume);
+  for (const { k, mesure } of coups) if (mesure) sonner('cloche', tempsDeLaMesure(mesure), minuit.vitesse, k === minuit.coups - 1 ? minuit.dernier : minuit.volume);
   console.log('Avec les cloches et la musique qui baisse sous elles, comme dans le jeu.');
 }
 
