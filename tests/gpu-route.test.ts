@@ -249,4 +249,20 @@ describe('la route peinte, avec et sans la puce', () => {
     fin.finPas = FIN.noir + FIN.dureeDuNoir;
     expect(lire(fin, RANG.tunnel)[3]).toBe(1);
   });
+
+  it('devant la grande maison, l’air et les lampadaires se taisent avant que la fenêtre de l’enfant s’allume', () => {
+    const rendu = new RenduDeLaRoute();
+    const envoi = new EnvoiDeLaRoute();
+    const lueur = (finPas: number) => {
+      const e = course(4, 3000, 'neige');
+      e.finPas = finPas;
+      rendu.dessiner(e, 0, image(), envoi);
+      return quatre(envoi, RANG.ambiance)[3];
+    };
+    const enRoute = lueur(-1);
+    expect(enRoute).toBeGreaterThan(0);
+    expect(lueur(0)).toBeCloseTo(enRoute, 5);
+    expect(lueur(FIN.fenetre)).toBeCloseTo(enRoute * 0.15, 5);
+    expect(lueur(FIN.fenetre + 60)).toBeCloseTo(enRoute * 0.15, 5);
+  });
 });

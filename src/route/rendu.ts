@@ -2175,7 +2175,8 @@ export class RenduDeLaRoute {
     const reg = this.reglages;
     const { camera, effets, lampes } = this;
     const n = nuit(heure);
-    const la = puce.presence(e.pas);
+    // Devant la grande maison, l'air et les lampadaires se taisent : la fenêtre de l'enfant est la seule lumière qui s'allume.
+    const la = puce.presence(e.pas) * (e.finPas < 0 ? 1 : 1 - 0.85 * lisser(0, FIN.fenetre, e.finPas));
     const air = la * airDuTemps(effets);
     const amb = ambiance(heure);
     const pc = couleurDesPhares(e.annee);

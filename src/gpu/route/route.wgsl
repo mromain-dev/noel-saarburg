@@ -131,7 +131,9 @@ fn eclat(p: vec2i) -> f32 { return textureLoad(brille, vec2u(textureLoad(teinte,
   if (n.phares.w > 0.) {
     // Sur la route et la neige, déjà claires, l'air se voit moins que devant le lointain sombre.
     let clair = smoothstep(.3, .7, dot(p, vec3f(.3, .59, .11)));
-    l += n.miel.rgb * (n.phares.w * (1. - .5 * clair) * volume(r, z));
+    // Ce qui est tout près garde son noir : la voiture noire, un danger, le bord du virage.
+    let pres = mix(.3, 1., smoothstep(45., 160., z));
+    l += n.miel.rgb * (n.phares.w * (1. - .5 * clair) * pres * volume(r, z));
   }
   if (n.sortie.w > 0.) { l += n.couleurDeLaSortie.rgb * (n.sortie.w * jour(r, z)); }
   if (n.soleil.z > 0.) {
