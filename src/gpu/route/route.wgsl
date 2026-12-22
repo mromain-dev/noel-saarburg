@@ -22,6 +22,7 @@ struct Nombres {
   brume: vec4f,
   vue: vec4f,
   poudre: vec4f,
+  miel: vec4f,
   lampes: array<vec4f, 24>,
 }
 @group(0) @binding(0) var<uniform> n: Nombres;
@@ -64,16 +65,16 @@ fn eclairage(P: vec3f) -> f32 {
   return (b.x + b.y) * (1. - smoothstep(1.2 + .12 * p.z, 2.5 + .34 * p.z, p.y)) * portee(p.z);
 }
 
-// Ce que l'air en renvoie : deux cônes, denses près des phares, qui s'ouvrent, se rejoignent et se perdent au loin, dans une lueur plus large.
+// Ce que l'air en renvoie : rien au ras de la voiture, puis deux cônes qui naissent en douceur, se rejoignent et se perdent au loin, dans une lueur plus large.
 fn cones(P: vec3f) -> f32 {
   let p = vuDesPhares(P);
   if (p.z <= 0.) { return 0.; }
-  let u = (p.x + (.62 + p.z * .1) * vec2f(1., -1.)) / (.2 + .2 * p.z);
+  let u = (p.x + (.62 + p.z * .1) * vec2f(1., -1.)) / (.3 + .22 * p.z);
   let v = (p.y - .65) / (.3 + .13 * p.z);
   let e = exp(-u * u);
   let w = p.x / (.9 + .4 * p.z);
   // Au loin, elle s'efface plus tôt que sur la route : ce qui vient reste net.
-  return (e.x + e.y + .35 * exp(-w * w)) * exp(-v * v) * portee(p.z + .8) * (1. - smoothstep(12., 44., p.z)) * (1. + 1.8 * exp(-p.z / 2.)) / (1. + .3 * p.z);
+  return (e.x + e.y + .5 * exp(-w * w)) * exp(-v * v) * portee(p.z) * smoothstep(0., 5.5, p.z) * (1. - smoothstep(12., 44., p.z)) / (1. + .3 * p.z);
 }
 
 // Le long du regard, jusqu'à ce que le pixel touche quelque chose.
@@ -88,7 +89,7 @@ fn volume(r: vec2f, z: f32) -> f32 {
     let Z = 5. * exp((f32(i) + .5) * k);
     let P = vec3f(r.x * Z, CAMERA_H - r.y * Z, Z);
     let b = textureSampleLevel(bruitDeLAir, repete, P / 27. + n.air.xyz, 0.).r;
-    s += cones(P) * (.6 + .7 * smoothstep(.2, .8, b)) * Z * k;
+    s += cones(P) * (.75 + .4 * smoothstep(.2, .8, b)) * Z * k;
   }
   return s;
 }
@@ -127,7 +128,11 @@ fn eclat(p: vec2i) -> f32 { return textureLoad(brille, vec2u(textureLoad(teinte,
   let r = (i.pos.xy - vec2f(L / 2., HORIZON)) / FOCALE;
   // Ce qui brille déborde autour de lui, sans pâlir lui-même.
   var l = textureSampleLevel(lueur, lin, i.uv, 0.).rgb * (n.ambiance.w * (1. - .85 * eclat(q)));
-  if (n.phares.w > 0.) { l += n.phares.rgb * (n.phares.w * volume(r, z)); }
+  if (n.phares.w > 0.) {
+    // Sur la route et la neige, déjà claires, l'air se voit moins que devant le lointain sombre.
+    let clair = smoothstep(.3, .7, dot(p, vec3f(.3, .59, .11)));
+    l += n.miel.rgb * (n.phares.w * (1. - .5 * clair) * volume(r, z));
+  }
   if (n.sortie.w > 0.) { l += n.couleurDeLaSortie.rgb * (n.sortie.w * jour(r, z)); }
   if (n.soleil.z > 0.) {
     // L'air devant les lointains se dore du côté du soleil ; ce qui est tout près garde ses teintes.

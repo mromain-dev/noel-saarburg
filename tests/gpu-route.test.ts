@@ -12,6 +12,7 @@ import {
   bruitDeLAir,
   forceDeLaSortie,
   forceDesFaisceaux,
+  mielDesPhares,
   soleilALEcran,
   tableDeCeQuiBrille,
   tourDuGyrophare,
@@ -48,8 +49,20 @@ describe('la lumière de la route sur la puce : ses réglages', () => {
   it('les faisceaux naissent de rien quand la nuit tombe, et ne s’éteignent pas dans le tunnel', () => {
     expect(forceDesFaisceaux(1, 0.25, false)).toBe(0);
     expect(forceDesFaisceaux(1, 0.27, false)).toBeLessThan(0.02);
-    expect(forceDesFaisceaux(1, 1, false)).toBe(1);
+    expect(forceDesFaisceaux(0.32, 1, false)).toBe(0.32);
     expect(forceDesFaisceaux(0.07, 0, true)).toBeGreaterThan(0);
+  });
+
+  it('dans le brouillard, un tiers de moins ; mais toujours plus que sous la neige', () => {
+    const [neige, brouillard] = [airDuTemps(EFFETS.neige), airDuTemps(EFFETS.brouillard)];
+    expect(forceDesFaisceaux(brouillard, 1, false)).toBeCloseTo((2 / 3) * brouillard, 2);
+    expect(forceDesFaisceaux(brouillard, 1, false)).toBeGreaterThan(forceDesFaisceaux(neige, 1, false));
+  });
+
+  it('l’air prend une couleur de miel, plus dorée quand l’année recule', () => {
+    const annees = [2026, 2016, 2006, 1996, 1986].map(mielDesPhares);
+    for (const [r, v, b] of annees) expect(r > v && v > b).toBe(true);
+    for (let k = 1; k < annees.length; k++) expect(annees[k][2]).toBeLessThan(annees[k - 1][2]);
   });
 
   it('le soleil bas est à l’écran le matin et le soir, jamais à midi, la nuit ou sous les nuages', () => {

@@ -128,6 +128,7 @@ export class EffetDeLaRoute implements Effet3D {
       const V: Rang = (rang, a, b, c, d) => envoi.mettre(RANG[rang], a, b, c, d);
       V('voiture', 0, 0, 1, 0);
       V('phares', 1, 0.95, 0.84, 0.05);
+      V('miel', 1, 0.8, 0.5, 0);
       V('air', 0, 0, 0, 2);
       V('soleil', 100, 40, 0.1, 0);
       V('sortie', 0, 2, 60, 0.3);

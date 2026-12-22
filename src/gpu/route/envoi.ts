@@ -42,8 +42,10 @@ export const RANG = {
   vue: 11,
   /** La neige fine des phares : où en est sa boîte, en parts d'elle-même. */
   poudre: 12,
+  /** La couleur que les phares donnent à l'air. */
+  miel: 13,
   /** Les lampes : deux vecteurs chacune (sa place et son rayon ; sa couleur, sa force dedans). */
-  lampes: 13,
+  lampes: 14,
 } as const;
 export const NOMBRES = 4 * (RANG.lampes + 2 * LAMPES_MAX);
 
@@ -65,9 +67,18 @@ export function airDuTemps(effets: { voile: number; flocons: number }): number {
 /** L'air du tunnel : sec, à peine poussiéreux. */
 export const AIR_DU_TUNNEL = 0.16;
 
-/** La force du volume des phares : l'air, et la nuit qui les laisse voir. Ils s'allument au même moment que sur la route (`nuit` > 0,25), sans saut. */
+/**
+ * La force du volume des phares : l'air, et la nuit qui les laisse voir. Ils s'allument au même moment que sur la route (`nuit` > 0,25), sans saut.
+ * Dans le brouillard, un tiers de moins : l'air y est déjà clair, et la route doit se lire.
+ */
 export function forceDesFaisceaux(air: number, nuit: number, auTunnel: boolean): number {
-  return auTunnel ? AIR_DU_TUNNEL : air * lisser(0.25, 0.75, nuit);
+  return auTunnel ? AIR_DU_TUNNEL : air * (1 - lisser(0.57, 0.78, air) / 3) * lisser(0.25, 0.75, nuit);
+}
+
+/** La couleur que les phares donnent à l'air, plus chaude que sur la route : un miel pâle aujourd'hui, de plus en plus doré quand l'année recule. */
+export function mielDesPhares(annee: number): Rgb {
+  const u = borner((2026 - annee) / 40);
+  return [1, 0.87 - 0.1 * u, 0.62 - 0.26 * u];
 }
 
 /** Le soleil bas, à l'écran : sa place en pixels et sa force. Rien quand il est derrière nous, sous les nuages, ou la nuit (la lune a déjà son halo). */

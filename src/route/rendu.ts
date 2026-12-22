@@ -14,7 +14,7 @@
 
 import { H, W } from '../config';
 import type { Rgb } from '../gfx/copper';
-import { type EnvoiDeLaRoute, RANG, airDuTemps, forceDeLaSortie, forceDesFaisceaux, lisser, soleilALEcran, tableDeCeQuiBrille, tourDuGyrophare } from '../gpu/route/envoi';
+import { type EnvoiDeLaRoute, RANG, airDuTemps, forceDeLaSortie, forceDesFaisceaux, lisser, mielDesPhares, soleilALEcran, tableDeCeQuiBrille, tourDuGyrophare } from '../gpu/route/envoi';
 import { pointsDuGlyphe } from '../gfx/glyphs';
 import { LUMIERE_MAX, type Normales, PALIERS as PALIERS_DE_LUMIERE } from '../gfx/lumiere';
 import { bayer, rgb } from '../gfx/palette';
@@ -2182,6 +2182,8 @@ export class RenduDeLaRoute {
     const allumerPhares = reg.phares && (n > 0.25 || voitureAuTunnel);
     puce.mettre(RANG.voiture, decVisuel * DEMI_ROUTE, Math.sin(e.cap), Math.cos(e.cap), e.hauteur);
     puce.mettre(RANG.phares, pc[0], pc[1], pc[2], allumerPhares && reg.meteo && reg.brouillard ? VOLUME.phares * (voitureAuTunnel ? la : 1) * forceDesFaisceaux(air, n, voitureAuTunnel) : 0);
+    const miel = mielDesPhares(e.annee);
+    puce.mettre(RANG.miel, miel[0], miel[1], miel[2], 0);
     puce.faireDefilerLAir(camera.x, camera.z, e.pas / PAS_PAR_SECONDE, allumerPhares ? VOLUME.flocons * la : 0);
     if (reg.soleil && !voitureAuTunnel) {
       const s = soleilALEcran(soleil(heure).vers, n, effets.couvert);
