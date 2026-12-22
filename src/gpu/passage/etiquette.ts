@@ -24,8 +24,8 @@ const moment = (k: number) => 1 + Math.round((k / CRANS) * 254);
 export const momentVu = (part: number): number => (part <= 0 ? 0 : 1 + part * 254 + 0.6);
 
 /**
- * L'image : quatre nombres par point. Le numéro et le bord de l'étoile (0 : le moment, 1 : le rang du crayon),
- * puis le coloriage, qui passe par-dessus (2 : son moment) ; et l'appui du crayon (3), plus fort au milieu du trait.
+ * L'image : le numéro et le bord de l'étoile (0 : le moment, 1 : le rang du crayon),
+ * puis le coloriage, qui passe par-dessus (2 : son moment). Le quatrième nombre de chaque point ne sert pas.
  */
 export function etiquetteEnTemps(traits: readonly Trait[]): Uint8Array {
   const image = new Uint8Array(LARGEUR * HAUTEUR * 4);
@@ -44,15 +44,13 @@ export function etiquetteEnTemps(traits: readonly Trait[]): Uint8Array {
         const px = x + 0.5 - ax;
         const py = y + 0.5 - ay;
         const u = l2 ? Math.max(0, Math.min(1, (px * (bx - ax) + py * (by - ay)) / l2)) : 0;
-        const d = Math.hypot(px - (bx - ax) * u, py - (by - ay) * u);
-        if (d >= r) continue;
+        if (Math.hypot(px - (bx - ax) * u, py - (by - ay) * u) >= r) continue;
         const o = (y * LARGEUR + x) * 4;
         const canal = rang === 2 ? 2 : 0;
         if (!image[o + canal]) {
           image[o + canal] = moment(k);
           if (!canal) image[o + 1] = rang;
         }
-        image[o + 3] = Math.max(image[o + 3], Math.round(255 * (1 - (d / r) ** 2)));
       }
   };
   // On rejoue le dessin cran par cran : à chacun, seul le bout de trait en plus se pose.
