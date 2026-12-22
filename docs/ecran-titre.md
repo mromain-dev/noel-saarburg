@@ -20,11 +20,13 @@ Mis en ordre le 29 novembre 2026, à la demande de Mathieu. L'écran titre s'ins
 **Les appuis.**
 
 - Au premier lancement, le premier appui lance le logo du studio (et le son).
-- Pendant le logo, un appui passe à l'intro du jeu.
+- Pendant le logo, un appui passe à l'intro du jeu. En gros pixels, le logo attend cet appui, sans limite de temps ; peint, il passe la main à la fin du jingle.
 - Pendant l'intro du jeu, un appui la passe : on arrive à l'écran titre. Avant, il ne passait qu'au plan suivant.
 - Dans la séquence de la bouteille, rien ne change : un appui passe au plan suivant.
 
-**La boucle.** Sur l'écran titre, sans un geste pendant une minute, l'intro repasse depuis le logo du studio, comme sur les jeux de l'époque.
+**La boucle.** Sur l'écran titre, sans un geste pendant une minute, l'intro repasse depuis le logo du studio, comme sur les jeux de l'époque. Le logo en gros pixels y attend aussi un appui.
+
+**La veille.** Pendant tout le jeu, l'écran reste allumé : ni veille, ni économiseur d'écran (`src/core/ecranAllume.ts`).
 
 **La notice.** Avant chaque épreuve du fil (la ville après la bouteille, chaque étape de la route, les étangs, la plaine, le vol), donc après le passage : un écran qui dit l'histoire, le but et les touches de ce que le joueur tient. Un appui lance l'épreuve. Pas de notice pour une épreuve ouverte par son adresse, ni après une défaite. `?de=plaine#notice` l'ouvre seule. Voir [notice.md](notice.md) ; le code : `src/notice/` (testé), `src/scenes/NoticeScene.ts`.
 

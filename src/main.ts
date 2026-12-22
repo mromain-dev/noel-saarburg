@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { audio } from './audio/audio';
 import { cadrerLeJeu } from './core/cadrage';
+import { garderLEcranAllume } from './core/ecranAllume';
 import { TEMPS_DE_L_IMAGE, preparation } from './core/preparation';
 import { installerLaManetteAEcran } from './input/manetteAEcranPage';
 import { musique } from './audio/music';
@@ -35,6 +36,9 @@ import { NOYAUX } from './noyaux/noyau';
 for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown']) {
   window.addEventListener(ev, () => audio.debloquer(), { passive: true, capture: true });
 }
+
+// Ni veille ni économiseur d'écran pendant le jeu.
+garderLEcranAllume();
 
 // Le moteur calcule chaque pixel lui-même : Phaser n'a qu'une image à poser à l'écran. Le rendu « canvas » la pose
 // telle quelle ; le rendu WebGL devait d'abord l'envoyer à la carte graphique à chaque image, ce qui coûte plus cher
