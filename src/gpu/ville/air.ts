@@ -107,7 +107,7 @@ interface DansLAir {
 }
 
 /** La lanterne de Peter : juste hors de la vue, en bas à droite. Un souffle de chaleur dans ce coin, pas un voile sur l'image. */
-const DE_PETER: DansLAir = { air: 0.015, rayon: 0.24, douceur: 0.08, flocons: 0.4, blanc: 1, droite: null };
+const DE_PETER: DansLAir = { air: 0.009, rayon: 0.24, douceur: 0.08, flocons: 0.4, blanc: 1, droite: null };
 /**
  * Les lampes fixes, dans l'ordre de `LAMPES_FIXES`. Le veilleur tient la sienne à droite de l'image, d'où qu'on le regarde. La forge
  * brûle au fond de la rue, derrière le fondeur. Le réchaud de la marchande ne se voit pas : l'air est tiède devant elle, sans flamme.
