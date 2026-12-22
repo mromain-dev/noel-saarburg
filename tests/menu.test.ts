@@ -7,7 +7,7 @@ import { EcranAnime, indexer } from '../src/gfx/cycle';
 import { cyclesDeLaFenetre, fenetresDeLaVille } from '../src/ouverture/cycles';
 import { type Calque, RenduDeLaFenetre } from '../src/ouverture/rendu';
 import { FIN_INTRO, FIN_SEQUENCE, TEMPS, ecritureDuTitre, recouvrement } from '../src/ouverture/sequence';
-import { DUREES, deplacer, invite, optionSous, optionsDuMenu, pied, tientSurUneRangee, zonesDesOptions } from '../src/menu/menu';
+import { DUREES, QUESTION, REPONSE_SURE, deplacer, invite, largeurTexte, optionSous, optionsDuMenu, pied, reponsesALaQuestion, suiteDuChoix, tientSurUneRangee, yDeLInvite, zonesDesOptions } from '../src/menu/menu';
 import { PLAQUE, cyclesDeLEcranTitre } from '../src/menu/places';
 import { type EtatDuMenu, type LogoDuMenu, RenduDuMenu, etatDuFondu } from '../src/menu/rendu';
 import { LONG, maxCouleursParLigne, toutesLesCouleurs } from './couleurs';
@@ -112,6 +112,44 @@ describe('le menu de l’écran titre', () => {
     expect(optionsDuMenu(true, false, false).map((o) => o.choix)).toEqual(['jouer', 'intro', 'plein-ecran']);
     expect(optionsDuMenu(true, false, true).map((o) => o.choix)).toEqual(['continuer', 'jouer', 'intro', 'plein-ecran']);
     expect(optionsDuMenu(true, false, true)[0].texte).toBe('CONTINUER');
+    // À côté de CONTINUER, JOUER dit ce qu'il fait.
+    expect(optionsDuMenu(true, false, false)[0].texte).toBe('JOUER');
+    expect(optionsDuMenu(true, false, true)[1].texte).toBe('NOUVELLE PARTIE');
+  });
+
+  it('n’efface jamais une partie gardée d’un seul appui : la question d’abord, et « garder » en cours', () => {
+    // Aucun choix du menu n'efface la partie, quel que soit le doigt : NOUVELLE PARTIE pose la question.
+    for (const o of [...optionsDuMenu(true, false, true), ...optionsDuMenu(false, false, true)]) {
+      const suite = suiteDuChoix(o.choix, true);
+      expect(suite.type === 'partir' && suite.efface, o.texte).toBe(false);
+    }
+    expect(suiteDuChoix('jouer', true)).toEqual({ type: 'question' });
+    // Les deux réponses : une seule efface ; celle en cours à l'arrivée garde la partie et ramène au menu.
+    const reponses = reponsesALaQuestion();
+    expect(reponses.map((r) => r.choix)).toEqual(['effacer', 'garder']);
+    expect(suiteDuChoix('effacer', true)).toEqual({ type: 'partir', vers: 'bouteille', efface: true });
+    expect(suiteDuChoix(reponses[REPONSE_SURE].choix, true)).toEqual({ type: 'menu' });
+    // Sans partie gardée, rien à perdre : JOUER part tout de suite.
+    expect(suiteDuChoix('jouer', false)).toEqual({ type: 'partir', vers: 'bouteille', efface: true });
+    expect(suiteDuChoix('continuer', true)).toEqual({ type: 'partir', vers: 'continuer', efface: false });
+  });
+
+  it('pose la question au-dessus de ses réponses ; un second appui au même endroit ne touche pas « OUI, EFFACER »', () => {
+    const reponses = reponsesALaQuestion();
+    const zones = zonesDesOptions(reponses);
+    const y = yDeLInvite(reponses);
+    expect(largeurTexte(QUESTION)).toBeLessThanOrEqual(PLAQUE.w);
+    expect(y).toBeGreaterThanOrEqual(PLAQUE.y);
+    for (const z of zones) expect(y + 7).toBeLessThan(z.y);
+    // Partout sur NOUVELLE PARTIE, avec trois ou quatre choix : la réponse qui efface n'est pas dessous.
+    for (const opts of [optionsDuMenu(true, false, true), optionsDuMenu(false, false, true)]) {
+      const nouvelle = zonesDesOptions(opts)[opts.findIndex((o) => o.choix === 'jouer')];
+      for (let py = nouvelle.y; py < nouvelle.y + nouvelle.h; py++)
+        for (let px = nouvelle.x; px < nouvelle.x + nouvelle.w; px++) {
+          const i = optionSous(px, py, reponses);
+          expect(i < 0 || reponses[i].choix === 'garder', `${px}, ${py}`).toBe(true);
+        }
+    }
   });
 
   it('fait le tour des choix, dans les deux sens', () => {
@@ -122,7 +160,7 @@ describe('le menu de l’écran titre', () => {
 
   it('centre les cartouches dans la plaque, avec deux, trois ou quatre choix, sans recouvrement', () => {
     const centrePlaque = PLAQUE.x + PLAQUE.w / 2;
-    for (const opts of [optionsDuMenu(false, false, false), optionsDuMenu(true, false, false), optionsDuMenu(true, false, true)]) {
+    for (const opts of [optionsDuMenu(false, false, false), optionsDuMenu(true, false, false), optionsDuMenu(false, false, true), optionsDuMenu(true, false, true), optionsDuMenu(true, true, true), reponsesALaQuestion()]) {
       const zones = zonesDesOptions(opts);
       expect(zones.length).toBe(opts.length);
       for (const z of zones) {
@@ -154,7 +192,7 @@ describe('le menu de l’écran titre', () => {
   });
 
   it('se touche du doigt : chaque cartouche répond sous ses pixels, et rien à côté', () => {
-    for (const opts of [optionsDuMenu(true, false, false), optionsDuMenu(true, false, true)]) {
+    for (const opts of [optionsDuMenu(true, false, false), optionsDuMenu(true, false, true), reponsesALaQuestion()]) {
       const zones = zonesDesOptions(opts);
       zones.forEach((z, i) => {
         expect(optionSous(z.x, z.y, opts)).toBe(i);
@@ -196,6 +234,7 @@ describe('l’image du nouvel écran titre', () => {
       const pleins: Partial<EtatDuMenu>[] = [
         { t: 3, selection: 0 },
         { t: 3.5, selection: 1, options: optionsDuMenu(true, false, true) },
+        { t: 4, selection: REPONSE_SURE, options: reponsesALaQuestion(), invite: QUESTION },
         { t: 9.5, selection: 2, invite: invite('manette', 'CROIX') },
         { t: 10.2, options: optionsDuMenu(false, false), pied: pied(true), invite: invite('tactile') },
       ];

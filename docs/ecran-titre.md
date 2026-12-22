@@ -43,7 +43,7 @@ Le menu tient dans la plaque bleu nuit de l'appui, en une rangée centrée (deux
 | Choix | Effet |
 | --- | --- |
 | CONTINUER | Seulement avec une partie gardée, et alors en premier. Reprend le fil à la halte où on l'a laissé (`continuer`, `src/scenes/fil.ts`). Plus tard, il ramènera dans la chambre ([progression.md](progression.md), « La chambre »). |
-| JOUER | Efface la partie gardée et lance la séquence de la bouteille. |
+| JOUER, ou NOUVELLE PARTIE avec une partie gardée | Lance la séquence de la bouteille. Avec une partie gardée, demande d'abord : « EFFACER LA PARTIE GARDÉE ? » (depuis le 22 décembre 2026). La réponse en cours est « NON, LA GARDER » : un doigt à côté ou un appui de trop ne perd rien. Échap, ou le bouton de droite de la manette, ramène au menu. |
 | REVOIR L'INTRO | Relance tout depuis le logo du studio ; la musique reprend au début. |
 | PLEIN ÉCRAN (ou FENÊTRE) | Seulement là où le navigateur le permet. Sur iPhone, une ligne explique à la place : Partager, puis écran d'accueil. |
 
