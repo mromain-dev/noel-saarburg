@@ -1,0 +1,190 @@
+import { inflateRawSync } from 'node:zlib';
+import { describe, expect, it } from 'vitest';
+import { encodePatterns } from '../src/audio/mod/format';
+import { themeDuStudio } from '../src/music/studio';
+import { CHOCS, T_ECLAT, VOL, ambianceA, cameraA, lettreA, planA, vitesseA } from '../src/titre3d/choregraphie';
+import { desserrer, desserrerLesMotifs, serrer, serrerLesMotifs } from '../src/titre3d/compacte';
+import { CHAMP, DEMI_EPAISSEUR, PAR_POINT, PLACES, champDeDistance, maillage, neigePosee } from '../src/titre3d/glyphes';
+import partition from '../src/titre3d/partition.json';
+import { Qualite } from '../src/titre3d/qualite';
+// @ts-expect-error : un script sans types.
+import { POIDS_MAX, page, serrerLeShader } from '../scripts/titre-3d.mjs';
+
+describe('les lettres en relief', () => {
+  it('écrivent INFINITE MEGA STARS', () => {
+    expect(PLACES.map((p) => p.lettre).join('')).toBe('INFINITEMEGASTARS');
+    expect(PLACES).toHaveLength(CHOCS.length);
+  });
+
+  it('forment un volume fermé, sans trou par où voir l’intérieur', () => {
+    const { points, indices } = maillage();
+    expect(points.every(Number.isFinite)).toBe(true);
+    const lieu = (i: number) => [points[i * PAR_POINT + 6], ...points.slice(i * PAR_POINT, i * PAR_POINT + 3)].map((v) => Math.round(v * 1e4)).join();
+    const aretes = new Map<string, number>();
+    for (let i = 0; i < indices.length; i += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => lieu(indices[i + k]));
+      if (a === b || b === c || c === a) continue;
+      for (const [p, q] of [[a, b], [b, c], [c, a]]) {
+        const cle = p < q ? `${p}|${q}` : `${q}|${p}`;
+        aretes.set(cle, (aretes.get(cle) ?? 0) + (p < q ? 1 : -1));
+      }
+    }
+    // Chaque arête est parcourue autant de fois dans un sens que dans l'autre.
+    expect([...aretes.values()].filter((n) => n !== 0)).toHaveLength(0);
+  });
+
+  it('ont des normales droites et la bonne épaisseur', () => {
+    const { points } = maillage();
+    let fond = 0;
+    for (let i = 0; i < points.length; i += PAR_POINT) {
+      expect(Math.abs(Math.hypot(points[i + 3], points[i + 4], points[i + 5]) - 1)).toBeLessThan(0.02);
+      fond = Math.max(fond, Math.abs(points[i + 2]));
+    }
+    expect(fond).toBeCloseTo(DEMI_EPAISSEUR, 5);
+  });
+
+  it('le champ de distance dit où est le métal, et de quelle lettre', () => {
+    const champ = champDeDistance();
+    const lire = (x: number, y: number) => {
+      const i = Math.floor(((x / CHAMP.demiX) * 0.5 + 0.5) * CHAMP.largeur);
+      const j = Math.floor(((y / CHAMP.demiY) * 0.5 + 0.5) * CHAMP.hauteur);
+      return champ.slice((j * CHAMP.largeur + i) * 2, (j * CHAMP.largeur + i) * 2 + 2);
+    };
+    PLACES.forEach((p, i) => {
+      if (p.lettre !== 'I') return;
+      const [d, qui] = lire(p.x, p.y);
+      expect(d).toBeCloseTo(-p.largeur / 2, 1);
+      expect(qui).toBe(i);
+    });
+    expect(lire(-3.3, -2.3)[0]).toBeGreaterThan(0.5);
+  });
+
+  it('la neige se pose sur les bords qui regardent le ciel', () => {
+    const { points, indices } = neigePosee();
+    expect(points.every(Number.isFinite)).toBe(true);
+    expect(Math.max(...indices)).toBeLessThan(points.length / 7);
+    for (let i = 0; i < points.length; i += 7) expect(points[i + 5]).toBeGreaterThan(0);
+    expect(new Set(points.filter((_, i) => i % 7 === 6)).size).toBe(PLACES.length);
+  });
+});
+
+describe('la chorégraphie', () => {
+  it('chaque lettre touche la barrière à l’instant de son coup, sans saut', () => {
+    CHOCS.forEach((c, i) => {
+      expect(lettreA(i, c - VOL - 0.01).visible).toBe(false);
+      const [avant, apres] = [lettreA(i, c - 1e-4), lettreA(i, c + 1e-4)];
+      for (const [k, v] of [[3, PLACES[i].x], [7, PLACES[i].y], [11, 0]]) {
+        expect(Math.abs(avant.matrice[k] - v)).toBeLessThan(0.02);
+        expect(Math.abs(apres.matrice[k] - v)).toBeLessThan(0.02);
+      }
+      expect(avant.arrivee).toBe(0);
+      expect(apres.arrivee).toBe(1);
+    });
+  });
+
+  it('à la fin, tout est droit, à sa place, et froid', () => {
+    PLACES.forEach((p, i) => {
+      const { matrice: m, chaleur } = lettreA(i, 18);
+      [1, 0, 0, p.x, 0, 1, 0, p.y, 0, 0, 1, 0].forEach((v, k) => expect(m[k]).toBeCloseTo(v, 2));
+      expect(chaleur).toBeLessThan(0.01);
+    });
+  });
+
+  it('la caméra avance sans à-coup, et reste d’aplomb', () => {
+    let avant = planA(0);
+    for (let t = 1 / 60; t < 30; t += 1 / 60) {
+      const ici = planA(t);
+      // Moins de deux degrés et d'un dixième d'unité par image.
+      ici.forEach((v, k) => expect(Math.abs(v - avant[k])).toBeLessThan(k > 4 ? 2 : 0.1));
+      avant = ici;
+    }
+    for (const t of [0, 1.2, 2.3, 7, 11.43, 20]) {
+      const { droite, haut, avant: devant } = cameraA(t, 0.46);
+      const point = (a: number[], b: number[]) => a.reduce((s, v, k) => s + v * b[k], 0);
+      for (const v of [droite, haut, devant]) expect(point(v, v)).toBeCloseTo(1, 6);
+      for (const [a, b] of [[droite, haut], [haut, devant], [devant, droite]]) expect(point(a, b)).toBeCloseTo(0, 6);
+    }
+  });
+
+  it('à la pose, le logo entier tient dans l’écran, debout comme couché', () => {
+    for (const rapport of [393 / 852, 852 / 393, 1, 16 / 9]) {
+      for (const t of [14, 18.4, 25, 40]) {
+        const c = cameraA(t, rapport);
+        for (const [x, y] of [[-3.05, 1.8], [3.05, 1.8], [-3.05, -1.8], [3.05, -1.8]]) {
+          const d = [x, y, 0].map((v, k) => v - c.place[k]);
+          const sur = (a: number[]) => a.reduce((s, v, k) => s + v * d[k], 0);
+          const z = sur(c.avant);
+          expect(Math.abs(sur(c.droite) / z / c.tx)).toBeLessThan(1);
+          expect(Math.abs(sur(c.haut) / z / c.ty)).toBeLessThan(1);
+        }
+      }
+    }
+  });
+
+  it('le réglage « réduire les animations » retire la secousse, le flou et presque tout l’éclair', () => {
+    const t = T_ECLAT + 0.05;
+    expect(ambianceA(t, true).flou).toBe(0);
+    expect(ambianceA(t, true).eclair).toBeLessThan(ambianceA(t).eclair * 0.2);
+    expect(cameraA(t, 1, [0, 0], true).place).not.toEqual(cameraA(t, 1).place);
+    expect(vitesseA(1.2)).toBeGreaterThan(vitesseA(5) * 5);
+  });
+});
+
+describe('la fluidité', () => {
+  const jouer = (q: Qualite, ecart: number, travail: number, n = 400) => {
+    for (let i = 0; i < n; i++) {
+      q.mesurer(travail);
+      q.image(ecart);
+    }
+    return q.echelle;
+  };
+  it('garde la plus belle image tant que la puce tient', () => {
+    expect(jouer(new Qualite(), 16.7, 9)).toBe(Qualite.ECHELLES[0]);
+  });
+  it('allège la scène quand la puce déborde, jusqu’au dernier cran', () => {
+    expect(jouer(new Qualite(), 33, 30, 60)).toBe(Qualite.ECHELLES[1]);
+    expect(jouer(new Qualite(), 33, 30)).toBe(Qualite.ECHELLES.at(-1));
+  });
+  it('ne confond pas le mode économie d’énergie, bridé à trente images, avec une puce débordée', () => {
+    expect(jouer(new Qualite(), 33.3, 8)).toBe(Qualite.ECHELLES[0]);
+  });
+  it('part au bon cran après l’échauffement', () => {
+    const q = new Qualite();
+    expect(q.etalonner(9)).toBe(false);
+    expect(q.etalonner(20)).toBe(true);
+    expect(q.echelle).toBe(Qualite.ECHELLES[1]);
+    expect(q.etalonner(300)).toBe(true);
+    expect(q.echelle).toBe(Qualite.ECHELLES.at(-1));
+    expect(q.etalonner(300)).toBe(false);
+  });
+});
+
+describe('la musique rangée dans la page', () => {
+  it('un son serré en quatre bits revient presque pareil', () => {
+    const son = Float32Array.from({ length: 4000 }, (_, i) => 90 * Math.sin(i * 0.05) * Math.exp(-i / 3000) + 12 * Math.sin(i * 0.31));
+    const relu = desserrer(serrer(son), son.length);
+    const [signal, bruit] = son.reduce(([a, b], v, i) => [a + v * v, b + (v - relu[i]) ** 2], [0, 0]);
+    expect(10 * Math.log10(signal / bruit)).toBeGreaterThan(20);
+  });
+  it('est le thème du studio, note pour note (sinon : node --no-warnings scripts/titre-3d-musique.ts)', () => {
+    const theme = themeDuStudio();
+    const motifs = encodePatterns(theme);
+    expect(desserrerLesMotifs(serrerLesMotifs(motifs), motifs.length / 1024)).toEqual(motifs);
+    const relus = desserrerLesMotifs(inflateRawSync(Buffer.from(partition.motifs, 'base64')), partition.nombre);
+    expect(Buffer.compare(Buffer.from(relus), Buffer.from(motifs))).toBe(0);
+    expect(partition.ordre).toEqual(theme.order);
+    expect(partition.reprise).toBe(theme.restart);
+    expect(partition.sons.map((s) => [s.nom, s.volume])).toEqual(theme.samples.map((s) => [s.name, s.volume]));
+  });
+});
+
+describe('la page livrée', () => {
+  it('les shaders se serrent sans perdre un mot', () => {
+    expect(serrerLeShader('fn f(a: f32) -> f32 { // un mot\n  return a * 2. ;\n}')).toBe('fn f(a:f32)->f32{return a*2.;}');
+  });
+  it('tient dans cent kilo-octets, sans rien d’autre à charger', async () => {
+    const html: string = await page();
+    expect(Buffer.byteLength(html)).toBeLessThanOrEqual(POIDS_MAX);
+    expect(html).not.toMatch(/<script[^>]+src=|<link|@import|url\(/);
+  }, 60_000);
+});
