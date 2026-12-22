@@ -70,6 +70,12 @@ interface Ciel {
   etoiles: number;
 }
 
+/**
+ * Ce que l'effet de la puce graphique (src/gpu/vol/) lit dans l'image : la sorte de chaque pixel, du fond vers l'avant, notée dans
+ * son opacité. Noter ne coûte rien : ce sont les teintes de chaque plan qui la portent. Sans l'effet, tout reste opaque (`DEVANT`).
+ */
+export const SORTES = { ciel: 0, nuees: 1, enLAir: 2, merLoin: 3, merMilieu: 4, choses: 5, merPres: 6, navette: 7, devant: 255 } as const;
+
 const ciel = (haut: string, milieu: string, bas: string, etoiles: number): Ciel => ({ haut: mot(haut), milieu: mot(milieu), bas: mot(bas), etoiles });
 
 /** Les ciels du vol : la nuit sur la ville, la nuit sur la forêt, puis l'aube de « Le ciel », en trois moments. */
@@ -134,6 +140,12 @@ export const LUNE = { x: 404, y: 52, vitesse: 0.02, coucher: 0.12 } as const;
 
 /** Le soleil du matin, dans « Le ciel » : il sort de la mer de nuages après le premier cinquième et monte jusqu'au bout. */
 export const SOLEIL = { x: 340, depart: 222, arrivee: HAUTEUR_DU_SOLEIL, rayon: 12, lueur: 72 } as const;
+
+/** La hauteur du soleil à l'écran, en pixels entiers, quand la part `k` de « Le ciel » est passée. */
+export function hauteurDuSoleil(k: number): number {
+  const lever = Math.max(0, Math.min(1, (k - 0.2) / 0.8));
+  return (SOLEIL.depart - Math.floor(lever * (SOLEIL.depart - SOLEIL.arrivee))) | 0;
+}
 
 /**
  * La neige qui tombe, en trois plans (comme src/gfx/neige.ts) : au loin, un pixel ; au milieu, deux ; devant la
@@ -259,6 +271,8 @@ function poserLaToile(pixels: Uint32Array, t: Toile, teintes: Int32Array, cx: nu
 }
 
 const BLANC = mot('#eeeeff');
+/** Les huit bits de l'opacité. */
+const OPACITE = 255 << 24;
 
 /** Ajoute de la lumière à un pixel (un effet : sans limite de couleurs). `n` de 0 à 256. */
 function eclairer(pixels: Uint32Array, i: number, r: number, g: number, b: number, n: number): void {
@@ -266,7 +280,8 @@ function eclairer(pixels: Uint32Array, i: number, r: number, g: number, b: numbe
   const rr = Math.min(255, (c & 255) + ((r * n) >> 8));
   const gg = Math.min(255, ((c >>> 8) & 255) + ((g * n) >> 8));
   const bb = Math.min(255, ((c >>> 16) & 255) + ((b * n) >> 8));
-  pixels[i] = (255 << 24) | (bb << 16) | (gg << 8) | rr;
+  // L'opacité ne change pas : elle dit la sorte du pixel (`SORTES`).
+  pixels[i] = (c & OPACITE) | (bb << 16) | (gg << 8) | rr;
 }
 
 /** Ce qui sort d'un bonbon qui éclate : des paillettes, des grains de sucre, des brins de bolduc. */
@@ -316,7 +331,7 @@ function poserUnHalo(pixels: Uint32Array, x: number, y: number, force: number): 
       const rr = Math.min(255, (avant & 255) + n);
       const gg = Math.min(255, ((avant >>> 8) & 255) + ((180 * n) >> 8));
       const bb = Math.min(255, ((avant >>> 16) & 255) + ((90 * n) >> 8));
-      pixels[p] = (255 << 24) | (bb << 16) | (gg << 8) | rr;
+      pixels[p] = (avant & OPACITE) | (bb << 16) | (gg << 8) | rr;
     }
   }
 }
@@ -428,6 +443,8 @@ export class RenduDuVol {
   /** Le voile de l'image en cours, et sa force (0 à 1024). */
   private voile: Voile | null = null;
   private forceVoile = 0;
+  /** L'image est pour la puce graphique : la sorte de chaque pixel y est notée (`SORTES`), et la fin reste à faire. */
+  private pourLaPuce = false;
   private readonly bruit = bruitDuVoile();
   /** Les teintes de chaque voile, ligne par ligne, calculées une fois. */
   private readonly lignesDuVoile: Record<Voile, Int32Array> = { bourrasque: lignesDuVoile('bourrasque'), nuages: lignesDuVoile('nuages') };
@@ -518,8 +535,13 @@ export class RenduDuVol {
     return sortie;
   }
 
-  dessiner(pixels: Uint32Array, fraction = 0): void {
+  /**
+   * `pourLaPuce` : l'image que l'effet de la puce graphique éclaire (src/gpu/vol/), dans « Le ciel ». La même, avec la sorte de
+   * chaque pixel, et sans ce que l'effet fait lui-même à la fin : la navette qui s'en va, les lueurs, le blanc.
+   */
+  dessiner(pixels: Uint32Array, fraction = 0, pourLaPuce = false): void {
     const e = this.etat;
+    if (pourLaPuce !== this.pourLaPuce) this.noterLesSortes(pourLaPuce);
     this.suivreLesTemps();
     this.dessinerLeCiel(pixels);
     // La fraction et le chemin du décor se gardent dans des champs, calculés ici une fois : un nombre à virgule
@@ -536,19 +558,40 @@ export class RenduDuVol {
     this.dessinerLaNeige(pixels, false);
     for (const t of e.tirs) if (t.actif) this.dessinerUnTir(pixels, t.x | 0, t.y | 0);
     for (let i = 0; i < e.ennemis.length; i++) if (e.ennemis[i].actif) this.dessinerUnEnnemi(pixels, e.ennemis[i], i);
-    this.dessinerLaNavette(pixels, fraction);
+    if (!pourLaPuce || e.mode !== 'fini') this.dessinerLaNavette(pixels, fraction);
     if (e.temps === 'sortie') this.dessinerLesBarreaux(pixels);
     this.dessinerLePremierPlan(pixels);
     this.poserLesHalos(pixels);
     this.dessinerLaNeige(pixels, true);
     this.dessinerLesAiles(pixels);
     // La fin : le soleil s'embrase en or, la navette entre dans la lumière, et tout devient blanc (fragment S6).
-    if (e.mode === 'fini') {
+    if (e.mode === 'fini' && !pourLaPuce) {
       const k = Math.min(256, (((e.pasDuTemps - DUREE.ciel) * 256) / FIN_EN_BLANC) | 0);
       this.poserUneLueur(pixels, LUEUR_DU_SOLEIL, SOLEIL.lueur, SOLEIL.x, SOLEIL.arrivee, 255, 224, 128, Math.min(255, 90 + ((k * 165) >> 8)));
       this.poserUneLueur(pixels, LUEUR_DU_SOLEIL, SOLEIL.lueur, Math.round(e.navette.x), Math.round(e.navette.y), 255, 240, 176, Math.min(255, 50 + ((k * 140) >> 8)));
       this.blanchir(pixels, k);
     }
+  }
+
+  /** Note la sorte de chaque plan du ciel dans l'opacité de ses teintes, ou les rend opaques. */
+  private noterLesSortes(oui: boolean): void {
+    this.pourLaPuce = oui;
+    const noter = (teintes: Int32Array, sorte: number) => {
+      for (let i = 1; i < teintes.length; i++) teintes[i] = (teintes[i] & ~OPACITE) | ((oui ? sorte : SORTES.devant) << 24);
+    };
+    const plans = [SORTES.nuees, SORTES.merLoin, SORTES.merMilieu, SORTES.merPres];
+    this.decor.ciel.forEach((b, i) => {
+      noter(b.teintes, plans[i]);
+      noter(b.base, plans[i]);
+    });
+    for (const { chose, p } of this.passages) if (p.temps === 'ciel') noter(chose.teintes, p.apres === 'nuees' ? SORTES.enLAir : SORTES.choses);
+    if (this.etranges.lune) noter(this.etranges.lune.teintes, SORTES.ciel);
+  }
+
+  /** L'image de la navette en ce moment : sa pose. */
+  poseEnCours(): PoseDeLaNavette {
+    const n = this.etat.navette;
+    return imageDeLaPose(this.navette, poseDe(n), n.roulis, n.angle);
   }
 
   /** Mêle toute l'image au blanc chaud du soleil (#fff8ec), de `k` sur 256 (un effet : sans limite de couleurs). */
@@ -602,7 +645,7 @@ export class RenduDuVol {
     for (let y = 0; y < H; y++) {
       const c = y < MILIEU_DU_CIEL ? entreDose(haut, milieu, ((y * 1024) / MILIEU_DU_CIEL) | 0) : entreDose(milieu, bas, Math.min(1024, (((y - MILIEU_DU_CIEL) * 1024) / (H_RIVIERE - MILIEU_DU_CIEL)) | 0));
       this.lignes[y] = c;
-      pixels.fill(c, y * W, y * W + W);
+      pixels.fill(this.pourLaPuce ? c & ~OPACITE : c, y * W, y * W + W);
     }
     // Les étoiles : les plus vives d'abord ; elles s'éteignent avec le jour. Certaines scintillent.
     const nb = (ETOILES * etoiles) | 0;
@@ -746,9 +789,8 @@ export class RenduDuVol {
     const rang = rangDu(e.temps);
     if (e.temps === 'ciel') {
       const k = (e.pasDuTemps + fraction) / DUREE.ciel;
-      const lever = Math.max(0, Math.min(1, (k - 0.2) / 0.8));
       const force = Math.max(0, Math.min(256, ((k - 0.12) * 1024) | 0));
-      const y = (SOLEIL.depart - Math.floor(lever * (SOLEIL.depart - SOLEIL.arrivee))) | 0;
+      const y = hauteurDuSoleil(k);
       if (force > 0) this.poserLeSoleil(pixels, SOLEIL.x, y, force);
     }
     const lune = this.etranges.lune;
@@ -778,7 +820,7 @@ export class RenduDuVol {
         const r2 = Math.min(255, (c & 255) + ((rr * n) >> 8));
         const g2 = Math.min(255, ((c >>> 8) & 255) + ((gg * n) >> 8));
         const b2 = Math.min(255, ((c >>> 16) & 255) + ((bb * n) >> 8));
-        pixels[p] = (255 << 24) | (b2 << 16) | (g2 << 8) | r2;
+        pixels[p] = (c & OPACITE) | (b2 << 16) | (g2 << 8) | r2;
       }
     }
   }
@@ -802,7 +844,7 @@ export class RenduDuVol {
         const r2 = ((c & 255) * (256 - m) + 255 * m) >> 8;
         const g2 = ((((c >>> 8) & 255) * (256 - m)) + 244 * m) >> 8;
         const b2 = ((((c >>> 16) & 255) * (256 - m)) + 216 * m) >> 8;
-        pixels[p] = (255 << 24) | (b2 << 16) | (g2 << 8) | r2;
+        pixels[p] = (c & OPACITE) | (b2 << 16) | (g2 << 8) | r2;
       }
     }
   }
@@ -1222,7 +1264,7 @@ export class RenduDuVol {
         const xx = x0 + x;
         if (xx < 0 || xx >= W) continue;
         const c = p.px[y * p.l + x];
-        if (c !== 0) pixels[yy * W + xx] = c;
+        if (c !== 0) pixels[yy * W + xx] = this.pourLaPuce ? (c & ~OPACITE) | (SORTES.navette << 24) : c;
       }
     }
   }

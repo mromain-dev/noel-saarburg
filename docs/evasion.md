@@ -335,6 +335,31 @@ Les tests ajoutés : le premier plan en images et ses lampes ; chaque chose étr
 
 **Ce que l'enfant reçoit** : la neige qui l'enveloppe, puis les nuages qui s'ouvrent sur le ciel. Rien ne se déchire sous ses yeux : le monde change comme dans un rêve, doucement.
 
+## Le soleil (22 décembre 2026)
+
+Si l'appareil a une puce graphique assez rapide, elle ajoute au ciel la lumière du matin (`src/gpu/vol/`, [PLAN_3D.md](../PLAN_3D.md)). Sinon, l'image peinte reste celle d'avant, au pixel près.
+
+**Ce que le joueur voit.**
+
+- **Pendant qu'il vole**, la lumière monte avec le soleil. Elle part de rien, cinq secondes après l'entrée dans le ciel : on ne la voit pas arriver. L'air devient rose, puis miel, autour du soleil. Des rayons larges passent entre les nuages et autour de la montgolfière. La mer de nuages s'allume par le dessus, une brume rose glisse entre ses plans. Quelques poussières d'or brillent dans la lumière.
+- **À la fin**, la navette s'en va pour de bon : elle s'élance un peu, tourne le nez vers le soleil, et devient de plus en plus petite et de plus en plus claire. Un fil de lumière reste derrière elle. On la suit des yeux jusqu'au bout.
+- **Le blanc** naît du soleil et gagne toute l'image, au même pas qu'avant (`FIN_EN_BLANC`), dans le même blanc chaud (`#fff8ec`). Il ne fait que monter : pas d'éclair.
+
+**Comment c'est fait.**
+
+- Le processeur peint l'image, comme toujours. Il note en plus la sorte de chaque pixel dans son opacité : le ciel, les nuées, les trois plans de la mer de nuages, la navette (`SORTES`, `rendu.ts`). Cela ne coûte rien : ce sont les teintes qui la portent.
+- La puce s'en sert pour savoir ce qui cache le soleil et ce qui est devant (`soleil.wgsl`). Les ailes et la neige du premier plan ne sont jamais touchées.
+- La logique ne change pas d'un pas (`vol.ts`). La place de la navette en perspective, le fil, le blanc et la montée de la lumière sont calculés dans `cadre.ts`, testé (`tests/gpu-vol.test.ts`).
+- Si l'effet n'est prêt qu'en route, il entre en deux secondes. S'il s'arrête au milieu, l'image peinte reprend tout de suite.
+- Si l'appareil demande moins de mouvement, rien ne scintille.
+- L'image gardée pour la séquence qui suit reste l'image peinte : rien n'est relu sur la puce. Quand l'effet a joué, elle est tramée d'avance (`capturePourLaSuite`), car ce plan n'a que 192 teintes et montrerait de grands paliers.
+
+**La mesure** : le processeur met 1,3 ms par image avec l'effet, 1 ms sans (navigateur sans fenêtre). La puce fait trois petites passes à demi-taille et une à l'écran : une quinzaine de lectures par pixel au plus. Budget : 8 ms.
+
+**Pour comparer** : `?temps=ciel#evasion`, avec `?3d=oui` ou `?3d=non`.
+
+**Ce que l'enfant reçoit** : il n'est plus enfermé, et il fait chaud. Le jour l'attendait.
+
 ## Plus de défi (21 décembre 2026)
 
 Mathieu a joué le jeu entier : « un peu plus d'ennemis, il faut du challenge ; la partie shoot 'em up est un peu ennuyeuse ; mettre aussi la grosse ombre, portée par les corbeaux ».
