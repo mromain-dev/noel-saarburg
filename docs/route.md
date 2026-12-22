@@ -159,6 +159,15 @@ La lumière de la ville, reprise et poussée. Le moteur existe et tient le budge
 
 **Les traces de pneus** dans la neige sont de petits sillons : ils accrochent la lumière des phares (les creux de la ville).
 
+**La puce graphique** (22 décembre 2026, [PLAN_3D.md](../PLAN_3D.md)). Quand l'appareil sait le faire, la puce reprend l'image peinte et y ajoute la lumière de l'air (`src/gpu/route/`). Sans elle, l'image reste celle d'avant, au pixel près.
+
+- **Ce qu'on voit** : les phares de Peter ont un volume. Presque rien par nuit claire ; deux vrais cônes dans la neige et le brouillard, où l'air défile à la vitesse de la voiture. Les flocons s'allument en les traversant, dorés en 1986. Les fenêtres, les lampadaires, les lampes du tunnel et les feux débordent en douceur. Le jour entre dans le tunnel par sa bouche. De jour, par beau temps, rien ne change.
+- **Rien n'est dessiné deux fois** : `RenduDeLaRoute.dessiner` reçoit un envoi (`EnvoiDeLaRoute`, `envoi.ts`). Les flocons, les halos et les faisceaux dans l'air s'y rangent au lieu de se peindre. Les flocons restent ceux de `NeigeQuiFile`. La puce n'ajoute qu'une neige fine, qui ne se voit que dans les phares.
+- **L'habillage est contre la vitre** : ses pixels ont la profondeur 0. Ni lumière ni flocon ne passent devant. L'éclat blanc et le noir de la fin couvrent tout.
+- **Ce qui vient se lit** : la lueur des phares s'efface avant l'horizon, pour laisser voir les voitures et les virages.
+- **Régler** : les forces sont dans `VOLUME` (`src/route/rendu.ts`), l'air de chaque temps dans `airDuTemps` (`envoi.ts`). Le banc (`?banc#route`) éteint aussi ces lumières. `?3d=non` et `?3d=oui` pour comparer.
+- **Le prix** : neuf passes, dont une seule à la taille de l'écran ; douze lectures du bruit au plus par pixel. Budget : 5 ms.
+
 **Tout est en mètres** : la route, les objets du bord, les voitures, les flocons, la lumière. Une seule caméra, une seule projection pour tout ce qui est à l'écran. C'est la remarque de Mathieu sur les premiers essais.
 
 ## La météo

@@ -14,7 +14,7 @@
 
 import { H, W } from '../config';
 import type { Rgb } from '../gfx/copper';
-import { type EnvoiDeLaRoute, RANG, airDuTemps, forceDeLaSortie, forceDesFaisceaux, soleilALEcran, tableDeCeQuiBrille, tourDuGyrophare } from '../gpu/route/envoi';
+import { type EnvoiDeLaRoute, RANG, airDuTemps, forceDeLaSortie, forceDesFaisceaux, lisser, soleilALEcran, tableDeCeQuiBrille, tourDuGyrophare } from '../gpu/route/envoi';
 import { pointsDuGlyphe } from '../gfx/glyphs';
 import { LUMIERE_MAX, type Normales, PALIERS as PALIERS_DE_LUMIERE } from '../gfx/lumiere';
 import { bayer, rgb } from '../gfx/palette';
@@ -200,7 +200,7 @@ export function tableDesFaisceaux(): Float64Array {
  * Les forces de ce que la puce graphique ajoute (src/gpu/route/) : le volume des phares dans l'air, ce qu'ils donnent aux flocons,
  * le soleil bas dans l'air du lointain, le jour qui entre par la bouche du tunnel, ce qui brille et déborde. Réglées à l'œil.
  */
-const VOLUME = { phares: 0.33, flocons: 3, soleil: 0.26, sortie: 1.6, lueur: 1.4 } as const;
+const VOLUME = { phares: 0.38, flocons: 3, soleil: 0.26, sortie: 1.6, lueur: 1.4 } as const;
 /** L'ampoule des lampadaires en images, relevée dans l'image : ses mètres à côté de la lampe qui éclaire (`poserLesLampes`). */
 const AMPOULE = { aujourdhui: { x: 0.16, y: -0.16 }, autrefois: { x: 0.48, y: -0.7 } } as const;
 const orange = (c: Rgb): Rgb => [255 * c[0], 255 * c[1], 255 * c[2]];
@@ -2224,6 +2224,7 @@ export class RenduDeLaRoute {
     puce.mettre(RANG.brume, this.brume[0] / 255, this.brume[1] / 255, this.brume[2] / 255, reg.brouillard ? effets.voile : 0);
     puce.mettre(RANG.vue, effets.vueDebut, effets.vueFin, a.duree, puce.combienDeLampes);
     puce.combienDeFlocons = neige.ranger(puce.flocons);
+    if (allumerPhares && !voitureAuTunnel) puce.poudrer(camera.x + decVisuel * DEMI_ROUTE, camera.y, camera.z, a, (e.pas + fraction) / PAS_PAR_SECONDE, effets.flocons, la * lisser(0.25, 0.75, n));
   }
 
   /** La nuit : les étoiles et la lune, dans le ciel seulement (devant, les montagnes les cachent). */

@@ -21,6 +21,7 @@ struct Nombres {
   vol: vec4f,
   brume: vec4f,
   vue: vec4f,
+  poudre: vec4f,
   lampes: array<vec4f, 24>,
 }
 @group(0) @binding(0) var<uniform> n: Nombres;
@@ -71,7 +72,8 @@ fn cones(P: vec3f) -> f32 {
   let v = (p.y - .65) / (.3 + .13 * p.z);
   let e = exp(-u * u);
   let w = p.x / (.9 + .4 * p.z);
-  return (e.x + e.y + .35 * exp(-w * w)) * exp(-v * v) * portee(p.z + .8) * (1. + 1.8 * exp(-p.z / 2.)) / (1. + .3 * p.z);
+  // Au loin, elle s'efface plus tôt que sur la route : ce qui vient reste net.
+  return (e.x + e.y + .35 * exp(-w * w)) * exp(-v * v) * portee(p.z + .8) * (1. - smoothstep(12., 44., p.z)) * (1. + 1.8 * exp(-p.z / 2.)) / (1. + .3 * p.z);
 }
 
 // Le long du regard, jusqu'à ce que le pixel touche quelque chose.
@@ -168,18 +170,19 @@ fn versLEcran(p: vec2f) -> vec4f { return vec4f(p.x / 228. - 1., 1. - p.y / 128.
 struct Flocon { @builtin(position) pos: vec4f, @location(0) @interpolate(flat) bouts: vec4f, @location(1) @interpolate(flat) c: vec4f, @location(2) @interpolate(flat) z: vec2f }
 fn projeter(P: vec3f) -> vec2f { return vec2f(L / 2. + P.x * FOCALE / P.z, HORIZON + (CAMERA_H - P.y) * FOCALE / P.z); }
 
-// Un flocon : le trait du chemin qu'il vient de faire, au pixel, comme `poserLesPoints` (src/route/effets.ts) ; il prend la lumière de l'endroit où il est.
-@vertex fn flocon(@builtin(vertex_index) v: u32, @location(0) f: vec4f) -> Flocon {
-  let P = f.xyz + n.vol.xyz * n.vol.w;
-  if (P.z < .5 || (P.z >= n.tunnel.x && P.z < n.tunnel.y)) { return Flocon(vec4f(0., 0., 2., 1.), vec4f(0.), vec4f(0.), vec2f(0.)); }
+const AUCUN = Flocon(vec4f(0., 0., 2., 1.), vec4f(0.), vec4f(0.), vec2f(0.));
+
+// Un flocon au point P : le trait du chemin qu'il vient de faire, au pixel, comme `poserLesPoints` (src/route/effets.ts) ;
+// il prend la lumière de l'endroit où il est. `phares` : celle qu'il reçoit des phares.
+fn poser(P: vec3f, presence: f32, phares: f32, epais: bool, v: u32) -> Flocon {
+  if (P.z < .5 || presence <= 0. || (P.z >= n.tunnel.x && P.z < n.tunnel.y)) { return AUCUN; }
   let tete = projeter(P);
   var d = tete - projeter(P - n.vol.xyz * n.vue.z);
   d *= min(1., TRAIT_MAX / max(length(d), .001));
   let a = floor(tete);
   let b = floor(tete - d);
   // La lumière reçue : l'ambiance, les phares, les lampes ; pliée, elle ne dépasse pas le blanc du flocon.
-  let phares = n.air.w * eclairage(P);
-  let gros = select(0., 1., P.z < 3. || (phares > .4 && P.z < 20.));
+  let gros = select(0., 1., P.z < 3. || (epais && phares > .4 && P.z < 20.));
   var l = n.ambiance.rgb + n.phares.rgb * phares;
   for (var k = 0u; k < u32(n.vue.w); k++) {
     let o = n.lampes[2u * k];
@@ -189,11 +192,25 @@ fn projeter(P: vec3f) -> vec2f { return vec2f(L / 2. + P.x * FOCALE / P.z, HORIZ
   }
   let u = min(vec3f(1.), max(vec3f(0.), l - .8) / .6);
   var c = vec3f(238., 238., 255.) / 255. * select(.8 + .2 * (1. - (1. - u) * (1. - u)), l, l <= vec3f(.8));
+  // Dans les phares, il en prend la couleur : dorée autrefois.
+  c *= mix(vec3f(1.), n.phares.rgb, .7 * min(1., phares));
   c = mix(c, n.brume.rgb, n.brume.w * clamp((P.z - n.vue.x) / (n.vue.y - n.vue.x), 0., 1.));
   // L'éclat blanc et le noir de la fin passent par-dessus les flocons aussi.
   c = mix(c, vec3f(1.), n.tunnel.z) * (1. - n.tunnel.w);
   let coin = mix(min(a, b), max(a, b) + 1. + gros, vec2f(f32(v & 1u), f32(v >> 1u)));
-  return Flocon(versLEcran(coin), vec4f(a, b), vec4f(c, f.w), vec2f(P.z, gros));
+  return Flocon(versLEcran(coin), vec4f(a, b), vec4f(c, presence), vec2f(P.z, gros));
+}
+@vertex fn flocon(@builtin(vertex_index) v: u32, @location(0) f: vec4f) -> Flocon {
+  let P = f.xyz + n.vol.xyz * n.vol.w;
+  return poser(P, f.w, n.air.w * eclairage(P), true, v);
+}
+
+// La neige fine, qui ne se voit que dans les phares : une boîte de flocons devant la voiture, qui se répète et reste en place dans le monde.
+const BOITE = vec3f(16., 7., 26.);
+@vertex fn poudre(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Flocon {
+  let P = (fract(hasard(i).xyz - n.poudre.xyz) - vec3f(.5, 0., 0.)) * BOITE + vec3f(n.voiture.x, 0., 5.5);
+  let phares = n.air.w * eclairage(P);
+  return poser(P, n.poudre.w * smoothstep(.2, 1.6, phares) * (1. - smoothstep(18., 31., P.z)), phares, false, v);
 }
 @fragment fn neiger(f: Flocon) -> @location(0) vec4f {
   let p = floor(f.pos.xy);

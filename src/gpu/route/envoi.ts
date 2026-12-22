@@ -40,8 +40,10 @@ export const RANG = {
   brume: 10,
   /** Où l'air commence à voiler, où il voile tout ; la durée du trait d'un flocon ; le nombre de lampes. */
   vue: 11,
+  /** La neige fine des phares : où en est sa boîte, en parts d'elle-même. */
+  poudre: 12,
   /** Les lampes : deux vecteurs chacune (sa place et son rayon ; sa couleur, sa force dedans). */
-  lampes: 12,
+  lampes: 13,
 } as const;
 export const NOMBRES = 4 * (RANG.lampes + 2 * LAMPES_MAX);
 
@@ -57,7 +59,7 @@ export function lisser(a: number, b: number, x: number): number {
  * un peu sous la neige, beaucoup dans la grosse neige et le brouillard. Il suit les fondus de la météo sans marche.
  */
 export function airDuTemps(effets: { voile: number; flocons: number }): number {
-  return borner(0.07 + 0.25 * borner(effets.flocons) + 0.93 * Math.max(0, (effets.voile - 0.66) / 0.26));
+  return borner(Math.max(0.07 + 0.25 * borner(effets.flocons), (0.78 * (effets.voile - 0.66)) / 0.26));
 }
 
 /** L'air du tunnel : sec, à peine poussiéreux. */
@@ -119,9 +121,13 @@ export function bruitDeLAir(graine = 1986): Uint8Array {
   return sortie;
 }
 
+/** La boîte de neige fine devant la voiture, en mètres (`BOITE`, route.wgsl), et combien de flocons elle a par neige ordinaire, au plus. */
+const BOITE = [16, 7, 26] as const;
+export const POUDRE_MAX = 300;
+
 /** Le reste d'une division, toujours positif, en parts de 1 : la puce ne voit jamais les kilomètres, où ses nombres perdraient leur finesse. */
-const tour = (metres: number): number => {
-  const u = metres / PERIODE_DU_BRUIT;
+const tour = (metres: number, periode = PERIODE_DU_BRUIT): number => {
+  const u = metres / periode;
   return u - Math.floor(u);
 };
 
@@ -134,6 +140,11 @@ export class EnvoiDeLaRoute {
   combienDeHalos = 0;
   combienDeFlocons = 0;
   combienDeLampes = 0;
+  combienDePoudre = 0;
+  /** Ce que le vent et la chute ont fait parcourir à la neige fine, en mètres, et l'heure de la dernière image, en secondes. */
+  private derive = 0;
+  private tombe = 0;
+  private quand = 0;
   /** Le pas où l'effet est arrivé. */
   private naissance = -1e9;
 
@@ -152,7 +163,7 @@ export class EnvoiDeLaRoute {
   /** Une nouvelle image. */
   recommencer(): void {
     this.nombres.fill(0);
-    this.combienDeHalos = this.combienDeFlocons = this.combienDeLampes = 0;
+    this.combienDeHalos = this.combienDeFlocons = this.combienDePoudre = this.combienDeLampes = 0;
   }
 
   /** Un vecteur de quatre nombres, à sa place (`RANG`). */
@@ -194,6 +205,19 @@ export class EnvoiDeLaRoute {
     const rang = RANG.lampes + 2 * this.combienDeLampes++;
     this.mettre(rang, X, Y, Z, rayon);
     this.mettre(rang + 1, c[0] * force, c[1] * force, c[2] * force, 0);
+  }
+
+  /**
+   * La neige fine, que seuls les phares montrent : la même allure que les flocons (`allure`, src/route/effets.ts), en place dans le monde.
+   * (x, y, z) : le milieu de la boîte, en mètres dans le monde. `flocons` : combien il neige ; `force` : ce que les phares en montrent.
+   */
+  poudrer(x: number, y: number, z: number, allure: { x: number; y: number }, secondes: number, flocons: number, force: number): void {
+    const dt = borner(secondes - this.quand, 0, 0.1);
+    this.quand = secondes;
+    this.derive += allure.x * dt;
+    this.tombe += allure.y * dt;
+    this.mettre(RANG.poudre, tour(x - this.derive, BOITE[0]), tour(y - this.tombe, BOITE[1]), tour(z, BOITE[2]), force);
+    this.combienDePoudre = Math.min(POUDRE_MAX, Math.round(110 * flocons));
   }
 
   /** L'air défile avec la route (`camera`, en mètres) et dérive un peu tout seul (`secondes`). */
