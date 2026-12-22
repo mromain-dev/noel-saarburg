@@ -2,7 +2,7 @@ import { CHANNELS, ROWS, type ModSong } from '../audio/mod/format.ts';
 import { SongBuilder, type PatternWriter } from '../audio/mod/builder.ts';
 import { disquette } from '../audio/mod/disquettes.ts';
 import { echantillon } from '../audio/mod/echantillons.ts';
-import { type Instrument, basseGalop, chip, nappe, souffle, variant } from '../audio/mod/instruments.ts';
+import { accordDePuissance, basseGalop, chip, nappe, souffle, variant } from '../audio/mod/instruments.ts';
 import { ECLAT, IMPACTS, LIGNES_DU_RAPPEL, TEMPO } from '../titre/minutage.ts';
 
 /**
@@ -28,6 +28,9 @@ import { ECLAT, IMPACTS, LIGNES_DU_RAPPEL, TEMPO } from '../titre/minutage.ts';
  * Retouché le 29 novembre 2026 après une écoute de Gemini (docs/titre.md).
  * Syntaxe TypeScript effaçable uniquement : Node peut exécuter ce fichier (scripts/exporter-musique.ts).
  */
+
+// L'accord vit avec les autres instruments : la séquence titre en trois dimensions s'en sert aussi (src/titre3d/).
+export { accordDePuissance };
 
 export const TITRE_DU_THEME = 'infinite mega stars';
 const MESURE = 16;
@@ -152,40 +155,6 @@ const CHOEUR_DE_LA_RESPIRATION = ['A-2', 'B-2', 'A-2', 'B-2', 'A-2', 'C-3', 'B-2
 
 /** Volume de chaque instrument (0 à 64). */
 const VOLUMES = { basse: 46, grosseCaisse: 50, guitare: 40, cuivres: 56, caisse: 42, charleston: 28, cymbale: 24, tom: 48, timbale: 56, taiko: 52, nappe: 44, souffle: 36, arpege: 16, choeur: 50 };
-
-const pair = (n: number) => n - (n % 2);
-
-/**
- * Un accord de puissance échantillonné : la note, sa quinte et son octave mêlées en un seul son
- * (la quinte et l'octave lues plus vite dans le même échantillon), tenu par une boucle fondue sans clic.
- */
-export function accordDePuissance(source: Instrument, nom: string, volume: number): Instrument {
-  const sr = 8287;
-  const n = pair(Math.floor(1.3 * sr));
-  const { data, loopStart, loopLength } = source;
-  const lire = (position: number) => {
-    let p = position;
-    if (loopLength > 2 && p >= loopStart + loopLength) p = loopStart + ((p - loopStart) % loopLength);
-    if (p >= data.length - 1) return 0;
-    const i = Math.floor(p);
-    const f = p - i;
-    return data[i] * (1 - f) + data[i + 1] * f;
-  };
-  const quinte = Math.pow(2, 7 / 12);
-  const mix = new Float32Array(n);
-  for (let i = 0; i < n; i++) mix[i] = lire(i) + 0.75 * lire(i * quinte) + 0.55 * lire(i * 2);
-  const boucle = pair(Math.floor(0.45 * sr));
-  const fondu = Math.floor(0.2 * sr);
-  for (let k = 0; k < fondu; k++) {
-    const a = k / fondu;
-    mix[n - fondu + k] = mix[n - fondu + k] * (1 - a) + mix[boucle - fondu + k] * a;
-  }
-  let pic = 1e-9;
-  for (const v of mix) pic = Math.max(pic, Math.abs(v));
-  const sortie = new Int8Array(n);
-  for (let i = 0; i < n; i++) sortie[i] = Math.round((mix[i] / pic) * 124);
-  return { name: nom, data: sortie, volume, loopStart: boucle, loopLength: n - boucle };
-}
 
 /**
  * `noel` : le jingle arrangé pour This Old Dream. Après la fanfare, un rappel du thème du jeu (« Sapin de Saarburg »,

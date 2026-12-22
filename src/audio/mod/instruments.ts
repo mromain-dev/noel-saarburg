@@ -561,3 +561,36 @@ export function souffle(): Instrument {
   }
   return make('souffle', f, 48);
 }
+
+/**
+ * Un accord de puissance échantillonné : la note, sa quinte et son octave mêlées en un seul son
+ * (la quinte et l'octave lues plus vite dans le même échantillon), tenu par une boucle fondue sans clic.
+ */
+export function accordDePuissance(source: Instrument, nom: string, volume: number): Instrument {
+  const sr = LO;
+  const pair = (x: number) => Math.floor(x) - (Math.floor(x) % 2);
+  const n = pair(1.3 * sr);
+  const { data, loopStart, loopLength } = source;
+  const lire = (position: number) => {
+    let p = position;
+    if (loopLength > 2 && p >= loopStart + loopLength) p = loopStart + ((p - loopStart) % loopLength);
+    if (p >= data.length - 1) return 0;
+    const i = Math.floor(p);
+    const f = p - i;
+    return data[i] * (1 - f) + data[i + 1] * f;
+  };
+  const quinte = Math.pow(2, 7 / 12);
+  const mix = new Float32Array(n);
+  for (let i = 0; i < n; i++) mix[i] = lire(i) + 0.75 * lire(i * quinte) + 0.55 * lire(i * 2);
+  const boucle = pair(0.45 * sr);
+  const fondu = Math.floor(0.2 * sr);
+  for (let k = 0; k < fondu; k++) {
+    const a = k / fondu;
+    mix[n - fondu + k] = mix[n - fondu + k] * (1 - a) + mix[boucle - fondu + k] * a;
+  }
+  let pic = 1e-9;
+  for (const v of mix) pic = Math.max(pic, Math.abs(v));
+  const sortie = new Int8Array(n);
+  for (let i = 0; i < n; i++) sortie[i] = Math.round((mix[i] / pic) * 124);
+  return { name: nom, data: sortie, volume, loopStart: boucle, loopLength: n - boucle };
+}
