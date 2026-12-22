@@ -223,6 +223,30 @@ export class NeigeQuiFile implements Effet {
   }
 
   /**
+   * Range les flocons en l'air pour la puce graphique, qui les dessine alors à la place du processeur (src/gpu/route/) :
+   * quatre nombres chacun, sa place (X, Y, Z) et sa présence, la même que dans `poserLesPoints`. Rend leur nombre.
+   */
+  ranger(sortie: Float32Array): number {
+    let n = 0;
+    for (let i = 0; i < FLOCONS_MAX; i++) {
+      if (!this.vivant[i]) continue;
+      const o = 4 * n++;
+      sortie[o] = this.X[i];
+      sortie[o + 1] = this.Y[i];
+      sortie[o + 2] = this.Z[i];
+      sortie[o + 3] = Math.min(1, 1.25 - this.Z[i] / LOIN) * 0.9;
+    }
+    return n;
+  }
+
+  /** Comment les flocons vont en ce moment, vus de la caméra (en m/s), et la durée de leur trait, en secondes. */
+  get allure(): { x: number; y: number; z: number; duree: number } {
+    const { vitesse, traits, vent } = this.ciel;
+    const { chute: c, duree: d } = this.facon;
+    return { x: vent * DE_TRAVERS, y: -(c[0] + (c[1] - c[0]) * traits), z: -vitesse, duree: d[0] + d[1] * traits };
+  }
+
+  /**
    * Dessine les flocons en profondeur, point par point (ceux de `poserLesPoints`) : le pixel, la profondeur du flocon,
    * la présence, et sa place dans le monde.
    */

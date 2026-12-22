@@ -24,6 +24,10 @@ import type { Halte } from '../jeu/progression';
 import { halteFinie } from './fil';
 import { brancherLaPause } from './pause';
 import { ouvrirLeBancDeLaRoute } from './bancDeLaRoute';
+import { Devant3D } from './devant3d';
+import { effetDeLaRoute } from '../gpu/route';
+import type { EffetDeLaRoute } from '../gpu/route/effet';
+import { EnvoiDeLaRoute } from '../gpu/route/envoi';
 
 /**
  * Le deuxième niveau : la route, une course contre la montre d'après Magnetic Fields (docs/route.md).
@@ -58,6 +62,12 @@ export class RouteScene extends Phaser.Scene {
   private surcouche!: Phaser.Textures.CanvasTexture;
   private ctx!: CanvasRenderingContext2D;
   private pixels!: ImageData;
+  /** L'image peinte par le processeur, et par-dessus celle de la puce graphique, si l'appareil sait la faire (src/gpu/route/). */
+  private peinte!: Phaser.GameObjects.Image;
+  private devant!: Devant3D<EffetDeLaRoute>;
+  private readonly envoi = new EnvoiDeLaRoute();
+  /** La dernière image est venue de la puce graphique. */
+  private parLaPuce = false;
   /** L'écran « Guru Meditation » est devant : la route ne le relance pas. */
   private guruLance = false;
   /** Le temps moyen de calcul d'une image, en millisecondes. */
@@ -152,7 +162,9 @@ export class RouteScene extends Phaser.Scene {
     this.pixels = this.ctx.createImageData(W, H);
     if (this.textures.exists('route')) this.textures.remove('route');
     this.surcouche = this.textures.addCanvas('route', canvas)!;
-    this.add.image(0, 0, 'route').setOrigin(0);
+    this.peinte = this.add.image(0, 0, 'route').setOrigin(0);
+    this.devant = new Devant3D(this, 'route', effetDeLaRoute());
+    this.parLaPuce = false;
     this.rendu = preparation.recolter('route', () => this.preparer());
     // Le banc de la route, seulement avec l'adresse « ?banc » : la lumière et l'heure à régler (src/scenes/bancDeLaRoute.ts).
     if (params.has('banc')) {
@@ -208,6 +220,9 @@ export class RouteScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
+    this.devant.surveiller(delta);
+    // L'effet vient de s'éteindre : l'image peinte reprend tout de suite, neige et lueurs comprises.
+    if (this.parLaPuce && !this.devant.effet) this.cadence.forcer();
     const pas = this.horloge.avancer(delta / 1000, () => this.pas());
     this.cadence.image(pas, delta, () => this.dessiner());
   }
@@ -344,9 +359,20 @@ export class RouteScene extends Phaser.Scene {
 
   private dessiner(): void {
     const t0 = performance.now();
-    this.rendu.dessiner(this.etat, this.horloge.fraction, this.pixels.data);
+    const effet = this.devant.effet;
+    // Prêt en pleine course, l'effet monte en une seconde, sans éclat ; prêt au départ, il est là tout de suite.
+    if (effet && !this.parLaPuce) this.envoi.naitre(this.etat.pas);
+    this.parLaPuce = !!effet;
+    this.rendu.dessiner(this.etat, this.horloge.fraction, this.pixels.data, effet && this.envoi);
+    // La puce rend l'image entière, éclairée et enneigée : l'image peinte, sans neige ni halos, ne se montre pas dessous.
+    effet?.dessiner(this.envoi, { rgba: this.pixels.data, profondeurs: this.rendu.profondeurs, indices: this.rendu.indices });
     this.tempsDeLImage = this.tempsDeLImage * 0.95 + (performance.now() - t0) * 0.05;
-    this.ctx.putImageData(this.pixels, 0, 0);
-    this.surcouche.refresh();
+    this.peinte.setVisible(!effet);
+    if (effet) this.devant.montrer(effet.atelier.toile);
+    else {
+      this.devant.cacher();
+      this.ctx.putImageData(this.pixels, 0, 0);
+      this.surcouche.refresh();
+    }
   }
 }

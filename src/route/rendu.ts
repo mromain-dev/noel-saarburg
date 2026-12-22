@@ -14,6 +14,7 @@
 
 import { H, W } from '../config';
 import type { Rgb } from '../gfx/copper';
+import { type EnvoiDeLaRoute, RANG, airDuTemps, forceDeLaSortie, forceDesFaisceaux, soleilALEcran, tableDeCeQuiBrille, tourDuGyrophare } from '../gpu/route/envoi';
 import { pointsDuGlyphe } from '../gfx/glyphs';
 import { LUMIERE_MAX, type Normales, PALIERS as PALIERS_DE_LUMIERE } from '../gfx/lumiere';
 import { bayer, rgb } from '../gfx/palette';
@@ -194,6 +195,15 @@ export function tableDesFaisceaux(): Float64Array {
   }
   return (faisceaux = t);
 }
+
+/**
+ * Les forces de ce que la puce graphique ajoute (src/gpu/route/) : le volume des phares dans l'air, ce qu'ils donnent aux flocons,
+ * le soleil bas dans l'air du lointain, le jour qui entre par la bouche du tunnel, ce qui brille et déborde. Réglées à l'œil.
+ */
+const VOLUME = { phares: 0.33, flocons: 3, soleil: 0.26, sortie: 1.6, lueur: 1.4 } as const;
+/** L'ampoule des lampadaires en images, relevée dans l'image : ses mètres à côté de la lampe qui éclaire (`poserLesLampes`). */
+const AMPOULE = { aujourdhui: { x: 0.16, y: -0.16 }, autrefois: { x: 0.48, y: -0.7 } } as const;
+const orange = (c: Rgb): Rgb => [255 * c[0], 255 * c[1], 255 * c[2]];
 
 /** Les teintes qui brillent seules : la lumière ne les change pas. */
 export const BRILLE: ReadonlySet<number> = new Set([C.fenetre, C.feu, C.lampe, C.phare, C.phareJaune, C.gyro]);
@@ -455,6 +465,8 @@ export class RenduDeLaRoute {
   private pas = 0;
   /** Les flocons : nés de la graine de la course. */
   private neige: NeigeQuiFile | null = null;
+  /** L'envoi à la puce graphique, quand c'est elle qui fait la lumière de l'air et la neige ; sinon null. */
+  private puce: EnvoiDeLaRoute | null = null;
   /** L'état dessiné (les véhicules, le passage à niveau). */
   private etat: EtatDeLaRoute | null = null;
   /** L'éblouissement de l'image, de 0 à 1 : la sortie du tunnel, les phares d'en face. */
@@ -597,8 +609,14 @@ export class RenduDeLaRoute {
     return c;
   }
 
-  /** Dessine l'état `e` dans `rgba` (320 × 256). `fraction` : la part du pas entamée, pour glisser entre deux pas. */
-  dessiner(e: EtatDeLaRoute, fraction: number, rgba: Uint8ClampedArray | Uint8Array): void {
+  /**
+   * Dessine l'état `e` dans `rgba` (456 × 256). `fraction` : la part du pas entamée, pour glisser entre deux pas.
+   * `puce` : la puce graphique est là (src/gpu/route/). Les flocons, les halos et les faisceaux dans l'air ne se peignent alors pas ici :
+   * ils se rangent dans cet envoi, et l'habillage se pose à la profondeur 0, contre la vitre, où aucune lumière ne passe devant.
+   */
+  dessiner(e: EtatDeLaRoute, fraction: number, rgba: Uint8ClampedArray | Uint8Array, puce: EnvoiDeLaRoute | null = null): void {
+    this.puce = puce;
+    puce?.recommencer();
     const t = traceEnCours(e);
     const roule = e.mode === 'course' || e.mode === 'arrivee';
     const dtFrac = roule ? fraction / PAS_PAR_SECONDE : 0;
@@ -642,7 +660,8 @@ export class RenduDeLaRoute {
     this.couleurs(sortie, e, t, heure, voitureAuTunnel, decVisuel);
     this.leCiel(sortie, e, heure);
     if (this.reglages.lampes) this.lesLueurs(sortie, e, t, niveauNuit, voitureAuTunnel, fraction);
-    if (this.reglages.meteo) this.lesFlocons(sortie, e, t, heure, voitureAuTunnel);
+    if (puce) this.pourLaPuce(puce, e, t, heure, voitureAuTunnel, decVisuel, fraction);
+    else if (this.reglages.meteo) this.lesFlocons(sortie, e, t, heure, voitureAuTunnel);
     this.laBande(sortie, e);
     this.leHaut(sortie, e);
     this.leNoir(sortie, e);
@@ -1661,7 +1680,8 @@ export class RenduDeLaRoute {
     L.intensiteDeLaNuit = Math.min(1, (n - 0.25) / 0.75);
     // Dans le brouillard et la grosse neige, les faisceaux se voient dans l'air : leur force, ou 0.
     const voile = this.effets.voile;
-    const dansLAir = allumerPhares && reg.meteo && reg.brouillard && voile > VOILE_DES_FAISCEAUX ? (voile - VOILE_DES_FAISCEAUX) / (1 - VOILE_DES_FAISCEAUX) : 0;
+    // Avec la puce graphique, c'est elle qui leur donne un volume : rien ici.
+    const dansLAir = !this.puce && allumerPhares && reg.meteo && reg.brouillard && voile > VOILE_DES_FAISCEAUX ? (voile - VOILE_DES_FAISCEAUX) / (1 - VOILE_DES_FAISCEAUX) : 0;
     if (!this.parLeNoyau(sortie, dansLAir)) {
       for (let y = 0; y < VUE_H; y++) this.couleursDeLaLigne(y);
       if (dansLAir > 0) this.faisceauxDansLAir(sortie, pc, dansLAir);
@@ -2147,6 +2167,65 @@ export class RenduDeLaRoute {
     }
   }
 
+  /**
+   * Tout ce que la puce graphique doit savoir de cette image (src/gpu/route/envoi.ts) : l'air, les phares, le soleil bas,
+   * la bouche du tunnel, les lampes et les flocons. Les halos des véhicules y sont déjà (`lesLueurs`).
+   */
+  private pourLaPuce(puce: EnvoiDeLaRoute, e: EtatDeLaRoute, t: Trace, heure: number, voitureAuTunnel: boolean, decVisuel: number, fraction: number): void {
+    const reg = this.reglages;
+    const { camera, effets, lampes } = this;
+    const n = nuit(heure);
+    const la = puce.presence(e.pas);
+    const air = la * airDuTemps(effets);
+    const amb = ambiance(heure);
+    const pc = couleurDesPhares(e.annee);
+    const allumerPhares = reg.phares && (n > 0.25 || voitureAuTunnel);
+    puce.mettre(RANG.voiture, decVisuel * DEMI_ROUTE, Math.sin(e.cap), Math.cos(e.cap), e.hauteur);
+    puce.mettre(RANG.phares, pc[0], pc[1], pc[2], allumerPhares && reg.meteo && reg.brouillard ? VOLUME.phares * (voitureAuTunnel ? la : 1) * forceDesFaisceaux(air, n, voitureAuTunnel) : 0);
+    puce.faireDefilerLAir(camera.x, camera.z, e.pas / PAS_PAR_SECONDE, allumerPhares ? VOLUME.flocons * la : 0);
+    if (reg.soleil && !voitureAuTunnel) {
+      const s = soleilALEcran(soleil(heure).vers, n, effets.couvert);
+      puce.mettre(RANG.soleil, s.x, s.y, VOLUME.soleil * la * s.force, 0);
+      const c = soleil(heure).couleur;
+      puce.mettre(RANG.couleurDuSoleil, c[0], c[1], c[2], 0);
+    }
+    const tunnel = tunnelDe(t);
+    puce.mettre(RANG.tunnel, 1e9, 1e9, this.eclatBlanc(e), partDuNoir(e));
+    if (tunnel) {
+      puce.nombres[4 * RANG.tunnel] = tunnel.debut - camera.z;
+      puce.nombres[4 * RANG.tunnel + 1] = tunnel.fin - camera.z;
+      if (reg.lampes && camera.z >= tunnel.debut && camera.z < tunnel.fin) {
+        // Le jour entre par la bouche : la neige du dehors, à cette heure.
+        const [X, Y] = this.ouEstLaRoute(tunnel.fin);
+        puce.mettre(RANG.sortie, X, Y + TUNNEL_H * 0.5, tunnel.fin - camera.z, VOLUME.sortie * la * forceDeLaSortie(tunnel.fin - camera.z, n));
+        puce.mettre(RANG.couleurDeLaSortie, (FLOCON[0] / 255) * plier(amb[0]), (FLOCON[1] / 255) * plier(amb[1]), (FLOCON[2] / 255) * plier(amb[2]), 0);
+      }
+    }
+    // Ce qui brille déborde ; le jour, une lueur se voit moins.
+    puce.mettre(RANG.ambiance, amb[0], amb[1], amb[2], reg.lampes ? VOLUME.lueur * la * (voitureAuTunnel ? 1 : 0.3 + 0.7 * n) : 0);
+    tableDeCeQuiBrille(this.remap, this.estBrille, (i) => (i === C.fenetre ? 1 : i === C.lampe ? 0.8 : 0.3), puce.brille);
+    // Les lampes : leur halo dans l'air, et les flocons qu'elles allument.
+    const ampoule = e.etape >= PREMIERE_ETAPE_D_AUTREFOIS ? AMPOULE.autrefois : AMPOULE.aujourdhui;
+    for (let k = 0; k < lampes.length; k++) {
+      const l = lampes[k];
+      if (l.sorte === 0) puce.haloDansLeMonde(l.X, l.Y, l.Z, 1.3, 1, orange(LAMPE_DU_TUNNEL.couleur), 0.4 * la);
+      else if (l.sorte === 1) {
+        const X = l.X + ampoule.x;
+        const Y = l.Y + ampoule.y;
+        puce.haloDansLeMonde(X, Y, l.Z, 0.55, 1.5, orange(LAMPADAIRE.couleur), 0.75 * la, air);
+        puce.haloDansLeMonde(X, Y - 0.4, l.Z, 2.6, 2, orange(LAMPADAIRE.couleur), 0.3 * air, air);
+        puce.lampe(X, Y, l.Z, LAMPADAIRE.rayon, LAMPADAIRE.couleur, 1.6 * LAMPADAIRE.force);
+      } else puce.lampe(l.X, l.Y, l.Z, GYROPHARE.rayon, GYROPHARE.couleur, GYROPHARE.force * tourDuGyrophare(e.pas, fraction));
+    }
+    if (!reg.meteo) return;
+    const neige = this.flocons(e);
+    const a = neige.allure;
+    puce.mettre(RANG.vol, a.x, a.y, a.z, fraction / PAS_PAR_SECONDE);
+    puce.mettre(RANG.brume, this.brume[0] / 255, this.brume[1] / 255, this.brume[2] / 255, reg.brouillard ? effets.voile : 0);
+    puce.mettre(RANG.vue, effets.vueDebut, effets.vueFin, a.duree, puce.combienDeLampes);
+    puce.combienDeFlocons = neige.ranger(puce.flocons);
+  }
+
   /** La nuit : les étoiles et la lune, dans le ciel seulement (devant, les montagnes les cachent). */
   private leCiel(sortie: Int32Array, e: EtatDeLaRoute, heure: number): void {
     // Sous les nuages, ni étoiles ni lune.
@@ -2290,7 +2369,7 @@ export class RenduDeLaRoute {
       const d = vz - camZ;
       if (d < 1.5 || d > PORTEE_DES_LUEURS) continue;
       if (v.sorte === 'chasse-neige') {
-        if (gyrophareAllume(e.pas)) this.lueur(sortie, vz, v.x, GYROPHARE.hauteur, d, orange, 0.95, 0.55 + brume, brume, 2);
+        if (gyrophareAllume(e.pas)) this.lueur(sortie, vz, v.x, GYROPHARE.hauteur, d, orange, 0.95 * (this.puce ? tourDuGyrophare(e.pas, fraction) : 1), 0.55 + brume, brume, 2);
         if (allumes) for (const s of [-1, 1]) this.lueur(sortie, vz, v.x + s * 0.33, 0.7, d, rouge, 0.6 * jour, 0.16 + 0.14 * brume, brume, 1.5);
         continue;
       }
@@ -2472,6 +2551,7 @@ export class RenduDeLaRoute {
   /** Un halo additif doux ancré directement sur une coordonnée écran (sx, sy), sans décalage avec le sprite. */
   private lueurEcran(sortie: Int32Array, sx: number, sy: number, c: Rgb, force: number, r: number): void {
     if (force <= 0.02 || r <= 0) return;
+    if (this.puce) return this.puce.halo(sx, sy, r, RECUL, c, force);
     const x0 = Math.max(0, Math.floor(sx - r));
     const x1 = Math.min(W - 1, Math.ceil(sx + r));
     const y0 = Math.max(0, Math.floor(sy - r));
@@ -2499,6 +2579,12 @@ export class RenduDeLaRoute {
   private lueur(sortie: Int32Array, z: number, x: number, hauteur: number, d: number, c: Rgb, force: number, taille: number, brume: number, minimum: number): void {
     const s = this.route.surLaRoute(z, x, hauteur);
     if (!s) return;
+    if (this.puce) {
+      // La puce regarde elle-même ce qui cache la lampe ; un halo tout près peut y être plus grand.
+      const loin = Math.min(1, d / Math.max(30, this.effets.vueFin));
+      const r = Math.min(48, Math.max(minimum, taille * s.echelle * (1 + 1.5 * brume * loin)));
+      return this.puce.halo(s.x, s.y, r, d, c, force * (1 - 0.75 * brume * loin), brume);
+    }
     const cx = Math.round(s.x);
     const cy = Math.round(s.y);
     if (cx < 0 || cx >= W || cy < 0 || cy >= VUE_H) return;
@@ -2529,6 +2615,11 @@ export class RenduDeLaRoute {
     }
   }
 
+  /** L'éclat blanc du changement d'année, ou l'éblouissement (la sortie du tunnel, les phares d'en face) : le plus fort, de 0 à 1. */
+  private eclatBlanc(e: EtatDeLaRoute): number {
+    return Math.min(1, Math.max(e.eclat / 25, this.eblouir));
+  }
+
   /** La bande de la voix, en bas, et l'éclat blanc par-dessus la vue. */
   private laBande(sortie: Int32Array, e: EtatDeLaRoute): void {
     const bande = emballer(this.palette[C.bande]);
@@ -2540,8 +2631,7 @@ export class RenduDeLaRoute {
       const x = Math.round((W - e.voix.texte.length * 6) / 2);
       this.texte(sortie, texteDeLaVoix(e), x, VUE_H + 6, emballer(this.palette[C.neige]), 1, lettresEcrites(e));
     }
-    // L'éclat blanc du changement d'année, ou l'éblouissement (la sortie du tunnel, les phares d'en face) : le plus fort.
-    const k = Math.min(1, Math.max(e.eclat / 25, this.eblouir));
+    const k = this.eclatBlanc(e);
     if (k > 0) {
       const u8 = new Uint8Array(sortie.buffer, sortie.byteOffset, W * VUE_H * 4);
       for (let i = 0; i < u8.length; i += 4) {
@@ -2607,6 +2697,7 @@ export class RenduDeLaRoute {
           if (px + 1 < W && py + 1 < H && px >= 0 && py >= 0) {
             sortie[(py + 1) * W + px + 1] = ombre;
             sortie[py * W + px] = couleur;
+            if (this.puce) this.prof[(py + 1) * W + px + 1] = this.prof[py * W + px] = 0;
           }
         }
     }
@@ -2643,6 +2734,7 @@ export class RenduDeLaRoute {
         for (let dx = 0; dx < 4; dx++) {
           sortie[(y + 1) * W + bx + dx + 1] = ombre;
           sortie[y * W + bx + dx] = col;
+          if (this.puce) this.prof[(y + 1) * W + bx + dx + 1] = this.prof[y * W + bx + dx] = 0;
         }
       }
     }
