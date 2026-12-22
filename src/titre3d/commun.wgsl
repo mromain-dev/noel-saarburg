@@ -70,8 +70,14 @@ fn chrome(d: vec3f) -> vec3f {
   let y = d.y + .03 * sin(d.x * 7. + 1.) + .018 * sin(d.x * 17.);
   let haut = saturate(y);
   let bas = saturate(-y);
+//[pixel
+  let ciel = mix(vec3f(.34, .74, 1.25), vec3f(.003, .10, .85), pow(haut, .5)) + vec3f(1.5, 1.45, 1.35) * exp(-haut * 13.);
+  let sol = mix(vec3f(.07, .010, .002), vec3f(1.15, .27, .015), smoothstep(0., .38, bas)) + vec3f(.9, .62, .28) * smoothstep(.42, .95, bas);
+//]
+//[lisse
   let ciel = mix(vec3f(.50, .82, 1.15), vec3f(.012, .07, .50), pow(haut, .55)) + vec3f(1.5, 1.45, 1.35) * exp(-haut * 13.);
   let sol = mix(vec3f(.05, .012, .006), vec3f(1.0, .36, .075), smoothstep(0., .42, bas)) + vec3f(.9, .66, .36) * smoothstep(.42, .95, bas);
+//]
   var c = mix(sol, ciel, smoothstep(-.012, .012, y));
   c += vec3f(1.8, 1.9, 2.1) * smoothstep(.10, .04, abs(d.x * .75 + d.y * .5 - .62)) * smoothstep(0., .3, d.z + .3);
   c += vec3f(1.6, 1.2, .8) * smoothstep(.06, .02, abs(d.x * .8 - d.y * .35 + .74));

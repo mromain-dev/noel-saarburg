@@ -44,12 +44,25 @@ fn trainees(r: vec3f) -> vec3f {
   let nv = saturate(dot(n, v));
   let r = reflect(-v, n);
   let apres = smoothstep(-.02, .5, U.eclat.x);
+//[lisse
   var c = chrome(r) * mix(.42, 1., apres) + textureSampleLevel(env, lin, r, 0.).rgb * mix(1.9, 1.3, apres) + trainees(r);
+//]
+//[pixel
+  // Le chrome du logo peint d'abord, franc ; la nébuleuse n'y passe qu'en ombre.
+  var c = chrome(r) * mix(.62, 1., apres) + textureSampleLevel(env, lin, r, 0.).rgb * mix(1.1, .5, apres) + trainees(r) * .6;
+//]
   c += lumieres(i.m, r, n);
   // Le métal : chrome clair devant, or pâle sur le biseau, bleu nuit sur le flanc.
   var f0 = vec3f(.93, .96, 1.) * face + vec3f(1., .87, .66) * biseau * 1.25 + vec3f(.10, .15, .46) * flanc;
   f0 += (1. - f0) * pow(1. - nv, 5.) * .8;
-  if (face < .5 && e.y > .5) {
+//[lisse
+  let voisine = face < .5;
+//]
+//[pixel
+  // Sur un biseau large de deux ou trois pixels, la lettre voisine ne ferait que des pointillés.
+  let voisine = flanc > .5;
+//]
+  if (voisine && e.y > .5) {
     // Un vrai rayon réfléchi, qui avance dans le champ de distance jusqu'à la lettre voisine.
     var p = i.m + n * .03;
     var t = 0.;
@@ -72,6 +85,9 @@ fn trainees(r: vec3f) -> vec3f {
   c += vec3f(1., .72, .5) * U.soleil.w * (pow(saturate(dot(r, s)), 30.) * 2.5 + pow(1. - nv, 4.) * saturate(dot(n, s) + .35) * .9) * (1. - face);
   // La lettre chauffe au choc, puis refroidit.
   let feu = e.x * e.x * (biseau * 1.6 + flanc);
+//[pixel
+  c *= 1. - .85 * saturate(feu);
+//]
   c += mix(vec3f(1., .13, .01), vec3f(1., .62, .25), saturate(e.x * 1.3 - .5)) * feu * 3.;
   // Le givre gagne les bords qui regardent le ciel.
   let g = textureSampleLevel(bruit, rep, i.m * 1.3, 0.);
@@ -110,6 +126,7 @@ fn epaisseur(p: vec3f, v: f32, permise: f32) -> f32 {
   return vec4f(c, 1.);
 }
 
+//[lisse
 struct E { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) @interpolate(flat) c: vec4f }
 fn ruban(a: vec4f, b: vec4f, large: f32, coin: vec2f) -> vec4f {
   // Un trait lumineux de a vers b, large d'un nombre de pixels, toujours face à nous.
@@ -190,6 +207,124 @@ struct Grain { p: vec3f, vie: f32, v: vec3f, genre: f32 }
   }
   return trainee(i);
 }
+//]
+//[pixel
+// En gros pixels : des points carrés posés juste sur la grille de l'écran, et des traits d'un pixel.
+struct Grain { p: vec3f, vie: f32, v: vec3f, genre: f32 }
+@group(0) @binding(8) var<storage, read> grains: array<Grain>;
+const RIEN = vec4f(0., 0., 2., 1.);
+fn grille(a: vec4f) -> vec2f { return (a.xy / a.w * .5 + .5) * U.taille.xy; }
+fn coinDe(v: u32) -> vec2f { return vec2f(f32(v & 1u), f32(v >> 1u)) * 2. - 1.; }
+struct E { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) @interpolate(flat) c: vec4f }
+// Un lutin de n pixels de côté. forme : 0, un carré de lumière ; moins de 0, une croix ; plus de 0, un rond plein.
+fn lutin(a: vec4f, n: f32, v: u32, c: vec3f, forme: f32) -> E {
+  let p = grille(a);
+  let o = coinDe(v) * n * .5;
+  let s = select(round(p), floor(p) + .5, fract(n * .5) > .1) + o;
+  return E(vec4f((s * U.taille.zw * 2. - 1.) * a.w, a.zw), o, vec4f(c, forme * n * n * .22));
+}
+@fragment fn fsLutin(i: E) -> @location(0) vec4f {
+  let d = abs(i.uv);
+  var c = i.c.rgb;
+  if (i.c.w < 0.) {
+    if (min(d.x, d.y) > .4) { discard; }
+    c /= 1. + .8 * (d.x + d.y);
+  }
+  if (i.c.w > 0. && dot(d, d) > i.c.w) { discard; }
+  return vec4f(c, step(.001, i.c.w));
+}
+struct Q { @builtin(position) pos: vec4f, @location(0) c: vec3f }
+// Un trait de a, plein de lumière, à b, éteint.
+fn filer(a: vec4f, b: vec4f, v: u32, c: vec3f) -> Q {
+  let pa = floor(grille(a)) + .5;
+  let pb = floor(grille(b)) + .5;
+  if (a.w < .3 || b.w < .3 || all(pa == pb)) { return Q(RIEN, c); }
+  let w = select(a.w, b.w, v == 1u);
+  return Q(vec4f((select(pa, pb, v == 1u) * U.taille.zw * 2. - 1.) * w, a.z, w), c * f32(1u - v));
+}
+@fragment fn fsTrait(i: Q) -> @location(0) vec4f { return vec4f(i.c, 0.); }
+
+const FILANTES = 900u;
+struct Astre { a: vec4f, b: vec4f, c: vec3f, h: vec4f }
+fn etoile(i: u32) -> Astre {
+  let h = hasard(i + 11u);
+  let teinte = mix(vec3f(1., .72, .32), vec3f(.42, .68, 1.), smoothstep(.2, .5, fract(h.w * 7.)));
+  if (i >= FILANTES) {
+    let z = h.x * 2. - 1.;
+    let q = projeter(U.cam.xyz + vec3f(sqrt(1. - z * z) * cos(h.y * TAU), sqrt(1. - z * z) * sin(h.y * TAU), z) * 900.);
+    return Astre(q, q, teinte * (1. - U.vol.z), h);
+  }
+  let a = h.x * TAU;
+  let r = 2.2 + 44. * h.y;
+  let profond = fract(h.z + (U.vol.x - U.cam.z) / 160.);
+  let p = vec3f(cos(a) * r, sin(a) * r, U.cam.z - 160. + profond * 160.);
+  let c = mix(teinte, vec3f(.45, .72, 1.5), U.vol.z) * smoothstep(0., .3, profond) * (.35 + .9 * profond * profond + 2. * U.vol.z);
+  return Astre(projeter(p), projeter(p - vec3f(0., 0., U.vol.y * .024)), c, h);
+}
+@vertex fn vsEtoile(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> E {
+  let e = etoile(i);
+  if (e.a.w < .4) { return lutin(RIEN, 0., v, e.c, 0.); }
+  if (i < FILANTES) { return lutin(e.a, select(1., 2., e.a.w < 22.), v, e.c, 0.); }
+  // Quelques grandes, en croix, qui scintillent.
+  let grande = e.h.z > .93;
+  let vif = .5 + .5 * sin(U.cam.w * (1. + e.h.w * 3.) + e.h.w * 40.);
+  return lutin(e.a, select(1., 3. + 2. * step(.6, vif), grande), v, e.c * select(.12 + .5 * e.h.z * e.h.z, .9, grande), select(0., -1., grande));
+}
+@vertex fn vsFilante(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Q {
+  let e = etoile(i);
+  return filer(e.a, e.b, v, e.c * .8);
+}
+
+fn feu(g: Grain, h: vec4f) -> vec3f {
+  let x = saturate(g.vie * 1.1);
+  if (g.genre > .5) { return mix(vec3f(.12, .25, 1.), vec3f(.6, .95, 1.), x) * 1.6 * x; }
+  let c = mix(vec3f(.5, .02, .12), mix(vec3f(1., .20, .02), mix(vec3f(1., .60, .10), vec3f(1., .95, .75), saturate(x * 3. - 2.)), saturate(x * 3. - 1.)), saturate(x * 3.));
+  return c * (.6 + 2.4 * x * x) * (.6 + .8 * h.y);
+}
+@vertex fn vsGrain(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> E {
+  let g = grains[i];
+  let a = projeter(g.p);
+  let h = hasard(i + 5u);
+  if (g.vie <= 0. || a.w < .3) { return lutin(RIEN, 0., v, vec3f(0.), 0.); }
+  let gros = U.taille.y * .5 / a.w / U.haut.w;
+  if (g.genre > 1.5) {
+    // Un flocon : plein, plus gros et plus clair quand il est proche.
+    let n = clamp(round((.022 + .03 * h.x) * gros), 1., 5.);
+    return lutin(a, n, v, mix(vec3f(.13, .20, .46), vec3f(.80, .84, 1.), saturate(gros * .016 + h.y * .5 - .5)), 1.);
+  }
+  return lutin(a, clamp(round((.012 + .03 * h.w * h.w) * gros), 1., 3.), v, feu(g, h), 0.);
+}
+@vertex fn vsQueue(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Q {
+  let g = grains[i];
+  if (g.vie <= 0. || g.genre > 1.5) { return Q(RIEN, vec3f(0.)); }
+  return filer(projeter(g.p), projeter(g.p - g.v * .045), v, feu(g, hasard(i + 5u)) * .7);
+}
+
+// Le contour : la lettre redessinée à l'envers, d'un pixel plus large (bleu nuit), puis de deux (violet).
+// Un peu en retrait : il ne perce pas la neige posée dessus.
+@vertex fn vsContour(@location(0) p: vec3f, @location(1) n: vec3f, @location(2) k: f32, @builtin(instance_index) j: u32) -> Q {
+  let i = u32(k + .5);
+  var q = projeter(poser(i, p));
+  let m = tourner(i, n);
+  let d = vec2f(dot(m, U.droite.xyz), dot(m, U.haut.xyz));
+  let l = length(d);
+  q = vec4f(q.xy + d / max(l, .001) * smoothstep(.1, .4, l) * (1. + f32(j)) * 2. * U.taille.zw * q.w, q.z * (.97 - .02 * f32(j)), q.w);
+  return Q(q, mix(vec3f(.001, .001, .014), vec3f(.05, .008, .30), f32(j)));
+}
+@fragment fn fsContour(i: Q) -> @location(0) vec4f { return vec4f(i.c, 1.); }
+
+// L'éclat au coin d'une lettre : une croix qui grandit, puis s'éteint.
+@vertex fn vsBrillant(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> E {
+  let u = U.cam.w * .37 + hasard(i).x * 9.;
+  let h = hasard(i + u32(u) * 31u);
+  let s = saturate(1. - abs(fract(u) * 9. - 1.));
+  let k = i * 3u + u32(h.x * 3.);
+  let l = lettres[min(k, 16u)];
+  let a = projeter(poser(min(k, 16u), vec3f(l.d.z * select(-1., 1., h.y > .5), .45, EPAIS)));
+  if (s <= 0. || U.eclat.x < 1.) { return lutin(RIEN, 0., v, vec3f(0.), 0.); }
+  return lutin(a, 1. + 2. * round(s * (3. + 3. * h.z)), v, vec3f(2.2, 2.6, 3.4), -1.);
+}
+//]
 
 // La barrière éclate : chaque triangle de sa maille s'envole en tournant, puis devient flocon.
 struct T { @builtin(position) pos: vec4f, @location(0) b: vec3f, @location(1) m: vec3f, @location(2) n: vec3f, @location(3) @interpolate(flat) f: vec2f }
@@ -224,7 +359,13 @@ struct T { @builtin(position) pos: vec4f, @location(0) b: vec3f, @location(1) m:
   let v = normalize(U.cam.xyz - i.m);
   let r = reflect(-v, n);
   let f = .06 + .94 * pow(1. - abs(dot(n, v)), 4.);
+//[lisse
   let bord = smoothstep(.10, .0, min(i.b.x, min(i.b.y, i.b.z)));
+//]
+//[pixel
+  let fin = i.b / fwidth(i.b);
+  let bord = step(min(fin.x, min(fin.y, fin.z)), 1.);
+//]
   let vieux = smoothstep(5.5, 3.6, i.f.x);
   let vif = exp(-i.f.x * 1.6);
   var c = (textureSampleLevel(env, lin, r, 0.).rgb * 1.6 + chrome(r) * .8) * (f + .14) + vec3f(.16, .62, 1.) * bord * (.16 + 1.7 * vif);

@@ -1,14 +1,18 @@
+import { readFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { encodePatterns } from '../src/audio/mod/format';
 import { themeDuStudio } from '../src/music/studio';
 import { CHOCS, T_ECLAT, VOL, ambianceA, cameraA, lettreA, planA, vitesseA } from '../src/titre3d/choregraphie';
+import { AIDE, INVITE, ecriteaux, placeDeLImage } from '../src/titre3d/ecriteaux';
+import { trier } from '../src/titre3d/mode';
+import { H, W } from '../src/config';
 import { desserrer, desserrerLesMotifs, serrer, serrerLesMotifs } from '../src/titre3d/compacte';
 import { CHAMP, DEMI_EPAISSEUR, PAR_POINT, PLACES, champDeDistance, maillage, neigePosee } from '../src/titre3d/glyphes';
 import partition from '../src/titre3d/partition.json';
 import { Qualite } from '../src/titre3d/qualite';
 // @ts-expect-error : un script sans types.
-import { POIDS_MAX, page, serrerLeShader } from '../scripts/titre-3d.mjs';
+import { PAGES, POIDS_MAX, page, serrerLeShader, trierLeShader } from '../scripts/titre-3d.mjs';
 
 describe('les lettres en relief', () => {
   it('écrivent INFINITE MEGA STARS', () => {
@@ -182,9 +186,57 @@ describe('la page livrée', () => {
   it('les shaders se serrent sans perdre un mot', () => {
     expect(serrerLeShader('fn f(a: f32) -> f32 { // un mot\n  return a * 2. ;\n}')).toBe('fn f(a:f32)->f32{return a*2.;}');
   });
-  it('tient dans cent kilo-octets, sans rien d’autre à charger', async () => {
-    const html: string = await page();
+  it.each(PAGES as string[])('%s tient dans cent kilo-octets, sans rien d’autre à charger', async (nom) => {
+    const html: string = await page(nom);
     expect(Buffer.byteLength(html)).toBeLessThanOrEqual(POIDS_MAX);
     expect(html).not.toMatch(/<script[^>]+src=|<link|@import|url\(/);
+    // Chaque page n'emporte que son code : les mots en pixels ne sont que dans l'une.
+    expect(html.includes(INVITE)).toBe(nom === 'titre-pixel');
+    expect(html).not.toMatch(/__PIXEL__|\/\/\[(pixel|lisse)/);
   }, 60_000);
+});
+
+describe('la version en gros pixels', () => {
+  const shaders = ['commun', 'calcul', 'espace', 'objets', 'image'].map((nom) => readFileSync(`src/titre3d/${nom}.wgsl`, 'utf8'));
+
+  it('chaque page garde ses morceaux de shader, et aucun repère', () => {
+    const code = 'a\n//[pixel\nb\n//]\n//[lisse\nc\n//]\nd\n';
+    expect([trier(code, true), trier(code, false)]).toEqual(['a\nb\nd\n', 'a\nc\nd\n']);
+    for (const s of shaders) {
+      for (const pixel of [true, false]) {
+        const trie = trier(s, pixel);
+        expect(trie).not.toMatch(/\/\/[[\]]/);
+        // Le même tri à la fabrication, et des accolades qui se ferment.
+        expect(trierLeShader(s, pixel)).toBe(trie);
+        expect(trie.split('{').length).toBe(trie.split('}').length);
+      }
+    }
+  });
+
+  it('agrandit l’image par un nombre entier, au milieu de l’écran', () => {
+    // Un iPhone 16 couché, puis debout ; un écran d'ordinateur ; une fenêtre trop petite.
+    expect(placeDeLImage(2556, 1179)).toEqual([366, 77, 1824, 1024]);
+    expect(placeDeLImage(1179, 2556)).toEqual([133, 1022, 912, 512]);
+    expect(placeDeLImage(1920, 1080)).toEqual([48, 28, 1824, 1024]);
+    expect(placeDeLImage(600, 300)).toEqual([33, 0, 534, 300]);
+  });
+
+  it('écrit l’invite et l’aide dans l’image, sans couper une lettre', () => {
+    const image = ecriteaux();
+    expect(image).toHaveLength(W * H * 2);
+    [INVITE, AIDE].forEach((mots, k) => {
+      const xs: number[] = [];
+      const ys: number[] = [];
+      for (let i = k; i < image.length; i += 2) {
+        if (!image[i]) continue;
+        xs.push(((i - k) / 2) % W);
+        ys.push(Math.floor((i - k) / 2 / W));
+      }
+      // Une place pour l'ombre d'un pixel, à droite et en dessous.
+      expect(Math.max(...ys)).toBeLessThan(H - 1);
+      expect(Math.min(...ys)).toBeGreaterThan(230);
+      expect(Math.max(...xs) - Math.min(...xs)).toBeLessThanOrEqual(mots.length * 6);
+      expect(Math.abs(Math.min(...xs) + Math.max(...xs) - W)).toBeLessThan(6);
+    });
+  });
 });

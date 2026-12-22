@@ -12,7 +12,14 @@ fn surLaBarriere(uv: vec2f) -> vec2f {
   let d = rayon(uv);
   return (U.cam.xyz + d * (.22 - U.cam.z) / d.z).xy;
 }
+//[lisse
 fn barriere(p: vec2f) -> vec3f {
+//]
+//[pixel
+fn mailles(p: vec2f) -> vec3f { return vec3f(p.y, dot(p, vec2f(.8660254, .5)), dot(p, vec2f(.8660254, -.5))) / .2598076; }
+// large : la largeur d'un pixel de l'écran, sur chacune des trois familles de lignes.
+fn barriere(p: vec2f, large: vec3f) -> vec3f {
+//]
   let force = U.reglage.z;
   if (force <= 0. || max(abs(p.x), abs(p.y)) > 7.9) { return vec3f(0.); }
   let e = min(max(textureSampleLevel(onde, lin, p / 16. + .5, 0.).b - .05, 0.), 1.1) * force;
@@ -21,7 +28,12 @@ fn barriere(p: vec2f) -> vec3f {
   let d = abs(fract(u + .5) - .5) * .2598076;
   let m = min(d.x, min(d.y, d.z));
   let h = hasard(u32(dot(floor(u) + 64., vec3f(1., 157., 24571.))));
+//[lisse
   let fil = smoothstep(.011, .002, m) * 2.4 + exp(-m * 42.) * .5;
+//]
+//[pixel
+  let fil = f32(any(abs(fract(u + .5) - .5) < large * .5)) * 1.5 + exp(-m * 30.) * .25;
+//]
   let vif = saturate(e);
   let passe = step(U.eclat.x * 15., length(p)) ;
   let teinte = mix(vec3f(.45, .10, 1.), mix(vec3f(.10, .65, 1.), vec3f(.8, .97, 1.), vif * vif), saturate(e * 1.9));
@@ -39,7 +51,12 @@ fn vue(uv: vec2f) -> vec3f { return textureSampleLevel(t0, lin, uv, 0.).rgb; }
   }
   c *= .25;
   c = c / max(1. - max(c.r, max(c.g, c.b)) * .25, .05);
+//[lisse
   return vec4f(c + barriere(surLaBarriere(i.uv)), 1.);
+//]
+//[pixel
+  return vec4f(c + barriere(surLaBarriere(i.uv), vec3f(.08)), 1.);
+//]
 }
 @fragment fn reduire(i: Plein) -> @location(0) vec4f {
   let o = .5 / vec2f(textureDimensions(t0));
@@ -86,22 +103,34 @@ fn courbe(x: vec3f) -> vec3f {
   if (y < debut) { return x; }
   let d = blanc - debut;
   let z = blanc - d * d / (y + d - debut);
+//[lisse
   return mix(x * z / y, vec3f(z), 1. - 1. / (.16 * (y - z) + 1.));
+//]
+//[pixel
+  return mix(x * z / y, vec3f(z), 1. - 1. / (.07 * (y - z) + 1.));
+//]
 }
 @fragment fn finir(i: Plein) -> @location(0) vec4f {
   let rapport = U.taille.x * U.taille.w;
   let c0 = i.uv - .5;
   var uv = i.uv;
   let p = surLaBarriere(uv);
+//[pixel
+  let large = fwidth(mailles(p));
+//]
   if (U.reglage.z > 0. && U.eclat.x * 15. < length(p)) {
     // L'eau de la barrière : ce qui est derrière ondule.
     let k = p / 16. + .5;
     let e = vec2f(1. / 256., 0.);
-    let g = vec2f(textureSampleLevel(onde, lin, k + e.xy, 0.).r - textureSampleLevel(onde, lin, k - e.xy, 0.).r, textureSampleLevel(onde, lin, k + e.yx, 0.).r - textureSampleLevel(onde, lin, k - e.yx, 0.).r);
+    var g = vec2f(textureSampleLevel(onde, lin, k + e.xy, 0.).r - textureSampleLevel(onde, lin, k - e.xy, 0.).r, textureSampleLevel(onde, lin, k + e.yx, 0.).r - textureSampleLevel(onde, lin, k - e.yx, 0.).r);
+//[pixel
+    g *= smoothstep(vec2f(.5), vec2f(.42), abs(c0));
+//]
     uv += vec2f(-g.x, g.y) * .055 * vec2f(1. / max(rapport, 1.), min(rapport, 1.));
   }
-  // Un rien de frange colorée vers les bords, et le flou de vitesse.
   let bord = dot(c0, c0);
+//[lisse
+  // Un rien de frange colorée vers les bords, et le flou de vitesse.
   let f = c0 * (.0016 + .010 * bord + U.divers.x * .012);
   var c = vec3f(0.);
   if (U.divers.x > .02) {
@@ -115,6 +144,11 @@ fn courbe(x: vec3f) -> vec3f {
     c = vec3f(vue(uv + f).r, vue(uv).g, vue(uv - f).b);
   }
   c += barriere(p);
+//]
+//[pixel
+  // Ce que l'eau déplace glisse de pixel en pixel.
+  var c = textureLoad(t0, vec2i(clamp(uv, vec2f(0.), vec2f(.999)) * U.taille.xy), 0).rgb + barriere(p, large);
+//]
   let lueur = textureSampleLevel(t1, lin, i.uv, 0.).rgb;
   c = mix(c, lueur / 5., .06) + lueur * .010;
   c += textureSampleLevel(t2, lin, i.uv, 0.).rgb;
@@ -126,6 +160,23 @@ fn courbe(x: vec3f) -> vec3f {
   c = c * (1. + U.eclat.z * 3.) + vec3f(.75, .9, 1.) * U.eclat.z * 1.1;
   c = courbe(c);
   c = select(1.055 * pow(max(c, vec3f(.0031308)), vec3f(1. / 2.4)) - .055, c * 12.92, c < vec3f(.0031308));
+//[lisse
   let g = hasard(u32(i.pos.x) + u32(i.pos.y) * 4096u + u32(U.reglage.x) * 16777u);
   return vec4f(c + (g.x + g.y - 1.) * .011, 1.);
+//]
+//[pixel
+  // L'invite, puis l'aide, dans les lettres du jeu, avec leur ombre d'un pixel.
+  let q = vec2i(i.pos.xy);
+  let ligne = vec2f(step(U.eclat.x, -11.5) * step(fract(U.cam.w * .8), .5), step(7.6, U.eclat.x) * step(U.eclat.x, 15.));
+  c = mix(c, vec3f(.03, .02, .06), dot(textureLoad(texte, max(q - 1, vec2i(0)), 0).rg, ligne));
+  c = mix(c, vec3f(.667, .733, .933), dot(textureLoad(texte, q, 0).rg, ligne));
+  return vec4f(c, 1.);
+//]
 }
+//[pixel
+@group(0) @binding(11) var texte: texture_2d<f32>;
+// Chaque pixel du jeu devient un carré net de l'écran.
+@fragment fn grossir(i: Plein) -> @location(0) vec4f {
+  return textureLoad(t0, vec2i(i.uv * vec2f(textureDimensions(t0))), 0);
+}
+//]

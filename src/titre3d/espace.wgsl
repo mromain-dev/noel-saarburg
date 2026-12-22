@@ -50,12 +50,19 @@ fn marche(ro: vec3f, rd: vec3f, g: f32, pas: i32) -> vec4f {
 @fragment fn nebuleuse(i: Plein) -> @location(0) vec4f {
   let d = rayon(i.uv);
   let grain = fract(52.9829189 * fract(dot(i.pos.xy, vec2f(.06711056, .00583715))) + U.reglage.x * .61803399);
+//[lisse
   let neuf = marche(U.cam.xyz, d, grain, 34);
+  let garde = .9;
+//]
+//[pixel
+  let neuf = marche(U.cam.xyz, d, grain, 52);
+  let garde = .94;
+//]
   // L'image d'avant, remise à sa place : le bruit se fond d'une image à l'autre.
   let z = dot(d, U.pavant.xyz);
   let v = vec2f(dot(d, U.pdroite.xyz) / U.pdroite.w, -dot(d, U.phaut.xyz) / U.phaut.w) / z * .5 + .5;
   let dans = z > 0. && all(v > vec2f(0.)) && all(v < vec2f(1.)) && U.reglage.x > 1.;
-  return mix(neuf, textureSampleLevel(t0, lin, v, 0.), select(0., mix(.9, .55, max(U.vol.z, U.eclat.z)), dans));
+  return mix(neuf, textureSampleLevel(t0, lin, v, 0.), select(0., mix(garde, .55, max(U.vol.z, U.eclat.z)), dans));
 }
 struct Face { x: vec4f, y: vec4f, z: vec4f }
 @group(0) @binding(9) var<uniform> face: Face;
@@ -69,9 +76,14 @@ struct Face { x: vec4f, y: vec4f, z: vec4f }
 @group(0) @binding(10) var ciel0: texture_2d<f32>;
 @fragment fn ciel(i: Plein) -> @location(0) vec4f {
   let d = rayon(i.uv);
+//[pixel
+  let b = textureLoad(ciel0, vec2i(i.pos.xy), 0);
+//]
+//[lisse
   // Quatre lectures décalées effacent la trame de la petite image.
   let o = .75 / vec2f(textureDimensions(ciel0));
   let b = (textureSampleLevel(ciel0, lin, i.uv + o, 0.) + textureSampleLevel(ciel0, lin, i.uv - o, 0.) + textureSampleLevel(ciel0, lin, i.uv + vec2f(o.x, -o.y), 0.) + textureSampleLevel(ciel0, lin, i.uv + vec2f(-o.x, o.y), 0.)) * .25;
+//]
   // Un peu de grain fin, à pleine définition, que la nébuleuse calculée en petit n'a pas.
   let f = textureSampleLevel(bruit, rep, d * vec3f(1.9, 1.9, 1.) + vec3f(0., 0., -U.vol.w * .4), 0.);
   let s = normalize(U.soleil.xyz - U.cam.xyz);

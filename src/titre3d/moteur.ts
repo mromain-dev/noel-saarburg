@@ -3,6 +3,9 @@ import calcul from './calcul.wgsl?raw';
 import espace from './espace.wgsl?raw';
 import objets from './objets.wgsl?raw';
 import image from './image.wgsl?raw';
+import { H, W } from '../config';
+import { PIXEL, trier } from './mode';
+import { ecriteaux, placeDeLImage } from './ecriteaux';
 import { CHAMP, PLACES, champDeDistance, maillage, neigePosee } from './glyphes';
 import { CHOCS, T_ECLAT, ambianceA, borner, cameraA, forceDuChoc, lettreA, lisser, vitesseA } from './choregraphie';
 
@@ -11,7 +14,11 @@ import { CHOCS, T_ECLAT, ambianceA, borner, cameraA, forceDuChoc, lettreA, lisse
  * puis dessine la nébuleuse, la scène, la lueur, les rayons et la pellicule.
  */
 
-const GRAINS = 36864;
+const GRAINS = PIXEL ? 9216 : 36864;
+/** En gros pixels, dix fois moins de points à l'écran : bien moins d'étincelles suffisent. */
+const PART = PIXEL ? 0.2 : 1;
+/** Les échantillons par pixel : quatre lissent les bords ; un seul les laisse francs. */
+const ECHANTILLONS = PIXEL ? 1 : 4;
 const ETINCELLES = (GRAINS * 2) / 3;
 /** Le côté des faces du reflet, et le nombre de réductions de la lueur. */
 const REFLET = 96;
@@ -54,6 +61,7 @@ export class Moteur {
   private compte = { lettres: 0, neige: 0 };
   private formatHdr = 'rgba16float';
   private facesDuReflet: Gpu[] = [];
+  private texte: Gpu = null;
   private ondes: Gpu[] = [];
   /** Les groupes de liens déjà faits, par pipeline et par ressources : rien à refaire d'une image à l'autre. */
   private groupes = new Map<string, Gpu>();
@@ -109,7 +117,7 @@ export class Moteur {
 
   private async preparer(): Promise<void> {
     const { device } = this;
-    for (const [nom, code] of Object.entries({ calcul, espace, objets, image })) this.modules[nom] = device.createShaderModule({ code: commun + code });
+    for (const [nom, code] of Object.entries({ calcul, espace, objets, image })) this.modules[nom] = device.createShaderModule({ code: import.meta.env.DEV ? trier(commun + code) : commun + code });
 
     // Les formes.
     const lettres = maillage();
@@ -144,6 +152,11 @@ export class Moteur {
       7: this.texture(256, 256, 'rgba16float', 0).createView(),
       11: { buffer: this.tampons.grains },
     };
+    if (PIXEL) {
+      const texte = this.texture(W, H, 'rg8unorm', GPUTextureUsage.COPY_DST);
+      device.queue.writeTexture({ texture: texte }, ecriteaux(), { bytesPerRow: W * 2 }, [W, H]);
+      this.texte = texte.createView();
+    }
     // Les six faces du cube : la droite, le bas, l'avant de chacune.
     const faces = [
       [0, 0, -1, 0, -1, 0, 1, 0, 0],
@@ -178,9 +191,9 @@ export class Moteur {
           layout: 'auto',
           vertex: { module: m, entryPoint: vs, buffers: plus.points ?? [] },
           fragment: { module: m, entryPoint: fs, targets: [{ format: this.formatHdr, ...(plus.melange ? { blend: { color: plus.melange, alpha: plus.melange } } : {}) }] },
-          primitive: { topology: plus.bande ? 'triangle-strip' : 'triangle-list', cullMode: plus.dos ?? 'none' },
+          primitive: { topology: plus.forme ?? 'triangle-list', cullMode: plus.dos ?? 'none' },
           depthStencil: { format: 'depth32float', depthWriteEnabled: !!plus.ecrit, depthCompare: plus.compare ?? 'greater' },
-          multisample: { count: 4 },
+          multisample: { count: ECHANTILLONS },
         }),
       };
     };
@@ -194,17 +207,29 @@ export class Moteur {
       calculer('animer', [0, 1, 2, 3, 4, 6, 11]),
       plein('espace', 'nebuleuse', 'rgba16float', [0, 1, 2, 3, 8]),
       plein('espace', 'reflet', 'rgba16float', [0, 2, 3, 9]),
-      objet('ciel', 'espace', 'plein', 'ciel', [0, 1, 2, 3, 10], { compare: 'greater-equal' }),
+      objet('ciel', 'espace', 'plein', 'ciel', PIXEL ? [0, 2, 3, 10] : [0, 1, 2, 3, 10], { compare: 'greater-equal' }),
       objet('lettres', 'objets', 'vsLettre', 'fsLettre', [0, 1, 2, 3, 4, 5, 6], { points: flottants(3, 3, 1), ecrit: true, dos: 'back' }),
       objet('neige', 'objets', 'vsNeige', 'fsNeige', [0, 2, 3, 6], { points: flottants(2, 2, 2, 1), ecrit: true }),
-      objet('etoiles', 'objets', 'vsEtoile', 'fsEtoile', [0], { bande: true, melange: additif }),
-      objet('grains', 'objets', 'vsGrain', 'fsGrain', [0, 8], { bande: true, melange: additif }),
+      ...(PIXEL
+        ? [
+            objet('contour', 'objets', 'vsContour', 'fsContour', [0, 6], { points: flottants(3, 3, 1), ecrit: true, dos: 'front' }),
+            objet('etoiles', 'objets', 'vsEtoile', 'fsLutin', [0], { forme: 'triangle-strip', melange: additif }),
+            objet('filantes', 'objets', 'vsFilante', 'fsTrait', [0], { forme: 'line-list', melange: additif }),
+            objet('grains', 'objets', 'vsGrain', 'fsLutin', [0, 8], { forme: 'triangle-strip', melange: verre }),
+            objet('queues', 'objets', 'vsQueue', 'fsTrait', [0, 8], { forme: 'line-list', melange: additif }),
+            objet('brillants', 'objets', 'vsBrillant', 'fsLutin', [0, 6], { forme: 'triangle-strip', melange: additif, compare: 'always' }),
+            plein('image', 'grossir', this.formatEcran, [8]),
+          ]
+        : [
+            objet('etoiles', 'objets', 'vsEtoile', 'fsEtoile', [0], { forme: 'triangle-strip', melange: additif }),
+            objet('grains', 'objets', 'vsGrain', 'fsGrain', [0, 8], { forme: 'triangle-strip', melange: additif }),
+          ]),
       objet('eclats', 'objets', 'vsEclat', 'fsEclat', [0, 1, 5], { melange: verre }),
       plein('image', 'premiere', this.formatHdr, [0, 1, 7, 8]),
       plein('image', 'reduire', this.formatHdr, [1, 8]),
       plein('image', 'agrandir', this.formatHdr, [1, 8, 9]),
       plein('image', 'rayons', this.formatHdr, [0, 1, 8, 9]),
-      plein('image', 'finir', this.formatEcran, [0, 1, 7, 8, 9, 10]),
+      plein('image', 'finir', this.formatEcran, PIXEL ? [0, 1, 7, 8, 9, 10, 11] : [0, 1, 7, 8, 9, 10]),
     ]);
 
     this.cadrer(0);
@@ -235,8 +260,10 @@ export class Moteur {
   }
 
   /** Une passe plein écran : `nom` lit `plus` et écrit dans `vue`. */
-  private peindre(enc: Gpu, nom: string, vue: Gpu, plus: Record<number, Ressource>, garde = false): void {
-    const p = enc.beginRenderPass({ colorAttachments: [{ view: vue, loadOp: garde ? 'load' : 'clear', storeOp: 'store' }] });
+  private peindre(enc: Gpu, nom: string, vue: Gpu, plus: Record<number, Ressource>, place?: number[]): void {
+    // Autour de l'image en gros pixels, la nuit du jeu (#02030c).
+    const p = enc.beginRenderPass({ colorAttachments: [{ view: vue, loadOp: 'clear', storeOp: 'store', clearValue: PIXEL ? [0.008, 0.012, 0.047, 1] : undefined }] });
+    if (PIXEL && place) p.setViewport(...place, 0, 1);
     p.setPipeline(this.passes[nom].pipeline);
     p.setBindGroup(0, this.groupe(nom, plus));
     p.draw(3);
@@ -255,11 +282,11 @@ export class Moteur {
   /** Les images intermédiaires, à la taille de l'écran et à l'échelle du moment. */
   private tailler(): void {
     const { width, height } = this.toile;
-    const cle = `${width}/${height}/${this.echelle}`;
+    const cle = PIXEL ? 'fixe' : `${width}/${height}/${this.echelle}`;
     if (this.tailles?.cle === cle) return;
     for (const t of this.tailles?.liste ?? []) t.destroy();
     this.groupes.clear();
-    const [l, h] = [width, height].map((v) => Math.max(8, Math.round((v * this.echelle) / 2) * 2));
+    const [l, h] = PIXEL ? [W, H] : [width, height].map((v) => Math.max(8, Math.round((v * this.echelle) / 2) * 2));
     const { RENDER_ATTACHMENT, TRANSIENT_ATTACHMENT } = GPUTextureUsage;
     const liste: Gpu[] = [];
     const faire = (a: number, b: number, format: string, plus?: object) => {
@@ -268,15 +295,16 @@ export class Moteur {
       return t.createView();
     };
     // Les échantillons ne servent que pendant la passe : sur un téléphone, ils restent dans la mémoire de la puce, si le navigateur le permet.
-    const passager = { sampleCount: 4, ...(TRANSIENT_ATTACHMENT ? { usage: RENDER_ATTACHMENT | TRANSIENT_ATTACHMENT } : {}) };
+    const passager = { sampleCount: ECHANTILLONS, ...(TRANSIENT_ATTACHMENT ? { usage: RENDER_ATTACHMENT | TRANSIENT_ATTACHMENT } : {}) };
     this.vues = {
-      multi: faire(l, h, this.formatHdr, passager),
+      multi: PIXEL ? null : faire(l, h, this.formatHdr, passager),
       fond: faire(l, h, 'depth32float', passager),
       scene: faire(l, h, this.formatHdr),
-      gaz: [0, 1].map(() => faire(l / 3, h / 3, 'rgba16float')),
+      gaz: [0, 1].map(() => faire(PIXEL ? l : l / 3, PIXEL ? h : h / 3, 'rgba16float')),
       lueurs: Array.from({ length: LUEURS }, (_, k) => faire(l >> (k + 1), h >> (k + 1), this.formatHdr)),
       montees: Array.from({ length: LUEURS - 1 }, (_, k) => faire(l >> (k + 1), h >> (k + 1), this.formatHdr)),
       rayons: faire(l / 4, h / 4, this.formatHdr),
+      petite: PIXEL && faire(l, h, this.formatEcran),
     };
     this.tailles = { cle, liste, l, h };
     this.image = 0;
@@ -313,7 +341,7 @@ export class Moteur {
     this.tailler();
     const { l, h } = this.tailles;
     const avant = c.slice(4, 16);
-    const cam = cameraA(t, this.toile.width / this.toile.height, this.doigt, calme);
+    const cam = cameraA(t, PIXEL ? W / H : this.toile.width / this.toile.height, this.doigt, calme);
     const a = ambianceA(t, calme);
     const v = vitesseA(t);
     this.chemin += v * dt;
@@ -337,12 +365,12 @@ export class Moteur {
       this.grain = (this.grain + nombre) % ETINCELLES;
     };
     CHOCS.forEach((choc, i) => {
-      if (choc > t - dt && choc <= t) jet(i === 16 ? 7000 : 1300, i, forceDuChoc(i));
+      if (choc > t - dt && choc <= t) jet((i === 16 ? 7000 : 1300) * PART, i, forceDuChoc(i));
     });
-    PLACES.forEach((_, i) => {
+    PLACES.forEach((p, i) => {
       const e = lettreA(i, t);
-      this.etats.set([...e.matrice, e.chaleur, e.arrivee, 0, 0], i * 16);
-      if (e.visible && !e.arrivee) jet(Math.round(1800 * Math.min(dt, 0.04) * lisser(-1, -0.2, t - CHOCS[i])), i, -1);
+      this.etats.set([...e.matrice, e.chaleur, e.arrivee, p.lettre === 'A' ? 0.2 : p.largeur / 2 - 0.05, 0], i * 16);
+      if (e.visible && !e.arrivee) jet(Math.round(1800 * PART * Math.min(dt, 0.04) * lisser(-1, -0.2, t - CHOCS[i])), i, -1);
     });
     this.device.queue.writeBuffer(this.tampons.cadre, 0, c);
     this.device.queue.writeBuffer(this.tampons.etats, 0, this.etats);
@@ -376,7 +404,7 @@ export class Moteur {
     this.peindre(enc, 'nebuleuse', v.gaz[pair], { 8: v.gaz[1 - pair] });
 
     const p = enc.beginRenderPass({
-      colorAttachments: [{ view: v.multi, resolveTarget: v.scene, loadOp: 'clear', storeOp: 'discard' }],
+      colorAttachments: [PIXEL ? { view: v.scene, loadOp: 'clear', storeOp: 'store' } : { view: v.multi, resolveTarget: v.scene, loadOp: 'clear', storeOp: 'discard' }],
       depthStencilAttachment: { view: v.fond, depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'discard' },
     });
     const poser = (nom: string, plus: Record<number, Ressource> = {}) => {
@@ -390,6 +418,10 @@ export class Moteur {
       p.setVertexBuffer(0, this.tampons.lettres);
       p.setIndexBuffer(this.tampons.lettresI, 'uint32');
       p.drawIndexed(this.compte.lettres);
+      if (PIXEL) {
+        poser('contour');
+        p.drawIndexed(this.compte.lettres, 2);
+      }
     }
     if (e > 0.9) {
       poser('neige');
@@ -400,14 +432,26 @@ export class Moteur {
     poser('ciel', { 10: v.gaz[pair] });
     p.draw(3);
     poser('etoiles');
-    p.draw(4, 4800);
+    p.draw(4, PIXEL ? 2900 : 4800);
+    if (PIXEL && t >= 0) {
+      poser('filantes');
+      p.draw(2, 900);
+    }
     if (e > 0 && e < 7) {
       poser('eclats');
       p.draw(3, 7072);
     }
     if (t >= 0) {
+      if (PIXEL) {
+        poser('queues', { 8: this.fixes[11] });
+        p.draw(2, GRAINS);
+      }
       poser('grains', { 8: this.fixes[11] });
       p.draw(4, GRAINS);
+      if (PIXEL) {
+        poser('brillants');
+        p.draw(4, 6);
+      }
     }
     p.end();
 
@@ -416,7 +460,9 @@ export class Moteur {
     this.peindre(enc, 'rayons', v.rayons, { 8: v.lueurs[1], 9: v.lueurs[3] });
     // La lueur remonte de la plus petite image à la plus grande ; chaque étage s'ajoute au suivant.
     for (let k = LUEURS - 2; k >= 0; k--) this.peindre(enc, 'agrandir', v.montees[k], { 8: k === LUEURS - 2 ? v.lueurs[k + 1] : v.montees[k + 1], 9: v.lueurs[k] });
-    this.peindre(enc, 'finir', this.contexte.getCurrentTexture().createView(), { 7: this.ondes[this.bascule], 8: v.scene, 9: v.montees[0], 10: v.rayons });
+    const ecran = this.contexte.getCurrentTexture().createView();
+    this.peindre(enc, 'finir', PIXEL ? v.petite : ecran, { 7: this.ondes[this.bascule], 8: v.scene, 9: v.montees[0], 10: v.rayons, 11: this.texte });
+    if (PIXEL) this.peindre(enc, 'grossir', ecran, { 8: v.petite }, placeDeLImage(this.toile.width, this.toile.height));
   }
 }
 

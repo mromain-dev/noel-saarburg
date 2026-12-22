@@ -2,9 +2,11 @@ import { Moteur } from './moteur';
 import { Qualite } from './qualite';
 import { Son } from './son';
 import { borner } from './choregraphie';
+import { H, W } from '../config';
+import { PIXEL } from './mode';
 
 /**
- * La page de la séquence titre en trois dimensions (titre-3d.html). Un appui lance la séquence, un autre la rejoue ;
+ * La page de la séquence titre en trois dimensions (titre-3d.html), et de sa version en gros pixels (titre-pixel.html). Un appui lance la séquence, un autre la rejoue ;
  * le doigt qui glisse tourne autour du logo. `#mesure` dans l'adresse montre la cadence.
  */
 
@@ -18,13 +20,14 @@ async function demarrer(): Promise<void> {
   const essai = new URLSearchParams(location.search).has('test');
   const cadrer = () => {
     const { clientWidth: l, clientHeight: h } = toile;
-    const d = Math.min(devicePixelRatio || 1, 3, Math.sqrt(PIXELS_MAX / Math.max(1, l * h)));
+    // En gros pixels, la toile a tous les pixels de l'écran : les carrés y tombent juste.
+    const d = PIXEL ? devicePixelRatio || 1 : Math.min(devicePixelRatio || 1, 3, Math.sqrt(PIXELS_MAX / Math.max(1, l * h)));
     toile.width = Math.max(1, Math.round(l * d));
     toile.height = Math.max(1, Math.round(h * d));
   };
   cadrer();
   // `#sdr` dans l'adresse : sans les blancs plus clairs que le blanc, pour comparer.
-  const m = await Moteur.ouvrir(toile, { calme, hdr: location.hash !== '#sdr' });
+  const m = await Moteur.ouvrir(toile, { calme, hdr: !PIXEL && location.hash !== '#sdr' });
   addEventListener('resize', cadrer);
   m.device.lost.then(() => {
     // La puce reprise par le téléphone : on recommence, sauf si cela vient d'arriver au chargement.
@@ -38,11 +41,12 @@ async function demarrer(): Promise<void> {
   }
 
   const son = new Son();
-  const qualite = new Qualite();
+  // En gros pixels, la définition ne bouge pas : 456 × 256, c'est déjà léger.
+  const qualite = PIXEL ? null : new Qualite();
   do {
-    m.echelle = qualite.echelle;
+    if (qualite) m.echelle = qualite.echelle;
     await m.echauffer();
-  } while (qualite.etalonner(await m.echauffer()));
+  } while (qualite?.etalonner(await m.echauffer()));
   m.recommencer(-1);
   let parti = false;
   let t = -1;
@@ -105,18 +109,18 @@ async function demarrer(): Promise<void> {
       if (!prise) cible[k] *= Math.exp(-dt * 0.7);
       m.doigt[k] += (cible[k] - m.doigt[k]) * (1 - Math.exp(-dt * 9));
     }
-    if (qualite.image(ecart)) m.echelle = qualite.echelle;
+    if (qualite?.image(ecart)) m.echelle = qualite.echelle;
     m.avancer(t, dt);
     if (++images % 5 === 0) {
       const d = performance.now();
       void m.device.queue.onSubmittedWorkDone().then(() => {
         travail = performance.now() - d;
-        qualite.mesurer(travail);
+        qualite?.mesurer(travail);
       });
     }
     if (mesure) {
       lisse += (ecart - lisse) * 0.05;
-      mesure.textContent = `${(1000 / lisse).toFixed(0)} images/s · puce ${travail.toFixed(1)} ms · scène ${Math.round(toile.width * m.echelle)} × ${Math.round(toile.height * m.echelle)}${m.hdr ? ' · HDR' : ''}`;
+      mesure.textContent = `${(1000 / lisse).toFixed(0)} images/s · puce ${travail.toFixed(1)} ms · scène ${PIXEL ? W : Math.round(toile.width * m.echelle)} × ${PIXEL ? H : Math.round(toile.height * m.echelle)}${m.hdr ? ' · HDR' : ''}`;
     }
   };
   document.body.className = 'pret';

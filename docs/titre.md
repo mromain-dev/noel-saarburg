@@ -3,7 +3,7 @@
 Le logo animé « Infinite Mega Stars », pour l'ouverture de tous les futurs jeux de Mathieu.
 Décidé par QCM le 29 novembre 2026. D'abord une page à part (`titre.html`). Le même jour, Mathieu la fait entrer dans This Old Dream : elle y remplace l'ancien écran du studio (voir [ecran-titre.md](ecran-titre.md)). L'intro du jeu, elle, garde la règle « pas d'étoiles en 3D ».
 Le code est fait pour être repris tel quel dans un autre jeu.
-Depuis le 22 décembre 2026, la même séquence existe aussi en vraie 3D, dans une page à part de moins de 100 ko : voir [titre-3d.md](titre-3d.md).
+Depuis le 22 décembre 2026, la même séquence existe aussi en vraie 3D, dans une page à part de moins de 100 ko : voir [titre-3d.md](titre-3d.md). Elle a aussi sa version en gros pixels, à la résolution des jeux du studio.
 
 ## Les choix
 
