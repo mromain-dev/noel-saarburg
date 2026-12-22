@@ -153,7 +153,7 @@ Un dialogue est un graphe de nœuds : une réplique, puis quatre réponses au pl
 ### Ce qu'ils disent
 
 - **Le veilleur** (le pont) : il met en garde contre les corbeaux de la rue haute et le chien de la ruelle, et dit qu'une saucisse l'amadoue. Il envoie chez la marchande. On ne lui montre pas la lettre : elle ne lui sert à rien.
-- **La marchande** (la place) : un chocolat chaud, qui rend toute la vie. Une saucisse contre la pièce : la pièce part quand la saucisse arrive ; sans pièce, elle dit que les corbeaux en cachent dans leur nid. On lui montre la lettre (une fois) : elle désigne la maison aux volets clos et envoie chez le fondeur, qui a toutes les clés.
+- **La marchande** (la place) : un chocolat chaud, qui rend toute la vie. Une saucisse contre la pièce : la pièce part quand la saucisse arrive ; sans pièce, elle dit que les corbeaux en cachent dans leur nid. On lui montre la lettre (une fois) : elle désigne la maison aux volets clos et envoie chez le fondeur, qui a toutes les clés, quoi que Peter réponde (depuis le 22 décembre 2026). Ensuite, la porte fermée de la cour le rappelle : « Fermée à clé. Le fondeur les a toutes. »
 - **Le fondeur** (la fonderie) : on lui montre la lettre ; il se souvient de l'hiver 1986, des hommes qui portaient un enfant, et donne la clé de la cour. Une seule fois : ensuite, il met en garde contre le chien.
 
 ### Jouer un dialogue (`dansLeDialogue`, `src/ville/agir.ts`)

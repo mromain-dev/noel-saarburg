@@ -133,8 +133,13 @@ export const DIALOGUES: Readonly<Record<Habitant, Dialogue>> = {
         replique: 'Fais voir... 1986 ? L’écriture d’un enfant. La grande maison devant la cascade, c’est celle aux volets clos.',
         reponses: [
           { texte: 'Elle est à qui ?', vers: 'personne' },
-          { texte: 'Merci.', vers: 'accueil' },
+          { texte: 'Merci.', vers: 'cour' },
         ],
+      },
+      // Peter remercie sans rien demander : elle lui dit quand même pour la clé. Personne d'autre ne le dit.
+      cour: {
+        replique: 'Attends ! On entre par la cour, mais il faut la clé. Le fondeur les a toutes.',
+        reponses: [{ texte: 'Merci.', vers: 'accueil' }],
       },
       personne: {
         replique: 'À personne. Ses volets sont clos depuis des années. On entre par la cour, mais il faut la clé. Le fondeur les a toutes.',

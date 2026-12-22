@@ -174,6 +174,22 @@ describe('les dialogues', () => {
     }
   });
 
+  it('la marchande dit toujours que le fondeur a la clé, quoi que Peter réponde à la lettre', () => {
+    const nombre = DIALOGUES.marchande.noeuds.lettre.reponses.length;
+    expect(nombre).toBe(2);
+    for (let choix = 1; choix <= nombre; choix++) {
+      const etat = devant('marchande');
+      jouer(etat, 'agir');
+      const montrer = DIALOGUES.marchande.noeuds.accueil.reponses.filter((r) => !r.si?.possede || r.montre).findIndex((r) => r.montre === 'lettre');
+      repondre(etat, montrer + 1); // Montrer la lettre.
+      expect(etat.dialogue?.noeud).toBe('lettre');
+      repondre(etat, choix);
+      // La lettre ne se montre qu'une fois : l'indice vient donc avant le retour à l'accueil.
+      expect(DIALOGUES.marchande.noeuds[etat.dialogue!.noeud].replique, `réponse ${choix}`).toMatch(/la clé\. Le fondeur/);
+      expect(etat.drapeaux.maisonSituee).toBe(true);
+    }
+  });
+
   it('le fondeur ne donne la clé qu’une fois, à qui lui montre la lettre', () => {
     const etat = devant('fondeur');
     jouer(etat, 'agir');
