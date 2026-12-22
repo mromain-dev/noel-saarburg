@@ -1,4 +1,5 @@
 import { effetDuPassage } from '../gpu/passage/ouvrir';
+import { effetDeLaVille } from '../gpu/ville/ouvrir';
 
 /**
  * Les effets de la puce graphique, écran par écran (PLAN_3D.md). Chacun se charge à part, et seulement si l'appareil sait le jouer.
@@ -6,6 +7,7 @@ import { effetDuPassage } from '../gpu/passage/ouvrir';
  */
 const EFFETS: Record<string, () => Promise<unknown>> = {
   passage: effetDuPassage,
+  ville: effetDeLaVille,
 };
 
 /** Prépare l'effet de l'écran `cle`, s'il en a un. */

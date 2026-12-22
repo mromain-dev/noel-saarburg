@@ -537,6 +537,8 @@ export const TOUT_ALLUME: Readonly<Allumees> = {
   paliers: CHOIX_DE_LA_LUMIERE.rendu === 'paliers',
   halo: CHOIX_DE_LA_LUMIERE.halo,
 };
+/** Tout, sauf le halo : la puce graphique le fait (src/gpu/ville/). */
+export const SANS_HALO: Readonly<Allumees> = { ...TOUT_ALLUME, halo: false };
 
 /** Où est la lanterne de Peter au temps t : devant lui, qui se balance un peu au bout de son bras. */
 export function lanterneDePeter(cam: Camera, t: number): { x: number; y: number; h: number } {
@@ -552,6 +554,11 @@ export function lanterneDePeter(cam: Camera, t: number): { x: number; y: number;
 /** Le vacillement d'une lampe au temps t : autour de 1, jamais éteinte. */
 export function vacillement(lampe: Lampe, t: number): number {
   return 0.8 + 0.4 * bruit(t * lampe.vitesse, lampe.graine);
+}
+
+/** La force de la lanterne de Peter au temps t : elle palpite à peine. */
+export function forceDeLaLanterne(t: number): number {
+  return LANTERNE_DE_PETER.force * (0.94 + 0.06 * bruit(t * 6, 17));
 }
 
 /**
@@ -1056,7 +1063,6 @@ export function eclairer(
 ): void {
   const { largeur, hauteur, noyau } = tampon;
   const lp = lanterneDePeter(cam, t);
-  const LP = LANTERNE_DE_PETER;
   for (let j = 0; j < LAMPES_FIXES.length; j++) E.vacilles[j] = vacillement(LAMPES_FIXES[j], t) * CHOIX_DE_LA_LUMIERE.force;
   const { lune, lanterne, lampes, reflets, paliers } = allumees;
   // Les lampes fixes qui peuvent toucher la vue, et leur rectangle : x0, x1, y0, y1, puis le numéro de la lampe.
@@ -1073,11 +1079,11 @@ export function eclairer(
       nRects += 5;
     }
   E.nRects = nRects;
-  E.forceDePeter = LP.force * (0.94 + 0.06 * bruit(t * 6, 17));
+  E.forceDePeter = forceDeLaLanterne(t);
   // Le noyau, s'il s'est ouvert : la même image, quatre pixels à la fois. Il refait tout à chaque fois, c'est moins cher que de relire.
   // Une lumière éteinte (les essais) : le calcul d'ici.
-  if (noyau && allumees === TOUT_ALLUME) {
-    noyau.eclairer(tampon, cartes, cam, lp, E.forceDePeter, E.vacilles, E.rects, nRects, brouillard, relief.creux ? relief.forceDesCreux : 0);
+  if (noyau && (allumees === TOUT_ALLUME || allumees === SANS_HALO)) {
+    noyau.eclairer(tampon, cartes, cam, lp, E.forceDePeter, E.vacilles, E.rects, nRects, brouillard, relief.creux ? relief.forceDesCreux : 0, allumees.halo);
     noyau.poser(sortie, largeurDeSortie, ox, oy);
     return;
   }
@@ -1240,7 +1246,7 @@ export class NoyauDeLaVille {
     });
   }
 
-  /** Éclaire le tampon, halo compris, dans la mémoire du noyau. `creux` : la force des creux, 0 s'ils sont éteints. */
+  /** Éclaire le tampon dans la mémoire du noyau, avec son `halo` ou sans. `creux` : la force des creux, 0 s'ils sont éteints. */
   eclairer(
     tampon: TamponDeLumiere,
     cartes: CartesDeLumiere,
@@ -1252,6 +1258,7 @@ export class NoyauDeLaVille {
     nRects: number,
     brouillard: Rgb,
     creux: number,
+    halo: boolean,
   ): void {
     if (this.cartes !== cartes) this.recevoirLesOmbres(cartes);
     const { adresses, reglages: r, lampes, noyau } = this;
@@ -1288,6 +1295,7 @@ export class NoyauDeLaVille {
     for (let c = 0; c < 3; c++) r[k++] = HALO.couleur[c];
     r[k++] = HALO.force;
     noyau.appeler.eclairer();
+    if (!halo) return;
     noyau.appeler.halo(tampon.haloFait ? 0 : 1);
     tampon.haloFait = true;
   }

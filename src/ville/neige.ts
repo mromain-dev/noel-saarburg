@@ -101,8 +101,12 @@ export class NeigeDeLaVille {
     return { cote: VENT.dx * cam.rx + VENT.dy * cam.ry, dos: VENT.dx * cam.fx + VENT.dy * cam.fy };
   }
 
-  /** Range dans `x`, `y` et `trait` les flocons du plan demandé qui se voient au temps t ; rend leur nombre. */
-  placer(cam: Camera, t: number, plan: 0 | 1 | 2): number {
+  /**
+   * Range dans `x`, `y` et `trait` les flocons du plan demandé qui se voient au temps t ; rend leur nombre.
+   * `part` : la part des flocons du plan (1 : tous), toujours les mêmes ; la puce graphique fait le reste (src/gpu/ville/).
+   */
+  placer(cam: Camera, t: number, plan: 0 | 1 | 2, part = 1): number {
+    if (part <= 0) return 0;
     const cote = VENT.dx * cam.rx + VENT.dy * cam.ry;
     const dos = VENT.dx * cam.fx + VENT.dy * cam.fy;
     const reglage = PLANS[plan];
@@ -116,7 +120,8 @@ export class NeigeDeLaVille {
     const milieu = VUE.largeur / 2;
     const debut = this.debuts[plan];
     let n = 0;
-    for (let k = debut; k < debut + reglage.nombre; k++) {
+    const fin = debut + Math.ceil(reglage.nombre * part);
+    for (let k = debut; k < fin; k++) {
       const f = this.flocons[k];
       const y = ((f.y + f.chute * t) % h) - MARGE;
       let x = ((((f.x + chemin + Math.sin(t * f.frequence + f.phase) * reglage.balancement) % l) + l) % l) - MARGE;
