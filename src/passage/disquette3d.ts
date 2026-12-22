@@ -78,6 +78,23 @@ export function projeter(pose: Pose, px: number, py: number, pz = 0): Point {
   return versLEcran(dansLEspace(pose, px, py, pz));
 }
 
+/** Le cadre de la disquette à l'écran. */
+export function boiteALEcran(pose: Pose): { x0: number; y0: number; x1: number; y1: number } {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const [px, py] of CONTOUR)
+    for (const pz of [0, TAILLE.t]) {
+      const [x, y] = projeter(pose, px, py, pz);
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x);
+      y1 = Math.max(y1, y);
+    }
+  return { x0, y0, x1, y1 };
+}
+
 /** La lumière vient d'en haut, un peu de face et de la gauche (le vecteur va de la surface vers la lumière). */
 const LUMIERE: Vecteur = (() => {
   const v: Vecteur = [-0.3, -0.7, -0.65];

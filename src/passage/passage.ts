@@ -12,7 +12,7 @@
 import { PAS_PAR_SECONDE } from '../config';
 import { type Halte, disquette, epreuveDe, etapeDeLaRoute } from '../jeu/progression';
 import type { Point, Trait } from '../vectoriel/moteur';
-import { A_PLAT, AU_LECTEUR, type Pose } from './disquette3d';
+import { A_PLAT, AU_LECTEUR, type Pose, projeter } from './disquette3d';
 import { type EtatDuTrace, etatDuTrace, traitsDeLEtiquette } from './etiquette';
 import { VOIX_DU_PASSAGE } from './textes';
 
@@ -241,6 +241,18 @@ export function decalageDeLaMain(e: EtatDuPassage): Point {
   return m === 'partie' ? loin : [0, 0];
 }
 
+/**
+ * La main à l'écran : la pointe du crayon sur l'étiquette de la disquette posée, un peu au-dessus quand il se lève, et sa couleur.
+ * `null` quand elle n'est pas là.
+ */
+export function placeDeLaMain(e: EtatDuPassage): { x: number; y: number; couleur: string } | null {
+  if (momentDeLaMain(e) === 'partie') return null;
+  const dessin = etatDuDessin(e);
+  const [x, y] = projeter(A_PLAT, dessin.pointe[0], dessin.pointe[1]);
+  const [dx, dy] = decalageDeLaMain(e);
+  return { x: Math.round(x + dx), y: Math.round(y + dy - (dessin.leve ? 3 : 0)), couleur: dessin.couleur };
+}
+
 /** La part de l'étiquette déjà tracée par l'enfant (0 à 1). */
 export function partDuTrace(e: EtatDuPassage): number {
   const t = tempsEnCours(e);
@@ -261,25 +273,28 @@ export function momentDeLaDisquette(e: EtatDuPassage): MomentDeLaDisquette {
 /** De combien la disquette est descendue dans la fente du lecteur, en pixels. */
 export const DESCENTE = 95;
 
+/** La pose de la disquette pendant son vol, à un pas du rituel. */
+export function poseEnVol(pas: number): Pose {
+  const u = (pas - RITUEL.envol) / (RITUEL.auLecteur - RITUEL.envol);
+  const v = lisse(u);
+  // Une courbe : elle monte d'abord, puis vient vers nous et descend sur le lecteur.
+  const haut = { x: 178, y: 30, z: 45 };
+  const b = (a: number, c: number, d: number) => (1 - v) * (1 - v) * a + 2 * (1 - v) * v * c + v * v * d;
+  return {
+    x: b(A_PLAT.x, haut.x, AU_LECTEUR.x),
+    y: b(A_PLAT.y, haut.y, AU_LECTEUR.y),
+    z: b(A_PLAT.z, haut.z, AU_LECTEUR.z),
+    tangage: -90 * (1 - elan(Math.min(1, u * 1.15))),
+    lacet: 360 * v,
+    roulis: 14 * Math.sin(u * Math.PI * 2) * (1 - u),
+  };
+}
+
 /** La pose de la disquette dans l'espace (src/passage/disquette3d.ts). */
 export function poseDeLaDisquette(e: EtatDuPassage): Pose {
   const m = momentDeLaDisquette(e);
   if (m === 'posee') return A_PLAT;
-  if (m === 'vol') {
-    const u = (e.pas - RITUEL.envol) / (RITUEL.auLecteur - RITUEL.envol);
-    const v = lisse(u);
-    // Une courbe : elle monte d'abord, puis vient vers nous et descend sur le lecteur.
-    const haut = { x: 178, y: 30, z: 45 };
-    const b = (a: number, c: number, d: number) => (1 - v) * (1 - v) * a + 2 * (1 - v) * v * c + v * v * d;
-    return {
-      x: b(A_PLAT.x, haut.x, AU_LECTEUR.x),
-      y: b(A_PLAT.y, haut.y, AU_LECTEUR.y),
-      z: b(A_PLAT.z, haut.z, AU_LECTEUR.z),
-      tangage: -90 * (1 - elan(Math.min(1, u * 1.15))),
-      lacet: 360 * v,
-      roulis: 14 * Math.sin(u * Math.PI * 2) * (1 - u),
-    };
-  }
+  if (m === 'vol') return poseEnVol(e.pas);
   if (m === 'attend') {
     const s = (e.pas - RITUEL.auLecteur) / 50;
     return { ...AU_LECTEUR, y: AU_LECTEUR.y + Math.sin(s * 2.4) * 1.5, lacet: 6 * Math.sin(s * 1.3) * Math.min(1, s) };
