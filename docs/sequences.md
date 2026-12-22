@@ -163,7 +163,7 @@ La même feuille, la même date, la même main d'enfant. Elle est adressée à s
 - Elle sort du blanc. La feuille de la bouteille, ses premiers mots. Ils pâlissent et s'effacent ; la date reste.
 - Les nouveaux mots s'écrivent lettre à lettre, en quatre arrêts. Un dessin se trace après le deuxième et le troisième : la famille main dans la main, puis la glace, lui et le chat.
 - Derrière la feuille, la nuit bleue devient un matin doré, pendant toute la lettre.
-- À la fin, les mains baissent la feuille, tout devient lumière, puis le générique. Elle dure 57 secondes ; un appui finit ce qui s'écrit, puis passe à l'arrêt suivant.
+- À la fin, les mains baissent la feuille, tout devient lumière, puis le générique. Elle dure 57 secondes ; un appui finit ce qui s'écrit, puis passe à l'arrêt suivant. Deux appuis rapides ne sautent rien ici, contrairement aux autres séquences (`sansSaut`).
 - Sous elle : la boîte à musique de l'écran titre, « O Tannenbaum », doucement.
 - **Pour le lot P4** : la fin entière (S8) reprend cet écran comme son troisième plan. Elle lance `lettre` après le plan 2, et la lettre mène au plan 4 au lieu du générique.
 - Dans le plan 3 de S8, les vieux mots s'effacent d'abord : « À qui trouvera cette bouteille » devient « Coucou Minou ».

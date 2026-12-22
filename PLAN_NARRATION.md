@@ -90,7 +90,7 @@ Ses règles :
 
 - **Les quatre règles fixes** tiennent : 456 × 256, 256 couleurs par ligne, le pas de 1/50 s, le hasard à graine.
 - **Une image absente** est remplacée par un dessin fait par code : un aplat, le nom du plan écrit dessus.
-- **Un appui** passe au plan suivant. Deux appuis vite : toute la séquence.
+- **Un appui** passe au plan suivant. Deux appuis vite : toute la séquence. Sauf la fin (S8, `sansSaut`, depuis le 22 décembre 2026) : le second appui n'y compte pas, pour ne pas perdre la seconde lettre.
 - **Clavier, manette et doigt**, par `src/input/actions.ts`.
 - **Chaque plan a sa palette** (`assets/sequences/<nom>/<plan>.palette.json`). Un test compte les couleurs par ligne.
 - **Un test par séquence** : elle se joue jusqu'au bout, aucune ligne ne dépasse 53 lettres, aucun mot interdit (sauf S8, la lettre).

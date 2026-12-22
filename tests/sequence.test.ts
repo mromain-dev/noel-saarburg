@@ -105,6 +105,42 @@ describe('le moteur de séquences', () => {
     expect(e2.fini).toBe(true);
   });
 
+  it('la fin ne se saute pas : deux appuis rapides comptent pour un seul, à chaque plan et dans la lettre', () => {
+    // Seule la fin est protégée : les autres séquences se sautent toujours.
+    expect(SEQUENCE_FIN.sansSaut).toBe(true);
+    for (const s of [SEQUENCE_ARRIVEE, RETOUR_ETANGS, RETOUR_PLAINE, RETOUR_EVASION]) expect(s.sansSaut, s.nom).toBeFalsy();
+
+    const lettre = SEQUENCE_FIN.plans.findIndex((p) => p.secondeLettre);
+    expect(lettre).toBeGreaterThan(0);
+    for (let ecart = 1; ecart <= FENETRE_DOUBLE_APPUI; ecart++) {
+      for (let rang = 0; rang < SEQUENCE_FIN.plans.length - 1; rang++) {
+        const seul = etatDeSequence(SEQUENCE_FIN);
+        const double = etatDeSequence(SEQUENCE_FIN);
+        for (const e of [seul, double]) {
+          for (let i = 0; i < GARDE_DEBUT; i++) avancer(e, false);
+          e.rang = rang;
+          e.pas = 60;
+        }
+        for (let i = 0; i <= ecart; i++) {
+          avancer(seul, i === 0);
+          avancer(double, i === 0 || i === ecart);
+        }
+        // Le second appui n'a rien changé : ni la fin de la séquence, ni un plan ou une phrase de plus.
+        expect(double.fini, `plan ${rang}, écart ${ecart}`).toBe(false);
+        expect([double.rang, double.pas], `plan ${rang}, écart ${ecart}`).toEqual([seul.rang, seul.pas]);
+      }
+    }
+
+    // Un appui isolé marche encore : il passe au plan suivant.
+    const e = etatDeSequence(SEQUENCE_FIN);
+    for (let i = 0; i < GARDE_DEBUT; i++) avancer(e, false);
+    avancer(e, true);
+    expect(e.rang).toBe(1);
+    for (let i = 0; i < FENETRE_DOUBLE_APPUI; i++) avancer(e, false);
+    avancer(e, true);
+    expect(e.rang).toBe(2);
+  });
+
   it('avance au clavier, à la manette et au doigt via src/input/actions.ts', () => {
     const memoire = memoireNeuve();
     const resClavier = jouerAvec(SEQUENCE_DEMO, (pas) => {
