@@ -2,7 +2,8 @@ import type { Rgb } from '../gfx/copper';
 import { bayer, rgb } from '../gfx/palette';
 import { emballer } from '../gfx/tampon';
 import type { Carreau } from './carreaux';
-import { GIVRE_BLANC, GIVRE_BLEU, GIVRE_CLAIR, bruit, clair, distanceAuCoin } from './givre';
+import { RAMPE_DU_GIVRE, hauteursDuGivre, rangDuGivre } from './cristaux';
+import { GIVRE_BLANC, GIVRE_CLAIR, bruit, clair, distanceAuCoin } from './givre';
 
 /**
  * Le givre d'un carreau, posé dans l'image à chaque instant : il fond, repousse aux coups de minuit, et s'illumine de couleurs qui
@@ -17,7 +18,7 @@ export const enUnMot = (c: Rgb): number => emballer(c, EN_OCTETS);
 
 const BLANC = enUnMot(rgb(GIVRE_BLANC));
 const LILAS = enUnMot(rgb(GIVRE_CLAIR));
-const BLEU = enUnMot(rgb(GIVRE_BLEU));
+const RAMPE = Int32Array.from(RAMPE_DU_GIVRE, (c) => enUnMot(c));
 /** Les couleurs qui tournent dans le givre illuminé : or, ambre, rose, rouge, turquoise, bleu pâle. */
 const ILLUMINE = Int32Array.from(['#ee9922', '#dd9944', '#aa4455', '#991133', '#33aadd', '#99bbee'], (c) => enUnMot(rgb(c)));
 
@@ -29,6 +30,8 @@ export interface InstantDuGivre {
   t: number;
   /** La force des couleurs qui tournent, de 0 à 1. */
   force: number;
+  /** Le givre qui se referme, de 0 (il laisse voir la ville) à 1 (plus un trou). */
+  epais?: number;
 }
 
 export class GivreDuCarreau {
@@ -36,11 +39,11 @@ export class GivreDuCarreau {
   /** La distance au coin (0 à 1) et le grain (0 à 1) de chaque pixel. */
   private readonly distance: Float64Array;
   private readonly grain: Float64Array;
+  /** La hauteur du givre (cristaux.ts) : entre les fougères, il est plus fin et laisse voir la ville. */
+  private readonly hauteur: Float32Array;
   /** La teinte du givre translucide, et celle de sa frange. */
   private readonly teinte: Int32Array;
   private readonly frange: Int32Array;
-  /** Illuminé, le pixel est un éclat blanc. */
-  private readonly eclat: Uint8Array;
   /** Où est le pixel sur la spirale, en tours, à l'instant zéro ; et son anneau de couleur. */
   private readonly tour: Float64Array;
   private readonly anneau: Uint8Array;
@@ -50,9 +53,9 @@ export class GivreDuCarreau {
     const n = c.w * c.h;
     this.distance = new Float64Array(n);
     this.grain = new Float64Array(n);
+    this.hauteur = hauteursDuGivre(c);
     this.teinte = new Int32Array(n);
     this.frange = new Int32Array(n);
-    this.eclat = new Uint8Array(n);
     this.tour = new Float64Array(n);
     this.anneau = new Uint8Array(n);
     for (let y = c.y, k = 0; y < c.y + c.h; y++)
@@ -61,9 +64,7 @@ export class GivreDuCarreau {
         this.distance[k] = distanceAuCoin(c, x, y);
         this.grain[k] = grain;
         this.frange[k] = clair(x, y, 0.5) ? BLANC : LILAS;
-        const v = bruit(x * 3 + 1, y * 7 + 2);
-        this.teinte[k] = v < 0.12 ? BLANC : v < 0.62 ? LILAS : BLEU;
-        this.eclat[k] = bruit(x * 7, y * 3) > 0.9 ? 1 : 0;
+        this.teinte[k] = RAMPE[rangDuGivre(this.hauteur, c.w, c.h, x - c.x, y - c.y, c.x, c.y)];
         const dx = x - (c.x + c.w / 2);
         const dy = (y - (c.y + c.h / 2)) * 0.8;
         const rayon = Math.hypot(dx, dy);
@@ -79,16 +80,18 @@ export class GivreDuCarreau {
   poser(s32: Int32Array, largeur: number, niveau: number, instant: InstantDuGivre, libres: Uint8Array | null): void {
     if (niveau <= 0) return;
     const c = this.carreau;
-    for (let j = 0; j < c.h; j++) this.poserLaLigne(s32, (c.y + j) * largeur + c.x, j, niveau, instant.t, instant.force, libres);
+    for (let j = 0; j < c.h; j++) this.poserLaLigne(s32, (c.y + j) * largeur + c.x, j, niveau, instant, libres);
   }
 
   /** Une ligne du carreau, à partir du pixel `o` de l'image. */
-  private poserLaLigne(s32: Int32Array, o: number, j: number, niveau: number, t: number, force: number, libres: Uint8Array | null): void {
-    const { distance, grain, teinte, frange, eclat, tour, anneau, carreau } = this;
+  private poserLaLigne(s32: Int32Array, o: number, j: number, niveau: number, { t, force, epais = 0 }: InstantDuGivre, libres: Uint8Array | null): void {
+    const { distance, grain, hauteur, teinte, frange, tour, anneau, carreau } = this;
     const plein = niveau >= 1;
     const seuil = 1.25 * (1 - niveau);
-    const densite = 0.35 + 0.5 * niveau;
+    const densite = 0.35 + 0.5 * niveau + epais;
     const eclaire = force * 0.95;
+    // Les fougères brillent en blanc sous les lumières ; quand elles s'éteignent, l'éclat se retire vers le bois, sans saut.
+    const eclat = 1.25 - 0.4 * force;
     const tours = t * 0.9;
     const pas = Math.floor(t * 4);
     const trame = ((carreau.y + j) & 3) << 2;
@@ -103,11 +106,11 @@ export class GivreDuCarreau {
       if (!plein && tenue - seuil < 0.07) c = frange[k];
       else {
         // Givre translucide : un pixel sur deux ou trois laisse voir la ville, davantage quand il fond.
-        if (densite + 0.3 * loin + 0.15 * (grain[k] - 0.5) <= b) continue;
+        if (densite + 0.3 * loin + 0.6 * (hauteur[k] - 0.5) <= b) continue;
         c = teinte[k];
       }
       if (force > 0) {
-        if (eclat[k] !== 0) c = BLANC;
+        if (hauteur[k] > eclat) c = BLANC;
         else if (b < eclaire) {
           // Les deux bras de la spirale : la partie après la virgule, ramenée entre 0 et 1.
           const v = tour[k] - tours;

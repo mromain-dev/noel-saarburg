@@ -12,8 +12,8 @@ Elle enchaîne quatre écrans, puis s'arrête sur l'écran titre ([ecran-titre.m
 
 Pendant le logo du studio, un appui passe à la marche. Ensuite, un appui passe l'intro : on arrive à l'écran titre. De là, JOUER lance la séquence de la bouteille ([bouteille.md](bouteille.md)). Sans un geste pendant une minute, l'intro repasse depuis le logo du studio.
 Musique : « Sapin de Saarburg » (`src/music/noel.ts`, `music/sapin-de-saarburg.mod`, voir `music/README.md`). Avant elle, le jingle du studio.
-Depuis le 29 novembre 2026, elle suit l'image plan par plan (voir « La musique », plus bas), puis tourne en boucle sous l'écran titre. **La musique mène** : la marche, la montée et la fenêtre se recalent sur son horloge (`src/ouverture/musique.ts`).
-Les cloches (une à la fonderie, douze à minuit) sont un vrai enregistrement de cloche d'église, passé en 8 bits ([Church Bell — D3](https://freesound.org/people/bassimat/sounds/857912/), par bassimat, domaine public CC0 ; `npm run bruitages`). Elles tombent sur des débuts de mesure. La musique baisse pendant qu'elles sonnent : à 0,5 pour la fonderie ; à 0,8 seulement pour minuit, où les cloches sonnent à 0,75 (les douze coups se chevauchent : plus forts, ils noyaient la musique). La cloche de la fonderie sonne si bémol, l'accord de la musique (quatre demi-tons sous ré). Le doigt sur la vitre est un bruitage calculé (`src/audio/audio.ts`).
+Depuis le 22 décembre 2026, elle est un seul air joué d'un trait, qui suit l'image sans s'arrêter (voir « La musique », plus bas), puis tourne en boucle sous l'écran titre. **La musique mène** : la marche, la montée et la fenêtre se recalent sur son horloge (`src/ouverture/musique.ts`).
+Les cloches (une à la fonderie, douze à minuit) sont un vrai enregistrement de cloche d'église, passé en 8 bits ([Church Bell — D3](https://freesound.org/people/bassimat/sounds/857912/), par bassimat, domaine public CC0 ; `npm run bruitages`). Elles tombent sur des débuts de mesure. Depuis le 22 décembre 2026, elles sonnent au loin, dans la musique (0,34 pour la fonderie, 0,36 à minuit, 0,4 pour le douzième coup), qui baisse à peine (0,95 et 0,92) : plus fortes, chacune faisait un bond de 5 à 8 dB. La cloche de la fonderie sonne si bémol, l'accord de la musique (quatre demi-tons sous ré). Le doigt sur la vitre est un bruitage calculé (`src/audio/audio.ts`).
 
 ## La fenêtre
 
@@ -39,60 +39,63 @@ Minutage : `src/ouverture/sequence.ts` ; image : `src/ouverture/rendu.ts` (sans 
 8. Au premier coup, le reflet rouvre les yeux et sourit. Le garçon et son reflet s'effacent ensemble ; l'empreinte de sa main reste dans la buée (26 à 29 s).
 9. À chaque coup, l'écran entier tremble un court instant (le douzième plus fort), et la ville ondule derrière la vitre ; les montants restent droits.
 10. Au cinquième coup, le givre repousse, des carreaux du bord vers le centre, et s'illumine : deux bras de spirale or, rose et turquoise tournent dans les cristaux. Au douzième, la vitre est pleine. L'empreinte reste nette.
-11. Les ondes se calment, les couleurs s'éteignent : givre blanc (48,75 à 51 s).
+11. Les ondes se calment, les couleurs s'éteignent, le givre se referme : une neige lisse, bordée de fougères de cristal (48,75 à 51 s).
 
 **Plan 6, le titre dans le givre (51 à 60 s)**
 
-12. Comme un doigt sur la buée, le titre s'écrit lettre par lettre en haut du grand carreau (52 à 58 s), avec un petit crissement à chaque lettre. À travers les lettres, on voit la nuit et les lumières du sapin.
+12. Un doigt écrit le titre dans la neige du grand carreau, trait par trait, d'une main d'enfant (51,3 à 58,6 s) : THIS, puis OLD, puis DREAM, l'un sous l'autre, un mot par mesure de la musique. Un petit crissement à chaque lettre.
+    - Le doigt creuse jusqu'au verre. À travers les lettres, on voit la nuit, le sapin et les fenêtres allumées.
+    - La neige poussée fait un bourrelet de chaque côté du trait, et un petit tas là où le doigt se lève.
+    - Le reste saute, tombe et s'entasse sur le bois, en bas : de la poudre, des grains, des mottes, avec leur ombre.
+    - Quelques gouttes coulent sous les lettres. À la fin, un reflet passe sur les bourrelets.
 13. À 60 s, l'écran titre prend la suite, sur la même image. Quand on le quitte, le givre recouvre les lettres et l'empreinte (61 à 63 s du minutage).
 
-Rien n'est expliqué, ni par un texte, ni par une réaction de l'adulte. Le titre est provisoire (« This Old Dream », écrit sur deux lignes : THIS OLD / DREAM) : voir les questions ouvertes de [conception.md](conception.md).
+Rien n'est expliqué, ni par un texte, ni par une réaction de l'adulte. Le titre est provisoire (« This Old Dream », écrit sur trois lignes : THIS / OLD / DREAM) : voir les questions ouvertes de [conception.md](conception.md).
 
 ## La musique
 
-« Sapin de Saarburg », quatrième version (29 novembre 2026). Le plan complet, mesure par mesure : [music/README.md](../music/README.md).
+« Sapin de Saarburg », cinquième version (22 décembre 2026) : un seul air, joué d'un trait. Le plan complet, mesure par mesure : [music/README.md](../music/README.md).
+Un tapis de harpe et de cordes ne s'arrête jamais ; l'air passe d'un instrument à l'autre en se chevauchant. Plus de silences, de timbales, ni de changement de ton.
 Une mesure dure 2,25 s. La musique commence avec la marche ; ses rendez-vous avec l'image (`RENDEZ_VOUS`, `src/ouverture/musique.ts`) :
 
 | Mesure | Temps | Image | Musique |
 | --- | --- | --- | --- |
-| 5 | 9 s | Le porteur regarde la cloche de la fonderie | La cloche sonne seule, après un silence franc ; la harpe lui répond |
-| 17 | 36 s | Il lève les yeux vers la fenêtre | « Du grünst nicht nur zur Sommerzeit », le chœur |
-| 22 | 48,2 s | L'image passe dans la pièce | Silence franc, puis une note de boîte à musique |
-| 23 | 49,5 s | Le givre commence à fondre | La boîte à musique, une octave au-dessus de la flûte |
-| 31 | 67,5 s | L'étoile filante | Une pluie de notes qui tombe |
-| 33 à 44 | 72 à 96,75 s | Les douze coups | Un coup par mesure ; l'air en grands accords ; au neuvième coup, sol majeur |
-| 45 | 99 s | Le calme | L'accord final |
+| 5 | 9 s | Le porteur regarde la cloche de la fonderie | La flûte commence l'air ; la cloche sonne dans l'accord (si bémol) |
+| 17 | 36 s | Il lève les yeux vers la fenêtre | La boîte à musique répond à la flûte |
+| 21 à 24 | 45 à 54 s | La montée, puis la pièce | La harpe grimpe ; la flûte passe l'air à la boîte à musique |
+| 27 | 58,5 s | Le garçon apparaît | La flûte rejoint la boîte à musique |
+| 31 | 67,5 s | L'étoile filante | Une gamme de boîte à musique qui dévale, sous l'air qui continue |
+| 33 à 44 | 72 à 96,75 s | Les douze coups | Un coup par mesure, au loin ; le chœur, puis la boîte à musique, puis le pont, le plus haut |
+| 45 | 99 s | Le calme, le titre s'écrit | Le dernier couplet, qui s'apaise |
 | 49 | 108 s | L'écran titre | La boucle du menu |
 
 Passer l'intro (un appui) mène à l'écran titre : la musique saute en fondu à sa boucle. Sur l'écran titre ouvert directement (`#titre`), elle commence à cette boucle.
-Pour l'écouter comme dans le jeu, avec les cloches : `npm run ecoute -- music/sapin-de-saarburg.mod --intro` (écrit `ecoute/sapin-de-saarburg-intro.mp3`).
+Pour l'écouter comme dans le jeu, avec les cloches : `npm run ecoute -- music/sapin-de-saarburg.mod --intro` (écrit `ecoute/sapin-de-saarburg-intro.mp3`) ; l'intro courte : la même commande avec `music/sapin-de-saarburg-court.mod`.
 
 ### Prompt pour Gemini (écoute suivante)
 
-Première écoute, le 29 novembre 2026 : verdict et corrections dans [composer.md](composer.md) (journal des écoutes).
-À donner avec `ecoute/sapin-de-saarburg-intro.mp3` (l'intro avec ses cloches, 1 min 52), dans la même conversation que la première écoute.
+La quatrième version a été écoutée le 29 novembre 2026 : verdict dans [composer.md](composer.md) (journal des écoutes). La cinquième est mesurée, pas encore écoutée.
+À donner avec `ecoute/sapin-de-saarburg-court-intro.mp3` (l'intro courte, celle que l'on entend au premier lancement).
 
 ```
-Tu as écouté la version précédente. Voici la suivante, corrigée d'après ton retour. Même plan, mêmes minutages.
+Voici l'introduction musicale d'un jeu en pixel art, façon Amiga : quatre voies, sons 8 bits. L'air est « O Tannenbaum », en fa majeur, à 3/4, 80 noires par minute. Une mesure dure 2,25 s.
 
-D'abord une correction : la cloche de minuit sonne ré, pas si bémol. Mesurée : ré 3, ré 4 et la 4 (une quinte à vide), plus un partiel discret vers ré dièse 5. Seule la cloche de la fonderie (0:09) sonne si bémol. À 1:28, l'accord est sol mineur puis ré majeur ; à 1:30, sol majeur : ré y est la quinte. Si tu entends encore un frottement entre 1:28 et 1:37, dis d'où il vient (cloche, cordes, flûte, chœur ?).
+L'ancienne version était un collage : trop de parties, des ruptures. La nouvelle doit s'entendre comme un seul air, joué d'un trait.
 
-Ce qui a changé :
-1. Le filtre « LED » de l'Amiga est éteint partout (il était allumé de 0:49 à la fin).
-2. La boîte à musique (0:48.8 à 0:58.5, puis 1:43) joue une octave plus haut, do 6 à si bémol 6 ; son accompagnement une octave plus bas ; les cordes plus douces dessous.
-3. L'étoile filante (1:07.5) : la pluie de notes part plus haut, sur deux voies qui se chevauchent, de plus en plus serrée (la chute accélère), de plus en plus douce.
-4. Minuit (1:12 à 1:37) : cordes baissées (C24), flûte montée (C3C, puis C40 en sol), flûte à l'octave C34, chœur C30. La musique ne baisse plus qu'à 0,8 sous les cloches, et les cloches sont un peu moins fortes.
-5. La montée : croches dès 0:40, doubles croches à 0:44, volume qui monte note à note jusqu'au silence ; timbales à partir de 0:45 en noires, croches puis doubles croches, accentuées sur les temps.
-6. Avant minuit : l'accord du vœu s'éteint vite, un temps entier de silence (1:10.5 à 1:11.25), puis la levée de la flûte seule.
-7. Avant la fonderie : le silence dure 1,1 s (0:07.9 à 0:09).
-8. La flûte : sur les notes longues, le vibrato arrive plus tard et la note retombe doucement. Les cordes respirent (volume qui baisse sur deux lignes) avant chaque changement d'accord.
+Plan :
+- 0:00 à 0:09 : le couplet, à la flûte de Pan, sur harpe et cordes.
+- 0:09 à 0:18 : le couplet encore ; une boîte à musique se glisse sous la flûte et grandit.
+- 0:18 à 0:27 : le pont, avec un chœur, le plus haut. Trois coups de cloche d'église, en ré : 0:20,25, 0:22,5 et 0:24,75.
+- 0:27 à 0:36 : le dernier couplet, qui s'apaise. À l'image, un doigt écrit le titre dans le givre.
+- à partir de 0:36 : la boucle de l'écran titre, à la boîte à musique.
 
 Limite : mono à 16 kbps : ne juge pas la stéréo ; « incertain » pour les très hauts aigus et les clics.
 
-A. Pour chaque changement : réussi, à moitié, raté, avec minutage.
-B. Les nouveaux problèmes créés (tableau : minutage, voie, ce que tu entends, gravité).
-C. Les trois corrections suivantes, en termes de tracker.
-D. En une phrase : à minuit, entend-on maintenant la musique sous les cloches, et le passage en sol majeur décolle-t-il ?
+A. Entends-tu une rupture, un trou, un à-coup ? Donne le minutage et la voie.
+B. Les passages d'un instrument à l'autre (0:09, 0:18, 0:27, 0:36) : fondus ou brusques ?
+C. Les cloches : dans la musique, trop fortes, ou trop loin ?
+D. Est-ce monotone ? Si oui, à quel moment l'oreille décroche-t-elle ?
+E. Les trois corrections suivantes, en termes de tracker.
 Pas de compliments généraux.
 ```
 
@@ -125,6 +128,8 @@ Les fenêtres faites avec Gemini (`fenetre-v2-gemini.jpg`, `fenetre-v2-vide-gemi
 ## Techniques
 
 - **Givre** : niveau par carreau, qui tient plus longtemps dans les coins, frange cristalline, givre translucide tramé (`src/ouverture/givre.ts`).
+- **La matière du givre** (`src/ouverture/cristaux.ts`, 22 décembre 2026) : une carte de hauteurs par carreau, éclairée d'en haut à gauche, sur douze teintes Amiga. Avant, chaque pixel tirait sa teinte au hasard : on voyait un écran de télévision brouillé.
+- **Le doigt** (`src/ouverture/titre.ts` pour les lettres, `src/ouverture/gravure.ts` pour ce qu'il fait au givre) : il change la carte de hauteurs, et la lumière suit. Une réserve fixe de 420 grains, des pas de 1/50 de seconde, le hasard à graine : la même seconde donne toujours la même image, même si l'écran a sauté.
 - **Cycle de couleurs** (`src/gfx/cycle.ts`) : la vieille astuce de l'Amiga. On fait tourner quelques couleurs de la palette ; l'eau coule et les lumières clignotent sans redessiner l'image. Le décor est indexé sur la palette de l'écran et redessiné à chaque image. Nos images venant de Gemini, la cascade partage ses couleurs avec la neige : chaque cycle ne touche que les pixels de sa zone, et ne prend que des couleurs de la palette.
 - **Ce qui tourne dans la fenêtre** (`src/ouverture/cycles.ts`) : l'écume claire de la cascade descend en filets (les filets bleus restent en place) ; chaque lumière du sapin change de couleur à son heure, et s'éteint parfois ; les étoiles montent du violet au blanc.
 - **Copper** (`src/gfx/copper.ts`) : une couleur de la palette change d'une ligne à l'autre. Dans la fenêtre, le bleu nuit fonce en haut des carreaux. Chaque ligne garde au plus 256 couleurs (Amiga AGA) ; les tests le vérifient ligne par ligne.

@@ -166,6 +166,15 @@ Mathieu a trouvé une page de démonstration : une neige en pixel art, sur un ca
 
 **Ce que la route ajoute** : les flocons sont placés dans l'espace, en mètres ; tout près, ils deviennent des traits, tant la voiture va vite ; ils s'allument dans les faisceaux. Derrière les roues, une gerbe de poudreuse ; sur la chaussée, les traces de pneus des autres.
 
+## Un effet qui change la matière : le doigt dans la neige
+
+Le titre de l'intro s'écrit au doigt dans le givre (`src/ouverture/gravure.ts`, 22 décembre 2026). Ce qui le rend crédible :
+
+- **Une matière, pas des pixels.** Le givre est une carte de hauteurs (`cristaux.ts`). Le doigt la creuse et la relève ; la lumière se recalcule, seulement là où il est passé.
+- **Rien ne disparaît.** La neige ôtée va quelque part : en bourrelet, en tas au bout du trait, en grains qui tombent et s'entassent.
+- **Du blanc sur du blanc ne se voit pas.** Il a fallu foncer le fond et donner une ombre d'un pixel à chaque grain.
+- **Un fond calme là où ça bouge.** Quatre matières ont été comparées, à la taille du jeu : les grandes fougères de cristal cachaient les grains. Elles restent au bord, comme un cadre.
+
 ## Ce qu'on ne reprend pas
 
 - Le service payant de Sprite Fusion (images et animations par IA) : nos images viennent de Gemini et de Canva.

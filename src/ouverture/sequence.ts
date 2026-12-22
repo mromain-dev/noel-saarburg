@@ -43,8 +43,8 @@ export const TEMPS = {
   /** Les ondes se calment, les couleurs du givre s'éteignent. */
   finDuCalme: 51,
   /** Le titre s'écrit au doigt dans le givre. */
-  titre: 52,
-  titreEcrit: 58,
+  titre: 51.3,
+  titreEcrit: 58.6,
   /** L'intro s'arrête là : l'écran titre garde cette image, et y pose son menu. */
   ecranTitre: 60,
   /** Quand on quitte l'écran titre, le givre recouvre les lettres et l'empreinte. */
@@ -179,10 +179,11 @@ export function empreinte(t: number): 'aucune' | 'buee' | 'nette' {
   return t < TEMPS.illumination ? 'buee' : 'nette';
 }
 
-/** Ce qui est déjà écrit du titre (0 à 1). */
-export function ecritureDuTitre(t: number): number {
-  return entre(t, TEMPS.titre, TEMPS.titreEcrit);
+/** L'épaisseur du givre après le douzième coup : il se referme (0 à 1), plus un trou, une page blanche pour le titre. */
+export function givreEpais(t: number): number {
+  return adoucir(entre(t, TEMPS.dernierCoup, TEMPS.finDuCalme));
 }
+
 
 /** Part du titre et de l'empreinte déjà recouverte par le givre, à la toute fin (0 à 1). */
 export function recouvrement(t: number): number {

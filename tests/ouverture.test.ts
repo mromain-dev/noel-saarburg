@@ -15,11 +15,11 @@ import {
   COUPS,
   EMPREINTE,
   FIN_DEGIVRAGE,
+  FIN_INTRO,
   FIN_SEQUENCE,
   REFLET,
   TEMPS,
   coupsSonnes,
-  ecritureDuTitre,
   empreinte,
   etoileFilante,
   fonduDEntree,
@@ -35,7 +35,9 @@ import {
 } from '../src/ouverture/sequence';
 import { fenetresDeLaVille } from '../src/ouverture/cycles';
 import { RenduDeLaFenetre, type Calque } from '../src/ouverture/rendu';
-import { pixelsDuTitre } from '../src/ouverture/titre';
+import { Gravure } from '../src/ouverture/gravure';
+import { tempsDeLaMesure, DEBUTS } from '../src/ouverture/musique';
+import { MOTS_DU_TITRE, debutsDesLettres, traitsDuTitre } from '../src/ouverture/titre';
 import garcon from '../assets/ouverture/garcon.json';
 import { LONG, maxCouleursParLigne, toutesLesCouleurs } from './couleurs';
 
@@ -352,24 +354,94 @@ describe('minuit et le titre dans le givre', () => {
   });
 
   it('écrit le titre dans le grand carreau, au-dessus de l’empreinte, puis le recouvre', () => {
-    const titre = pixelsDuTitre();
-    expect(titre.length).toBeGreaterThan(200);
-    for (const p of titre) {
-      expect(p.x).toBeGreaterThanOrEqual(CARREAU_CENTRAL.x);
-      expect(p.x).toBeLessThan(CARREAU_CENTRAL.x + CARREAU_CENTRAL.w);
-      expect(p.y).toBeLessThan(EMPREINTE.y);
-      expect(p.ordre).toBeGreaterThanOrEqual(0);
-      expect(p.ordre).toBeLessThan(1);
-    }
-    expect(ecritureDuTitre(TEMPS.titre)).toBe(0);
-    expect(ecritureDuTitre(TEMPS.titreEcrit)).toBe(1);
+    const traits = traitsDuTitre();
+    // La largeur du doigt et son bourrelet tiennent aussi dans le carreau.
+    const [xs, ys] = [0, 1].map((n) => traits.flatMap((t) => t.points.map((p) => p[n])));
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(CARREAU_CENTRAL.x + 4);
+    expect(Math.max(...xs)).toBeLessThan(CARREAU_CENTRAL.x + CARREAU_CENTRAL.w - 4);
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(CARREAU_CENTRAL.y + 4);
+    expect(Math.max(...ys)).toBeLessThan(EMPREINTE.y - 20);
     expect(recouvrement(TEMPS.regivrage)).toBe(0);
     expect(recouvrement(FIN_SEQUENCE)).toBe(1);
+  });
+
+  it('écrit d’un seul doigt : un trait après l’autre, douze lettres, chaque mot dans sa mesure', () => {
+    const traits = traitsDuTitre();
+    expect(traits[0].debut).toBe(TEMPS.titre);
+    expect(traits.at(-1)!.fin).toBeCloseTo(TEMPS.titreEcrit, 6);
+    for (let i = 1; i < traits.length; i++) expect(traits[i].debut).toBeGreaterThan(traits[i - 1].fin);
+    // Un point par pixel de chemin, ou presque : le doigt ne saute jamais.
+    for (const t of traits) for (let i = 1; i < t.points.length; i++) expect(Math.hypot(t.points[i][0] - t.points[i - 1][0], t.points[i][1] - t.points[i - 1][1])).toBeLessThan(3);
+    expect(debutsDesLettres()).toHaveLength(MOTS_DU_TITRE.map((m) => m.mot).join('').length);
+    expect(DEBUTS.fenetre + MOTS_DU_TITRE[1].debut).toBeCloseTo(tempsDeLaMesure(46), 6);
+    expect(DEBUTS.fenetre + MOTS_DU_TITRE[2].debut).toBeCloseTo(tempsDeLaMesure(47), 6);
   });
 
   it('commence par la fenêtre vue du dehors, qui laisse place à la pièce', () => {
     expect(fonduDEntree(0)).toBe(0);
     expect(fonduDEntree(TEMPS.fondu)).toBe(1);
+  });
+});
+
+describe('le doigt dans le givre (gravure.ts)', () => {
+  const NUIT = 255 << 24;
+  /** L'image du grand carreau à l'instant `t`, sur une nuit toute noire. */
+  const photo = (g: Gravure, t: number, recouvre = 0): Int32Array => {
+    const image = new Int32Array(320 * H).fill(NUIT);
+    g.aLInstant(t);
+    g.poser(image, 320, t, null, recouvre);
+    return image;
+  };
+  /** Les pixels où l'on voit la nuit, dans le carreau. */
+  const verre = (image: Int32Array): number => {
+    let n = 0;
+    for (let y = CARREAU_CENTRAL.y; y < CARREAU_CENTRAL.y + CARREAU_CENTRAL.h; y++)
+      for (let x = CARREAU_CENTRAL.x; x < CARREAU_CENTRAL.x + CARREAU_CENTRAL.w; x++) if (image[y * 320 + x] === NUIT) n++;
+    return n;
+  };
+
+  it('part d’une neige sans un trou, et la creuse jusqu’au verre, lettre après lettre', () => {
+    const g = new Gravure();
+    expect(verre(photo(g, TEMPS.finDuCalme))).toBe(0);
+    let avant = 0;
+    for (const { fin } of MOTS_DU_TITRE) {
+      const n = verre(photo(g, fin));
+      expect(n).toBeGreaterThan(avant + 200);
+      avant = n;
+    }
+  });
+
+  it('fait tomber des grains, qui s’entassent en bas, puis tout se calme', () => {
+    const g = new Gravure();
+    const bouge = (t: number) => {
+      const a = photo(g, t);
+      const b = photo(g, t + 0.1);
+      let n = 0;
+      // Sous le titre, là où le doigt ne va pas : ce qui change, ce sont les grains (et quelques éclats).
+      for (let o = 175 * 320; o < a.length; o++) if (a[o] !== b[o]) n++;
+      return n;
+    };
+    expect(bouge(TEMPS.titre - 0.2)).toBeLessThan(60);
+    expect(bouge(57.5)).toBeGreaterThan(150);
+    const [avant, apres] = [photo(g, TEMPS.titre), photo(g, FIN_INTRO)];
+    const bas = (CARREAU_CENTRAL.y + CARREAU_CENTRAL.h - 1) * 320;
+    let neige = 0;
+    for (let x = CARREAU_CENTRAL.x; x < CARREAU_CENTRAL.x + CARREAU_CENTRAL.w; x++) if (avant[bas + x] !== apres[bas + x]) neige++;
+    expect(neige).toBeGreaterThan(40);
+  });
+
+  it('donne la même image pour la même seconde : pas à pas, d’un bond, ou en revenant en arrière', () => {
+    const pasAPas = new Gravure();
+    for (let t = 50; t < 56.5; t += 0.02) pasAPas.aLInstant(t);
+    const bond = new Gravure();
+    const attendue = photo(pasAPas, 56.5);
+    expect(photo(bond, 56.5)).toEqual(attendue);
+    photo(bond, FIN_INTRO);
+    expect(photo(bond, 56.5)).toEqual(attendue);
+  });
+
+  it('se laisse recouvrir par le givre à la toute fin', () => {
+    expect(verre(photo(new Gravure(), FIN_SEQUENCE, 1))).toBe(0);
   });
 });
 

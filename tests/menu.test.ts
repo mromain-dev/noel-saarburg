@@ -6,7 +6,8 @@ import { ECRANS, premierEcran } from '../src/core/depart';
 import { EcranAnime, indexer } from '../src/gfx/cycle';
 import { cyclesDeLaFenetre, fenetresDeLaVille } from '../src/ouverture/cycles';
 import { type Calque, RenduDeLaFenetre } from '../src/ouverture/rendu';
-import { FIN_INTRO, FIN_SEQUENCE, TEMPS, ecritureDuTitre, recouvrement } from '../src/ouverture/sequence';
+import { FIN_INTRO, FIN_SEQUENCE, TEMPS, recouvrement } from '../src/ouverture/sequence';
+import { MOTS_DU_TITRE } from '../src/ouverture/titre';
 import { DUREES, QUESTION, REPONSE_SURE, deplacer, invite, largeurTexte, optionSous, optionsDuMenu, pied, reponsesALaQuestion, suiteDuChoix, tientSurUneRangee, yDeLInvite, zonesDesOptions } from '../src/menu/menu';
 import { PLAQUE, cyclesDeLEcranTitre } from '../src/menu/places';
 import { type EtatDuMenu, type LogoDuMenu, RenduDuMenu, etatDuFondu } from '../src/menu/rendu';
@@ -94,7 +95,7 @@ describe('l’ordre des écrans', () => {
   it('arrête l’intro quand le titre est écrit, avant que le givre le recouvre', () => {
     expect(FIN_INTRO).toBeGreaterThan(TEMPS.titreEcrit);
     expect(FIN_INTRO).toBeLessThan(TEMPS.regivrage);
-    expect(ecritureDuTitre(FIN_INTRO)).toBe(1);
+    expect(MOTS_DU_TITRE.at(-1)!.fin).toBe(TEMPS.titreEcrit);
     expect(recouvrement(FIN_INTRO)).toBe(0);
     expect(DUREES.sortie).toBeCloseTo(FIN_SEQUENCE - TEMPS.regivrage);
   });

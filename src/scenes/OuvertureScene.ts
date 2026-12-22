@@ -9,7 +9,7 @@ import { partir } from './partir';
 import { pollPads } from '../input/gamepad';
 import type { RenduDeLaFenetre } from '../ouverture/rendu';
 import { CLOCHES, COUPS_COURTS, DEBUTS, MESURE, MORCEAU_COURT, MORCEAU_DE_L_INTRO, tempsDeLIntro } from '../ouverture/musique';
-import { COUPS, FIN_INTRO, coupsSonnes, ecritureDuTitre, instantDuCoup } from '../ouverture/sequence';
+import { COUPS, FIN_INTRO, coupsSonnes, instantDuCoup } from '../ouverture/sequence';
 import { debutsDesLettres } from '../ouverture/titre';
 import { construireLaFenetre, laisserLaFenetre } from './fenetre';
 import { annoncerLEcran } from './preparer';
@@ -108,10 +108,9 @@ export class OuvertureScene extends Phaser.Scene {
       audio.son('cloche', c.vitesse, this.coups === COUPS ? c.dernier : c.volume);
     }
     // Un petit crissement de doigt sur la vitre à chaque lettre du titre.
-    const ecrit = ecritureDuTitre(this.t);
-    while (this.lettres < LETTRES.length && ecrit > LETTRES[this.lettres]) {
+    while (this.lettres < LETTRES.length && this.t >= LETTRES[this.lettres]) {
+      if (this.t - LETTRES[this.lettres] < 0.3) audio.doigt();
       this.lettres++;
-      if (ecrit - LETTRES[this.lettres - 1] < 0.1) audio.doigt();
     }
     // Le titre est écrit : l'écran titre garde cette image et y pose son menu.
     if (this.t >= FIN_INTRO) {

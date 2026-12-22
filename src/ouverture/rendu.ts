@@ -14,11 +14,11 @@ import { HAUTEUR_PORTEUR, TRAJET, etatDuPorteur, pixelsDuPorteur } from './porte
 import {
   EMPREINTE,
   TEMPS,
-  ecritureDuTitre,
   empreinte,
   etoileFilante,
   fonduDEntree,
   givreAuTemps,
+  givreEpais,
   illumination,
   imageDuReflet,
   ondes,
@@ -27,7 +27,7 @@ import {
   recouvrement,
   vibration,
 } from './sequence';
-import { pixelsDuTitre } from './titre';
+import { Gravure } from './gravure';
 import { vitreDuDehors } from './vitreDehors';
 
 /**
@@ -120,6 +120,7 @@ export interface PartsDeLaFenetre {
   ciel: Uint8Array;
   garcon: CalquePret;
   reflets: readonly CalquePret[];
+  gravure: Gravure;
 }
 
 /** Ces parts, faites par morceaux, un carreau ou un calque à la fois : la fenêtre se prépare pendant la montée (src/core/preparation.ts). */
@@ -145,7 +146,8 @@ export function* partsDeLaFenetre(decor: ImageIndexee, garcon: Calque, reflets: 
     yield;
     refletsPrets.push(preparer(c, (x, y) => centre.cadre[y * LARGEUR + x] === 0, opaciteDuReflet));
   }
-  return { centre, cotes, ciel, garcon: garconPret, reflets: refletsPrets };
+  yield;
+  return { centre, cotes, ciel, garcon: garconPret, reflets: refletsPrets, gravure: new Gravure() };
 }
 
 /**
@@ -161,11 +163,11 @@ export class RenduDeLaFenetre {
   readonly decalageX = Math.floor((W - LARGEUR) / 2);
   private readonly copper: Copper;
   private readonly eteinte: number;
-  /** Les pixels du titre : leur place, et le moment où le doigt les écrit (0 à 1). */
-  private readonly titre: { places: Int32Array; ordres: Float32Array };
+  /** Le doigt qui écrit le titre dans le givre du grand carreau (gravure.ts). */
+  private readonly gravure: Gravure;
   /** Les pixels de l'empreinte de la main. */
   private readonly main: Int32Array;
-  /** Les pixels où le givre n'a pas le droit d'être à cet instant : l'empreinte nette et les lettres déjà écrites. */
+  /** Les pixels où le givre n'a pas le droit d'être à cet instant : l'empreinte nette de la main. */
   private readonly libres = new Uint8Array(LARGEUR * H);
   private readonly couleurs = new Map<string, number>();
   /** Le ciel derrière la vitre : l'étoile filante n'est dessinée que là (derrière le château, derrière le sapin). */
@@ -203,8 +205,7 @@ export class RenduDeLaFenetre {
     this.copper = copperDeLaFenetre(palette);
     this.ciel = prets.ciel;
     this.eteinte = enUnMot(rgb(FENETRES_DE_LA_VILLE.eteinte));
-    const pixels = pixelsDuTitre();
-    this.titre = { places: Int32Array.from(pixels, (p) => p.y * LARGEUR + p.x), ordres: Float32Array.from(pixels, (p) => p.ordre) };
+    this.gravure = prets.gravure;
     this.main = Int32Array.from(EMPREINTE.forme.flatMap((ligne, j) => [...ligne].flatMap((k, i) => (k === 'x' ? [(EMPREINTE.y + j) * LARGEUR + EMPREINTE.x + i] : []))));
     this.garconPret = prets.garcon;
     this.refletsPrets = prets.reflets;
@@ -232,16 +233,15 @@ export class RenduDeLaFenetre {
     if (x >= 0 && x < LARGEUR && y >= 0 && y < H) this.image[y * LARGEUR + x] = mot;
   }
 
-  /** Les pixels que le givre épargne à cet instant, ou null s'il n'y en a pas : l'empreinte nette et les lettres écrites, jusqu'à ce qu'il recouvre tout à la fin. */
-  private pixelsLibres(nette: boolean, ecrit: number, recouvre: number): Uint8Array | null {
-    if (!nette && ecrit <= 0) return null;
-    const { libres, main, titre } = this;
+  /** Les pixels que le givre épargne à cet instant, ou null s'il n'y en a pas : l'empreinte nette, jusqu'à ce qu'il recouvre tout à la fin. */
+  private pixelsLibres(nette: boolean, recouvre: number): Uint8Array | null {
+    if (!nette) return null;
+    const { libres, main } = this;
     libres.fill(0);
     const liberer = (i: number) => {
       if (TRAME[(((i / LARGEUR) & 3) << 2) | (i % LARGEUR & 3)] >= recouvre) libres[i] = 1;
     };
-    if (nette) for (let k = 0; k < main.length; k++) liberer(main[k]);
-    for (let k = 0; k < titre.places.length; k++) if (titre.ordres[k] < ecrit) liberer(titre.places[k]);
+    for (let k = 0; k < main.length; k++) liberer(main[k]);
     return libres;
   }
 
@@ -313,10 +313,16 @@ export class RenduDeLaFenetre {
     }
 
     // 7. Le givre : il recule, puis repousse aux coups de minuit en s'illuminant de couleurs qui tournent.
-    // Il épargne l'empreinte nette et les lettres déjà écrites, jusqu'à ce qu'il recouvre tout à la fin.
-    const instant = { t, force: illumination(t) };
-    const libres = this.pixelsLibres(main === 'nette', ecritureDuTitre(t), recouvrement(t));
-    for (const g of this.givre) g.poser(image, LW, givreAuTemps(g.carreau.ordre, t), instant, libres);
+    // Il épargne l'empreinte nette, jusqu'à ce qu'il recouvre tout à la fin. Le calme revenu, le grand carreau est au doigt qui écrit.
+    const instant = { t, force: illumination(t), epais: givreEpais(t) };
+    const libres = this.pixelsLibres(main === 'nette', recouvrement(t));
+    const ecrit = t >= TEMPS.finDuCalme;
+    for (const g of this.givre) if (!ecrit || g.carreau !== CARREAU_CENTRAL) g.poser(image, LW, givreAuTemps(g.carreau.ordre, t), instant, libres);
+    if (ecrit) {
+      // `tDecor` : sous l'écran titre, qui garde cette image un instant, les derniers grains finissent de tomber.
+      this.gravure.aLInstant(tDecor);
+      this.gravure.poser(image, LW, tDecor, libres, recouvrement(t));
+    }
 
     // 8. Le reflet de son visage dans la vitre, seulement sur le verre. Comme un vrai reflet, le clair se reflète fort
     // (bonnet, peau) et le sombre presque pas : les yeux et la bouche apparaissent en creux.

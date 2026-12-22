@@ -2,7 +2,7 @@
 
 Décidé par QCM avec Mathieu le 28 novembre 2026. **Fabriqué en entier le même jour** : ce qui tourne dans le jeu est décrit dans [ouverture.md](ouverture.md).
 Depuis le 29 novembre 2026, l'intro ne reprend plus au studio : elle s'arrête sur l'écran titre ([ecran-titre.md](ecran-titre.md)).
-Écarts avec ce document, notés plus bas : le porteur garde sa taille (18 pixels), le titre est en haut du grand carreau, la musique reste un seul air (« Sapin de Saarburg »), arrangé plan par plan depuis le 29 novembre 2026 ([ouverture.md](ouverture.md), « La musique »).
+Écarts avec ce document, notés plus bas : le porteur garde sa taille (18 pixels), le titre est en haut du grand carreau, la musique reste un seul air (« Sapin de Saarburg »), arrangé d'un trait depuis le 22 décembre 2026 ([ouverture.md](ouverture.md), « La musique »).
 
 Vignettes animées, palette et décisions sur une page : https://claude.ai/artifact/JnYzdkdggmbg2iqvp4Pdss
 Les vignettes sont des croquis : le décor de l'ouverture actuelle, recoloré, et le reste dessiné par code.
@@ -117,7 +117,7 @@ Les coups tombent sur les temps forts de la musique ; c'est elle qui fixe l'éca
 
 ### 6. Le titre dans le givre (1:48, 12 s)
 
-- **1:49 à 1:56.** Comme un doigt sur la buée, le titre s'écrit lettre par lettre, dans le grand carreau du centre, au-dessus de l'empreinte. Un petit son de doigt sur la vitre à chaque trait (fabriqué par calcul).
+- **1:39 à 1:47** (minutage du jeu). Un doigt écrit le titre dans la neige du grand carreau du centre, au-dessus de l'empreinte : la neige se creuse, fait des bourrelets, saute en grains et tombe sur le bois (depuis le 22 décembre 2026, [ouverture.md](ouverture.md)). Un petit son de doigt sur la vitre à chaque trait (fabriqué par calcul).
   À travers les lettres, on voit la nuit : le sapin clignote et la cascade coule encore.
 - **1:56 à 2:00.** Le givre recouvre les lettres, puis l'empreinte. Noir. L'intro reprend au studio.
 
