@@ -109,8 +109,15 @@ fn epaisseur(p: vec3f, v: f32, permise: f32) -> f32 {
   let h = epaisseur(b, t.x, t.y);
   let hx = epaisseur(b + vec3f(.04, 0., 0.), t.x, t.y) - h;
   let hz = epaisseur(b + vec3f(0., 0., .03), min(abs(t.x) + .12, 1.), t.y) - h;
-  let m = poser(i, vec3f(p + normalize(n + vec2f(0., .9)) * h - n * .004, z));
-  return N(projeter(m), m, normalize(vec3f(n.x * .7 - hx * 14., n.y * .6 + .25, -hz * 14. * sign(t.x + .001) + t.x * .5)), h);
+  var q = h;
+  var pied = .004;
+//[pixel
+  // Devant et derrière, la neige déborde d'un pixel sur le métal : sinon le contour se voit par la fente.
+  q = epaisseur(b, 0., t.y);
+  pied += min(q, .035) * step(.99, abs(t.x));
+//]
+  let m = poser(i, vec3f(p + normalize(n + vec2f(0., .9)) * h - n * pied, z));
+  return N(projeter(m), m, normalize(vec3f(n.x * .7 - hx * 14., n.y * .6 + .25, -hz * 14. * sign(t.x + .001) + t.x * .5)), q);
 }
 @fragment fn fsNeige(i: N) -> @location(0) vec4f {
   if (i.q < .004) { discard; }

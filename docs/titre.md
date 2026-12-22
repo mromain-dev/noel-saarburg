@@ -89,7 +89,12 @@ npm run images -- assets/sources/studio-nebuleuse-canva.jpg assets/titre/nebuleu
 ## Dans le jeu
 
 Depuis le 22 décembre 2026 (Mathieu), This Old Dream s'ouvre sur la version en gros pixels, calculée en 3D ([titre-3d.md](titre-3d.md)).
-Le reste ne change pas : le même jingle arrangé pour Noël, les mêmes coups de barrière, le même « PRÉSENTE » lettre par lettre, le même effacement, et un appui passe à la suite.
+Le reste ne change pas : le même jingle arrangé pour Noël, les mêmes coups de barrière, le même « PRÉSENTE » lettre par lettre, le même effacement.
+
+**Elle dure jusqu'à un appui** (Mathieu, 22 décembre 2026). Le logo tourne sous la neige, sur le thème entier, qui boucle.
+Trois secondes après la fin du jingle, « APPUIE POUR CONTINUER » prend la place de « PRÉSENTE ».
+Un appui efface le logo et sa musique en neuf dixièmes de seconde ; avant que le logo soit complet, ou au second appui, on passe tout de suite.
+« REVOIR L'INTRO » joue le rappel de Noël, puis le thème reprend. La séquence peinte, elle, passe toujours la main à la fin du jingle.
 
 **La séquence peinte reste en secours.** Elle joue d'elle-même, au même minutage, quand :
 

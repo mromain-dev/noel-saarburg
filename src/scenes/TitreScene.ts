@@ -8,9 +8,10 @@ import { PasFixe } from '../core/pasFixe';
 import { partir } from './partir';
 import { annoncerLEcran } from './preparer';
 import { indexer } from '../gfx/cycle';
+import { glyphPixels } from '../gfx/glyphs';
 import { pollPads } from '../input/gamepad';
 import { tempsDImpact } from '../titre/lettres';
-import { IMPACTS, LIGNES_DU_JINGLE, tempsDeLaLigne } from '../titre/minutage';
+import { ECLAT, IMPACTS, LIGNES_DU_JINGLE, tempsDeLaLigne } from '../titre/minutage';
 import { PRESENTE } from '../titre/neige';
 import { DEBUT_DE_LA_NEIGE, NeigeQuiTient, pixelsDePresente } from '../titre/neige';
 import { type TitreEnPixels, titreEnPixels } from '../titre3d/dansLeJeu';
@@ -43,6 +44,18 @@ const PRESENTE_PLUS_BAS = 15;
 const PATIENCE = 3;
 /** Quand elle arrive pendant l'attente, elle apparaît par-dessus les étoiles en ce temps. */
 const APPARITION = 0.8;
+/** La séquence en pixels attend un appui : ce temps après la fin du jingle, l'invite prend la place de « PRÉSENTE ». */
+const AVANT_L_INVITE = 3;
+const INVITE_A_CONTINUER = 'APPUIE POUR CONTINUER';
+/** Dans le thème entier, le motif qui suit la fanfare : l'image y passe quand le rappel de Noël se termine. */
+const APRES_LA_FANFARE = 2;
+
+/** L'invite à continuer, à la place de « PRÉSENTE » : elle respire doucement, comme une veilleuse. */
+function pixelsDeLInvite(t: number): { x: number; y: number; presence: number }[] {
+  const x0 = Math.round((W - INVITE_A_CONTINUER.length * 6) / 2);
+  const presence = 0.6 + 0.4 * Math.sin(t * 2.2);
+  return [...INVITE_A_CONTINUER].flatMap((ch, i) => glyphPixels(ch).map(([gx, gy]) => ({ x: x0 + i * 6 + gx, y: PRESENTE.y + gy - 3, presence })));
+}
 
 /**
  * La séquence titre du studio (docs/titre.md) : le logo « Infinite Mega Stars » arrive lettre à lettre du fond
@@ -56,6 +69,7 @@ const APPARITION = 0.8;
  * l'image peinte de src/titre/ (testé).
  *
  * Dans un jeu, on lui donne l'écran qui suit (`suite`) : la séquence joue le jingle, s'efface à sa fin et passe la main.
+ * Celle en gros pixels ne finit pas d'elle-même : le logo tourne sous la neige, sur le thème entier, jusqu'à un appui.
  * Si le son est déjà débloqué (l'intro qui repasse), elle part toute seule ; sinon, au premier appui, comme sur la page.
  * Une fois partie, un appui passe tout de suite à la suite.
  *
@@ -97,6 +111,9 @@ export class TitreScene extends Phaser.Scene {
   private devant!: Phaser.GameObjects.Image;
   private depuis = 0;
   private carreau!: HTMLCanvasElement;
+  /** La séquence attend un appui pour passer à la suite (`fin` est alors posée par lui) ; la fin de son jingle, en secondes. */
+  private tenue = false;
+  private finDuJingle = 0;
 
   constructor() {
     super('titre');
@@ -106,6 +123,8 @@ export class TitreScene extends Phaser.Scene {
     this.suite = data?.suite ?? null;
     this.jingle = data?.jingle ?? JINGLE_DU_TITRE;
     this.fin = tempsDeLaLigne(data?.lignes ?? LIGNES_DU_JINGLE);
+    this.finDuJingle = this.fin;
+    this.tenue = false;
     this.presente = data?.presente ?? PRESENTE.ligne;
   }
 
@@ -177,8 +196,12 @@ export class TitreScene extends Phaser.Scene {
   /** Un appui : sur la page à part, il lance ou relance la séquence ; dans un jeu, il passe à la suite. */
   private appui(): void {
     if (this.horloge.arretee) return;
-    if (this.suite && !this.attente) partir(this, this.horloge, this.suite);
-    else this.lancer();
+    if (!this.suite || this.attente) this.lancer();
+    else if (this.tenue && this.fin === Infinity && this.t >= tempsDeLaLigne(ECLAT)) {
+      // Le logo est complet : il s'efface avec sa musique, puis la suite. Un second appui n'attend pas.
+      this.fin = this.t + EFFACEMENT;
+      musique.arreter(EFFACEMENT);
+    } else partir(this, this.horloge, this.suite);
   }
 
   /** On sait enfin quelle image jouera. Un appui déjà venu lance la séquence. */
@@ -210,7 +233,13 @@ export class TitreScene extends Phaser.Scene {
     this.impactsJoues = 0;
     // Les bruitages enregistrés (les cloches) se chargent pendant le logo : ils seront prêts pour la fonderie et minuit.
     if (this.suite) audio.precharger();
-    musique.jouer(this.suite ? this.jingle : MORCEAU_DU_TITRE, 0.02, true);
+    if (this.suite && this.enPixels) {
+      this.tenue = true;
+      this.fin = Infinity;
+    }
+    // Le jingle seul finit par un silence. Quand le logo reste, le thème entier : la même fanfare, puis la suite, en boucle.
+    const entier = !this.suite || (this.tenue && this.jingle === JINGLE_DU_TITRE);
+    musique.jouer(entier ? MORCEAU_DU_TITRE : this.jingle, 0.02, true);
   }
 
   /** Pour les essais : va au temps t de la séquence. */
@@ -251,6 +280,8 @@ export class TitreScene extends Phaser.Scene {
     // La musique mène : si son horloge s'écarte, l'image la rejoint.
     const position = musique.position();
     if (position !== null && Math.abs(position - this.t) > 0.06) this.t = position;
+    // Après le rappel de Noël, le thème du studio reprend là où la fanfare l'avait laissé.
+    if (this.tenue && this.fin === Infinity && this.t >= this.finDuJingle && musique.courant === this.jingle) musique.enchainer(MORCEAU_DU_TITRE, 0.3, APRES_LA_FANFARE, this.t);
     if (this.t >= DEBUT_DE_LA_NEIGE && !this.enPixels) this.neiger();
     // Le bruit de chaque choc sur la barrière. Si l'image a sauté loin en avant (onglet caché), les chocs passés ne sonnent plus.
     while (this.impactsJoues < IMPACTS.length && this.t >= tempsDImpact(this.impactsJoues)) {
@@ -299,7 +330,8 @@ export class TitreScene extends Phaser.Scene {
     ctx.globalAlpha = 1;
     ctx.drawImage(titre.image, 0, 0);
     if (!this.attente) {
-      const mot = pixelsDePresente(t, this.presente);
+      const invite = this.tenue && t > this.finDuJingle + AVANT_L_INVITE;
+      const mot = invite ? pixelsDeLInvite(t) : pixelsDePresente(t, this.presente);
       // L'ombre d'un pixel d'abord, puis les lettres.
       for (const [teinte, d] of [['#02030c', 1], ['#eeeeff', 0]] as const) {
         ctx.fillStyle = teinte;
