@@ -132,6 +132,10 @@ Il passe d'abord au loin, derrière les lettres, de gauche à droite. Il vire ho
 Cinq rennes galopent, le premier a le nez rouge. Le père Noël fait signe. Une poudre d'or tombe derrière eux, et leur lanterne dore le chrome.
 Tant que le logo reste à l'écran, il repasse toutes les vingt-quatre secondes, une fois sur deux dans l'autre sens.
 
+**Les grelots** (Mathieu, 23 décembre 2026). Les rennes galopent en mesure, une foulée par temps de la musique, et leurs grelots sonnent sur ce galop.
+On les entend à peine au loin. Ils se rapprochent avec le traîneau, passent d'un côté à l'autre, puis s'éloignent un peu après lui.
+Le son est calculé : huit petites cloches par secousse, haut perchées, au-dessus de la musique. Pour les écouter : `npm run ecoute -- music/infinite-mega-stars.mod 45 --grelots`.
+
 Sans WebGPU, le même traîneau passe dans la séquence peinte, en polygones, dans la limite des 256 couleurs par ligne.
 Les pages à part (`titre.html`, `titre-3d.html`, `titre-pixel.html`) gardent le logo seul : elles n'appartiennent à aucun jeu, et les deux dernières tiennent en 100 ko.
 
@@ -141,6 +145,8 @@ Les pages à part (`titre.html`, `titre-3d.html`, `titre-pixel.html`) gardent le
 - `src/titre3d/formes.ts` : l'atelier où se montent les modèles (faces, tubes, boules, boîtes). Dans un modèle, l'avant est +x, le haut +y.
 - Le plateau est une liste de taille fixe : des formes posées par leur matrice, des points et des traits de lumière. Une forme de trop ne se pose pas.
 - Deux dessins lisent les mêmes nombres : `DecorPuce` (la puce graphique, `decor.wgsl`) et `Polygones` (la séquence peinte ; une teinte par face, cinq paliers par matière).
+- Les bruits du décor : la fonction `bruits(debut, fin)` dit quand ils sonnent, leur force et leur côté. `TitreScene` les pose 0,12 s d'avance sur l'horloge de la musique : ils tombent juste, même si l'image traîne.
+- Les grelots : quand et où dans `src/titre3d/traineau.ts` (`grelots`), le son dans `src/audio/grelots.ts`. Mesuré : tout près, au niveau des aigus de la musique ; au loin, 11 dB dessous ; crête du mélange à 1,00. Pas encore écouté par une oreille humaine. Le volume se règle par `VOLUME_DES_GRELOTS`.
 - `neige: false` retire la neige ; `recul` éloigne la caméra une fois le logo complet, pour laisser voir le fond.
 - Rien ne traverse les lettres : un test suit chaque point de l'attelage.
 - Coût mesuré ici : 0,6 ms par image pour les places ; 3,5 ms de plus pour les polygones de la séquence peinte.

@@ -34,6 +34,20 @@ export interface DecorDuJeu {
   readonly traits: number;
   /** Pose tout sur le plateau, au temps `t` de la musique (moins de 0 : avant l'appui). */
   placer(plateau: Plateau, t: number): void;
+  /** Les bruits du décor entre deux instants (le second exclu), au temps de la musique. L'écran leur donne leur son. */
+  readonly bruits?: (debut: number, fin: number) => readonly BruitDuDecor[];
+}
+
+/** Un bruit du décor. */
+export interface BruitDuDecor {
+  /** Quand il sonne, en secondes de musique, et son rang : deux de suite ne sonnent pas pareil. */
+  readonly t: number;
+  readonly rang: number;
+  /** Sa force (0 à 1), et sa clarté : 1 tout près, vers 0 au loin, où l'air mange les aigus. */
+  readonly force: number;
+  readonly clarte: number;
+  /** De quel côté il vient : -1 à gauche, 1 à droite. */
+  readonly cote: number;
 }
 
 /** Les nombres d'une forme posée (sa matrice, puis son voile de lointain), et d'une lumière. */

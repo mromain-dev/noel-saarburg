@@ -51,6 +51,9 @@ const INVITE_A_CONTINUER = 'APPUIE POUR CONTINUER';
 /** Dans le thème entier, le motif qui suit la fanfare : l'image y passe quand le rappel de Noël se termine. */
 const APRES_LA_FANFARE = 2;
 
+/** Les bruits du décor se posent ce temps d'avance, en secondes : ils tombent sur la musique, pas sur l'image. */
+const AVANCE_DES_BRUITS = 0.12;
+
 /** L'invite à continuer, à la place de « PRÉSENTE » : elle respire doucement, comme une veilleuse. */
 function pixelsDeLInvite(t: number): { x: number; y: number; presence: number }[] {
   const x0 = Math.round((W - INVITE_A_CONTINUER.length * 6) / 2);
@@ -87,6 +90,8 @@ export class TitreScene extends Phaser.Scene {
   attente = true;
   private tAttente = 0;
   private impactsJoues = 0;
+  /** Les bruits du décor sont posés jusqu'à cet instant de la musique. */
+  private bruitsPoses = 0;
   private padAvant = true;
   /** L'écran qui suit, dans un jeu ; null sur la page à part, où la séquence tourne sans fin. */
   private suite: string | null = null;
@@ -232,8 +237,12 @@ export class TitreScene extends Phaser.Scene {
     this.t = 0;
     this.neige = null;
     this.impactsJoues = 0;
+    this.bruitsPoses = 0;
     // Les bruitages enregistrés (les cloches) se chargent pendant le logo : ils seront prêts pour la fonderie et minuit.
-    if (this.suite) audio.precharger();
+    if (this.suite) {
+      audio.precharger();
+      if (DECOR.bruits) audio.preparerLesGrelots();
+    }
     if (this.suite && this.enPixels) {
       this.tenue = true;
       this.fin = Infinity;
@@ -252,6 +261,20 @@ export class TitreScene extends Phaser.Scene {
     // La neige tombée jusque-là.
     this.neige = null;
     for (let u = DEBUT_DE_LA_NEIGE; u < t; u += PAS) this.neiger();
+  }
+
+  /** Les bruits du décor (les grelots du traîneau), posés un peu d'avance sur l'horloge de la musique. */
+  private sonnerLeDecor(): void {
+    if (!this.suite || !DECOR.bruits) return;
+    const maintenant = musique.position() ?? this.t;
+    // L'image a sauté (onglet caché, essai) : on reprend d'ici, sans rattraper ce qui est passé.
+    if (Math.abs(this.bruitsPoses - AVANCE_DES_BRUITS - maintenant) > 0.3) this.bruitsPoses = maintenant;
+    const jusqua = maintenant + AVANCE_DES_BRUITS;
+    if (jusqua <= this.bruitsPoses) return;
+    // Pendant l'effacement de la fin, ils s'éteignent avec la musique.
+    const reste = Math.min(1, Math.max(0, (this.fin - this.t) / EFFACEMENT));
+    for (const b of DECOR.bruits(this.bruitsPoses, jusqua)) audio.grelots(b.rang, b.force * reste, b.clarte, b.cote, b.t - maintenant);
+    this.bruitsPoses = jusqua;
   }
 
   private neiger(): void {
@@ -289,6 +312,7 @@ export class TitreScene extends Phaser.Scene {
       if (this.t - tempsDImpact(this.impactsJoues) <= 0.5) audio.barriere(this.impactsJoues === IMPACTS.length - 1 ? 1 : this.impactsJoues >= 8 ? 0.35 : 0.5);
       this.impactsJoues++;
     }
+    this.sonnerLeDecor();
     if (this.suite && this.t >= this.fin) partir(this, this.horloge, this.suite);
   }
 

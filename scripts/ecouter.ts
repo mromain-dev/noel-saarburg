@@ -8,6 +8,8 @@
 //   un corbeau plonge, le danger prend le relais en fondu ; le dernier danger passé, la nuit revient ; écrit ecoute/<nom>-bascule.mp3.
 //   npm run ecoute -- music/evasion-vol.mod --vol : le vol entier (230 s), et dans le ciel quatre loopings, le bruitage
 //   (assets/bruitages/looping.wav) à son volume du jeu (src/evasion/musique.ts) ; écrit ecoute/<nom>-loopings.mp3.
+//   npm run ecoute -- music/infinite-mega-stars.mod 45 --grelots : le logo du studio avec les grelots du traîneau, à leur place et
+//   à leur volume du jeu (src/titre3d/traineau.ts, src/audio/grelots.ts), en 44 100 Hz ; écrit ecoute/<nom>-grelots.mp3.
 // Écrit ecoute/<nom>.wav (stéréo, 22 050 Hz) et, si ffmpeg est là, ecoute/<nom>.mp3 : le fichier à faire écouter à Gemini.
 // Affiche, par tranche de temps (par défaut un motif de 64 lignes à 105 BPM), le niveau, la crête
 // et la part de l'énergie par bande de fréquences, à comparer aux musiques de Shadow of the Beast :
@@ -26,6 +28,7 @@ import { DUREE as DUREE_DU_VOL, LOOPING } from '../src/evasion/musique.ts';
 const intro = process.argv.includes('--intro');
 const bascule = process.argv.includes('--bascule');
 const vol = process.argv.includes('--vol');
+const grelots = process.argv.includes('--grelots');
 /** Les loopings du ciel (190 à 230 s), en secondes : sous la boîte à musique, sous la flûte, à la fin de l'air, dans le presque rien. */
 const LOOPINGS = [196, 208, 216.5, 224];
 /**
@@ -39,7 +42,7 @@ if (!chemin) {
   console.error('Usage : npm run ecoute -- music/x.mod [secondes] [tranche en secondes]');
   process.exit(1);
 }
-const sr = 22050;
+const sr = grelots ? 44100 : 22050;
 const courte = basename(chemin) === MORCEAU_COURT;
 const secondes = Number(secondesTexte ?? (intro ? (courte ? (MESURES_COURTES + 16) * MESURE : 4 + 48 * MESURE) : bascule ? RETOUR_DE_LA_NUIT + BASCULE.apres : vol ? DUREE_DU_VOL : 150));
 const tranche = Math.round(Number(trancheTexte ?? (intro ? 4 * MESURE : bascule ? 4 : (64 * 15) / 105)) * sr);
@@ -148,6 +151,53 @@ if (vol) {
   console.log(`Avec ${LOOPINGS.filter((t) => t < secondes).length} loopings dans le ciel (${LOOPINGS.join(' s, ')} s), au volume du jeu (${LOOPING.volume}).`);
 }
 
+if (grelots) {
+  // Ces fichiers sont écrits pour Vite : c'est lui qui les ouvre.
+  const { createServer } = await import('vite');
+  const vite = await createServer({ server: { middlewareMode: true, ws: false, watch: null }, appType: 'custom', logLevel: 'error' });
+  const { LE_TRAINEAU } = (await vite.ssrLoadModule('/src/titre3d/traineau.ts')) as typeof import('../src/titre3d/traineau.ts');
+  const son = (await vite.ssrLoadModule('/src/audio/grelots.ts')) as typeof import('../src/audio/grelots.ts');
+  await vite.close();
+  const secousses = Array.from({ length: son.SECOUSSES }, (_, k) => son.secousse(k));
+  const bruits = LE_TRAINEAU.bruits!(0, secondes);
+  const seuls = new Float32Array(n);
+  for (const b of bruits) {
+    const s = secousses[b.rang % son.SECOUSSES];
+    const pas = ((1 + 0.02 * ((b.rang % 3) - 1)) * son.FREQUENCE_DES_GRELOTS) / sr;
+    // Le filtre du navigateur : un passe-bas du second ordre.
+    const w = (2 * Math.PI * son.coupureDesGrelots(b.clarte)) / sr;
+    const alpha = Math.sin(w) / (2 * 10 ** (1 / 20));
+    const c = Math.cos(w);
+    let [x1, x2, y1, y2] = [0, 0, 0, 0];
+    const angle = ((b.cote + 1) * Math.PI) / 4;
+    for (let k = 0, i = Math.round(b.t * sr); i < n; k++, i++) {
+      const j = Math.floor(k * pas);
+      if (j + 1 >= s.length) break;
+      const x = s[j] + (s[j + 1] - s[j]) * (k * pas - j);
+      const y = (((1 - c) / 2) * (x + 2 * x1 + x2) + 2 * c * y1 - (1 - alpha) * y2) / (1 + alpha);
+      [x2, x1, y2, y1] = [x1, x, y1, y];
+      const v = y * b.force * (son.VOLUME_DES_GRELOTS / 0.9);
+      gauche[i] += v * Math.cos(angle);
+      droite[i] += v * Math.sin(angle);
+      seuls[i] += v;
+    }
+  }
+  // Leur place dans le mélange : à chaque seconde du premier passage, leur niveau face aux aigus de la musique (au-dessus de 3 kHz).
+  console.log('Les grelots, et les aigus du mélange (au-dessus de 3 kHz) :');
+  const aigus = (x: Float32Array, de: number, a: number) => {
+    const f = 1 - Math.exp((-2 * Math.PI * 3000) / sr);
+    let [bas, e] = [0, 0];
+    for (let i = de; i < a; i++) {
+      bas += f * (x[i] - bas);
+      e += (x[i] - bas) ** 2;
+    }
+    return (10 * Math.log10(e / (a - de) + 1e-12)).toFixed(1).padStart(6);
+  };
+  const milieu = Float32Array.from(gauche, (g, i) => (g + droite[i]) / 2);
+  const musiqueSeule = Float32Array.from(milieu, (m, i) => m - seuls[i] * 0.7);
+  for (let t = Math.floor(bruits[0].t); t < bruits[0].t + 9; t++) console.log(`  ${String(t).padStart(3)} s  grelots ${aigus(seuls, t * sr, (t + 1) * sr)} dB, musique ${aigus(musiqueSeule, t * sr, (t + 1) * sr)} dB`);
+}
+
 // Les bandes : passe-bas du second ordre en cascade, comme le test des graves.
 const mono = new Float32Array(n);
 for (let i = 0; i < n; i++) mono[i] = (gauche[i] + droite[i]) / 2;
@@ -197,7 +247,7 @@ else if (creteMax > 1) console.log(`Attention : crête à ${creteMax.toFixed(2)}
 
 // Le fichier à écouter, ramené à 0,95 de crête.
 mkdirSync('ecoute', { recursive: true });
-const nom = basename(chemin).replace(/\.mod$/, '') + (intro ? '-intro' : bascule ? '-bascule' : vol ? '-loopings' : '');
+const nom = basename(chemin).replace(/\.mod$/, '') + (intro ? '-intro' : bascule ? '-bascule' : vol ? '-loopings' : grelots ? '-grelots' : '');
 const wav = Buffer.alloc(44 + n * 4);
 wav.write('RIFF', 0);
 wav.writeUInt32LE(36 + n * 4, 4);

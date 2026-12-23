@@ -1,5 +1,6 @@
 import cloche from '../../assets/bruitages/cloche.wav';
 import looping from '../../assets/bruitages/looping.wav';
+import { FREQUENCE_DES_GRELOTS, SECOUSSES, VOLUME_DES_GRELOTS, coupureDesGrelots, secousse } from './grelots';
 
 /**
  * Les bruitages enregistrés, en 8 bits comme à l'époque : la cloche, un vrai son libre de droits
@@ -175,6 +176,49 @@ class Audio {
     g.gain.value = volume;
     source.connect(g).connect(s.out);
     source.start();
+  }
+
+  /** Les secousses de grelots, calculées une fois pour cette sortie. */
+  private secousses: AudioBuffer[] = [];
+
+  /** Calcule les grelots d'avance, pour qu'ils sonnent à l'heure. Sans effet s'ils sont déjà là. */
+  preparerLesGrelots(): void {
+    const s = this.sortie;
+    if (!s || this.secousses.length) return;
+    this.secousses = Array.from({ length: SECOUSSES }, (_, k) => {
+      const son = secousse(k);
+      const tampon = s.ctx.createBuffer(1, son.length, FREQUENCE_DES_GRELOTS);
+      tampon.copyToChannel(son, 0);
+      return tampon;
+    });
+  }
+
+  /**
+   * Une secousse de grelots, dans `delai` secondes (la musique ne les attend pas : on les pose un peu d'avance).
+   * `force` et `clarte` de 0 à 1 (au loin, sourd), `cote` de -1 (à gauche) à 1 (à droite), `rang` choisit laquelle des quatre.
+   */
+  grelots(rang: number, force: number, clarte: number, cote: number, delai = 0): void {
+    const s = this.sortie;
+    if (!s || force < 0.01) return;
+    this.preparerLesGrelots();
+    const { ctx, out } = s;
+    const source = ctx.createBufferSource();
+    source.buffer = this.secousses[rang % SECOUSSES];
+    // Un rien plus haut ou plus bas, d'une secousse à l'autre.
+    source.playbackRate.value = 1 + 0.02 * ((rang % 3) - 1);
+    const filtre = ctx.createBiquadFilter();
+    filtre.type = 'lowpass';
+    filtre.frequency.value = coupureDesGrelots(clarte);
+    const g = ctx.createGain();
+    g.gain.value = VOLUME_DES_GRELOTS * force;
+    source.connect(filtre).connect(g);
+    // Un vieux navigateur peut ne pas savoir placer un son à gauche ou à droite : il sonne alors au milieu.
+    const place = ctx.createStereoPanner?.();
+    if (place) {
+      place.pan.value = cote;
+      g.connect(place).connect(out);
+    } else g.connect(out);
+    source.start(ctx.currentTime + Math.max(0, delai));
   }
 
   /** Un doigt qui frotte la vitre givrée : un petit crissement aigu qui glisse, très court. */

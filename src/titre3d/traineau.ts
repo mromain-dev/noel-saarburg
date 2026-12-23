@@ -1,5 +1,6 @@
 import { T_ECLAT, borner, lisser } from './choregraphie';
-import { Chemin, type DecorDuJeu, type Matiere, type Matrice, type Plateau, articuler, composer, hasardDe, lieuDe, matiere, poserVers } from './decor';
+import { LIGNE, TEMPO } from '../titre/minutage';
+import { type BruitDuDecor, Chemin, type DecorDuJeu, type Matiere, type Matrice, type Plateau, articuler, composer, hasardDe, lieuDe, matiere, poserVers } from './decor';
 import { Atelier, type Forme, type V3, moins, plus } from './formes';
 
 /**
@@ -149,7 +150,8 @@ const RANGS = [2.3, 3.95, 5.6] as const;
 /** Chaque renne : son rang, son côté, le retard de son galop. */
 const RENNES: readonly (readonly [rang: number, cote: number, retard: number])[] = [[0, -0.36, 0], [0, 0.36, 0.45], [1, -0.36, 0.25], [1, 0.36, 0.7], [2, 0, 0.1]];
 const PATTES: readonly (readonly [x: number, z: number, retard: number])[] = [[0.42, -0.12, 0], [0.42, 0.12, 0.12], [-0.45, -0.12, 0.52], [-0.45, 0.12, 0.64]];
-const GALOPS_PAR_SECONDE = 1.9;
+/** Ils galopent en mesure : une foulée par temps de la musique. Les grelots sonnent dessus. */
+const GALOPS_PAR_SECONDE = TEMPO / 60;
 
 /**
  * Le chemin d'un passage, en secondes : de gauche à droite au loin, derrière le logo ; un virage hors de l'écran ;
@@ -280,6 +282,32 @@ function placer(plateau: Plateau, t: number): void {
   }
 }
 
+/** Les grelots sur un temps, comme un galop : la ligne de partition, et sa force. */
+const SECOUSSES: readonly (readonly [ligne: number, force: number])[] = [[0, 1], [2, 0.6], [3, 0.35]];
+/** La caméra, au milieu devant le logo ; à cette distance ou plus près, les grelots sont au plus fort. */
+const OREILLE: V3 = [0, 0, 6.6];
+const TOUT_PRES = 4;
+
+/** Les grelots des rennes entre deux instants : ils tintent au loin, se rapprochent, passent, et s'en vont avec l'attelage. */
+export function grelots(debut: number, fin: number): BruitDuDecor[] {
+  const liste: BruitDuDecor[] = [];
+  const TEMPS = 4 * LIGNE;
+  for (let k = Math.max(0, Math.floor(debut / TEMPS)); k * TEMPS < fin; k++) {
+    SECOUSSES.forEach(([ligne, force], i) => {
+      const t = (k * 4 + ligne) * LIGNE;
+      const passage = t >= debut && t < fin ? passageA(t) : null;
+      if (!passage) return;
+      const { u, miroir } = passage;
+      const [x, y, z] = PASSAGE.aLaDistance(PASSAGE.distance(u) + RANGS[1] * ECHELLE);
+      const pres = Math.min(1, TOUT_PRES / Math.hypot(x - OREILLE[0], y - OREILLE[1], z - OREILLE[2]));
+      // Il sort de l'image : on l'entend encore un peu s'éloigner.
+      const parti = 1 - lisser(PASSAGE.duree, PASSAGE.duree + VIE_DE_LA_POUDRE, u);
+      liste.push({ t, rang: k * SECOUSSES.length + i, force: force * pres ** 0.6 * parti * lisser(-0.2, 0.8, u), clarte: pres, cote: borner((x * miroir) / 7, -0.8, 0.8) });
+    });
+  }
+  return liste;
+}
+
 /** L'angle du bras levé : une salve de trois saluts, une pause. */
 const salut = (t: number) => 0.5 + 0.42 * Math.sin(t * 8.5) * lisser(0.15, 0.4, Math.abs(((t * 0.42) % 1) - 0.5) * 2);
 
@@ -299,4 +327,5 @@ export const LE_TRAINEAU: DecorDuJeu = {
   points: POUDRE + 8,
   traits: 0,
   placer,
+  bruits: grelots,
 };

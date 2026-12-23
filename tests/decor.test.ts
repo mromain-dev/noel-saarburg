@@ -1,16 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
+import { DUREE_DES_GRELOTS, FREQUENCE_DES_GRELOTS, SECOUSSES, coupureDesGrelots, secousse } from '../src/audio/grelots';
 import { COULEURS_MAX, H, W } from '../src/config';
 import { indexer } from '../src/gfx/cycle';
 import { DECOR } from '../src/titre/decorDuJeu';
 import { TEMPS_DE_L_ECLAT } from '../src/titre/lettres';
-import { DUREE_DU_JINGLE } from '../src/titre/minutage';
+import { DUREE_DU_JINGLE, LIGNE } from '../src/titre/minutage';
 import { Polygones } from '../src/titre/polygones';
 import { RenduDuTitre } from '../src/titre/rendu';
 import { Chemin, PAR_FORME, Plateau, composer, hasardDe, lieuDe, poserVers } from '../src/titre3d/decor';
 import { Atelier, PAR_POINT, type V3 } from '../src/titre3d/formes';
-import { DEPART, LE_TRAINEAU, PASSAGE, PERIODE, passageA } from '../src/titre3d/traineau';
+import { DEPART, LE_TRAINEAU, PASSAGE, PERIODE, grelots, passageA } from '../src/titre3d/traineau';
 import { maxCouleursParLigne } from './couleurs';
 
 /** Le décor de la séquence titre (docs/titre.md, « Le décor de chaque jeu ») : les outils communs, puis le traîneau. */
@@ -148,6 +149,68 @@ describe('le traîneau du père Noël', () => {
     expect(PASSAGE.lieu(4)[0]).toBeGreaterThan(PASSAGE.lieu(6.2)[0]);
     expect(PASSAGE.lieu(4)[1]).toBeLessThan(PASSAGE.lieu(6.2)[1]);
     expect(PASSAGE.lieu(5.1)[2]).toBeGreaterThan(2);
+  });
+});
+
+describe('les grelots du traîneau', () => {
+  const passage = grelots(0, DEPART + PERIODE - 1);
+
+  it('sonnent en mesure, seulement quand le traîneau passe', () => {
+    expect(LE_TRAINEAU.bruits).toBe(grelots);
+    expect(grelots(0, DEPART)).toEqual([]);
+    expect(passage.length).toBeGreaterThan(30);
+    for (const { t, force, clarte, cote } of passage) {
+      const ligne = t / LIGNE;
+      expect(Math.abs(ligne - Math.round(ligne))).toBeLessThan(1e-6);
+      expect([0, 2, 3]).toContain(Math.round(ligne) % 4);
+      expect(t).toBeLessThan(DEPART + PASSAGE.duree + 1.6);
+      for (const v of [force, clarte]) expect(v >= 0 && v <= 1).toBe(true);
+      expect(Math.abs(cote)).toBeLessThanOrEqual(0.8);
+    }
+  });
+
+  it('se posent par petits bouts sans en perdre ni en doubler un', () => {
+    const bouts = [];
+    for (let t = 0; t < DEPART + PERIODE - 1; t += 0.02) bouts.push(...grelots(t, t + 0.02));
+    expect(bouts.map((b) => b.rang)).toEqual(passage.map((b) => b.rang));
+    expect(new Set(bouts.map((b) => b.rang)).size).toBe(bouts.length);
+  });
+
+  it('suivent le traîneau : sourds au loin, clairs tout près, de droite à gauche devant nous, puis plus rien', () => {
+    const forts = passage.filter((b) => Math.round(b.t / LIGNE) % 4 === 0);
+    const plusFort = forts.reduce((a, b) => (b.force > a.force ? b : a));
+    expect(plusFort.t - DEPART).toBeGreaterThan(4);
+    expect(plusFort.t - DEPART).toBeLessThan(6);
+    expect(forts[1].force).toBeLessThan(plusFort.force / 2.5);
+    expect(forts[forts.length - 1].force).toBeLessThan(plusFort.force / 4);
+    const cote = (u: number) => passage.reduce((a, b) => (Math.abs(b.t - DEPART - u) < Math.abs(a.t - DEPART - u) ? b : a)).cote;
+    expect(cote(3.5)).toBeGreaterThan(0.4);
+    expect(cote(6.5)).toBeLessThan(-0.4);
+    // Au passage suivant, en miroir, il traverse dans l'autre sens.
+    const suivant = grelots(DEPART + PERIODE + 6.2, DEPART + PERIODE + 6.8);
+    expect(suivant.length).toBeGreaterThan(0);
+    for (const b of suivant) expect(b.cote).toBeGreaterThan(0.4);
+  });
+
+  it('ont un vrai son de grelot : bref, brillant, en 8 bits, et quatre secousses différentes', () => {
+    const sons = Array.from({ length: SECOUSSES }, (_, k) => secousse(k));
+    const energie = (s: Float32Array, de: number, a: number) => s.slice(de * FREQUENCE_DES_GRELOTS, a * FREQUENCE_DES_GRELOTS).reduce((e, v) => e + v * v, 0);
+    for (const s of sons) {
+      expect(s.length).toBe(DUREE_DES_GRELOTS * FREQUENCE_DES_GRELOTS);
+      const crete = Math.max(...s.map(Math.abs));
+      expect(crete).toBeGreaterThan(0.9);
+      expect(crete).toBeLessThanOrEqual(1);
+      expect(s.every((v) => Math.abs(v * 127 - Math.round(v * 127)) < 1e-4)).toBe(true);
+      expect(energie(s, 0, 0.12)).toBeGreaterThan(energie(s, 0.12, 0.5) * 5);
+      expect(Math.abs(s[s.length - 1])).toBe(0);
+      // Brillant : le signe change des milliers de fois par seconde (plus de 4 kHz en moyenne).
+      let tours = 0;
+      for (let i = 1; i < 3200; i++) if (s[i] * s[i - 1] < 0) tours++;
+      expect((tours / 2) * 10).toBeGreaterThan(4000);
+    }
+    expect(sons[0]).toEqual(secousse(0));
+    expect(sons[1]).not.toEqual(sons[0]);
+    expect(coupureDesGrelots(0.1)).toBeLessThan(coupureDesGrelots(1));
   });
 });
 
