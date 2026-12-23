@@ -15,6 +15,7 @@ import { ECLAT, IMPACTS, LIGNES_DU_JINGLE, tempsDeLaLigne } from '../titre/minut
 import { PRESENTE } from '../titre/neige';
 import { DEBUT_DE_LA_NEIGE, NeigeQuiTient, pixelsDePresente } from '../titre/neige';
 import { type TitreEnPixels, titreEnPixels } from '../titre3d/dansLeJeu';
+import { DECOR } from '../titre/decorDuJeu';
 import { type LettreDuLogo, RenduDuTitre } from '../titre/rendu';
 import lettres from '../../assets/titre/lettres.json';
 import paletteLogo from '../../assets/titre/logo.palette.json';
@@ -155,7 +156,7 @@ export class TitreScene extends Phaser.Scene {
       return indexer(tctx.getImageData(0, 0, source.width, source.height).data, source.width, source.height, palette, false);
     };
     const logo: LettreDuLogo[] = lettres.lettres.map((place) => ({ place, image: lire(`titre-${place.fichier}`, paletteLogo.palette) }));
-    this.rendu = new RenduDuTitre(lire('titre-nebuleuse', paletteNebuleuse.palette), logo);
+    this.rendu = new RenduDuTitre(lire('titre-nebuleuse', paletteNebuleuse.palette), logo, this.suite ? DECOR : null);
 
     if (this.textures.exists('titre-pixels')) this.textures.remove('titre-pixels');
     const toile = document.createElement('canvas');

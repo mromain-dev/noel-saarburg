@@ -33,6 +33,7 @@ Demandée par Mathieu le 22 décembre 2026, avec une précision : seule la réso
 
 **Dans le jeu.** C'est elle qui ouvre le jeu, depuis le 22 décembre 2026 (Mathieu : « Tu peux l'intégrer dans l'intro du jeu »). Comment, et ce qui joue sur un appareil sans WebGPU : [titre.md](titre.md), « Dans le jeu ».
 La page à part, elle, avance au rythme de l'écran et tourne sur le thème entier.
+Dans le jeu, le traîneau du père Noël traverse la scène ([titre.md](titre.md), « Le décor de chaque jeu »). Pas sur les pages à part : il ne tiendrait pas dans les 100 ko.
 
 ## Les commandes de la page
 

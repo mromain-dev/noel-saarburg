@@ -11,12 +11,12 @@ fn lumieres(m: vec3f, r: vec3f, n: vec3f) -> vec3f {
   var c = vec3f(0.);
   for (var i = 0; i < 6; i++) {
     let k = U.chocs[i];
-    let f = k.w * exp(-k.z * 5.);
+    let f = abs(k.w) * exp(-k.z * 5.);
     if (f < .01) { continue; }
     let v = vec3f(k.xy, .34) - m;
     let d2 = dot(v, v);
     let u = v / sqrt(d2);
-    c += vec3f(.55, .85, 1.) * f * (pow(saturate(dot(r, u)), 24.) * 5. + .35 * saturate(dot(n, u) * .5 + .5)) / (.12 + d2);
+    c += select(vec3f(1.2, .6, .15), vec3f(.55, .85, 1.), k.w > 0.) * f * (pow(saturate(dot(r, u)), 24.) * 5. + .35 * saturate(dot(n, u) * .5 + .5)) / (.12 + d2);
   }
   return c;
 }

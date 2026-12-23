@@ -2,7 +2,7 @@
 
 Le logo animé « Infinite Mega Stars », pour l'ouverture de tous les futurs jeux de Mathieu.
 Décidé par QCM le 29 novembre 2026. D'abord une page à part (`titre.html`). Le même jour, Mathieu la fait entrer dans This Old Dream : elle y remplace l'ancien écran du studio (voir [ecran-titre.md](ecran-titre.md)). L'intro du jeu, elle, garde la règle « pas d'étoiles en 3D ».
-Le code est fait pour être repris tel quel dans un autre jeu.
+Le code est fait pour être repris tel quel dans un autre jeu. Depuis le 23 décembre 2026, chaque jeu y ajoute son décor : voir « Le décor de chaque jeu ».
 Depuis le 22 décembre 2026, la même séquence existe aussi en vraie 3D, dans une page à part de moins de 100 ko : voir [titre-3d.md](titre-3d.md). Sa version en gros pixels, à la résolution des jeux du studio, ouvre This Old Dream depuis ce jour-là ; la séquence décrite ici reste son secours : voir « Dans le jeu ».
 
 ## Les choix
@@ -52,6 +52,7 @@ Fabriqué le 29 novembre 2026. En ligne : https://mromain-dev.github.io/noel-saa
 | 11,4 s | Le dernier S : éclair blanc, grand tremblement, grande onde | Le thème éclate |
 | 11,8 s et après | Un reflet balaie le logo toutes les sept secondes | Fin du jingle à 18,3 s, puis la version longue, en boucle |
 | 12,1 s et après | La neige arrive du haut de l'écran et tient sur le dessus des lettres (trois pixels au plus) | |
+| Dans un jeu, dès 11,9 s | Le décor du jeu passe : ici, le traîneau du père Noël | |
 | Dans un jeu | « PRÉSENTE » s'écrit sous le logo, une lettre par croche ; à la fin, tout s'efface en tramage et le jeu commence. Sans rappel : 14,3 à 16,3 s, fin à 18,3 s. Avec le rappel de This Old Dream : voir plus bas | |
 
 **Le choc** : la lettre s'écrase (plus large, moins haute), rebondit et se fige. Une onde lumineuse part d'elle ; dans son sillage, la maille de la barrière (un réseau de triangles) brille un instant. L'écran tremble, les étoiles proches reculent. Un bruit d'impact calculé (`audio.barriere`) : un coup sourd, un claquement, le tintement de la barrière.
@@ -65,6 +66,7 @@ Fabriqué le 29 novembre 2026. En ligne : https://mromain-dev.github.io/noel-saa
 | Vol, choc, tremblement, onde, reflet | `src/titre/lettres.ts` |
 | La neige qui tient, « PRÉSENTE » | `src/titre/neige.ts` |
 | Image complète | `src/titre/rendu.ts` |
+| Le décor du jeu | `src/titre/decorDuJeu.ts` (lequel), `src/titre3d/traineau.ts` (celui-ci), `src/titre3d/decor.ts` et `formes.ts` (les outils), `src/titre3d/decorPuce.ts` et `src/titre/polygones.ts` (les deux dessins) |
 | Écran et page | `src/scenes/TitreScene.ts`, `src/page-titre.ts`, `titre.html` |
 | Musique | `src/music/studio.ts` → `music/infinite-mega-stars.mod` et `music/infinite-mega-stars-jingle.mod` |
 | Lettres du logo | `assets/titre/lettre-00.png` à `lettre-16.png`, `lettres.json` (place de chaque lettre), `logo.palette.json` |
@@ -115,11 +117,40 @@ Pour comparer : `?titre=peint` impose la séquence peinte, `?titre=pixels` celle
 
 Pas encore vérifié : la fluidité sur un vrai téléphone. Ici, la puce est simulée.
 
+## Le décor de chaque jeu
+
+Demandé par Mathieu le 23 décembre 2026 : c'est l'intro de tous ses jeux, et elle s'adapte au thème de chacun.
+Le logo, la musique, les chocs et le minutage ne changent jamais. Le décor, lui, est propre au jeu.
+
+| Jeu | Le décor |
+| --- | --- |
+| This Old Dream | La neige, et le traîneau du père Noël en 3D |
+| The End of All Stars | Un vaisseau en 3D qui monte de droite à gauche et, très loin derrière, la bataille de deux flottes. Pas de neige |
+
+**Le traîneau.** Il part une fois le logo complet, à 11,9 s.
+Il passe d'abord au loin, derrière les lettres, de gauche à droite. Il vire hors de l'écran, puis revient tout près et passe devant, de droite à gauche, en montant.
+Cinq rennes galopent, le premier a le nez rouge. Le père Noël fait signe. Une poudre d'or tombe derrière eux, et leur lanterne dore le chrome.
+Tant que le logo reste à l'écran, il repasse toutes les vingt-quatre secondes, une fois sur deux dans l'autre sens.
+
+Sans WebGPU, le même traîneau passe dans la séquence peinte, en polygones, dans la limite des 256 couleurs par ligne.
+Les pages à part (`titre.html`, `titre-3d.html`, `titre-pixel.html`) gardent le logo seul : elles n'appartiennent à aucun jeu, et les deux dernières tiennent en 100 ko.
+
+### Détails techniques
+
+- Un décor (`DecorDuJeu`, `src/titre3d/decor.ts`) donne ses matières, ses formes et une fonction `placer(plateau, t)`. Elle pose tout d'après le seul temps de la musique, sans mémoire : on peut sauter à n'importe quel instant.
+- `src/titre3d/formes.ts` : l'atelier où se montent les modèles (faces, tubes, boules, boîtes). Dans un modèle, l'avant est +x, le haut +y.
+- Le plateau est une liste de taille fixe : des formes posées par leur matrice, des points et des traits de lumière. Une forme de trop ne se pose pas.
+- Deux dessins lisent les mêmes nombres : `DecorPuce` (la puce graphique, `decor.wgsl`) et `Polygones` (la séquence peinte ; une teinte par face, cinq paliers par matière).
+- `neige: false` retire la neige ; `recul` éloigne la caméra une fois le logo complet, pour laisser voir le fond.
+- Rien ne traverse les lettres : un test suit chaque point de l'attelage.
+- Coût mesuré ici : 0,6 ms par image pour les places ; 3,5 ms de plus pour les polygones de la séquence peinte.
+
 ## Reprendre la séquence dans un autre jeu
 
 1. Copier `src/titre/`, `src/titre3d/`, `src/scenes/TitreScene.ts`, `scripts/titre-3d.mjs` et ses deux lignes dans `vite.config.ts`, `src/core/cadrage.ts`, `assets/titre/` et les deux modules de `music/` (avec le lecteur `src/audio/`, s'il n'y est pas déjà).
-2. Ajouter `TitreScene` à la liste des écrans et la lancer avec l'écran qui suit : `scene.start('titre', { suite: 'marche' })`. Elle joue le jingle, s'efface à sa fin (18,3 s) et passe la main ; un appui passe tout de suite. Si le son n'est pas encore débloqué, elle attend d'abord un appui. C'est ce que fait This Old Dream, avec en plus son rappel (plus haut).
-3. Pour le seul logo, jouer `infinite-mega-stars-jingle.mod` (il se tait après le jingle) ; pour un écran de menu, `infinite-mega-stars.mod`.
+2. Écrire son décor, et le nommer dans `src/titre/decorDuJeu.ts` : c'est le seul fichier qui change d'un jeu à l'autre.
+3. Ajouter `TitreScene` à la liste des écrans et la lancer avec l'écran qui suit : `scene.start('titre', { suite: 'marche' })`. Elle joue le jingle, s'efface à sa fin (18,3 s) et passe la main ; un appui passe tout de suite. Si le son n'est pas encore débloqué, elle attend d'abord un appui. C'est ce que fait This Old Dream, avec en plus son rappel (plus haut).
+4. Pour le seul logo, jouer `infinite-mega-stars-jingle.mod` (il se tait après le jingle) ; pour un écran de menu, `infinite-mega-stars.mod`.
 
 ## Le rappel : le logo arrangé pour un jeu
 

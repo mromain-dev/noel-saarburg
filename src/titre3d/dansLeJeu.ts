@@ -1,4 +1,5 @@
 import { H, W } from '../config';
+import { DECOR } from '../titre/decorDuJeu';
 
 /**
  * La séquence titre du studio en gros pixels, calculée en 3D, dans le jeu (docs/titre.md, « Dans le jeu »).
@@ -84,12 +85,12 @@ export async function titreEnPixels(): Promise<TitreEnPixels | null> {
   if (choix === 'peint' || !(navigator as { gpu?: unknown }).gpu) return null;
   const rouvrir = () =>
     ouvrirLeTitre(async () => {
-      const { Moteur } = await import('./moteur');
+      const [{ Moteur }, { DecorPuce }] = await Promise.all([import('./moteur'), import('./decorPuce')]);
       const toile = document.createElement('canvas');
       toile.width = W;
       toile.height = H;
       const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      return { moteur: await Moteur.ouvrir(toile, { calme, hdr: false, dansLeJeu: true }), image: toile };
+      return { moteur: await Moteur.ouvrir(toile, { calme, hdr: false, dansLeJeu: true, decor: new DecorPuce(DECOR) }), image: toile };
     }, choix === 'pixels');
   ouverture ??= rouvrir();
   const titre = await ouverture;

@@ -7,6 +7,8 @@ import { bayer, rgb } from '../gfx/palette';
 import { poseur } from '../vectoriel/moteur';
 import { NOMBRE_D_ETOILES, etoile, teinteDEtoile, vitesse } from './etoiles';
 import { type NeigeQuiTient, pixelsDePresente } from './neige';
+import { Polygones } from './polygones';
+import type { DecorDuJeu } from '../titre3d/decor';
 import { type PlaceDeLettre, eclair, etatDeLettre, onde, origineDuLogo, reflet, tempsDImpact, tremblement } from './lettres';
 
 /** Les seuils de la trame de Bayer, ligne par ligne (les mêmes nombres que `bayer`). */
@@ -20,6 +22,7 @@ const SIN_DE_LA_MAILLE = Float64Array.from([0, 60, 120], (a) => Math.sin((a * Ma
  * Du fond vers l'avant : le noir, la nébuleuse peinte (2D, elle dérive et apparaît quand on ralentit),
  * les étoiles en 3D (traînées pendant le vol rapide), les lettres en vol puis en place, les ondes des chocs
  * sur la barrière invisible, l'éclair du dernier S, le reflet qui balaie le logo.
+ * Le décor du jeu, en polygones, passe derrière les lettres, puis devant (polygones.ts).
  * À la fin : la neige qui tombe et tient sur les lettres, et « PRÉSENTE » qui s'écrit sous le logo (neige.ts).
  */
 
@@ -27,6 +30,9 @@ export interface LettreDuLogo {
   place: PlaceDeLettre;
   image: ImageIndexee;
 }
+
+/** Le logo peint, dans l'unité de la version en 3D (`PLACES`, src/titre3d/glyphes.ts). */
+const PIXELS_PAR_UNITE = 46;
 
 const FOND = rgb('#02030c');
 const ONDE = rgb('#88eeff');
@@ -41,10 +47,13 @@ export class RenduDuTitre {
   private readonly teintesNebuleuse: Rgb[];
   private readonly teintesLettres: Rgb[][];
   private readonly logo: { x: number; y: number; largeur: number; hauteur: number };
+  private readonly polygones: Polygones | null;
 
+  /** `decor` : ce que le jeu fait passer autour du logo (rien sur la page à part). */
   constructor(
     readonly nebuleuse: ImageIndexee,
     readonly lettres: readonly LettreDuLogo[],
+    decor: DecorDuJeu | null = null,
   ) {
     // La nébuleuse, un peu assombrie : le logo doit ressortir devant elle.
     this.teintesNebuleuse = nebuleuse.palette.map((c) => rgb(c).map((v) => Math.round(v * 0.8)) as unknown as Rgb);
@@ -52,6 +61,7 @@ export class RenduDuTitre {
     const largeur = Math.max(...lettres.map((l) => l.place.x + l.place.largeur));
     const hauteur = Math.max(...lettres.map((l) => l.place.y + l.place.hauteur));
     this.logo = { ...origineDuLogo(largeur, hauteur), largeur, hauteur };
+    this.polygones = decor && new Polygones(decor, W, H, this.logo.x + largeur / 2, this.logo.y + hauteur / 2, PIXELS_PAR_UNITE);
   }
 
   /** Vrai si le pixel de l'écran est sur une lettre du logo en place : la neige s'y pose. */
@@ -135,6 +145,9 @@ export class RenduDuTitre {
       return;
     }
 
+    this.polygones?.plateau.placer(t);
+    this.polygones?.dessiner(sortie, false, choc.x, choc.y);
+
     // Les lettres : les plus lointaines d'abord, celles en place à la fin.
     const etats = this.lettres
       .map((_, i) => {
@@ -163,6 +176,7 @@ export class RenduDuTitre {
       }
       for (let i = 0; i < W * H; i++) if (neige.posee[i]) poser((i % W) + choc.x, Math.floor(i / W) + choc.y, NEIGE);
     }
+    this.polygones?.dessiner(sortie, true, choc.x, choc.y);
     // « PRÉSENTE », lettre par lettre.
     if (presente !== null) for (const p of pixelsDePresente(t, presente)) if (bayer(p.x, p.y) < p.presence) poser(p.x, p.y, NEIGE);
 

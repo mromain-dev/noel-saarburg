@@ -6,6 +6,7 @@ import image from './image.wgsl?raw';
 import { H, W } from '../config';
 import { PIXEL, trier } from './mode';
 import { ecriteaux, placeDeLImage } from './ecriteaux';
+import type { DecorPuce } from './decorPuce';
 import { CHAMP, PLACES, champDeDistance, maillage, neigePosee } from './glyphes';
 import { CHOCS, T_ECLAT, ambianceA, borner, cameraA, forceDuChoc, lettreA, lisser, vitesseA } from './choregraphie';
 
@@ -32,6 +33,8 @@ export interface Options {
   hdr?: boolean;
   /** Dans un jeu : les couleurs ordinaires (sRGB), celles de ses autres images, et pas d'aide à l'écran. */
   dansLeJeu?: boolean;
+  /** Ce que le jeu ajoute à la scène : son décor (decorPuce.ts). */
+  decor?: DecorPuce;
 }
 
 type Ressource = Gpu;
@@ -237,6 +240,7 @@ export class Moteur {
       plein('image', 'agrandir', this.formatHdr, [1, 8, 9]),
       plein('image', 'rayons', this.formatHdr, [0, 1, 8, 9]),
       plein('image', 'finir', this.formatEcran, PIXEL ? [0, 1, 7, 8, 9, 10, 11] : [0, 1, 7, 8, 9, 10]),
+      this.options.decor?.preparer({ device, modules: this.modules, tampon: (d, u) => this.tampon(d, u), objet, flottants }),
     ]);
 
     this.cadrer(0);
@@ -348,7 +352,7 @@ export class Moteur {
     this.tailler();
     const { l, h } = this.tailles;
     const avant = c.slice(4, 16);
-    const cam = cameraA(t, PIXEL ? W / H : this.toile.width / this.toile.height, this.doigt, calme);
+    const cam = cameraA(t, PIXEL ? W / H : this.toile.width / this.toile.height, this.doigt, calme, this.options.decor?.decor.recul);
     const a = ambianceA(t, calme);
     const v = vitesseA(t);
     this.chemin += v * dt;
@@ -380,6 +384,7 @@ export class Moteur {
       if (e.visible && !e.arrivee) jet(Math.round(1800 * PART * Math.min(dt, 0.04) * lisser(-1, -0.2, t - CHOCS[i])), i, -1);
     });
     this.tAvant = t;
+    this.options.decor?.cadrer(c, t);
     this.device.queue.writeBuffer(this.tampons.cadre, 0, c);
     this.device.queue.writeBuffer(this.tampons.etats, 0, this.etats);
   }
@@ -437,6 +442,7 @@ export class Moteur {
       p.setIndexBuffer(this.tampons.neigeI, 'uint32');
       p.drawIndexed(this.compte.neige);
     }
+    this.options.decor?.solides(p, poser);
     poser('ciel', { 10: v.gaz[pair] });
     p.draw(3);
     poser('etoiles');
@@ -449,6 +455,7 @@ export class Moteur {
       poser('eclats');
       p.draw(3, 7072);
     }
+    this.options.decor?.lumieres(p, poser);
     if (t >= 0) {
       if (PIXEL) {
         poser('queues', { 8: this.fixes[11] });

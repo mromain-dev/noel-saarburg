@@ -91,14 +91,14 @@ export interface Camera {
   ty: number;
 }
 
-/** La caméra : `rapport` est la largeur de l'écran sur sa hauteur ; `doigt` l'orbite donnée au doigt, en degrés. */
-export function cameraA(t: number, rapport: number, doigt: readonly [number, number] = [0, 0], calme = false): Camera {
+/** La caméra : `rapport` est la largeur de l'écran sur sa hauteur ; `doigt` l'orbite donnée au doigt, en degrés ; `recul` : de combien elle s'éloigne une fois le logo complet. */
+export function cameraA(t: number, rapport: number, doigt: readonly [number, number] = [0, 0], calme = false, recul = 1): Camera {
   const [x, y, z, large, haut, azimut, site, roulis] = t < 0 ? ATTENTE.slice(1) : planA(t);
   const ty = Math.tan(((rapport < 1 ? 50 : 38) * Math.PI) / 360);
   const tx = ty * rapport;
   const tremble = calme ? 0 : 0.028 * Math.min(1.4, large / 2.4);
   const saut = lisser(0, 0.5, t) * (1 - lisser(1.7, 2.4, t));
-  const d = Math.max(large / tx, haut / ty) * (1 - 0.18 * saut);
+  const d = Math.max(large / tx, haut / ty) * (1 - 0.18 * saut) * (1 + (recul - 1) * lisser(T_ECLAT, 14.2, t));
   const rad = Math.PI / 180;
   const a = (azimut + doigt[0]) * rad;
   const e = borner(site + doigt[1], -70, 70) * rad;
