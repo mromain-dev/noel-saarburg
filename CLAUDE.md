@@ -31,13 +31,13 @@ Lire avant toute tâche : [docs/conception.md](docs/conception.md). Avant de tou
 
 ## Droits
 
-Deux licences, sans usage commercial. Le code (`src/`, `scripts/`, `tests/`, configuration) est sous PolyForm Noncommercial 1.0.0 (`LICENSE`). Les images, la musique (y compris les partitions de `src/music/`) et les textes sont sous CC BY-NC-SA 4.0 (`LICENCE-CONTENUS`). Le texte officiel de chaque licence ne se retouche pas. Phaser reste sous licence MIT ; sa notice est ajoutée en tête du jeu compilé (`vite.config.ts`).
+Deux licences (décision de Mathieu, 27 décembre 2026). Le code (`src/`, `scripts/`, `tests/`, configuration) est sous Apache 2.0 (`LICENSE`), avec la mention d'auteur de `NOTICE`. Les images, la musique (y compris les partitions de `src/music/`) et les textes : tous droits réservés (`LICENCE-CONTENUS`). Le texte officiel de chaque licence ne se retouche pas. Phaser reste sous licence MIT ; sa notice est ajoutée en tête du jeu compilé (`vite.config.ts`).
 
 Dans le jeu, aucun nom, musique ou texte des jeux d'origine : ni Turrican, ni Lotus, ni Dynablaster, ni Arrakis, Fremen ou Atréides, ni la Bête. On reprend les sensations et les mécaniques, avec des noms et des musiques nouvelles. Les décors et les personnages du jeu restent ses images à lui.
 
 **Les images des jeux d'origine sont permises** depuis le 20 décembre 2026 (Mathieu) : le jeu est un cadeau pour un seul joueur, et le bonheur de les revoir compte. Elles servent d'abord au générique de fin, des captures d'écran des jeux de l'époque. Trois conditions :
 
-- elles restent à leurs auteurs : elles ne sont pas sous la licence des contenus (CC BY-NC-SA), et ne se vendent pas ;
+- elles restent à leurs auteurs : elles ne sont pas couvertes par `LICENCE-CONTENUS`, et ne se vendent pas ;
 - chacune est créditée dans le générique : le titre du jeu, son studio, son année (c'est le seul endroit où leurs noms s'écrivent). Le générique montre aussi les photos et les noms de vrais développeurs, et des noms de personnages connus de la pop culture dans des rôles imaginaires (Mathieu, 20 décembre 2026) ;
 - elles vivent dans `assets/generique/` (les captures de départ dans `assets/sources/generique/`), avec la liste de leurs crédits ([assets/generique/README.md](assets/generique/README.md)).
 

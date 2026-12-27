@@ -93,7 +93,7 @@ export async function page(nom = 'titre-3d') {
     build: { write: false, target: 'es2022', modulePreload: false, rollupOptions: { treeshake: { moduleSideEffects: false }, input: `${racine}/src/titre3d/page.ts`, output: { format: 'iife' } } },
   });
   const code = (Array.isArray(sortie) ? sortie[0] : sortie).output.find((m) => m.type === 'chunk').code.trim();
-  const notice = '<!-- Infinite Mega Stars. Code : PolyForm Noncommercial 1.0.0. Musique et textes : CC BY-NC-SA 4.0. https://github.com/mromain-dev/noel-saarburg -->';
+  const notice = '<!-- Infinite Mega Stars. Copyright 2026 Mathieu Romain. Code : Apache 2.0. Images, musique et textes : tous droits réservés. https://github.com/mromain-dev/noel-saarburg -->';
   const html = readFileSync(`${racine}/${nom}.html`, 'utf8')
     .replace(/<script type="module".*<\/script>/, () => `<script>${code.replaceAll('</script', '<\\/script')}</script>`)
     .replace(/\n\s+/g, '\n')

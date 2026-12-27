@@ -2,7 +2,7 @@
 
 Décidé par Mathieu le 20 décembre 2026. Voir `CLAUDE.md`, « Droits ».
 
-**Ces images ne sont pas à nous.** Les captures et les photos restent à leurs auteurs. Elles ne sont pas sous la licence des contenus (CC BY-NC-SA 4.0) et ne se vendent pas. Chaque jeu est crédité à l'écran.
+**Ces images ne sont pas à nous.** Les captures et les photos restent à leurs auteurs. Elles ne sont pas couvertes par la licence des contenus (`LICENCE-CONTENUS`) et ne se vendent pas. Chaque jeu est crédité à l'écran.
 
 ## Ce qu'on voit
 

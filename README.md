@@ -13,9 +13,9 @@ npm run dev
 
 ## Licence
 
-Deux licences, toutes deux sans usage commercial :
+Deux licences :
 
-- le code (`src/`, `scripts/`, `tests/`, configuration) : [PolyForm Noncommercial 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0), voir [LICENSE](LICENSE) ;
-- les images, la musique et les textes : Creative Commons Attribution, Pas d'utilisation commerciale, Partage dans les mêmes conditions 4.0 International (CC BY-NC-SA 4.0), voir [LICENCE-CONTENUS](LICENCE-CONTENUS) et le [résumé en français](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr).
+- le code (`src/`, `scripts/`, `tests/`, configuration) : [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0), voir [LICENSE](LICENSE). Toute reprise garde la mention du fichier [NOTICE](NOTICE) : Mathieu Romain, Infinite Mega Stars ;
+- les images, la musique, les textes, l'histoire et les personnages : tous droits réservés, voir [LICENCE-CONTENUS](LICENCE-CONTENUS). Jouer, filmer et publier des captures est permis, en citant le jeu.
 Les captures d'écran des jeux de l'époque, au générique (`assets/generique/`), restent à leurs auteurs : elles ne sont sous aucune de ces deux licences.
 Le jeu compilé contient Phaser (licence MIT), dont la notice est reprise en tête du fichier publié.
